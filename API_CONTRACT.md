@@ -633,6 +633,13 @@ with the typed text when typing pauses (300 ms), or at once on Enter; an older
 request is abandoned when a newer one starts. The rows stay on show while the
 person types. `column`, `case=match` and `mode=primary_key` remain in the
 contract; their controls (precise lookup) are hidden in the interface for now.
+With one or more column conditions (chips under the search box, "+ filter"),
+the table sends `mode=filter` with the conditions and the typed text, if any;
+removing the last chip returns to `mode=literal`, or to the plain window when
+the box is empty. The footer shows `filter.count` ("matches 1–50 of 312",
+"of 10,000+", "count unavailable"), and each chip its `not_compared` count when
+it is not zero. A related set (`mode=reference`) is shown as the first chip,
+alone; its × widens to the whole table.
 
 **Keeping a set.** The bar under the rows, beside the page size, offers
 **keep all** for the set on show (a table, a filtered table, or a referencing

@@ -240,5 +240,10 @@ said to be unavailable, never 0.
 
 **Related sets with conditions:** later; for now a related set's or a query's chip stands alone.
 
-**Status.** Decided (types and the count on 2026-11-28). The server mode is in `API_CONTRACT.md`, "Column filter".
+**As built (step 2).** The condition being built opens as a box under the chips rather than a floating popover, so
+it is never clipped by the panel; "+ filter" sits beside the search box. With no chips, the search box alone still
+sends the literal search, so the footer shows a count only once there is a condition.
+
+**Status.** Decided (types and the count on 2026-11-28). The server mode is in `API_CONTRACT.md`, "Column filter";
+the chips and "+ filter" are applied; the column menu and the single footer are next.
 

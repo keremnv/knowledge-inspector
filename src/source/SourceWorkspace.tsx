@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { SourceCell, SourceSearchRequest, SourceCatalogue, SourceContext, SourceIdentity, SourceOrder, SourceRecordWindow, SourceFindHit, SourceRecord, SourceRow, SourceFKObservation,
+import type { SourceCell, SourceSearch, SourceSearchRequest, SourceCatalogue, SourceContext, SourceIdentity, SourceOrder, SourceRecordWindow, SourceFindHit, SourceRecord, SourceRow, SourceFKObservation,
   SourceFKDeclaration, SourceIncomingCount, SourceIncomingGroup } from "../api/source";
 import { sourceClient, sourceContextKey, sourceSession, sourceGrounded, SourceReadError } from "../api/sourceClient";
 import { Swap } from "../styles/Swap";
@@ -1140,8 +1140,9 @@ function Workspace({ context }: { context: SourceContext }) {
     // that clearing the selected row reveals. An empty filter still dismisses.
     const target = event.target as Element;
     const filtering = target.closest(".source-find");
-    const clearsFilter = event.key === "Escape" && filtering && target.matches('input[type="search"]') &&
-      Boolean(findDraft.text || findDraft.column || findDraft.mode === "primary_key");
+    // Escape in a condition being built cancels that condition, and goes no further.
+    const clearsFilter = event.key === "Escape" && filtering && (target.closest(".source-condition-editor") || target.matches('input[type="search"]') &&
+      Boolean(findDraft.text || findDraft.column || findDraft.mode === "primary_key"));
     if (event.key !== "Escape" || clearsFilter) setFocusRequest(null);
     if ((filtering && (event.key !== "Escape" || clearsFilter)) ||
         ((event.key === "Enter" || event.key === " ") && target.closest('[aria-label="Row windows"]'))) navigation.onPointerDownCapture();
@@ -1239,18 +1240,20 @@ function Workspace({ context }: { context: SourceContext }) {
                 if (readerRecordSubject || observationSubject) remember();
                 leaveSubject(); setRow(null); setPlacedSubject(null); openReader();
               }}>table info</TableAction></>} />
-              {/* Where Find would be: the relationship this table is narrowed to, as World's
-                  "mentioning", and World's "whole relation" to drop it. */}
-              {referencing && <div className="table__filters source-incoming-subject"><p data-incoming-subject>
-                {referencing.count.status === "exact" ? incomingCountText(referencing.count) : "rows"} referencing{" "}
-                <b>{nameOf(referencing.parent.table, referencing.parent.key, referencing.parent.recordId)}</b>{" "}
-                through {incomingColumns(referencing.declaration)}{referencing.count.status !== "exact" && ` · ${incomingCountText(referencing.count)}`}</p>
-                <TableAction data-whole-table onClick={(event) => {
-                  // Widening the set is a move: Back recovers the narrowed set.
-                  remember(); changeSearch(undefined);
-                  if (event.detail === 0) setFocusRequest(['#source-tables .source-table-slot .motion-swap__is .source-find input[type="search"]', FOCUS_TARGETS.table]);
-                }}>whole table</TableAction></div>}
-              {relation.read_status === "available" && !referencing && <SourceFind draft={findDraft} onDraft={setFindDraft} name={relation.name} columns={relation.columns ?? []} onEdit={() => changeSearch(null)} onSubmit={changeSearch} onClear={() => changeSearch(undefined)} />}
+              {relation.read_status === "available" && <SourceFind draft={findDraft} onDraft={setFindDraft} name={relation.name} columns={relation.columns ?? []} onEdit={() => changeSearch(null)} onSubmit={changeSearch} onClear={() => changeSearch(undefined)}
+                notCompared={(windowRows as { filter?: SourceSearch["filter"] } | null | undefined)?.filter?.not_compared}
+                origin={referencing && <span role="listitem" className="source-chip source-chip--origin">
+                  {/* The set's origin, first in the sentence (World's "mentioning"); its × is World's
+                      "whole relation". It stands alone for now: conditions on a related set come later. */}
+                  <span className="source-chip__text" data-incoming-subject>{referencing.count.status === "exact" ? incomingCountText(referencing.count) : "rows"} referencing{" "}
+                    <b>{nameOf(referencing.parent.table, referencing.parent.key, referencing.parent.recordId)}</b>{" "}
+                    through {incomingColumns(referencing.declaration)}{referencing.count.status !== "exact" && ` · ${incomingCountText(referencing.count)}`}</span>
+                  <button type="button" className="source-chip__remove" data-whole-table aria-label="whole table" title="the whole table" onClick={(event) => {
+                    // Widening the set is a move: Back recovers the narrowed set.
+                    remember(); changeSearch(undefined);
+                    if (event.detail === 0) setFocusRequest(['#source-tables .source-table-slot .motion-swap__is .source-find input[type="search"]', FOCUS_TARGETS.table]);
+                  }}>×</button>
+                </span>} />}
               {relation.read_status === "available" ? search === null ? <p className="source-find-prompt" role="status">press enter to filter</p> : <SourceRowsView searching={search !== undefined} named={naming[relation.name]} name={relation.name} rows={windowRows} error={windowResult?.error} onRetry={windowResult?.retry} selected={row} placed={placedHandles} onTakeOff={takeOffRecord} order={sort} onOrder={cycleSort} naming={canAddAll && (() => {
                   // O17: the person names this table's records by one of its columns, or by key.
                   const chosen = naming[relation.name] ?? "", columns = windowRows?.columns ?? relation.columns ?? [];
