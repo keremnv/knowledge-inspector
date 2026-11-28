@@ -247,9 +247,14 @@ function Workspace({ context }: { context: SourceContext }) {
   const handle = placedSubject ? placedSubject.recordId : row?.record_id;
   const grounded = useCallback((record: SourceRecord) =>
     sourceGrounded(context, record.grounding), [context]);
+  // A record a follow has just read, handed to the Reader it opens in, so the same record is not read
+  // twice (once to place it, once to show it). For that handle only, checked as any read is, and let go
+  // once the Reader holds its record, so a retry reads again.
+  const handedRecord = useRef<SourceRecord | null>(null);
   const loadRecord = useCallback(async (signal: AbortSignal) => {
     if (!handle || !readerTable) return null;
-    const record = await api.record(handle, signal);
+    const handed = handedRecord.current?.record_id === handle ? handedRecord.current : null;
+    const record = handed ?? await api.record(handle, signal);
     if (record.record_id !== handle || record.name !== readerTable || record.grounding.table !== readerTable || !grounded(record)) {
       throw new SourceReadError("source_context_mismatch", 409);
     }
@@ -257,6 +262,7 @@ function Workspace({ context }: { context: SourceContext }) {
   }, [api, handle, readerTable, grounded]);
   const recordResult = useSourceRead(loadRecord, onFailure, !fatal);
   useEffect(() => { if (recordResult?.data) rememberDisplay(recordResult.data); }, [recordResult?.data, rememberDisplay]);
+  useEffect(() => { if (recordResult) handedRecord.current = null; }, [recordResult]);
   const readerRelation = placedSubject
     ? catalogue?.data?.relations.find((item) => item.name === placedSubject.table) ?? placedRelation(placedSubject.table, recordResult?.data ?? undefined)
     : relation;
@@ -891,8 +897,8 @@ function Workspace({ context }: { context: SourceContext }) {
     if (!observation || !record) return;
     await placeReference(observation, record);
   };
-  /** Show one addressable observation of `child` on the canvas; true once it stands. */
-  const placeReference = async (observation: SourceFKObservation, record: SourceRecord): Promise<boolean> => {
+  /** Show one addressable observation of `child` on the canvas; the parent record read, once it stands. */
+  const placeReference = async (observation: SourceFKObservation, record: SourceRecord): Promise<SourceRecord | false> => {
     if (fatal || !addressableReference(observation)) return false;
     cancelPlacement();
     const controller = new AbortController();
@@ -919,7 +925,7 @@ function Workspace({ context }: { context: SourceContext }) {
       // The field update is atomic. Reveal is resolved against its latest identities below.
       setReferenceReveal(observation.observation_id);
       setPlacementRead(null);
-      return true;
+      return parent;
     } catch (error) {
       if (!owns()) return false;
       const failure = error instanceof Error ? error : new Error(String(error));
@@ -1000,6 +1006,7 @@ function Workspace({ context }: { context: SourceContext }) {
     if (!only) { openIncoming(group, keyboard); return; }
     remember(); leaveSubject();
     const child = only.record;
+    handedRecord.current = child;
     setPlacedSubject(placedRecord(fieldRef.current, child.record_id) ?? { recordId: child.record_id, table: child.name, key: child.grounding.key });
     setRow(null); openReader();
     if (keyboard) setFocusRequest([FOCUS_TARGETS.reader]);
@@ -1011,9 +1018,11 @@ function Workspace({ context }: { context: SourceContext }) {
   const reachReference = async (next: SourceFKObservation) => {
     if (!record || next.child_record_id !== record.record_id || !addressableReference(next)) return;
     lastPlacement.current = () => void reachReference(next);
-    if (presentation.placement === "direct" && !(await placeReference(next, record))) return;
+    const read = presentation.placement === "direct" ? await placeReference(next, record) : null;
+    if (read === false) return;
     remember(); leaveSubject();
     const parent = next.parent!;
+    if (read) handedRecord.current = read;
     setPlacedSubject(placedRecord(fieldRef.current, parent.record_id!) ?? { recordId: parent.record_id!, table: parent.name, key: parent.key });
     openReader();
   };

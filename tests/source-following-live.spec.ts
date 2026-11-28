@@ -178,3 +178,23 @@ test("keep all keeps the whole set and says its size; remove set leaves what was
   });
 });
 
+test("a follow reads the record it opens once: the read that places it is the one the Reader shows", async ({ page }) => {
+  await serveSource(db, async ({ origin, requests }) => {
+    await open(page, origin, "finding", "ref", "text", "F1");
+    await expect(reader(page).locator("h2")).toHaveText("finding");
+    const recordReads = () => requests.filter((url) => url.pathname.endsWith("/record")).length;
+    // The incoming singleton: its row read already carries the record.
+    let before = recordReads();
+    await incoming(page).getByRole("button", { name: /^evidence · holder, 1 row$/ }).click();
+    await expect(fact(page, "span")).toHaveText("s6");
+    await expect(connections(page)).toHaveCount(1);
+    expect(recordReads() - before).toBe(0);
+    // A dotted value: one read places the span and shows it.
+    before = recordReads();
+    await fact(page, "span").getByRole("button").click();
+    await expect(reader(page).locator("h2")).toHaveText("span");
+    await expect(connections(page)).toHaveCount(2);
+    await expect(fact(page, "id")).toContainText("s6");
+    expect(recordReads() - before).toBe(1);
+  });
+});
