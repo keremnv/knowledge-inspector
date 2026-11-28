@@ -1,36 +1,75 @@
-/* The one close. See `world/panelChrome.tsx` for why it is a chip and not a
-   word: it is the same act on every panel, so it is the same control.
+/* The button rule (docs/DECISIONS.md, 2026-11-28 "Buttons"): the canvas's
+   drawing (WorldShell.css `.instrument__group`) at the panel's size.
 
-   Sized by its own padding, not by `--reader-size`. Off the reader size it was
-   a different control in each dock — 21px beside the tables and 15px beside
-   the reader, because those two contexts set that variable differently and the
-   chip inherited the difference. The same act is the same size. */
-/* Shared panel controls, used by World and source docks. */
+   A button is lettering in a hairline box, with no fill: muted at rest, ink
+   under the pointer and nothing else, ink and a 1px underline when it is the
+   current one. Neighbours share their box as one strip, so the border between
+   two of them is a single hairline. A field keeps its fill; a button does not.
+
+   Every panel button is listed here, and nowhere else sets how one is drawn.
+   `close` and `back` are the same control on every panel (see panelChrome.tsx):
+   sized by the control height, never by `--reader-size`, which once made them
+   21px beside the tables and 15px beside the reader. */
 .panel__close,
-.panel__back {
+.panel__back,
+.table__bar button,
+.table__search button:not(.table__search-clear),
+.table__action,
+.table__foot button,
+.source-chips__clear {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
   height: var(--control-height, 26px);
+  margin: 0;
   padding: 0 9px;
   border: 1px solid var(--rule);
-  background: var(--canvas);
+  border-radius: 0;
+  background: none;
   color: var(--ink-muted);
   font-family: var(--font-sans);
   font-size: var(--type-label);
   font-weight: var(--weight-regular);
+  letter-spacing: normal;
   line-height: 1.4;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     color var(--motion-hold-duration, 90ms) linear,
-    border-color var(--motion-hold-duration, 90ms) linear;
+    box-shadow var(--motion-hold-duration, 90ms) linear;
 }
 
-.panel__close:hover,
-.panel__close:focus-visible,
-.panel__back:hover,
-.panel__back:focus-visible {
+:is(.panel__close, .panel__back, .table__bar button, .table__search button:not(.table__search-clear), .table__action, .table__foot button, .source-chips__clear):hover:not(:disabled):not([aria-disabled="true"]) {
   color: var(--ink);
-  border-color: var(--ink);
+}
+
+/* The current one: the canvas's mark for the surface you are on. */
+:is(.table__bar button, .table__action, .table__foot button):is([aria-pressed="true"], [data-active="true"]) {
+  color: var(--ink);
+  box-shadow: inset 0 -1px 0 0 var(--ink);
+}
+
+:is(.panel__close, .panel__back, .table__bar button, .table__search button, .table__action, .table__foot button, .source-chips__clear):is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.42;
+  cursor: default;
+}
+
+:is(.panel__close, .panel__back, .table__bar button, .table__search button:not(.table__search-clear), .table__action, .table__foot button, .source-chips__clear):focus-visible {
+  position: relative;
+  outline: 2px solid var(--ink);
+  outline-offset: -3px;
+}
+
+/* A strip: the buttons of one group stand edge to edge and share the hairline
+   between them. A strip may hold one button. */
+.panel__strip,
+.table__subjects,
+.table__actions {
+  display: flex;
+  gap: 0;
+}
+
+:is(.panel__strip, .table__subjects, .table__actions) > * + * {
+  margin-left: -1px;
 }

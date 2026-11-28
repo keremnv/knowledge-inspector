@@ -327,24 +327,17 @@
   white-space: nowrap;
 }
 
-/* The type chip is the close chip is the table bar's button: `padding: 3px
-   9px`, one label size, one line box. They are the same chip in the same
-   product, and the reader used to size its pair off `--reader-size` — two
-   controls whose geometry depended on how large the subject's name was set. */
-.world-reader__header .node-reader__kind,
-.world-reader__header .panel__close,
-.world-reader__header .panel__back {
+/* The type is a reading, not a control (the button rule, DECISIONS.md
+   2026-11-28): lettering beside the name, with no box, so it is never taken for
+   something to press. Back and close are drawn by panelChrome.css. */
+.world-reader__header .node-reader__kind {
   display: inline-flex;
   align-items: center;
-  box-sizing: border-box;
-  /* `auto`, against the base chip's `calc(1.25 * var(--reader-size))`. An
-     explicit height is what made these two grow and shrink with the heading;
-     padding and one line box give the same 21px the dock's buttons are. */
   height: auto;
   margin: 0;
-  padding: 3px 9px;
-  border: 1px solid var(--rule);
-  background: var(--canvas);
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ink-muted);
   font-family: var(--font-sans);
   font-size: var(--type-label);
@@ -363,8 +356,7 @@
   flex: 0 1 auto;
 }
 
-.world-reader__header .panel__close,
-.world-reader__header .panel__back {
+.world-reader__header .panel__strip {
   flex: 0 0 auto;
   align-self: center;
 }
@@ -477,9 +469,10 @@
   border-left: 1px solid var(--rule);
 }
 
+/* The panel's main actions answer as every button does: colour only. */
 .world-reader__actions .node-reader__link:hover:not(:disabled),
 .world-reader__actions .node-reader__link:focus-visible {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  background: none;
   color: var(--ink);
 }
 
@@ -819,10 +812,8 @@
    already faded away by the time this loses a pixel — `.table__said` takes the
    free space and gives all of it back first. */
 .table__subjects {
-  display: flex;
   flex: 0 1 auto;
   min-width: 0;
-  gap: 6px;
   overflow: hidden;
 }
 
@@ -839,9 +830,7 @@
 }
 
 .table__actions {
-  display: flex;
   flex: 0 0 auto;
-  gap: 6px;
   margin-left: auto;
 }
 
@@ -850,41 +839,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.table__bar button,
-.table__search button,
-.table__action {
-  padding: 3px 9px;
-  font: inherit;
-  font-size: var(--type-label);
-  color: var(--ink-muted);
-  background: var(--canvas);
-  border: 1px solid var(--rule);
-  cursor: pointer;
-  transition:
-    color var(--motion-hold-duration, 90ms) linear,
-    border-color var(--motion-hold-duration, 90ms) linear;
-}
-
-/* One hover for every bordered chip, the one Back and close already had: the
-   label and the border go to ink. A disabled chip fades and does not answer. */
-.table__bar button:hover:not(:disabled),
-.table__search button:hover,
-.table__action:hover:not(:disabled),
-.table__foot button:hover:not(:disabled):not([aria-disabled="true"]),
-.table__bar button[aria-pressed="true"] {
-  color: var(--ink);
-}
-.table__bar .table__action:hover:not(:disabled),
-.table__search button:hover,
-.table__action:hover:not(:disabled),
-.table__foot button:hover:not(:disabled):not([aria-disabled="true"]) {
-  border-color: var(--ink);
-}
-.table__action:disabled { opacity: 0.42; cursor: default; }
-
-.table__bar button[aria-pressed="true"] {
-  border-color: var(--ink);
-}
+/* How the bar's buttons are drawn: panelChrome.css, the button rule. */
 
 .table__head {
   display: grid;
@@ -935,21 +890,6 @@
   border-top: 1px solid var(--rule);
 }
 
-.table__foot button {
-  padding: 3px 9px;
-  font: inherit;
-  font-size: var(--type-label);
-  color: var(--ink-muted);
-  background: var(--canvas);
-  border: 1px solid var(--rule);
-  cursor: pointer;
-}
-
-
-.table__foot button:disabled, .table__foot button[aria-disabled="true"] {
-  opacity: 0.42;
-  cursor: default;
-}
 
 .table__spacer {
   position: relative;
@@ -1703,8 +1643,8 @@ button.change__row:hover .change__name {
 .table__filters label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .table__filters > span { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .table__empty { margin: 0; padding: 12px; color: var(--ink-muted); }
-.table__search input:focus-visible, .table__search button:focus-visible,
-.table__filters select:focus-visible, .table__row:focus-visible, .table__action:focus-visible, .table__foot button:focus-visible {
+.table__search input:focus-visible, .table__search-clear:focus-visible,
+.table__filters select:focus-visible, .table__row:focus-visible {
   outline: 1px solid var(--ink);
   outline-offset: -1px;
 }
@@ -1906,23 +1846,12 @@ button.change__row:hover .change__name {
 /* A navigation row inside an inset section returns to the panel's text edge. */
 .node-reader__link--bleed { margin-inline: calc(-1 * var(--reader-inset)); width: calc(100% + 2 * var(--reader-inset)); }
 
-/* One control height (base.css): the bar's chips, the search row's buttons, the
-   foot's buttons and the filter selects stand as tall as the field beside them. */
-.table__bar button,
-.table__search button,
-.table__action,
-.table__foot button,
+/* One control height (base.css) for the filter selects, as for every panel
+   button (panelChrome.css). A dropdown is pressed, not typed into: no fill. */
 .table__filters select {
   box-sizing: border-box;
   height: var(--control-height, 26px);
   padding-top: 0;
   padding-bottom: 0;
+  background: none;
 }
-.table__bar button,
-.table__search button,
-.table__action,
-.table__foot button {
-  display: inline-flex;
-  align-items: center;
-}
-

@@ -259,3 +259,38 @@ the reflow at once, so a fading copy would stand where nothing is.
 **Status.** Decided (types and the count on 2026-11-28). The server mode is in `API_CONTRACT.md`, "Column filter";
 the chips and "+ filter" are applied; the column menu and the single footer are next.
 
+
+## 2026-11-28 · Buttons: the canvas's drawing, at the panel's size
+
+**The question.** Panel buttons had drifted from the canvas's and from each other: the panels filled theirs with the
+canvas colour (a pale box on the grey table panel, invisible on the reader, which is canvas-coloured), the reader's
+back and close were 22px beside the table's 26px, and the reader's type label was drawn as a button though nothing
+presses it.
+
+**The rule.** One drawing and one behaviour everywhere, the canvas's (the instrument band, the top bar); two sizes;
+four roles.
+
+- **Drawing.** A button is lettering in a hairline box, with no fill. Muted ink at rest; full ink under the
+  pointer, and nothing else changes (no border change, no tint). The current or pressed one is in ink with a 1px
+  underline. Focus is a 2px ink outline inside the box. A disabled one fades to 42% and does not answer.
+- **Strips.** Neighbouring buttons share one box, divided by hairlines: `tables | back`, `table info | close`,
+  `back | close` in the reader, a filter chip's `condition | ×`. A button alone is a strip of one.
+- **Fields are wells.** What you type into keeps the canvas fill, which says "type here". What you press, including
+  a dropdown, has none.
+- **Two sizes.** Chrome on the canvas: 28–30px (`--chrome-cell`), body type. Panels: 26px (`--control-height`), label
+  type, so a panel's buttons stand as tall as its search field and do not outweigh the rows they frame. As desktop
+  toolkits do, the sizes differ and nothing else does.
+- **Four roles**, each drawn the same wherever it appears:
+  - *commands in a strip* (back, close, table info, the pager, schema, show): as above;
+  - *tokens* (filter chips): the same drawing; a token is a word of the sentence that defines the set, with its own ×;
+  - *a panel's main actions* (the reader's full-width reveal | remove): cells divided by hairlines across the panel's
+    foot; the same hover, colour only;
+  - *readings* (the reader's type, "span"): lettering, no box, so a fact is never mistaken for a control.
+
+Rows, list items and sortable column names are not buttons in this sense; they keep their own hover (2026-11-27).
+
+**Amends** "One hover per kind of control" (2026-11-27): a bordered control's hover is its label going to ink; its
+border no longer does, and the reader's action bar answers with colour, not a tint.
+
+**Status.** Decided. Applied in the button-rule change, before the column menu and the single footer, which are built
+from these strips.
