@@ -93,7 +93,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
         const point = await canvasPoint(page, members[1].id, true);
         await page.touchscreen.tap(point.x, point.y);
         await expect(sourceList(page).locator(`[data-field-reference="${members[1].id}"]`)).toHaveAttribute('aria-pressed', 'true');
-        await expect(sourceReader(page).locator('[data-reference-status]')).toHaveText('resolved');
+        await expect(sourceReader(page).locator('[data-reference-status]')).toHaveAttribute("data-reference-status", "resolved");
       });
     } finally { await page.close(); await f.dispose(); }
   });

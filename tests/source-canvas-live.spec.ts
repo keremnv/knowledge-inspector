@@ -50,7 +50,7 @@ for(const motion of ['reduce','no-preference'] as const)for(const width of [1440
     await list(p).getByRole('button',{name:'Evil Walks',exact:true}).press("Enter");await rest(p,4);
     expect((await state(p)).edges.filter((e:any)=>!e.id.startsWith('source-carrier:')&&!e.id.startsWith('source-summary:')).every((e:any)=>e.style.labelOpacity===1)).toBe(true);
     // The actual plate, not an invented target or a click on its carrier.
-    let at=await point(p,observation.id,true);await p.mouse.click(at.x,at.y);await expect(reader(p).locator('h2')).toContainText('reference');await expect(reader(p).locator('[data-reference-status]')).toHaveText('resolved');
+    let at=await point(p,observation.id,true);await p.mouse.click(at.x,at.y);await expect(reader(p).locator('h2')).toContainText('reference');await expect(reader(p).locator('[data-reference-status]')).toHaveAttribute("data-reference-status", "resolved");
     await expect(list(p).locator(`[data-field-reference="${observation.id}"]`)).toHaveAttribute('aria-pressed','true');
     // An endpoint stands independently of its observation's display.
     await reader(p).getByRole('button',{ name: /, the record this references$/ }).click();await expect(reader(p).locator('[data-placement="show"]')).toHaveText('reveal');await reader(p).getByRole('button',{name:'Back',exact:true}).click();await reader(p).getByRole('button',{name:'hide connection',exact:true}).click();await rest(p,4);

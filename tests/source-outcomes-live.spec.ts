@@ -56,7 +56,7 @@ for (const keyRows of [2, 3]) test(`once the session can hand out no more record
     await expect(tables(page).locator("tbody tr")).toHaveCount(3);
     // Nothing can be kept: no button, and the cause said once, where the action would be.
     await expect(keep(page)).toHaveCount(0);
-    await expect(tables(page).locator("[data-placement-limit]")).toHaveText("this session's record limit is reached");
+    await expect(tables(page).locator("[data-placement-limit]")).toHaveText("session record limit");
     await expect(outcomeOf(page)).toHaveCount(0);
     expect(await captureFingerprint()).toEqual(before);
   }, { key_rows: keyRows }));
@@ -121,16 +121,17 @@ test("keeping a set whose records are already on the canvas says so", async ({ p
   }));
 });
 
-test("a file with no primary or foreign keys says what that means on its first screen", async ({ page }) => {
+test("a file with no primary or foreign keys says so in the table list's caption, with what it means under it", async ({ page }) => {
   await fixture("CREATE TABLE player(id TEXT, name TEXT); CREATE TABLE season(player TEXT, year INTEGER); CREATE TABLE item(parent_id INTEGER);", async (db) =>
     serveSource(db, async ({ origin }) => {
       await page.goto(`${origin}/source`);
-      const note = page.locator(".source-declared-note");
-      await expect(note).toBeVisible();
-      await expect(note).toContainText("declares no primary keys and no foreign keys");
-      await expect(note).toContainText("cannot be placed on the canvas or followed through declared references");
-      await expect(note).toContainText("not whether the data relates");
-      await expect(tables(page).locator("[data-declared-note]")).toContainText("declares no primary keys");
+      await expect(tables(page).locator(".table__meta")).toContainText("no primary keys · no foreign keys");
+      const note = tables(page).locator("[data-declared-note]");
+      await expect(note.locator("summary")).toHaveText("no primary keys · no foreign keys");
+      await expect(note).toContainText("No record can be placed or followed.");
+      await expect(note).toContainText("not whether its data relates");
+      // Said once, in the table list: not again over the canvas.
+      await expect(page.locator(".source-declared-note")).toHaveCount(0);
     }));
 });
 
@@ -150,10 +151,11 @@ test("an invalid declaration is explained in plain words where it is listed", as
     await choose(page, "team");
     await tables(page).locator('[data-row-position="1"]').click();
     const limit = reader(page).locator(".source-incoming [data-declaration-limit]");
-    await expect(limit).toContainText("This foreign key references columns that do not uniquely identify a parent record.");
+    await expect(limit.locator("summary")).toHaveText("stat · team_code · parent not unique");
+    await expect(limit).toContainText("The columns it references do not identify one parent record, so it is not followed.");
     await expect(limit).toContainText("parent_key_not_eligible_unique_constraint");
     await choose(page, "stat");
     await tables(page).getByRole("button", { name: "table info" }).click();
-    await expect(reader(page).locator("[data-declaration-limit]").first()).toContainText("invalid declaration");
+    await expect(reader(page).locator("[data-declaration-limit]").first()).toContainText("parent not unique");
   }));
 });

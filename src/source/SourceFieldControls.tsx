@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { CANVAS_CONNECTIONS, HIDE_CONNECTION, referenceName } from "./SourceReferences";
-import { identityLimitation } from "./SourceDetails";
+import { CANVAS_CONNECTIONS, HIDING_CONNECTIONS, referenceName } from "./SourceReferences";
 import { ReaderAction, ReaderActions } from "../world/ReaderChrome";
-import type { SourceCatalogue, SourceIdentity } from "../api/source";
 import { placedRecordName, sourceConnectionName, type PlacedReference, type PlacedRecord } from "./sourceField";
 
-type Relation = SourceCatalogue["relations"][number];
 
 /**
  * Show on canvas, for a record whose verified read succeeded in this context.
@@ -26,10 +23,6 @@ export function SourcePlacement({ placed, onShow, onRemove }: {
   </div>;
 }
 
-/** Why a row without a registered handle stays in its table. */
-export function SourceUnplaceable({ relation, identity }: { relation: Relation; identity?: SourceIdentity }) {
-  return <p className="source-placement source-placement--unavailable">canvas placement unavailable · {relation.kind === "view" ? "computed view output" : identityLimitation(identity ?? relation.identity) ?? "record identity unavailable"} · this page only</p>;
-}
 
 /**
  * The placed records, as controls: the keyboard's way onto the canvas.
@@ -69,13 +62,13 @@ export function SourceFieldList({ records, names, references, selected, onSelect
       const name = sourceConnectionName(reference, nameOf);
       return <li className="instrument__group" key={reference.elementId}>
         <button type="button" data-field-reference={reference.elementId} aria-pressed={reference.elementId === selected} onClick={() => onSelect(reference.elementId)}>{name}</button>
-        <button type="button" data-field-hide={reference.elementId} aria-label={`hide connection ${name}`} title={HIDE_CONNECTION} onClick={() => onRemove(reference.elementId)}>×</button>
+        <button type="button" data-field-hide={reference.elementId} aria-label={`hide connection ${name}`} title="hide connection" onClick={() => onRemove(reference.elementId)}>×</button>
       </li>;
     })}</ul>
   </section>
   <div className="instrument__group" role="group" aria-label="Arrange the canvas">
-    <button type="button" onClick={onSeparate} title="Push apart only what is sitting on top of something else">separate</button>
-    {onUndoSeparate && <button type="button" onClick={onUndoSeparate} title="Put back what separate displaced">undo separate</button>}
+    <button type="button" onClick={onSeparate} title="push apart only what is sitting on top of something else">separate</button>
+    {onUndoSeparate && <button type="button" onClick={onUndoSeparate} title="put back what separate displaced">undo separate</button>}
   </div></>;
 }
 
@@ -109,6 +102,15 @@ export type SourceShow = { connections: boolean; hiddenTables: string[]; /** The
 /** The owner wants schema names on by default (O12, 2026-10-25); World starts with them off. */
 export const schemaNamed = (show: SourceShow) => show.namedAtRest ?? true;
 export const SOURCE_SHOW_DEFAULT: SourceShow = { connections: true, hiddenTables: [] };
+
+/** The schema view's legend (copy table A3–A6, A9): each standing truth about identity, declarations and values, once. */
+const SCHEMA_LEGEND: [string, string][] = [
+  ["verified identity", "The row is found again by its key in this capture. It says nothing about whether its values are true."],
+  ["resolved", "The referenced row was found in this capture, compared as SQLite compares the parent key. It says nothing about whether the link is true."],
+  ["declared foreign key", "What the file declares, not that SQLite enforced it when the rows were written."],
+  ["declared type", "What the schema says a column holds; each value is stored as its own class, which may differ."],
+  ["REAL", "Shown rounded for reading; its exact bits are under value details."],
+];
 
 /**
  * World's show filter, over what Source draws. World's keys are construction
@@ -150,15 +152,18 @@ export function SourceShowBand({ show, tables, onShow, schema = false }: {
         setPinned(false); suppressHover.current = true; setHovered(false);
       }}>show</button></div>
     <div className="world-filter__menu"><div className="instrument__group" role="group" aria-label="Show">
-      {schema ? key("names", schemaNamed(show), schemaNamed(show) ? "Show names on focus only" : "Keep names visible",
+      {schema ? key("names", schemaNamed(show), schemaNamed(show) ? "show names on focus only" : "keep names visible",
         () => onShow((current) => ({ ...current, namedAtRest: !schemaNamed(current) })), "names") : <>
-      {key("connections", show.connections, `${show.connections ? "Hide" : "Show"} connections on the canvas`,
+      {key("connections", show.connections, `${show.connections ? "hide" : "show"} connections on the canvas`,
         () => onShow((current) => ({ ...current, connections: !current.connections })), "source-connections", "source-show-connections-note")}
       {tables.map((table) => {
         const on = !show.hiddenTables.includes(table);
-        return key(table, on, `${on ? "Hide" : "Show"} ${table} records on the canvas`, () => onShow((current) => ({ ...current,
+        return key(table, on, `${on ? "hide" : "show"} ${table} records on the canvas`, () => onShow((current) => ({ ...current,
           hiddenTables: on ? [...current.hiddenTables, table] : current.hiddenTables.filter((name) => name !== table) })), "source-table");
       })}</>}
-    </div>{!schema && <p className="world-show__note" id="source-show-connections-note" data-canvas-connections>{CANVAS_CONNECTIONS}</p>}</div>
+    </div>{schema
+      // The schema view's legend: what identity, resolution, declarations and values mean, said once (copy table A3–A6, A9).
+      ? <dl className="world-show__note source-legend" data-schema-legend>{SCHEMA_LEGEND.map(([term, sentence]) => <div key={term}><dt>{term}</dt><dd>{sentence}</dd></div>)}</dl>
+      : <p className="world-show__note" id="source-show-connections-note" data-canvas-connections>{CANVAS_CONNECTIONS} {HIDING_CONNECTIONS}</p>}</div>
   </div>;
 }

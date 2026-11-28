@@ -349,4 +349,12 @@ as a shortcut (C6); "add a condition to narrow it" (W3); a repeated JSON key get
 to: applying a row records the change that applied it, and the row keeps the words as they were; a later change of
 words updates the row and notes when and why; new copy gets a new row; a row is never deleted.
 
-**Status.** Decided, and expected to be revised as the copy table is worked through.
+**Applied** (first pass, 2026-11-28): every row except those kept as they were and those left for later (keep all,
+precise lookup). A cause is now its label beside what it describes (a table's beside its name: "link · view"; a
+row's in the Reader's caption: "row 3 · view"; a declaration's beside it), with its one sentence under the label's
+own disclosure; failures are a label with what follows and the code under "details"; the standing truths are said
+once (the show band for connections, the schema view's show band as its legend, capture details in the table list).
+Where the build differs slightly from an approved row, the row says so under `revised`. Before and after
+screenshots: `docs/prose-cleanup/`.
+
+**Status.** Decided and applied; expected to be revised as the words are used.

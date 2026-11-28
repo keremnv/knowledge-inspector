@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { SourceOrder, SourceSearch, SourceRow, SourceRows } from "../api/source";
-import { identityLimitation, Loading, Problem } from "./SourceDetails";
+import { Cause, Loading, Problem } from "./SourceDetails";
+import { identityExplanation } from "./sourceExplain";
 import { SourceValue } from "./SourceValue";
 import { useSourceScroll, type SourceScrollPosition } from "./SourcePanel";
 import { TableFooter } from "../world/tableChrome";
@@ -93,19 +94,21 @@ export function SourceRowsView({ name, named, onName, hidden, onHide, onShow, on
   const hiddenItems: MenuItem[] = [
     ...hiddenHere.map((column) => ({ key: column, label: `show ${column}`, kind: "action" as const, onSelect: () => { onShow([column]); setReturnTo({ column }); } })),
     ...(hiddenHere.length > 1 ? [{ key: "all", label: "show all", kind: "action" as const, separated: true, onSelect: () => { onShow(hiddenHere); setReturnTo({ column: hiddenHere[0] }); } }] : []),
+    // A standing fact about hidden columns, said where they are listed (copy table W10).
+    ...(searching ? [{ key: "note", label: "the search also looks here", kind: "note" as const, separated: true }] : []),
   ];
   return <div className="source-browse">
     <div className="source-browse__status" aria-live="polite">
-      {error ? <><Problem error={error} onRetry={onRetry} narrow={searching ? "Narrow it: under precise lookup, search one column, or look up an exact key." : "Choose fewer rows per page."} />
-        {searching && <p>filter incomplete · no absence claim</p>}</> : !rows ? <Loading /> : <>
-        {rows.ordering === "unspecified_window_only" && <p>{identityLimitation(rows.identity) ?? "unordered rows"} · positions apply to this page only</p>}
-        {rows.order?.tiebreak === "unspecified" && <p>ties in {rows.order.column} keep no fixed order · positions apply to this page only</p>}
-        {!!search?.reference?.unchecked_rows && <p>{search.reference.unchecked_rows} {search.reference.unchecked_rows === 1 ? "row" : "rows"} with a BLOB over 1 MiB could not be checked · not listed</p>}
+      {error ? <><Problem error={error} onRetry={onRetry} narrow={searching ? "add a condition to narrow it" : "choose fewer rows per page"} />
+        {searching && <Cause label="search incomplete" sentence="The search did not finish, so a row not listed may still match." />}</> : !rows ? <Loading /> : <>
+        {/* A table's cause is said beside its name (copy table I13); a window unordered for no named cause still says so. */}
+        {rows.ordering === "unspecified_window_only" && !identityExplanation(rows.identity) && <p>unordered rows</p>}
+        {!!search?.reference?.unchecked_rows && <p>{search.reference.unchecked_rows} not checked · BLOB over 1 MiB</p>}
       </>}
     </div>
     <div className="table__scroll source-row-scroll" {...viewport} role="region" aria-label={`${name} rows`} tabIndex={0} aria-busy={!rows && !error}>
-      {rows && (rows.returned === 0 ? <p>{search ? search.completion !== "complete" ? "filter incomplete" : offset > 0 ? "no further matches"
-        : search.search.mode === "reference" ? "no referencing rows in this capture" : search.search.mode === "filter" ? "no matches" : `no matches · ${search.search.case === "match" ? "matches case" : "ignores case"}; NULL and BLOB excluded` : "no rows on this page"}</p> : <table className="table__data source-row-table"><thead><tr><th scope="col"><span className="sr-only">Window position</span></th>{shown.map((column) => {
+      {rows && (rows.returned === 0 ? <p>{search ? search.completion !== "complete" ? "search incomplete" : offset > 0 ? "no further matches"
+        : search.search.mode === "reference" ? "no referencing rows" : "no matches" : "no rows"}</p> : <table className="table__data source-row-table"><thead><tr><th scope="col"><span className="sr-only">Window position</span></th>{shown.map((column) => {
           const sorted = order?.column === column.name ? order : null;
           // A header press opens the column's menu (sort, filter, name, hide); nothing is hidden behind
           // a repeated press. The arrow is the order's picture, hidden from speech: aria-sort says it.
@@ -113,11 +116,10 @@ export function SourceRowsView({ name, named, onName, hidden, onHide, onShow, on
           return <th scope="col" key={column.name} data-column={column.name} aria-sort={sorted ? sorted.desc ? "descending" : "ascending" : undefined}>
             <button type="button" className="source-column" data-sorted={sorted ? sorted.desc ? "desc" : "asc" : undefined}
               aria-haspopup="menu" aria-expanded={menuOpen && menu?.column === column.name}
-              onClick={(event) => openMenu(column.name, event.currentTarget)}>{column.name}{sorted && <span className="source-column__sort" aria-hidden="true">{sorted.desc ? "↓" : "↑"}</span>}<span className="source-column__mark" aria-hidden="true">▾</span></button>{column.name === named && <small className="source-named" title={`${name} records are named by ${named} on the canvas: your choice, in this tab`}>name</small>}</th>;
+              onClick={(event) => openMenu(column.name, event.currentTarget)}>{column.name}{sorted && <span className="source-column__sort" aria-hidden="true">{sorted.desc ? "↓" : "↑"}</span>}<span className="source-column__mark" aria-hidden="true">▾</span></button>{column.name === named && <small className="source-named" title={`named by ${named}`}>name</small>}</th>;
         })}{hiddenHere.length > 0 && <th scope="col" className="source-hidden-columns">
           {/* Hidden columns come back from where they left, said as an exception in place. */}
           <button type="button" className="source-column" data-hidden-columns aria-haspopup="menu" aria-expanded={menuOpen && menu?.column === null}
-            title={searching ? "the search still looks in hidden columns" : undefined}
             onClick={(event) => openMenu(null, event.currentTarget)}>{hiddenHere.length} hidden<span className="source-column__mark" aria-hidden="true">▾</span></button></th>}</tr></thead>
         {/* The whole row is the pointer target, as in World's tables; the
             first cell stays the one keyboard control so the table keeps its
@@ -128,7 +130,7 @@ export function SourceRowsView({ name, named, onName, hidden, onHide, onShow, on
             selecting. */}
         <tbody>{rows.rows.map((row, index) => <tr {...still("rowsNeverFly")} key={index} className={row === selected || row.record_id && row.record_id === selected?.record_id ? "is-selected" : ""}
           data-present={!!row.record_id && placed.has(row.record_id) || undefined}
-          title={row.record_id && placed.has(row.record_id) ? "Right-click takes this row off the canvas" : undefined}
+          title={row.record_id && placed.has(row.record_id) ? "right-click takes it off the canvas" : undefined}
           onContextMenu={row.record_id && placed.has(row.record_id) ? (event) => { event.preventDefault(); onTakeOff(row.record_id!); } : undefined}
           onClick={(event) => { if (!(event.target as Element).closest("button") && window.getSelection()?.isCollapsed !== false) onSelect(row); }}>
           <td><button data-row data-focus-subject={row === selected || !!row.record_id && row.record_id === selected?.record_id || undefined} type="button" data-row-position={offset + index + 1} aria-label={rowName?.(row) ?? `row ${offset + index + 1}`} aria-pressed={row === selected || !!row.record_id && row.record_id === selected?.record_id} onClick={() => onSelect(row)} />
@@ -150,12 +152,15 @@ export function SourceRowsView({ name, named, onName, hidden, onHide, onShow, on
         {search?.filter?.count && (search.filter.count.status === "exact" ? ` of ${search.filter.count.value!.toLocaleString("en-US")}`
           : search.filter.count.status === "at_least" ? ` of ${search.filter.count.value!.toLocaleString("en-US")}+` : " · count unavailable")}
         {order && <span data-sorted-by> · by {order.column} <span aria-hidden="true">{order.desc ? "↓" : "↑"}</span><span className="sr-only">{order.desc ? "descending" : "ascending"}</span></span>}
-        {/* The one exception said here: a search that stopped at its bound is not every match. */}
-        {!rows.has_more && search && search.completion !== "complete" && " · bounded results"}</> : "none" : "loading…"}</span>
+        {/* The exceptions said here: a search stopped at its bound, and rows past the offset limit. */}
+        {!rows.has_more && search && search.completion !== "complete" && " · stopped at its limit"}
+        {rows.has_more && rows.next_offset !== null && rows.next_offset > 1_000_000 && " · offset limit"}</> : "none" : "loading…"}</span>
+      {/* Ties in the order: its label beside the order, its sentence under it (copy table W1). */}
+      {!error && rows?.order?.tiebreak === "unspecified" && <Cause className="source-pager__cause" label="ties unordered"
+        sentence={`Rows with the same ${rows.order.column} may come in a different order each time, so a position holds only on its page.`} />}
       <MenuButton className="source-pager__size" label="rows per page" value={limit} onChange={(size) => onPage(0, size)}
         options={[1, 10, 25, 50].map((size) => ({ value: size, label: `${size} rows` }))} />
       {actions}
     </TableFooter>
-    {rows?.has_more && rows.next_offset !== null && rows.next_offset > 1_000_000 && <p>further rows exceed the offset limit</p>}
   </div>;
 }

@@ -64,15 +64,15 @@ export function Field({ value, onChange, label, placeholder = label, onClear, cl
 export type MenuItem = {
   key: string;
   label: ReactNode;
-  /** radio: one of a set (✓ on the chosen one); checkbox: on or off; action: does a thing. */
-  kind?: "radio" | "checkbox" | "action";
+  /** radio: one of a set (✓ on the chosen one); checkbox: on or off; action: does a thing; note: a muted line, not pressed. */
+  kind?: "radio" | "checkbox" | "action" | "note";
   checked?: boolean;
   disabled?: boolean;
   /** A hairline above this item: the start of another group. */
   separated?: boolean;
   /** The value it stands for, as `data-value` (what tests and callers pick by). */
   value?: string;
-  onSelect: () => void;
+  onSelect?: () => void;
 };
 
 /**
@@ -171,11 +171,12 @@ export function Menu({ anchor, items, label, open, onClose }: {
   return createPortal(<div ref={list} role="menu" aria-label={label} tabIndex={-1} onKeyDown={keys}
     className={cx("ui-menu", "motion-layer", "motion-layer--rise", place?.above && "ui-menu--above", shown && place && "is-in")}
     style={{ left: place?.left ?? -9999, top: place?.top ?? -9999, minWidth: place?.minWidth }}>
-    {items.map((item) => <div key={item.key} role={item.kind === "radio" ? "menuitemradio" : item.kind === "checkbox" ? "menuitemcheckbox" : "menuitem"}
+    {items.map((item) => item.kind === "note" ? <div key={item.key} role="none" className={cx("ui-menu__note", item.separated && "ui-menu__item--separated")}>{item.label}</div>
+      : <div key={item.key} role={item.kind === "radio" ? "menuitemradio" : item.kind === "checkbox" ? "menuitemcheckbox" : "menuitem"}
       aria-checked={item.kind && item.kind !== "action" ? Boolean(item.checked) : undefined} aria-disabled={item.disabled || undefined}
       tabIndex={-1} data-value={item.value} className={cx("ui-menu__item", item.separated && "ui-menu__item--separated")}
-      onClick={() => { if (item.disabled) return; item.onSelect(); onClose(true); }}
-      onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && !item.disabled) { event.preventDefault(); item.onSelect(); onClose(true); } }}>
+      onClick={() => { if (item.disabled) return; item.onSelect?.(); onClose(true); }}
+      onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && !item.disabled) { event.preventDefault(); item.onSelect?.(); onClose(true); } }}>
       <span className="ui-menu__check" aria-hidden="true">{item.checked ? "✓" : ""}</span>
       <span className="ui-menu__label">{item.label}</span>
     </div>)}

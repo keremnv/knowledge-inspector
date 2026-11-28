@@ -49,6 +49,18 @@ export type CopyRow = {
 /** When Kerem approved the table as proposed. */
 export const COPY_APPROVED = "2026-11-28";
 
+/** The change that applied the first pass of the table (every row not kept as it was or left for later). */
+const FIRST_PASS = "prose cleanup, PR #14";
+/** Where the first pass built something slightly different from the approved row: said, so the row stays true. */
+const FIRST_PASS_REVISED: Record<string, string> = {
+  A6: "The legend says it; value details still label the stored class \"SQLite TEXT\", not \"stored as\".",
+  A7: "Capture details stay in the table list and in the empty Reader, whose only content they are.",
+  R1: "The \"repeated key\" label was already there; its sentence stays as the label's hover title, which repeats it.",
+  W1: "\"ties unordered\" sits beside the footer's order as its own disclosure.",
+  N2: "The details sentence is one line after the tables not searched: \"search those from their own tables\".",
+  I13: "A window unordered for no named cause still says \"unordered rows\".",
+};
+
 export const COPY_AREAS = [
   "standing truths",
   "why rows cannot be placed",
@@ -557,6 +569,12 @@ export const COPY: CopyRow[] = [
     proposed: "searching… / no matches / no matches · [n] tables not searched",
   },
   {
+    id: "N9", area: "find", kind: "C", fate: "label",
+    current: "the search stopped early · continue",
+    where: "the find list's last option when a search stopped at its limit (SourceGlobalFind.tsx); found while applying",
+    proposed: "stopped early · continue",
+  },
+  {
     id: "N8", area: "find", kind: "C", fate: "keep",
     current: "[table] · no verified key",
     where: "a found row without a record identity (SourceWorkspace.tsx)",
@@ -599,6 +617,12 @@ export const COPY: CopyRow[] = [
     where: "hover titles on a placed row and on a table in the list (SourceRowsView.tsx, SourceWorkspace.tsx)",
     proposed: "right-click takes it off the canvas",
     question: "A shortcut, not a reason, so a title may carry it; the action is also in the Reader (\"remove\"). Keep as a title?",
+  },
+  {
+    id: "C8", area: "canvas", kind: "C", fate: "label",
+    current: "the schema could not be read",
+    where: "over the schema view when its read fails (SourceWorkspace.tsx); found while applying",
+    proposed: "schema unavailable",
   },
   {
     id: "C7", area: "canvas", kind: "B", fate: "keep",
@@ -648,3 +672,11 @@ export const COPY: CopyRow[] = [
     question: "Its controls are hidden; left as is until they return.",
   },
 ];
+
+// The first pass, applied: every row except those kept as they were or left for later.
+for (const row of COPY) {
+  if (row.fate === "deferred" || (row.fate === "keep" && !row.proposed)) continue;
+  row.applied ??= FIRST_PASS;
+  const note = FIRST_PASS_REVISED[row.id];
+  if (note && !row.revised?.some((change) => change.note === note)) row.revised = [...(row.revised ?? []), { date: "2026-11-28", note }];
+}

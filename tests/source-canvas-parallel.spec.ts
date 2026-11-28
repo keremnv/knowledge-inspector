@@ -72,7 +72,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
           const picked = shown[1].id, pickAt = await canvasPoint(page, picked, true);
           await page.mouse.click(pickAt.x, pickAt.y);
           await expect(sourceList(page).locator(`[data-field-reference="${picked}"]`)).toHaveAttribute('aria-pressed', 'true');
-          await expect(sourceReader(page).locator('[data-reference-status]')).toHaveText('resolved');
+          await expect(sourceReader(page).locator('[data-reference-status]')).toHaveAttribute("data-reference-status", "resolved");
           // Hiding one connection cannot remove an unrelated observation or any endpoint.
           await sourceReader(page).getByRole('button', { name: 'hide connection', exact: true }).click();
           await canvasRest(page, 'source', nodes);

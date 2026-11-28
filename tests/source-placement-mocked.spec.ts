@@ -135,7 +135,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await expect(reader(page).getByRole("button", { name: "close" })).toBeFocused();
       // Canonical Reader order: subject chrome, readable evidence, pinned actions.
       // The declared references wait behind their own disclosure (O14.2), first.
-      for (const label of ["references", "value details", "identity details", "source details"]) {
+      for (const label of ["references", "value details", "identity details"]) {
         await page.keyboard.press("Tab");
         await expect(reader(page).getByText(label, { exact: true })).toBeFocused();
       }
@@ -242,7 +242,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
     test("keyless window rows and computed view output offer no placement", async ({ page }) => {
       await mock(page);
       await page.goto("/source?placement=explicit");
-      for (const [name, kind, text] of [["Bare", "table", "no primary key"], ["Shown", "view", "computed view output"]] as const) {
+      for (const [name, kind, text] of [["Bare", "table", "no primary key"], ["Shown", "view", "row 3 · view"]] as const) {
         await choose(page, name, kind);
         await tables(page).locator('[data-row-position="3"]').click();
         await expect(reader(page)).toContainText(text);
@@ -261,7 +261,7 @@ test("a record grounded in another generation stops reads and is never placeable
   await page.goto("/source?placement=explicit");
   await choose(page, "Alpha");
   await tables(page).locator('[data-row-position="1"]').click();
-  await expect(page.getByRole("heading", { name: "source reads stopped" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "reads stopped" })).toBeVisible();
   await expect(page.getByRole("alert").first()).toContainText("source_context_mismatch");
   await expect(page.locator("[data-placement]")).toHaveCount(0);
   await expect(page.locator(".source-canvas > .source-layer:not(.source-schema) canvas")).toHaveCount(0);
@@ -282,7 +282,7 @@ for (const status of [410, 409, 503] as const) {
     await expect.poll(async () => (await drawn(page)).filter((mark) => mark.at).length).toBe(1);
     failing = true;
     await tables(page).locator('[data-row-position="2"]').click();
-    await expect(page.getByRole("heading", { name: "source reads stopped" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "reads stopped" })).toBeVisible();
     // Unmounted in the same commit as the stop: nothing old fades as if current.
     await expect(page.locator(".source-canvas > .source-layer:not(.source-schema) canvas")).toHaveCount(0);
     await expect(fieldList(page)).toHaveCount(0);

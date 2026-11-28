@@ -165,6 +165,12 @@
   cursor: default;
 }
 
+.ui-menu__note {
+  padding: 6px 14px 6px calc(6px + 1.3em);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
 .ui-menu__check {
   flex: 0 0 auto;
   width: 1.3em;

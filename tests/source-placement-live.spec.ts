@@ -231,9 +231,9 @@ test("J1-C: keyless, invalid-key, budget-exceeded and view rows stay inspectable
       await page.goto(`${origin}/source`);
       for (const [name, kind, qualification] of [
         ["keyless", "table", "no primary key"],
-        ["weak", "table", "primary key contains NULL"],
-        ["big", "table", "key verification incomplete"],
-        ["computed", "view", "computed view output"],
+        ["weak", "table", "primary key has NULL"],
+        ["big", "table", "key check too large"],
+        ["computed", "view", "row 1 · view"],
       ] as const) {
         await choose(page, name, kind);
         await tables(page).locator('[data-row-position="1"]').click();
@@ -241,7 +241,7 @@ test("J1-C: keyless, invalid-key, budget-exceeded and view rows stay inspectable
         await expect(reader(page).locator('[data-placement="show"]')).toHaveCount(0);
       }
       await choose(page, "big");
-      await expect(tables(page)).toContainText("key verification incomplete");
+      await expect(tables(page)).toContainText("key check too large");
       // Positive control under the same budget: a verified record is placeable.
       await choose(page, "small");
       await tables(page).locator('[data-row-position="2"]').click();
@@ -363,7 +363,7 @@ test("J1-F: an expired capture clears the field and the producer is untouched", 
     const sessions = requests.filter((url) => url.pathname.endsWith("/session")).length;
     await commands("retire");
     await tables(page).locator('[data-row-position="11"]').click();
-    await expect(page.getByRole("heading", { name: "source reads stopped" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "reads stopped" })).toBeVisible();
     await expect(page.locator(".source-canvas > .source-layer:not(.source-schema) canvas")).toHaveCount(0);
     await expect(fieldList(page)).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Source canvas" })).not.toContainText("choose a table to inspect");

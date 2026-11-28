@@ -50,10 +50,11 @@ function SourceText({ text, block }: { text: string; block: boolean }) {
 export function SourceValue({ value, detailed = false, block = false }: { value: SourceScalar; detailed?: boolean; block?: boolean }) {
   return <span className={`source-value source-value--${value.storage_class}`}>
     {value.storage_class === "text" && !detailed ? <SourceText text={value.exact} block={block} /> : <code>{sourceValueText(value)}</code>}
-    {!detailed && value.storage_class === "real" && !value.finite && <small>nonfinite REAL</small>}
+    {!detailed && value.storage_class === "real" && !value.finite && <small>not a finite number</small>}
     {detailed && <small>SQLite {value.storage_class.toUpperCase()}
-      {value.storage_class === "real" && <> · display text; identity is binary64 bits <code>{value.ieee754_hex}</code>{!value.finite && " · nonfinite"}</>}
-      {value.storage_class === "blob" && <> · not a complete recoverable value{value.sha256 ? <> · SHA-256 <code>{value.sha256}</code></> : " · digest not computed"}{value.reason && ` · ${value.reason}`}</>}
+      {/* How a REAL is shown is said once, in the schema view's legend (copy table A9); its exact bits stay here. */}
+      {value.storage_class === "real" && <> · bits <code>{value.ieee754_hex}</code>{!value.finite && " · not a finite number"}</>}
+      {value.storage_class === "blob" && <>{value.sha256 ? <> · SHA-256 <code>{value.sha256}</code></> : " · SHA-256 not computed"}{value.reason && ` · ${value.reason}`}</>}
     </small>}
   </span>;
 }

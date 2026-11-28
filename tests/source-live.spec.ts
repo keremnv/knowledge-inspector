@@ -59,10 +59,11 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await expect(page.locator(".source-catalogue")).toHaveCount(0);
       expect(await page.locator(".source-row-scroll").evaluate((node) => node.clientHeight)).toBeGreaterThan(600);
       await reader(page).getByText("identity details", { exact: true }).click();
-      await expect(reader(page)).toContainText("not independent factual verification");
+      // What a verified identity means is said once, in the schema legend (copy table A3).
+      await expect(reader(page)).not.toContainText("not independent factual verification");
       await expect(reader(page).locator("code").filter({ hasText: /^sr1:/ })).toBeVisible();
       await reader(page).getByText("value details", { exact: true }).click();
-      await expect(reader(page).getByText(/binary64 bits/)).toBeVisible();
+      await expect(reader(page).getByText(/SQLite REAL · bits/)).toBeVisible();
       // Resize follows the existing dock keyboard convention and retains focus.
       const divider = page.getByRole("separator", { name: "Resize reader" });
       await divider.focus();
@@ -141,19 +142,19 @@ test("real fixture: empty, keyless, mixed values, generated columns, invalid and
   await fixture(async (db) => serveSource(db, async ({ origin, requests }) => {
     await page.goto(`${origin}/source`);
     await choose(page, "Empty");
-    await expect(tables(page)).toContainText("no rows on this page");
+    await expect(tables(page)).toContainText("no rows");
     await expect(tables(page).getByRole("button", { name: "next rows" })).toBeDisabled();
     await choose(page, "Keyless");
     await expect(tables(page)).toContainText("no primary key");
     // TEXT is shown as its characters: the empty TEXT is marked "empty", and the TEXT "NULL" is told from NULL by its storage class.
     for (const [index, text, storage] of [[1, "NULL", "null"], [2, "empty", "text"], [3, "NULL", "text"], [4, "9223372036854775807", "integer"],
-      [5, "0.1", "real"], [6, "BLOB · 2 bytes · preview only", "blob"]] as const) {
+      [5, "0.1", "real"], [6, "BLOB · 2 bytes · preview", "blob"]] as const) {
       await tables(page).locator(`[data-row-position="${index}"]`).click();
       await expect(reader(page).locator(".source-cells code").first()).toHaveText(text);
       await expect(reader(page).locator(".source-cells .source-value").first()).toHaveClass(new RegExp(`source-value--${storage}(\\s|$)`));
-      await expect(reader(page)).toContainText("No registered source handle");
+      await expect(reader(page).locator(".world-reader__heading > p")).toHaveText(/^row \d+ · /);
     }
-    await expect(reader(page)).toContainText("not a complete recoverable value");
+    await expect(reader(page)).toContainText("SQLite BLOB");
     expect(requests.filter((url) => url.pathname.endsWith("/record"))).toHaveLength(0);
     await tables(page).locator('[data-row-position="5"]').click();
     await expect(reader(page)).toContainText("3fb999999999999a");
@@ -165,9 +166,9 @@ test("real fixture: empty, keyless, mixed values, generated columns, invalid and
     await choose(page, "BlobKey");
     await expect(tables(page)).toContainText("key type unsupported");
     await tables(page).locator('[data-row-position="1"]').click();
-    await expect(reader(page)).toContainText("No registered source handle");
+    await expect(reader(page).locator(".world-reader__heading > p")).toHaveText(/^row \d+ · /);
     await choose(page, "Nullable");
-    await expect(tables(page)).toContainText("primary key contains NULL");
+    await expect(tables(page)).toContainText("primary key has NULL");
     await choose(page, "Paged");
     await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("1–50");
     await tables(page).getByRole("button", { name: "next rows" }).focus();
@@ -179,11 +180,11 @@ test("real fixture: empty, keyless, mixed values, generated columns, invalid and
     await tables(page).getByRole("button", { name: "previous rows" }).click();
     await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("1–50");
     await choose(page, "Computed", "view");
-    await expect(reader(page)).toContainText("computed view output");
+    await expect(reader(page).locator(".world-reader__heading > p")).toHaveText("view");
     await reader(page).getByText("schema details", { exact: true }).click();
     await expect(reader(page).locator("pre")).toContainText("CREATE VIEW Computed AS SELECT v FROM Keyless");
     await tables(page).locator('[data-row-position="1"]').click();
-    await expect(reader(page)).toContainText("this page only");
+    await expect(reader(page).locator(".world-reader__heading > p")).toHaveText("row 1 · view");
   }));
 });
 
@@ -191,9 +192,9 @@ test("real fixture: verification budget preserves readable table-window rows", a
   await fixture(async (db) => serveSource(db, async ({ origin }) => {
     await page.goto(`${origin}/source`);
     await choose(page, "Paged");
-    await expect(tables(page)).toContainText("key verification incomplete");
+    await expect(tables(page)).toContainText("key check too large");
     await tables(page).locator('[data-row-position="1"]').click();
-    await expect(reader(page)).toContainText("No registered source handle");
+    await expect(reader(page).locator(".world-reader__heading > p")).toHaveText(/^row \d+ · /);
   }, { verify_rows: 1 }));
 });
 
@@ -206,8 +207,8 @@ for (const command of ["retire", "delete", "damage"]) {
       await commands(command);
       const bootstraps = requests.filter((url) => url.pathname.endsWith("/session")).length;
       await tables(page).getByRole("button", { name: "next rows" }).click();
-      await expect(page.getByRole("heading", { name: "source reads stopped" })).toBeVisible();
-      await expect(page.getByRole("alert")).toContainText(command === "retire" ? "This source session has ended" : "The private capture of the file is missing, changed or unreadable");
+      await expect(page.getByRole("heading", { name: "reads stopped" })).toBeVisible();
+      await expect(page.getByRole("alert")).toContainText(command === "retire" ? "session ended" : "capture unavailable");
       await expect(page.locator("#source-reader")).toHaveCount(0);
       expect(requests.filter((url) => url.pathname.endsWith("/session"))).toHaveLength(bootstraps);
     }));
@@ -219,9 +220,9 @@ test("real Chinook view copy stays computed and table-only", async ({ page }) =>
   await serveSource(VIEW_COPY, async ({ origin }) => {
     await page.goto(`${origin}/source`);
     await tables(page).getByRole("button", { name: "InvoiceLineCustomer view", exact: true }).click();
-    await expect(tables(page)).toContainText("computed view output");
+    await expect(tables(page).locator(".table__meta")).toHaveText("view");
     await tables(page).locator('[data-row-position="1"]').click();
-    await expect(reader(page)).toContainText("this page only");
+    await expect(reader(page).locator(".world-reader__heading > p")).toHaveText("row 1 · view");
   });
 });
 

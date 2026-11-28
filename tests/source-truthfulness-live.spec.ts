@@ -119,7 +119,9 @@ test("I2: a line passing beneath an unrelated answer is drawn through it, and it
       if (!sessionStorage.getItem("__i2_arranged")) { sessionStorage.setItem(key, value); sessionStorage.setItem("__i2_arranged", "1"); }
     }, arranged);
     await page.reload();
-    await expect(page.getByText("restored 14 records from the last visit")).toBeVisible({ timeout: 60_000 });
+    // A full restore is silent (copy table C1): the records come back, and nothing is said.
+    await expect(page.locator("[data-field-record]")).toHaveCount(14, { timeout: 60_000 });
+    await expect(page.locator(".source-restore")).toHaveCount(0);
     await closeCanvasDocks(page);
     await canvasRest(page, "source", 14);
 
@@ -150,7 +152,8 @@ test("I2: a line passing beneath an unrelated answer is drawn through it, and it
     await expect(reader(page).locator("[data-reference-child]")).toHaveText("from posts · Id=876");
     await expect(reader(page).locator("[data-reference-parent]")).toHaveText(/^→ users · Id=\d+$/);
     await expect(reader(page).locator("[data-reference-parent] button")).toHaveAttribute("title", "emakalic");
-    await expect(reader(page).locator("[data-canvas-connections]")).toContainText("Connections on the canvas are references you followed or expanded");
+    // What a line means is said once, at the show band, not again in the Reader (copy table A1).
+    await expect(reader(page).locator("[data-canvas-connections]")).toHaveCount(0);
     await expect(page.locator(`.source-pass [data-pass-through="${misread.reference}"][data-selected]`).first()).toBeAttached();
     // Each end is reachable from the keyboard.
     await reader(page).locator("[data-reference-child] button").press("Enter");
@@ -176,7 +179,7 @@ test("I1: records placed separately stay unconnected, and nothing says their ref
     // The canvas says what its lines are, beside its show keys.
     await page.getByRole("region", { name: "Source canvas" }).getByRole("button", { name: "filter", exact: true }).click();
     const note = page.locator(".source-show [data-canvas-connections]");
-    await expect(note).toHaveText("Connections on the canvas are references you followed or expanded. Other recorded references between these records may not be drawn.");
+    await expect(note).toHaveText("A line is a reference you followed or kept. Other references between these records may not be drawn. Hiding changes only what is drawn; the recorded reference is unchanged.");
     await expect(page.locator('.source-show [data-layer="source-connections"]')).toHaveAttribute("aria-describedby", await note.getAttribute("id") as string);
     await page.getByRole("region", { name: "Source canvas" }).getByRole("button", { name: "filter", exact: true }).click();
     // And the reference is still there to follow; following it draws it and moves nothing.

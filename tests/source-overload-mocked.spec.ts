@@ -74,8 +74,9 @@ for (const [status, error] of [[429, "source_server_busy"], [429, "source_reader
     state.refuse = { route: "/record", status, error };
     await choose(page, "Child");
     await tables(page).locator('[data-row-position="1"]').click();
-    await expect(reader(page).getByRole("alert")).toContainText(`The source service is busy with another read. Nothing on the canvas changed; try again. details · ${error}`);
-    await expect(page.getByRole("heading", { name: "source reads stopped" })).toHaveCount(0);
+    await expect(reader(page).getByRole("alert").locator(".source-problem__label")).toHaveText("service busy");
+    await expect(reader(page).getByRole("alert")).toContainText(error);
+    await expect(page.getByRole("heading", { name: "reads stopped" })).toHaveCount(0);
     await expect(page.locator("[data-field-record]")).toHaveText(["Parent 10"]);
     expect(await page.evaluate(() => "__sourceFieldGraph" in window)).toBe(true);
     await page.waitForTimeout(1500); // longer than Retry-After: nothing retries by itself
@@ -106,9 +107,9 @@ test("count states are named, never zero, and every verified group stays browsab
   await mock(page); await placeParent(page);
   const lines = incoming(page).locator(".gm__list li button");
   await expect(lines).toHaveCount(3);
-  await expect(lines.locator(".gm__list-meta")).toHaveText(["2", "count unavailable · page limit reached", "count not checked · page limit reached"]);
-  await expect(lines.nth(2)).toHaveAccessibleName("Child · parent_id, count not checked · page limit reached");
+  await expect(lines.locator(".gm__list-meta")).toHaveText(["2", "count unavailable · page limit", "count not checked · page limit"]);
+  await expect(lines.nth(2)).toHaveAccessibleName("Child · parent_id, count not checked · page limit");
   await lines.nth(2).click();
-  await expect(tables(page).locator("[data-incoming-subject]")).toHaveText(/^rows referencing Parent 10 through parent_id · count not checked · page limit reached$/);
+  await expect(tables(page).locator("[data-incoming-subject]")).toHaveText(/^rows referencing Parent 10 through parent_id · count not checked · page limit$/);
   await expect(tables(page).locator('[data-row-position="1"]')).toBeVisible();
 });

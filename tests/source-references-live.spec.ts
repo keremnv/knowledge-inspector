@@ -50,7 +50,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await expect(page.locator(".source-canvas > .source-layer:not(.source-schema) canvas")).toHaveCount(0);
       await inspect(page, "Album");
       await expect(reader(page)).toContainText("SQLite INTEGER");
-      await expect(reader(page)).toContainText("Historical enforcement is not established");
+      await expect(reader(page)).not.toContainText("Historical enforcement");
       await reader(page).getByRole("button", { name: /, the record this references$/ }).press("Enter");
       await expect(reader(page).locator("h2")).toHaveAccessibleName(/AlbumId=1$/);
       await expect(reader(page).locator(".source-cells")).toContainText("For Those About To Rock");
@@ -121,7 +121,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       if (process.env.KI_FK_SHOTS) await writeFile(join(process.env.KI_FK_SHOTS, `capture-integrity-${motion}.json`), JSON.stringify({ context_digest: descriptor.capture_digest, before: captureBefore, after: captureAfter }, null, 2));
       await commands("retire");
       await reader(page).getByRole("button", { name: /, the record this references$/ }).click();
-      await expect(page.getByRole("heading", { name: "source reads stopped" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "reads stopped" })).toBeVisible();
       await expect(page.locator(".source-canvas > .source-layer:not(.source-schema) canvas")).toHaveCount(0);
       for (const request of requests.filter((r) => !r.pathname.endsWith("/session"))) {
         expect(request.searchParams.get("session")).toBeTruthy(); expect(request.searchParams.get("generation")).toBeTruthy();
