@@ -110,7 +110,8 @@
   box-sizing: border-box;
   max-height: min(18rem, calc(100vh - 16px));
   margin: 0;
-  padding: 3px 0;
+  /* No inset: the first and last items meet the border, as rows meet a table's rule. */
+  padding: 0;
   overflow-y: auto;
   border: 1px solid var(--rule);
   background: var(--panel);
@@ -146,9 +147,7 @@
 }
 
 .ui-menu__item--separated {
-  margin-top: 3px;
   border-top: 1px solid var(--rule);
-  padding-top: 3px;
 }
 
 /* A list item: a tint of ink over whatever surface it is on (2026-11-27). */
