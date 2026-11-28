@@ -10,6 +10,8 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { serveSource } from "./source-serve";
 import { chooseSourceTable as choose } from "./source-navigation";
+// Keep all is hidden from the interface until it is reworked; these tests keep it working.
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem("ki.source.keepAll", "on")));
 
 const tables = (p: Page) => p.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is");
 const reader = (p: Page) => p.locator("#source-reader > .motion-swap > .motion-swap__is");

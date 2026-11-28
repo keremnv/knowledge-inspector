@@ -1,5 +1,5 @@
 import { chooseSourceTable as choose } from "./source-navigation";
-import { choose as pick, menuButton } from "./menu";
+import { choose as pick, columnMenu, nameBy } from "./menu";
 /** World's field and table gestures on the Source canvas (owner decision O8),
  * through pinned Chinook and the actual SourceHTTPServer. */
 import { test, expect, type Page } from "@playwright/test";
@@ -7,7 +7,7 @@ import { serveSource } from "./source-serve";
 import { UPSTREAM, prepared } from "./chinook-serve";
 import { canvasPoint, canvasRest, canvasState, closeCanvasDocks, sourceList as list, sourceReader as reader, sourceTable as tables, openSourceReferences } from "./canvas-parity";
 // Precise lookup is hidden in the interface for now (SourceFind); these tests keep it working.
-test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem("ki.source.preciseLookup", "on")));
+test.beforeEach(({ page }) => page.addInitScript(() => { localStorage.setItem("ki.source.preciseLookup", "on"); localStorage.setItem("ki.source.keepAll", "on"); }));
 
 const records = (p: Page) => list(p).locator("[data-field-record]");
 const connections = (p: Page) => list(p).locator("[data-field-reference]");
@@ -171,31 +171,35 @@ test("O8.2 separate pushes apart only what overlaps, and undo puts it back until
   });
 });
 
-test("O8.6 headers sort by the database and cycle ascending, descending, off; the footer names the order", async ({ page }) => {
+test("O8.6 a header opens its column's menu; sorting is the database's; the footer names the order", async ({ page }) => {
   test.skip(!prepared(), "Prepare pinned Chinook");
   await serveSource(UPSTREAM, async ({ origin, requests }) => {
     await page.goto(`${origin}/source`); await choose(page, "Genre");
     const firstName = () => tables(page).locator("tbody tr").first().locator("td").nth(2);
     await expect(firstName()).toHaveText("Rock");
     const header = tables(page).getByRole("columnheader", { name: "Name" });
+    // A press opens the menu; nothing sorts until a sort is chosen.
     await header.getByRole("button").click();
+    const menu = page.getByRole("menu", { name: "Name column" });
+    await expect(menu.getByRole("menuitemradio")).toHaveText(["sort ascending", "sort descending"]);
+    await expect(menu.getByRole("menuitem", { name: "stop sorting" })).toHaveCount(0);
+    await menu.getByRole("menuitemradio", { name: "sort ascending" }).click();
     await expect(header).toHaveAttribute("aria-sort", "ascending");
     await expect(firstName()).toHaveText("Alternative");
-    await header.getByRole("button").click();
+    await expect(header.getByRole("button")).toBeFocused();
+    await columnMenu(tables(page), "Name", "sort descending");
     await expect(header).toHaveAttribute("aria-sort", "descending");
     await expect(firstName()).toHaveText("World");
     expect(requests.some((u) => u.pathname.endsWith("/rows") && u.searchParams.get("order") === "Name" && u.searchParams.get("desc") === "1")).toBe(true);
     // Named in the footer with the rows it orders, whichever columns are in view; the header's arrow is not spoken.
-    await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("rows 1–25 · by Name ↓descending · end");
+    await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("1–25 · by Name ↓descending");
     await expect(header.getByRole("button")).toHaveAccessibleName("Name");
-    await expect(header.getByRole("button")).toHaveAttribute("title", "stop sorting by Name");
-    await expect(tables(page).getByRole("button", { name: "unsort" })).toHaveCount(0);
-    // The third press undoes it.
-    await header.getByRole("button").click();
+    await expect(header.getByRole("button")).toHaveAttribute("aria-haspopup", "menu");
+    // Stop sorting is offered once there is an order to stop.
+    await columnMenu(tables(page), "Name", "stop sorting");
     await expect(header).not.toHaveAttribute("aria-sort");
     await expect(firstName()).toHaveText("Rock");
     await expect(tables(page).locator("[data-sorted-by]")).toHaveCount(0);
-    await expect(header.getByRole("button")).toHaveAttribute("title", "sort by Name, ascending");
   });
 });
 
@@ -537,23 +541,22 @@ test("O17 a record is named by the column its table's header names it by, or by 
     await expect(records(page)).toHaveText(["Track 1"]);
     await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Track\s*, TrackId=1$/);
     // Chosen in the table's header, from its columns, never inferred; said to be the person's.
-    const picker = menuButton(tables(page), "name Track records by");
-    await expect(picker).toHaveAttribute("data-value", "");
+    await expect(tables(page).locator(".source-named")).toHaveCount(0);
     const reads = requests.length;
-    await pick(tables(page), "name Track records by", "Name");
+    await nameBy(tables(page), "Name");
     await expect.poll(discs).toEqual(["For Those About To Rock (We Salute You)"]);
     await expect(records(page)).toHaveText(["For Those About To Rock (We Salute You)"]);
     expect(requests.slice(reads).filter((u) => u.pathname.endsWith("/record"))).toHaveLength(0); // named from the read in hand
     await expect(tables(page).locator("thead th .source-named")).toHaveCount(1);
     await expect(tables(page).getByRole("columnheader", { name: /^Name/ }).locator(".source-named")).toHaveText("name");
-    await expect(tables(page).locator(".source-naming")).toHaveAttribute("title", /named by Name on the canvas: your choice/);
+    await expect(tables(page).locator(".source-named")).toHaveAttribute("title", /named by Name on the canvas: your choice/);
     await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Track\s*, TrackId=1$/);
     // An empty value falls back to the key: Track 2 has no Composer.
-    await pick(tables(page), "name Track records by", "Composer");
+    await nameBy(tables(page), "Composer");
     await tables(page).locator('[data-row-position="2"]').click();
     await expect(records(page)).toHaveText(["Angus Young, Malcolm Young, Brian Johnson", "Track 2"]);
     // Find calls a record by the same name.
-    await pick(tables(page), "name Track records by", "Name");
+    await nameBy(tables(page), "Name");
     const finder = page.getByRole("combobox", { name: "Find tables and records" });
     await finder.fill("evil walks");
     await expect(page.getByRole("listbox", { name: "found tables and records" }).getByRole("option").first().locator(".nodefind__label")).toHaveText("Evil Walks");

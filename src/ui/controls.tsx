@@ -138,11 +138,14 @@ export function Menu({ anchor, items, label, open, onClose }: {
     else if (event.key === "End") go(all.length - 1);
     else if (event.key === "Escape") { event.preventDefault(); onClose(true); }
     else if (event.key === "Tab") { event.preventDefault(); onClose(true); }
-    else if (event.key.length === 1 && /\S/.test(event.key)) {
+    else if (event.key.length === 1 && /\S/.test(event.key) && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      // Every printable key belongs to the menu while it is open, matched or not: none
+      // reaches a product shortcut ("." hides the chrome) behind it.
+      event.preventDefault();
       const letter = event.key.toLowerCase();
       const order = [...all.slice(at + 1), ...all.slice(0, at + 1)];
-      const next = order.find((item) => item.textContent?.trim().toLowerCase().startsWith(letter));
-      if (next) { event.preventDefault(); next.focus({ preventScroll: true }); }
+      // Match the label, not the ✓ before it.
+      order.find((item) => item.querySelector(".ui-menu__label")?.textContent?.trim().toLowerCase().startsWith(letter))?.focus({ preventScroll: true });
     }
   };
 

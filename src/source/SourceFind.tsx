@@ -20,24 +20,38 @@ export type SourceFindDraft = {
 export function preciseLookupShown(): boolean {
   try { return window.localStorage.getItem("ki.source.preciseLookup") === "on"; } catch { return false; }
 }
+/** Keep all is hidden from the interface until it is reworked (ROADMAP "Keep all, reworked"): the code
+ * and its tests stay, turned on with a local flag, as precise lookup is. */
+export function keepAllShown(): boolean {
+  try { return window.localStorage.getItem("ki.source.keepAll") === "on"; } catch { return false; }
+}
 /** A table's filter runs as typing pauses, as the catalogue's search does. */
 export const FILTER_PAUSE_MS = 300;
 export const emptySourceFind: SourceFindDraft = { mode: "literal", text: "", column: "", values: {} };
 
 /** Controlled presentation: outgoing Swap snapshots retain their own draft. */
-export function SourceFind({ name, columns, draft, onDraft, onEdit, onSubmit, onClear, notCompared, origin }: {
+export function SourceFind({ name, columns, draft, onDraft, onEdit, onSubmit, onClear, notCompared, origin, filterBy }: {
   name: string; columns: SourceColumn[]; draft: SourceFindDraft; onDraft: (draft: SourceFindDraft) => void;
   onEdit: () => void; onSubmit: (request: SourceSearchRequest) => void; onClear: () => void;
   /** Per condition: what the last response for these conditions could not compare. */
   notCompared?: (SourceCount | null)[];
   /** A related set's own chip: it stands alone, so the search box and conditions are not offered. */
   origin?: ReactNode;
+  /** "filter by …" from a column's menu: a new condition on that column. */
+  filterBy?: { column: string; nonce: number } | null;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const keys = columns.filter((c) => c.pk_order).sort((a, b) => a.pk_order - b.pk_order);
   const { mode, text, column, values } = draft;
   const conditions = draft.conditions ?? [];
   const [editing, setEditing] = useState<{ index: number | null; condition: SourceCondition } | null>(null);
+  // A request made before this table's search was shown is not this table's: only a new one opens a condition.
+  const handledFilterBy = useRef(filterBy?.nonce ?? 0);
+  useEffect(() => {
+    if (!filterBy || filterBy.nonce === handledFilterBy.current) return;
+    handledFilterBy.current = filterBy.nonce;
+    if (mode === "literal") setEditing({ index: null, condition: { column: filterBy.column, op: "is", values: [] } });
+  }, [filterBy]);
   const component = (name: string): SourceSearchKey => Object.prototype.hasOwnProperty.call(values, name) ? values[name] : { column: name, storage_class: "integer", exact: "" };
   // Typing schedules the filter; a pause runs it, Enter runs it at once. Only
   // typing schedules: a draft restored by Back does not run again.

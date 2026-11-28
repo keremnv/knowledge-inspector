@@ -11,6 +11,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { serveSource } from "./source-serve";
 import { sourceList as list, sourceReader as reader, sourceTable as tables, openSourceReferences } from "./canvas-parity";
+// Keep all is hidden from the interface until it is reworked; these tests keep it working.
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem("ki.source.keepAll", "on")));
 
 const records = (p: Page) => list(p).locator("[data-field-record]");
 const connections = (p: Page) => list(p).locator("[data-field-reference]");
@@ -175,3 +177,4 @@ test("keep all keeps the whole set and says its size; remove set leaves what was
     await expect(tables(page).getByRole("button", { name: "remove set", exact: true })).toHaveCount(0);
   });
 });
+

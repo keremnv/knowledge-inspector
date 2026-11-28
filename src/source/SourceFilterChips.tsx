@@ -80,7 +80,7 @@ export function SourceFilterChips({ columns, conditions, notCompared, editing, o
     window.setTimeout(() => { setLeaving(null); onChange(conditions.filter((_, i) => i !== index)); focusChip(null); }, presenceLeaveMs());
   };
   if (!origin && !conditions.length && !editing) return null;
-  const editor = (isNew: boolean) => editing && <ConditionEditor key={editing.index ?? "new"} columns={columns} initial={editing.condition} isNew={isNew}
+  const editor = (isNew: boolean) => editing && <ConditionEditor key={`${editing.index ?? "new"}:${editing.condition.column}`} columns={columns} initial={editing.condition} isNew={isNew}
     onApply={apply} onCancel={cancel} onRemove={editing.index !== null ? () => remove(editing.index!) : undefined} />;
   return <div className="source-filter">
     {/* A new condition opens under the search row, beside the "+ filter" that opened it, above the chips. */}

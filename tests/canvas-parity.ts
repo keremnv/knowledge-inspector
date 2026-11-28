@@ -2,7 +2,7 @@
  * never translated between Source records and declared Reading referents. */
 import { expect, type Page } from '@playwright/test';
 import { chooseSourceTable } from './source-navigation';
-import { choose } from './menu';
+import { nameBy } from './menu';
 export type CanvasContext = 'source' | 'world' | 'schema';
 export const sourceReader = (page: Page) => page.locator('#source-reader > .motion-swap > .motion-swap__is');
 export const sourceTable = (page: Page) => page.locator('#source-tables .source-table-slot > .motion-swap > .motion-swap__is');
@@ -151,7 +151,7 @@ export async function openSourceReferences(page: Page) {
   }).toPass({ timeout: 10_000 });
 }
 
-/** Name a table's records by one of its columns, from the table's header (O17). */
+/** Name a table's records by one of its columns, from that column's menu (O17). */
 export async function nameRecordsBy(page: Page, table: string, column: string) {
-  await choose(sourceTable(page), `name ${table} records by`, column);
+  await nameBy(sourceTable(page), column);
 }

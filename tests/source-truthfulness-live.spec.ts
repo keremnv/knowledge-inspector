@@ -7,7 +7,7 @@
  * directory); Chinook is the repository's pinned file. Each spec skips, saying
  * why, when its file is not prepared. */
 import { test, expect, type Page } from "@playwright/test";
-import { choose as pick } from "./menu";
+import { choose as pick, nameBy } from "./menu";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -76,9 +76,9 @@ test("I2: a line passing beneath an unrelated answer is drawn through it, and it
     // As in INVESTIGATIONS.md I2: the question, its answers and links, their owners and linked posts.
     await page.goto(`${origin}/source`);
     await choose(page, "users");
-    await pick(tables(page), /name users records by/, "DisplayName");
+    await nameBy(tables(page), "DisplayName");
     await choose(page, "posts");
-    await pick(tables(page), /name posts records by/, "Title");
+    await nameBy(tables(page), "Title");
     const details = tables(page).locator(".source-filter-options details");
     if (await details.getAttribute("open") === null) await details.locator("summary").click();
     await tables(page).getByRole("combobox", { name: "search columns" }).selectOption('"Title"');

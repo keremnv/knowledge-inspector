@@ -3,8 +3,8 @@
 What is planned after the open pull requests, in rough order. Decisions are in `DECISIONS.md`; this is only the
 list of what comes next.
 
-1. **Column filtering** (decision of 2026-11-28): server mode, then the chip row and "+ filter" (done), then the
-   column menu with one footer, built from the panel controls (`src/ui/controls.tsx`, gallery at `/controls`).
+1. **Column filtering** (decision of 2026-11-28): server mode, the chip row and "+ filter", the column menu and one
+   footer (all built; in review).
 2. **Reader:** a dotted follow reads the record twice (once to place it, once to show it); the list of what is on
    the canvas is visible only while it has keyboard focus.
 3. **Prose cleanup:** apply "Exceptions in labels, not sentences" and "One cause, one label, on what it belongs
@@ -28,3 +28,8 @@ list of what comes next.
 10. **Architecture, without changing behaviour,** once behaviour is solid: logic out of React components into
    plain modules; the graph library behind a small interface of our own; the largest components
    (`WorldCanvas.tsx`, `SourceWorkspace.tsx`) split.
+11. **Keep all, reworked from the start.** Hidden for now (turned on with the local flag `ki.source.keepAll`; its
+   tests turn it on). To decide again, from what it is for: where it lives (it no longer has a footer of its own),
+   how a run in progress and its stop are shown, how its outcome is said ("stopped · kept 498 · 2 already on the
+   canvas" sat misaligned in the footer), what "remove set" is beside it, and where the reason rows cannot be
+   placed is said once it is not beside the button.
