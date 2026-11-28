@@ -1,10 +1,11 @@
-/* The button rule (docs/DECISIONS.md, 2026-11-28 "Buttons"): the canvas's
-   drawing (WorldShell.css `.instrument__group`) at the panel's size.
+/* The panel controls rule (docs/DECISIONS.md, 2026-11-28 "Panel controls"),
+   for the panel buttons not yet built from src/ui/controls.tsx.
 
-   A button is lettering in a hairline box, with no fill: muted at rest, ink
-   under the pointer and nothing else, ink and a 1px underline when it is the
-   current one. Neighbours share their box as one strip, so the border between
-   two of them is a single hairline. A field keeps its fill; a button does not.
+   A button is lettering in a faint box, always shown, with no fill: muted at
+   rest; under the pointer the label and the box go to ink; ink and a 1px
+   underline when it is the current one. Neighbours stand apart, 6px. A field
+   keeps its fill; a button does not. (src/ui/controls.css is the same drawing
+   as components; the panels move onto them next.)
 
    Every panel button is listed here, and nowhere else sets how one is drawn.
    `close` and `back` are the same control on every panel (see panelChrome.tsx):
@@ -37,11 +38,13 @@
   cursor: pointer;
   transition:
     color var(--motion-hold-duration, 90ms) linear,
+    border-color var(--motion-hold-duration, 90ms) linear,
     box-shadow var(--motion-hold-duration, 90ms) linear;
 }
 
 :is(.panel__close, .panel__back, .table__bar button, .table__search button:not(.table__search-clear), .table__action, .table__foot button, .source-chips__clear):hover:not(:disabled):not([aria-disabled="true"]) {
   color: var(--ink);
+  border-color: var(--ink);
 }
 
 /* The current one: the canvas's mark for the surface you are on. */
@@ -61,15 +64,10 @@
   outline-offset: -3px;
 }
 
-/* A strip: the buttons of one group stand edge to edge and share the hairline
-   between them. A strip may hold one button. */
+/* A group of buttons: apart, one gap. */
 .panel__strip,
 .table__subjects,
 .table__actions {
   display: flex;
-  gap: 0;
-}
-
-:is(.panel__strip, .table__subjects, .table__actions) > * + * {
-  margin-left: -1px;
+  gap: var(--control-gap, 6px);
 }

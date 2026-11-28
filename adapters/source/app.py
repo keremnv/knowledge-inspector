@@ -90,7 +90,8 @@ class AppHandler(Handler):
                 self.send_header("Location", "/source")
                 self.send_header("Content-Length", "0")
                 self.end_headers()
-            elif path == "/source":
+            # The controls gallery is the same application, at its own page.
+            elif path in ("/source", "/controls"):
                 self.send_bytes(200, (frontend / "index.html").read_bytes(), "text/html; charset=utf-8", "no-store")
             elif path.startswith("/assets/") and ASSET_NAME.fullmatch(name := path[len("/assets/"):]) and (frontend / "assets" / name).is_file():
                 kind = TYPES.get(Path(name).suffix) or mimetypes.guess_type(name)[0] or "application/octet-stream"

@@ -327,7 +327,7 @@
   white-space: nowrap;
 }
 
-/* The type is a reading, not a control (the button rule, DECISIONS.md
+/* The type is a reading, not a control (the panel controls rule, DECISIONS.md
    2026-11-28): lettering beside the name, with no box, so it is never taken for
    something to press. Back and close are drawn by panelChrome.css. */
 .world-reader__header .node-reader__kind {
@@ -469,10 +469,9 @@
   border-left: 1px solid var(--rule);
 }
 
-/* The panel's main actions answer as every button does: colour only. */
 .world-reader__actions .node-reader__link:hover:not(:disabled),
 .world-reader__actions .node-reader__link:focus-visible {
-  background: none;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
   color: var(--ink);
 }
 
@@ -839,7 +838,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* How the bar's buttons are drawn: panelChrome.css, the button rule. */
+/* How the bar's buttons are drawn: panelChrome.css, the panel controls rule. */
 
 .table__head {
   display: grid;

@@ -1,0 +1,328 @@
+/* The panel controls' one drawing (controls.tsx; docs/DECISIONS.md 2026-11-28
+   "Panel controls"). Panels only: a control here always shows its faint box. The
+   canvas's chrome is lettering until approached (worldOverlayChrome.css).
+
+   One height, one padding, one gap, one type size. A button has no fill; a
+   field keeps the canvas fill. Under the pointer the label and the box go to
+   ink: the box lifts. The current one is in ink with an underline. Disabled
+   fades and does not answer. Focus is a ring inside the box.
+
+   `[data-show]` forces a state for the controls gallery (/controls) only. */
+
+:root {
+  --control-height: 26px;
+  --control-pad: 9px;
+  --control-gap: 6px;
+}
+
+.ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--control-gap);
+}
+
+/* ------------------------------------------------------------------ Button */
+
+.ui-button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--control-height);
+  margin: 0;
+  padding: 0 var(--control-pad);
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--type-label);
+  font-weight: var(--weight-regular);
+  letter-spacing: normal;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--motion-hold-duration, 90ms) linear,
+    border-color var(--motion-hold-duration, 90ms) linear,
+    box-shadow var(--motion-hold-duration, 90ms) linear;
+}
+
+.ui-button--icon {
+  justify-content: center;
+  width: var(--control-height);
+  padding: 0;
+}
+
+.ui-button:is(:hover, [data-show="hover"]):not(:disabled, [aria-disabled="true"]),
+.ui-button[aria-expanded="true"] {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.ui-button[aria-pressed="true"] {
+  color: var(--ink);
+  box-shadow: inset 0 -1px 0 0 var(--ink);
+}
+
+.ui-button:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.ui-button:is(:focus-visible, [data-show="focus"]) {
+  outline: 2px solid var(--ink);
+  outline-offset: -3px;
+}
+
+/* -------------------------------------------------------------- MenuButton */
+
+.ui-menubutton {
+  gap: 0.4em;
+}
+
+.ui-menubutton__prefix {
+  color: var(--ink-muted);
+}
+
+.ui-menubutton__mark {
+  margin-left: 0.15em;
+  font-size: 0.8em;
+  line-height: 1;
+}
+
+.ui-menubutton--empty .ui-menubutton__value {
+  font-style: normal;
+  opacity: 0.8;
+}
+
+/* -------------------------------------------------------------------- Menu */
+
+.ui-menu {
+  position: fixed;
+  z-index: 60;
+  box-sizing: border-box;
+  max-height: min(18rem, calc(100vh - 16px));
+  margin: 0;
+  padding: 3px 0;
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  background: var(--panel);
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--type-label);
+  outline: none;
+}
+
+/* Visible from the first frame of the emit, so its item can take focus at
+   once; the opacity and the rise still carry the motion. */
+.ui-menu.motion-layer.is-in {
+  transition-property: opacity, transform;
+}
+
+/* Opening over its button, it rises from below rather than falling from above. */
+.ui-menu--above.motion-layer--rise:not(.is-in) {
+  transform: translateY(var(--motion-travel, 8.6px));
+}
+
+.ui-menu__item {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: var(--control-height);
+  padding: 0 14px 0 6px;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  transition:
+    color var(--motion-hold-duration, 90ms) linear,
+    background-color var(--motion-hold-duration, 90ms) linear;
+}
+
+.ui-menu__item--separated {
+  margin-top: 3px;
+  border-top: 1px solid var(--rule);
+  padding-top: 3px;
+}
+
+/* A list item: a tint of ink over whatever surface it is on (2026-11-27). */
+.ui-menu__item:is(:hover, :focus, [data-show="hover"]):not([aria-disabled="true"]) {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.ui-menu__item[aria-checked="true"] {
+  color: var(--ink);
+}
+
+.ui-menu__item[aria-disabled="true"] {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.ui-menu__check {
+  flex: 0 0 auto;
+  width: 1.3em;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------- Field */
+
+.ui-field {
+  position: relative;
+  display: inline-flex;
+  flex: 1 1 auto;
+  min-width: 8ch;
+}
+
+.ui-field input {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  box-sizing: border-box;
+  height: var(--control-height);
+  margin: 0;
+  padding: 0 7px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-body);
+  transition: border-color var(--motion-hold-duration, 90ms) linear;
+}
+
+.ui-field input::placeholder {
+  color: var(--ink-muted);
+}
+
+.ui-field input:is(:focus, [data-show="focus"]) {
+  outline: none;
+  border-color: var(--ink);
+}
+
+.ui-field input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* The clear is the field's own: inside it, at its end, with no box of its own. */
+.ui-field--clearable input {
+  padding-right: var(--control-height);
+}
+
+.ui-field__clear {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  display: grid;
+  place-items: center;
+  width: calc(var(--control-height) - 2px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--motion-hold-duration, 90ms) linear;
+}
+
+.ui-field__clear:hover {
+  color: var(--ink);
+}
+
+.ui-field__clear:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -3px;
+}
+
+/* -------------------------------------------------------------------- Chip */
+
+/* A chip is words in a sentence, so it is drawn as the canvas draws its
+   chrome: lettering at rest, and the faint box lifts when the pointer or focus
+   reaches it (worldOverlayChrome.css). The box arrives on emit and leaves on
+   absorb; the words are in ink throughout, the × muted until it is reached. */
+.ui-chip {
+  display: inline-flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: var(--control-height);
+  border: 1px solid transparent;
+  color: var(--ink);
+  font-size: var(--type-label);
+  transition: border-color var(--motion-absorb-duration, 190ms) var(--motion-absorb-curve, ease-in);
+}
+
+.ui-chip:is(:hover, :focus-within, [data-show="hover"], [data-show="focus"]) {
+  border-color: var(--rule);
+  transition-duration: var(--motion-emit-duration, 280ms);
+  transition-timing-function: var(--motion-emit-curve, ease-out);
+}
+
+.ui-chip__words,
+.ui-chip__remove {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+}
+
+.ui-chip__words {
+  min-width: 0;
+  padding: 0 5px;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+button.ui-chip__words {
+  cursor: pointer;
+}
+
+.ui-chip__note {
+  margin-left: 0.4em;
+  color: var(--ink-muted);
+  font-size: inherit;
+}
+
+.ui-chip__remove {
+  flex: 0 0 auto;
+  justify-content: center;
+  width: 20px;
+  padding: 0;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: color var(--motion-hold-duration, 90ms) linear;
+}
+
+.ui-chip__remove:hover,
+.ui-chip[data-show="remove"] .ui-chip__remove {
+  color: var(--ink);
+}
+
+.ui-chip[data-show="remove"] {
+  border-color: var(--rule);
+}
+
+:is(.ui-chip__words, .ui-chip__remove):focus-visible,
+.ui-chip[data-show="focus"] .ui-chip__words {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-button,
+  .ui-menu__item,
+  .ui-field input,
+  .ui-chip,
+  .ui-chip__remove {
+    transition: none;
+  }
+}
