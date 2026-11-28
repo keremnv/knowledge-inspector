@@ -66,7 +66,9 @@ export function SourceFilterChips({ columns, conditions, notCompared, editing, o
     const index = editing?.index ?? null;
     const next = index === null ? [...conditions, condition] : conditions.map((item, i) => i === index ? condition : item);
     onEditing(null); onChange(next);
-    if (ending === "key") focusChip(index === null ? next.length - 1 : index);
+    // A new condition hands focus back to the "+ filter" that opened it, not to the chip it made;
+    // an edited one returns to its own chip.
+    if (ending === "key") focusChip(index);
   };
   const cancel = (ending: Ending) => {
     const index = editing?.index ?? null;

@@ -890,8 +890,9 @@
 .table__foot {
   display: flex;
   justify-content: flex-start;
-  gap: 6px;
-  padding: 8px 12px;
+  gap: var(--control-gap, 6px);
+  /* Every row of controls in a panel: 7px above and below, 12px at the sides. */
+  padding: 7px 12px;
   border-top: 1px solid var(--rule);
 }
 

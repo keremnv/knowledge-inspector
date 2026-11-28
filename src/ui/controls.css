@@ -262,7 +262,8 @@
   transition: border-color var(--motion-absorb-duration, 190ms) var(--motion-absorb-curve, ease-in);
 }
 
-.ui-chip:is(:hover, :focus-within, [data-show="hover"], [data-show="focus"]) {
+/* Focus lifts it only when focus is shown (keyboard), not after a press. */
+.ui-chip:is(:hover, :has(:focus-visible), [data-show="hover"], [data-show="focus"]) {
   border-color: var(--rule);
   transition-duration: var(--motion-emit-duration, 280ms);
   transition-timing-function: var(--motion-emit-curve, ease-out);
@@ -281,7 +282,8 @@
 
 .ui-chip__words {
   min-width: 0;
-  padding: 0 5px;
+  /* With its border, the words start where a field's text does (1 + 7px). */
+  padding: 0 5px 0 7px;
   color: inherit;
   text-align: left;
   overflow-wrap: anywhere;
