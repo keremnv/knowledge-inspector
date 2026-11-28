@@ -5,7 +5,7 @@
  */
 import { useMemo, useState } from "react";
 import { Button, Field, MenuButton } from "./controls";
-import { COPY, COPY_AREAS, type CopyRow } from "./copyTable";
+import { COPY, COPY_APPROVED, COPY_AREAS, type CopyRow } from "./copyTable";
 
 type Mark = { mark: "approve" | "change"; note?: string };
 type Marks = Record<string, Mark>;
@@ -23,7 +23,7 @@ const FATE: Record<CopyRow["fate"], string> = {
 };
 const KIND: Record<CopyRow["kind"], string> = { A: "standing truth", B: "absence or normal", C: "exception" };
 
-type Status = "all" | "unmarked" | "approve" | "change" | "question";
+type Status = "all" | "unmarked" | "approve" | "change" | "question" | "unapplied" | "applied";
 
 export function CopyReview() {
   const [marks, setMarks] = useState<Marks>(readMarks);
@@ -37,7 +37,10 @@ export function CopyReview() {
     update(next);
   };
   const shows = (row: CopyRow) => status === "all" ? true : status === "question" ? !!row.question
+    : status === "applied" ? !!row.applied : status === "unapplied" ? !row.applied && row.fate !== "keep" && row.fate !== "deferred"
     : status === "unmarked" ? !marks[row.id] : marks[row.id]?.mark === status;
+  const applied = COPY.filter((row) => row.applied).length;
+  const toApply = COPY.filter((row) => !row.applied && row.fate !== "keep" && row.fate !== "deferred").length;
   const rows = useMemo(() => COPY.filter((row) => (area === "all" || row.area === area) && shows(row)), [area, status, marks]);
   const approved = COPY.filter((row) => marks[row.id]?.mark === "approve").length;
   const changed = COPY.filter((row) => marks[row.id]?.mark === "change").length;
@@ -52,13 +55,14 @@ export function CopyReview() {
   };
   return <section className="copy-review" aria-label="copy table">
     <header className="copy-review__top">
-      <p>Every sentence the Source interface says today, what it becomes, and where. Approve a row, or mark it to change with a note. Marks stay in this browser until you copy them.</p>
+      <p>Every sentence the Source interface says, what it becomes, and where. Approved as proposed on {COPY_APPROVED}; {applied} applied, {toApply} still to apply. Kept as the record: mark a row to change it again, with a note. Marks stay in this browser until you copy them.</p>
       <div className="ui-row">
         <MenuButton label="area" prefix="area" value={area} onChange={setArea}
           options={[{ value: "all", label: "all" }, ...COPY_AREAS.map((name) => ({ value: name, label: name }))]} />
         <MenuButton label="rows" prefix="rows" value={status} onChange={setStatus} options={[
           { value: "all", label: "all" }, { value: "unmarked", label: "unmarked" }, { value: "approve", label: "approved" },
-          { value: "change", label: "to change" }, { value: "question", label: "with a question" }]} />
+          { value: "change", label: "to change" }, { value: "question", label: "with a question" },
+          { value: "unapplied", label: "still to apply" }, { value: "applied", label: "applied" }]} />
         <span className="copy-review__count" role="status">{approved} approved · {changed} to change · {COPY.length} rows</span>
         <span className="copy-review__spacer" />
         <Button onClick={hand} disabled={!approved && !changed}>copy marks</Button>
@@ -87,6 +91,8 @@ function CopyLine({ row, mark, onMark }: { row: CopyRow; mark?: Mark; onMark: (m
       {row.home && <small className="copy-line__home">where · {row.home}</small>}
       {row.details && <small className="copy-line__details">details · {row.details}</small>}
       {row.question && <small className="copy-line__question">? {row.question}</small>}
+      {row.applied && <small className="copy-line__applied">applied · {row.applied}</small>}
+      {row.revised?.map((change) => <small key={change.date + change.note} className="copy-line__revised">revised {change.date} · {change.note}</small>)}
     </div>
     <div className="copy-line__mark">
       <div className="ui-row">

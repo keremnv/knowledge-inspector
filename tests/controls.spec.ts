@@ -104,6 +104,10 @@ test("the copy table lists every row, keeps marks in this browser, and copies th
   await expect(page.getByRole("heading", { name: "copy" })).toBeVisible();
   const rows = page.locator(".copy-line");
   expect(await rows.count()).toBeGreaterThan(100);
+  // Kept as the record: a row is never deleted or reused, so ids stay unique.
+  const ids = await rows.evaluateAll((items) => items.map((item) => item.getAttribute("data-copy-row")));
+  expect(new Set(ids).size).toBe(ids.length);
+  await expect(page.locator(".copy-review__top p")).toContainText("Approved as proposed on 2026-11-28");
   await page.locator('[data-copy-row="A1"]').getByRole("button", { name: "approve" }).click();
   await page.locator('[data-copy-row="I2"]').getByRole("button", { name: "change" }).click();
   await page.locator('[data-copy-row="I2"]').getByRole("textbox").fill("keep the word computed");

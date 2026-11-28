@@ -115,6 +115,23 @@ export function Menu({ anchor, items, label, open, onClose }: {
     return () => cancelAnimationFrame(frame);
   }, [open, shown, Boolean(place)]);
 
+  // Until focus has moved into it, keys pressed on its opener still belong to the menu:
+  // Escape closes it, an arrow moves into it. Otherwise a quick Escape after opening was lost.
+  useEffect(() => {
+    if (!open) return;
+    const keys = (event: globalThis.KeyboardEvent) => {
+      if (!anchor?.contains(document.activeElement)) return;
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose(true); return; }
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      const all = [...(list.current?.querySelectorAll<HTMLElement>("[role^=menuitem]:not([aria-disabled=true])") ?? [])];
+      if (!all.length) return;
+      event.preventDefault();
+      (event.key === "ArrowDown" ? all[0] : all[all.length - 1]).focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", keys, true);
+    return () => document.removeEventListener("keydown", keys, true);
+  }, [open, anchor, onClose]);
+
   // A press anywhere else closes it, leaving focus where that press put it.
   useEffect(() => {
     if (!open) return;

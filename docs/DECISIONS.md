@@ -341,4 +341,12 @@ inventory (`docs/TRAVERSAL_REVIEW.md` section 8).
   named place), where it moves, and its details sentence. Kerem approves the words row by row (it lives with the
   controls gallery); then it is applied area by area, each with before and after screenshots.
 
+**Approved.** Kerem approved every row of the copy table as proposed (2026-11-28), including the suggestions on
+the rows that asked a question: how search matches is said once in table info (W5); right-click stays a hover title,
+as a shortcut (C6); "add a condition to narrow it" (W3); a repeated JSON key gets a "repeated key" label (R1).
+
+**The table is kept as the record** (`src/ui/copyTable.ts`, shown at `/controls#copy`), so the words can be come back
+to: applying a row records the change that applied it, and the row keeps the words as they were; a later change of
+words updates the row and notes when and why; new copy gets a new row; a row is never deleted.
+
 **Status.** Decided, and expected to be revised as the copy table is worked through.

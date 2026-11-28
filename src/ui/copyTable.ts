@@ -1,9 +1,18 @@
 /**
  * The copy table (docs/DECISIONS.md, 2026-11-28 "Prose cleanup"): every sentence
- * the Source interface says today, what it becomes, where, and its details
- * sentence. Read from the code as it stands (file and component in `where`),
- * not from the older inventory. Kerem approves the words row by row on the
- * controls gallery (/controls#copy); nothing here changes the interface yet.
+ * the Source interface says, what it becomes, where, and its details sentence.
+ * Read from the code (file and component in `where`), not from the older
+ * inventory. Shown on the controls gallery (/controls#copy).
+ *
+ * Kept as the record, so the words can be come back to:
+ * - Kerem approved every row as proposed on COPY_APPROVED, including the
+ *   suggestions on rows with a question.
+ * - Applying a row sets `applied` (the change that applied it). `current` keeps
+ *   the words as they were, so the row still says what changed.
+ * - A later change of words updates `proposed` (or `details`) and adds a line to
+ *   `revised`, with its date and why.
+ * - New copy in the interface gets a new row; a row is never deleted. A sentence
+ *   that goes keeps its row, with fate "silence".
  *
  * Kinds (DECISIONS 2026-11-26): A a standing truth, said once where its subject
  * is; B absence or normality, silence; C an exception, a short label in place
@@ -29,9 +38,16 @@ export type CopyRow = {
   home?: string;
   /** The one sentence under a disclosure, when there is one. */
   details?: string;
-  /** Something Kerem should decide, beyond approving the words. */
+  /** Something Kerem was asked to decide, beyond approving the words; approved with the row unless `revised` says otherwise. */
   question?: string;
+  /** The change that put the proposed words into the interface (a pull request or commit); absent until then. */
+  applied?: string;
+  /** Later changes to the approved words: when, and why. */
+  revised?: { date: string; note: string }[];
 };
+
+/** When Kerem approved the table as proposed. */
+export const COPY_APPROVED = "2026-11-28";
 
 export const COPY_AREAS = [
   "standing truths",

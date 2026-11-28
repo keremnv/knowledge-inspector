@@ -70,6 +70,7 @@
 .copy-line p.copy-line__silence { margin: 0; color: var(--ink-muted); font-style: italic; max-width: none; }
 .copy-line__details { color: var(--ink); opacity: 0.8; }
 .copy-line__question { color: var(--ink); }
+.copy-line__applied, .copy-line__revised { color: var(--ink-muted); font-size: var(--type-label); }
 .copy-line__fate--silence, .copy-line__fate--deferred { font-style: italic; }
 .copy-line__mark { display: grid; gap: 6px; justify-items: start; }
 .copy-line__mark .ui-field { width: 100%; }
