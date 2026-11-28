@@ -99,16 +99,20 @@ export function TableSearch({ value, onChange, label, placeholder = label, input
   /** Deliberately submitted retrieval can supply its own action; World remains live. */
   children?: ReactNode;
 }) {
+  // The clear sits inside the field, at its end, so the field keeps its width
+  // while typing; actions beside the field (children) keep their place.
   return <div className="table__search">
-    <input ref={inputRef} maxLength={maxLength} type="search" aria-label={label} placeholder={placeholder} value={value}
-      onChange={(event) => onChange(event.target.value)}
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && clearable) {
-          event.stopPropagation();
-          onClear();
-        }
-      }} />
+    <span className="table__search-field">
+      <input ref={inputRef} maxLength={maxLength} type="search" aria-label={label} placeholder={placeholder} value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && clearable) {
+            event.stopPropagation();
+            onClear();
+          }
+        }} />
+      {clearable ? <button type="button" className="table__search-clear" aria-label={clearLabel} title={clearLabel} onClick={onClear}>×</button> : null}
+    </span>
     {children}
-    {clearable ? <button type="button" onClick={onClear}>{clearLabel}</button> : null}
   </div>;
 }

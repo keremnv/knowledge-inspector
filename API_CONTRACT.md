@@ -989,8 +989,9 @@ The window itself is read under the ordinary search budget, as `mode=literal`;
 all counts then share one more ordinary budget, are capped at 10,000, and a
 count that runs out says so rather than 0. The window's own `completion` keeps
 its meaning. `search` echoes `mode`, `text`, `case` and the checked
-`conditions`; `text_comparison` is present; `matched_columns` lists the columns
-the conditions name, then those where the text was found;
+`conditions`; `text_comparison` is present; `matched_columns` lists only the
+columns where the text was found (the conditions are named by the request;
+marking their columns would mark every row);
 `excluded_storage_classes` is `["null","blob"]` with a text and `[]` without.
 `/records` with `mode=filter` reads the same window as verified records and
 counts nothing.

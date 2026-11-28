@@ -63,12 +63,21 @@ export function SourceFilterChips({ columns, conditions, notCompared, editing, o
     focusChip(null);
   };
   if (!origin && !conditions.length && !editing) return null;
+  // A condition is edited where it stands: the chip opens into its column, operator
+  // and value, and a new one opens at the end of the row. No frame: the focused
+  // field says where the person is.
+  const editor = editing && <span role="listitem" className="source-chip-editor" key={`editor-${editing.index ?? "new"}`}>
+    <ConditionEditor key={editing.index ?? "new"} columns={columns} initial={editing.condition} isNew={editing.index === null}
+      onApply={apply} onCancel={() => { const index = editing.index; onEditing(null); focusChip(index); }}
+      onRemove={editing.index !== null ? () => remove(editing.index!) : undefined} /></span>;
   return <div className="source-filter">
-    {(origin || conditions.length > 0) && <div className="source-chips" ref={row} role="list" aria-label="filter conditions">
+    <div className="source-chips" ref={row} role="list" aria-label="filter conditions">
       {origin}
       {conditions.map((condition, index) => {
+        if (editing?.index === index) return editor;
         const skipped = notComparedText(notCompared?.[index]);
-        return <span key={index} role="listitem" className="source-chip" data-condition={index} aria-current={editing?.index === index || undefined}>
+        // A condition coming into force arrives (emit, opacity only: it does not travel).
+        return <span key={index} role="listitem" className="source-chip motion-emit--fade" data-condition={index}>
           <button type="button" data-edit-condition title="edit this condition" onClick={() => onEditing({ index, condition })}>
             {conditionText(condition)}
             {skipped && <small className="source-chip__note" title={`Rows that store ${condition.column} as a different kind of value than this condition compares: text is compared with text, numbers with numbers, and nothing is converted.`}> · {skipped}</small>}
@@ -76,11 +85,9 @@ export function SourceFilterChips({ columns, conditions, notCompared, editing, o
           <button type="button" className="source-chip__remove" aria-label={`remove ${conditionText(condition)}`} onClick={() => remove(index)}>×</button>
         </span>;
       })}
-      {conditions.length > 1 && <button type="button" className="source-chips__clear" onClick={() => { onEditing(null); onChange([]); focusChip(null); }}>clear all</button>}
-    </div>}
-    {editing && <ConditionEditor key={editing.index ?? "new"} columns={columns} initial={editing.condition} isNew={editing.index === null}
-      onApply={apply} onCancel={() => { const index = editing.index; onEditing(null); focusChip(index); }}
-      onRemove={editing.index !== null ? () => remove(editing.index!) : undefined} />}
+      {editing?.index === null && editor}
+      {conditions.length > 1 && !editing && <button type="button" className="source-chips__clear" onClick={() => { onEditing(null); onChange([]); focusChip(null); }}>clear all</button>}
+    </div>
   </div>;
 }
 

@@ -272,9 +272,9 @@ test("O8.6 the catalogue searches by name and filters by placement; keep all is 
       await page.goto(`${origin}/source`);
       const shown = () => page.locator("#source-tables .source-table-list .table__row > span:first-child");
       await expect(shown()).toHaveText(["keyed", "keyed_view", "keyless"]);
-      await page.getByRole("searchbox", { name: "filter tables" }).fill("KEYED");
+      await page.getByRole("searchbox", { name: "search tables" }).fill("KEYED");
       await expect(shown()).toHaveText(["keyed", "keyed_view"]);
-      await page.getByRole("searchbox", { name: "filter tables" }).fill("");
+      await page.getByRole("searchbox", { name: "search tables" }).fill("");
       await page.getByRole("combobox", { name: "Canvas placement" }).selectOption("placeable");
       await expect(shown()).toHaveText(["keyed"]);
       await page.getByRole("combobox", { name: "Canvas placement" }).selectOption("other");
@@ -509,7 +509,7 @@ test("O11 the table filter ignores case by default, and precise lookup can match
   test.skip(!prepared(), "Prepare pinned Chinook");
   await serveSource(UPSTREAM, async ({ origin, requests }) => {
     await page.goto(`${origin}/source`); await choose(page, "Genre");
-    const filter = tables(page).getByRole("form", { name: "filter Genre" });
+    const filter = tables(page).getByRole("form", { name: "search Genre" });
     await expect(filter.locator(".source-filter-options small")).toHaveText("ignores case");
     await filter.getByRole("searchbox").fill("rock");
     await filter.getByRole("searchbox").press("Enter");

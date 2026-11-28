@@ -19,6 +19,9 @@
   --font-sans: Jost, "Helvetica Neue", Helvetica, sans-serif;
   --font-mono: "DM Mono", ui-monospace, Menlo, Consolas, monospace;
 
+  /* One height for every control a panel puts on a line: fields, chips, buttons, selects. */
+  --control-height: 26px;
+
   /* Motion DNA: emitted, absorbed, released, continuously flowing, held. */
   --motion-emit-duration: 280ms;
   --motion-emit-curve: cubic-bezier(0.333333, 0.666667, 0.666667, 1);

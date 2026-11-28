@@ -115,30 +115,40 @@
 /* Referenced by: World's relation list (WorldPage.css `--list`), Source counts. */
 .source-incoming .source-limitation { margin-top: .45rem; }
 .source-incoming .source-pager { margin-top: .45rem; }
-/* Column filtering: the chips under the search box are the sentence that defines the set. */
+/* Column filtering: the chips under the search box are the sentence that defines the set.
+   A chip is the bordered chip (table info, keep all): the same height, border and hover;
+   its label is in ink because a condition in force is on, as a pressed button is. */
 .source-filter { border-bottom: 1px solid var(--rule); padding: 0 12px 7px; }
-.source-find:has(.source-filter) .table__search { border-bottom: 0; padding-bottom: 0; }
-.source-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 7px; }
-.source-chip { display: inline-flex; align-items: center; max-width: 100%; border: 1px solid var(--rule); color: var(--ink); font-size: var(--type-label); }
-.source-chip > button, .source-chip__text { padding: 2px 4px 2px 8px; border: 0; background: none; color: inherit; font: inherit; text-align: left; min-width: 0; overflow-wrap: anywhere; }
+.source-find:has(.source-filter) .table__search { border-bottom: 0; }
+.source-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.source-chip { display: inline-flex; align-items: stretch; box-sizing: border-box; max-width: 100%; min-height: var(--control-height, 26px);
+  border: 1px solid var(--rule); background: var(--canvas); color: var(--ink); font-size: var(--type-label);
+  transition: border-color var(--motion-hold-duration, 90ms) linear; }
+.source-chip > button, .source-chip__text { display: inline-flex; align-items: center; padding: 0 4px 0 9px; border: 0; background: none;
+  color: inherit; font: inherit; text-align: left; min-width: 0; overflow-wrap: anywhere; }
 .source-chip > button { cursor: pointer; }
 .source-chip b { font-weight: var(--weight-regular); }
 .source-chip--origin .source-chip__text { color: var(--ink-muted); }
 .source-chip--origin b { color: var(--ink); }
-.source-chip__note { color: var(--ink-muted); font-size: inherit; }
-.source-chip > .source-chip__remove { flex: 0 0 auto; padding: 2px 7px; color: var(--ink-muted); }
-.source-chip[aria-current] { border-color: var(--ink); }
+.source-chip__note { color: var(--ink-muted); font-size: inherit; white-space: pre; }
+/* The × is a target of its own, as tall as the chip. */
+.source-chip > .source-chip__remove { flex: 0 0 auto; justify-content: center; width: var(--control-height, 26px); padding: 0; color: var(--ink-muted);
+  transition: color var(--motion-hold-duration, 90ms) linear; }
 .source-chip:hover, .source-chip:focus-within { border-color: var(--ink); }
-.source-chip > button:hover, .source-chips__clear:hover { color: var(--ink); }
+.source-chip > .source-chip__remove:hover, .source-chips__clear:hover { color: var(--ink); }
 .source-chip > button:focus-visible, .source-chips__clear:focus-visible { outline: 1px solid var(--ink); outline-offset: -1px; }
-.source-chips__clear { padding: 2px 4px; border: 0; background: none; color: var(--ink-muted); font: inherit; font-size: var(--type-label); cursor: pointer; }
-/* The condition being built: a column, an operator, a value. */
-.source-condition-editor { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; padding: 7px; border: 1px solid var(--ink); font-size: var(--type-label); }
-.source-condition-editor select, .source-condition-editor input { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); padding: 3px 6px; }
+.source-chips__clear { height: var(--control-height, 26px); padding: 0 4px; border: 0; background: none; color: var(--ink-muted); font: inherit;
+  font-size: var(--type-label); cursor: pointer; }
+/* A condition being built or edited, where its chip stands: column, operator, value. */
+.source-chip-editor { display: contents; }
+.source-condition-editor { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--type-label); }
+.source-condition-editor select, .source-condition-editor input { box-sizing: border-box; height: var(--control-height, 26px); padding: 0 6px;
+  font: inherit; color: var(--ink); background: var(--canvas); border: 1px solid var(--rule); }
 .source-condition-editor input { flex: 1 1 8ch; min-width: 8ch; }
-.source-condition-editor select:focus-visible, .source-condition-editor input:focus-visible { outline: 1px solid var(--ink); outline-offset: -1px; }
-.source-condition-editor__value { display: inline-flex; align-items: center; gap: 2px; padding: 1px 2px 1px 6px; border: 1px solid var(--rule); }
-.source-condition-editor__value button { padding: 0 4px; border: 0; background: none; color: var(--ink-muted); font: inherit; cursor: pointer; }
+.source-condition-editor select:focus-visible, .source-condition-editor input:focus-visible { outline: 0; border-color: var(--ink); }
+.source-condition-editor__value { display: inline-flex; align-items: center; box-sizing: border-box; height: var(--control-height, 26px);
+  padding: 0 0 0 7px; border: 1px solid var(--rule); color: var(--ink); }
+.source-condition-editor__value button { height: 100%; padding: 0 7px; border: 0; background: none; color: var(--ink-muted); font: inherit; cursor: pointer; }
 
 /* What is on the canvas, as World's tables said it: an ink rule in the margin
    of a placed record's row, and of a table whose every row is placed. The

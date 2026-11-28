@@ -1205,7 +1205,7 @@ function Workspace({ context }: { context: SourceContext }) {
                 meta={counts ? `${counts.tables} tables · ${counts.views} views${counts.unsupported_virtual_or_shadow ? ` · ${counts.unsupported_virtual_or_shadow} unsupported objects` : ""}` : undefined}
                 subjects={history.length > 0 && <nav className="table__subjects" aria-label="table navigation"><PanelBack onBack={(event) => goBack(event.detail === 0)} /></nav>} />
               {/* The search stands where a table's filter stands: moving from the catalogue to a table keeps the panel's structure. */}
-              <TableSearch value={catalogueQuery} onChange={setCatalogueQuery} label="filter tables" placeholder="filter tables…" clearLabel="clear" />
+              <TableSearch value={catalogueQuery} onChange={setCatalogueQuery} label="search tables" placeholder="search tables…" clearLabel="clear" />
               <div className="table__scroll table__scroll--flow source-catalogue" {...catalogueViewport}>
                 {declarationNote && <p className="source-limitation" data-declared-note>{declarationNote}</p>}
                 {overview?.error && <Problem error={overview.error} onRetry={overview.retry} />}

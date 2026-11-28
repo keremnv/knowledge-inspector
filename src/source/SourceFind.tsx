@@ -52,12 +52,12 @@ export function SourceFind({ name, columns, draft, onDraft, onEdit, onSubmit, on
   // The search box's clear empties the text; the conditions are the chips' own to remove.
   const clear = () => { cancel(); onDraft({ ...emptySourceFind, conditions }); run(request("", conditions)); input.current?.focus({ preventScroll: true }); };
   if (origin) return <div className="source-find"><SourceFilterChips columns={columns} conditions={[]} editing={null} onEditing={() => {}} onChange={() => {}} origin={origin} /></div>;
-  return <div className="source-find"><form aria-label={`filter ${name}`} onSubmit={(event) => {
+  return <div className="source-find"><form aria-label={`search ${name}`} onSubmit={(event) => {
     event.preventDefault(); cancel();
     if (mode === "literal") run(request(text, conditions));
     else onSubmit({ mode: "primary_key", key: keys.map((key) => component(key.name)) });
   }}>
-    <TableSearch maxLength={1024} inputRef={input} label={`filter ${name}`} placeholder={mode === "primary_key" ? "exact key lookup" : `filter ${name}…`}
+    <TableSearch maxLength={1024} inputRef={input} label={`search ${name}`} placeholder={mode === "primary_key" ? "exact key lookup" : `search ${name}…`}
       value={mode === "literal" ? text : ""} clearable={!!(text || mode === "primary_key" || column)} clearLabel="clear" onClear={clear}
       onChange={(value) => {
         onDraft({ ...draft, mode: "literal", text: value }); cancel();
