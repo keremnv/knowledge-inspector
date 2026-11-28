@@ -1,4 +1,5 @@
 import { chooseSourceTable as choose, preciseSourceLookup, settleSourceDocks } from "./source-navigation";
+import { choose as pick } from "./menu";
 /** Mocked HTTP boundary tests, separate from source-live.spec.ts. */
 import { test, expect, type Page, type Route } from "@playwright/test";
 import type { SourceCatalogue, SourceContext, SourceRecord, SourceRows } from "../src/api/source";
@@ -216,7 +217,7 @@ test("an oversized window can be reduced without changing source context", async
   const initialWindows = requests.filter((url) => url.pathname.endsWith("/rows"));
   expect(initialWindows.length).toBeGreaterThan(0);
   for (const url of initialWindows) expect(url.searchParams.get("limit")).toBe("50");
-  await tables(page).getByRole("combobox", { name: "rows per page" }).selectOption("1");
+  await pick(tables(page), "rows per page", "1");
   await expect(tables(page).locator('[data-row-position="1"]')).toBeVisible();
   await expect(tables(page).getByRole("alert")).toHaveCount(0);
   const windows = requests.filter((url) => url.pathname.endsWith("/rows"));
@@ -466,7 +467,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await tables(page).locator('[data-row-position="2"]').click();
       await expect(reader(page).locator(".world-reader__heading > p")).toHaveText("row 2 · this page only");
       await expect(reader(page)).toContainText("No registered source handle");
-      await tables(page).getByRole("combobox", { name: "rows per page" }).selectOption("1");
+      await pick(tables(page), "rows per page", "1");
       await tables(page).locator('[data-row-position="1"]').click();
       await expect(reader(page).locator(".world-reader__heading > p")).toHaveText("row 1 · this page only");
       await expect(reader(page).locator(".source-cells code")).toHaveText("duplicate");

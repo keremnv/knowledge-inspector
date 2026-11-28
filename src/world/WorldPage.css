@@ -329,7 +329,7 @@
 
 /* The type is a reading, not a control (the panel controls rule, DECISIONS.md
    2026-11-28): lettering beside the name, with no box, so it is never taken for
-   something to press. Back and close are drawn by panelChrome.css. */
+   something to press. Back and close are panel buttons (src/ui/controls.css). */
 .world-reader__header .node-reader__kind {
   display: inline-flex;
   align-items: center;
@@ -838,7 +838,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* How the bar's buttons are drawn: panelChrome.css, the panel controls rule. */
+/* How the bar's buttons are drawn: src/ui/controls.css. A group of them stands apart, one gap. */
+.panel__strip,
+.table__subjects,
+.table__actions {
+  display: flex;
+  gap: var(--control-gap, 6px);
+}
 
 .table__head {
   display: grid;
@@ -1591,47 +1597,16 @@ button.change__row:hover .change__name {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--control-gap, 6px);
   padding: 7px 12px;
   border-bottom: 1px solid var(--rule);
   flex-shrink: 0;
 }
-.table__search-field {
-  position: relative;
-  display: flex;
+/* The field is the panel field (src/ui/controls.css); here it only takes the row. */
+.table__search .ui-field {
   flex: 1;
   min-width: 100px;
 }
-.table__search input {
-  flex: 1;
-  min-width: 0;
-  width: 0;
-  box-sizing: border-box;
-  height: var(--control-height, 26px);
-  padding: 0 7px;
-  border: 1px solid var(--rule);
-  background: var(--canvas);
-  color: var(--ink);
-  font: inherit;
-}
-/* The clear is the field's own, at its end; the text stops short of it. */
-.table__search-field:has(.table__search-clear) input { padding-right: var(--control-height, 26px); }
-.table__search .table__search-clear {
-  position: absolute;
-  top: 1px;
-  right: 1px;
-  bottom: 1px;
-  width: calc(var(--control-height, 26px) - 2px);
-  height: auto;
-  padding: 0;
-  justify-content: center;
-  border: 0;
-  background: none;
-  color: var(--ink-muted);
-}
-.table__search .table__search-clear:hover { color: var(--ink); }
-/* One clear per search box: the labelled one beside it, not also the browser's own ×. */
-.table__search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
 .table__filters select, .table__filters input {
   font: inherit;
   color: var(--ink);
@@ -1642,7 +1617,6 @@ button.change__row:hover .change__name {
 .table__filters label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .table__filters > span { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .table__empty { margin: 0; padding: 12px; color: var(--ink-muted); }
-.table__search input:focus-visible, .table__search-clear:focus-visible,
 .table__filters select:focus-visible, .table__row:focus-visible {
   outline: 1px solid var(--ink);
   outline-offset: -1px;
@@ -1846,7 +1820,7 @@ button.change__row:hover .change__name {
 .node-reader__link--bleed { margin-inline: calc(-1 * var(--reader-inset)); width: calc(100% + 2 * var(--reader-inset)); }
 
 /* One control height (base.css) for the filter selects, as for every panel
-   button (panelChrome.css). A dropdown is pressed, not typed into: no fill. */
+   button (src/ui/controls.css). A dropdown is pressed, not typed into: no fill. */
 .table__filters select {
   box-sizing: border-box;
   height: var(--control-height, 26px);

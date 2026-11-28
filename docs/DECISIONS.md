@@ -305,5 +305,8 @@ filter row to try (`src/ui/ControlsGallery.tsx`).
 
 **Amends** "One hover per kind of control" (2026-11-27) only by adding the menu and the chip; its hover rules stand.
 
-**Status.** Decided. The components and the gallery are built; the panels move onto them next, then the column menu
-and the single footer.
+**Status.** Decided and applied: the panels' dropdowns are menu buttons (rows per page, name by, canvas and field
+placement, the condition's column and operator), the search fields are the panel field, close, back and the bar's
+actions are Buttons, and the chips are Chips. One drawing remains for every panel control, `src/ui/controls.css`
+(`panelChrome.css` is gone). The precise lookup's controls, hidden behind a flag, keep the browser's own. Next: the
+column menu and the single footer.

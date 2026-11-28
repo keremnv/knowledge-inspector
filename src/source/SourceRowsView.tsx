@@ -4,6 +4,7 @@ import { identityLimitation, Loading, Problem } from "./SourceDetails";
 import { SourceValue } from "./SourceValue";
 import { useSourceScroll, type SourceScrollPosition } from "./SourcePanel";
 import { TableFooter } from "../world/tableChrome";
+import { MenuButton } from "../ui/controls";
 import { still } from "../styles/motion";
 
 /** What a header press does next, in World's cycle: ascending, descending, unsorted. */
@@ -96,9 +97,8 @@ export function SourceRowsView({ name, named, naming, actions, rowName, rows, er
       <button type="button" aria-disabled={!nextAvailable} onClick={() => { if (nextAvailable) onPage(rows!.next_offset!, limit); }}>next rows</button>
     </TableFooter>
     <div className="table__foot source-window-bar">
-      <label className="table__filters source-window-size"><span className="sr-only">rows per page</span><select aria-label="rows per page" value={limit} onChange={(event) => onPage(0, Number(event.target.value))}>
-        {[1, 10, 25, 50].map((size) => <option key={size} value={size}>{size} rows</option>)}
-      </select></label>
+      <MenuButton label="rows per page" value={limit} onChange={(size) => onPage(0, size)}
+        options={[1, 10, 25, 50].map((size) => ({ value: size, label: `${size} rows` }))} />
       {naming}
       {actions}
     </div>

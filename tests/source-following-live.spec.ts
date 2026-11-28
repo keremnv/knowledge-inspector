@@ -4,6 +4,7 @@
  * B (finding → evidence through holder → span), written by Python's sqlite3,
  * through the actual SourceHTTPServer. */
 import { test, expect, type Page } from "@playwright/test";
+import { choose } from "./menu";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -159,7 +160,7 @@ test("keep all keeps the whole set and says its size; remove set leaves what was
     await expect(records(page)).toHaveCount(2);
     await incoming(page).getByRole("button", { name: /^album · artist, 2 rows$/ }).click();
     // One row per page: keep all still keeps the whole set.
-    await tables(page).getByRole("combobox", { name: "rows per page" }).selectOption("1");
+    await choose(tables(page), "rows per page", "1");
     await expect(tables(page).locator("tbody tr")).toHaveCount(1);
     const keep = tables(page).getByRole("button", { name: "keep all 2", exact: true });
     await keep.click();

@@ -24,7 +24,12 @@
 
 /* ------------------------------------------------------------------ Button */
 
-.ui-button {
+/* Raw <button>s in a panel's bar, search row and foot are drawn as Button
+   until each is built from it; nowhere else draws a panel button. */
+.ui-button,
+.table__bar button,
+.table__search button:not(.ui-field__clear),
+.table__foot button {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -55,23 +60,23 @@
   padding: 0;
 }
 
-.ui-button:is(:hover, [data-show="hover"]):not(:disabled, [aria-disabled="true"]),
+:is(.ui-button, .table__bar button, .table__search button:not(.ui-field__clear), .table__foot button):is(:hover, [data-show="hover"]):not(:disabled, [aria-disabled="true"]),
 .ui-button[aria-expanded="true"] {
   color: var(--ink);
   border-color: var(--ink);
 }
 
-.ui-button[aria-pressed="true"] {
+:is(.ui-button, .table__bar button, .table__search button:not(.ui-field__clear), .table__foot button):is([aria-pressed="true"], [data-active="true"]) {
   color: var(--ink);
   box-shadow: inset 0 -1px 0 0 var(--ink);
 }
 
-.ui-button:is(:disabled, [aria-disabled="true"]) {
+:is(.ui-button, .table__bar button, .table__search button:not(.ui-field__clear), .table__foot button):is(:disabled, [aria-disabled="true"]) {
   opacity: 0.42;
   cursor: default;
 }
 
-.ui-button:is(:focus-visible, [data-show="focus"]) {
+:is(.ui-button, .table__bar button, .table__search button:not(.ui-field__clear), .table__foot button):is(:focus-visible, [data-show="focus"]) {
   outline: 2px solid var(--ink);
   outline-offset: -3px;
 }
@@ -287,7 +292,6 @@ button.ui-chip__words {
 }
 
 .ui-chip__note {
-  margin-left: 0.4em;
   color: var(--ink-muted);
   font-size: inherit;
 }

@@ -14,7 +14,7 @@
  */
 import {
   useEffect, useLayoutEffect, useRef, useState,
-  type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref,
+  type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref,
 } from "react";
 import { createPortal } from "react-dom";
 import { usePresence } from "../styles/usePresence";
@@ -46,11 +46,13 @@ export type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" 
   /** An × inside the field, at its end, while there is something to clear. */
   onClear?: () => void;
   clearLabel?: string;
+  /** Whether the × shows; by default, while the field holds text. */
+  clearable?: boolean;
   inputRef?: Ref<HTMLInputElement>;
 };
 
-export function Field({ value, onChange, label, placeholder = label, onClear, clearLabel = "clear", inputRef, className, ...props }: FieldProps) {
-  const clearable = Boolean(onClear && value);
+export function Field({ value, onChange, label, placeholder = label, onClear, clearLabel = "clear", clearable: shown, inputRef, className, ...props }: FieldProps) {
+  const clearable = Boolean(onClear && (shown ?? value));
   return <span className={cx("ui-field", clearable && "ui-field--clearable", className)}>
     <input ref={inputRef} aria-label={label} placeholder={placeholder} value={value} onChange={(event) => onChange(event.target.value)} {...props} />
     {clearable && <button type="button" className="ui-field__clear" aria-label={clearLabel} title={clearLabel} onClick={onClear}>×</button>}
@@ -68,6 +70,8 @@ export type MenuItem = {
   disabled?: boolean;
   /** A hairline above this item: the start of another group. */
   separated?: boolean;
+  /** The value it stands for, as `data-value` (what tests and callers pick by). */
+  value?: string;
   onSelect: () => void;
 };
 
@@ -149,7 +153,7 @@ export function Menu({ anchor, items, label, open, onClose }: {
     style={{ left: place?.left ?? -9999, top: place?.top ?? -9999, minWidth: place?.minWidth }}>
     {items.map((item) => <div key={item.key} role={item.kind === "radio" ? "menuitemradio" : item.kind === "checkbox" ? "menuitemcheckbox" : "menuitem"}
       aria-checked={item.kind && item.kind !== "action" ? Boolean(item.checked) : undefined} aria-disabled={item.disabled || undefined}
-      tabIndex={-1} className={cx("ui-menu__item", item.separated && "ui-menu__item--separated")}
+      tabIndex={-1} data-value={item.value} className={cx("ui-menu__item", item.separated && "ui-menu__item--separated")}
       onClick={() => { if (item.disabled) return; item.onSelect(); onClose(true); }}
       onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && !item.disabled) { event.preventDefault(); item.onSelect(); onClose(true); } }}>
       <span className="ui-menu__check" aria-hidden="true">{item.checked ? "✓" : ""}</span>
@@ -166,7 +170,7 @@ export type MenuOption<T> = { value: T; label: string; disabled?: boolean };
  * A choice of one, in place of the browser's dropdown: a button that says the
  * choice ("50 rows ▾", "name by key ▾") and opens the shared menu.
  */
-export function MenuButton<T extends string | number>({ label, prefix, value, options, onChange, placeholder = "choose…", className }: {
+export function MenuButton<T extends string | number>({ label, prefix, value, options, onChange, placeholder = "choose…", className, title }: {
   /** What is being chosen, for assistive technology ("rows per page"). */
   label: string;
   /** Words before the choice, shown on the button ("name by"). */
@@ -176,6 +180,7 @@ export function MenuButton<T extends string | number>({ label, prefix, value, op
   onChange: (value: T) => void;
   placeholder?: string;
   className?: string;
+  title?: string;
 }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -183,7 +188,7 @@ export function MenuButton<T extends string | number>({ label, prefix, value, op
   const close = (refocus: boolean) => { setOpen(false); if (refocus) button.current?.focus({ preventScroll: true }); };
   return <>
     <button ref={button} type="button" className={cx("ui-button", "ui-menubutton", !chosen && "ui-menubutton--empty", className)}
-      aria-haspopup="menu" aria-expanded={open} aria-label={`${label}: ${chosen?.label ?? "none chosen"}`}
+      aria-haspopup="menu" aria-expanded={open} aria-label={`${label}: ${chosen?.label ?? "none chosen"}`} title={title} data-value={value ?? ""}
       onClick={() => setOpen(!open)}
       onKeyDown={(event) => { if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setOpen(true); } }}>
       {prefix && <span className="ui-menubutton__prefix">{prefix}</span>}
@@ -191,7 +196,7 @@ export function MenuButton<T extends string | number>({ label, prefix, value, op
       <span className="ui-menubutton__mark" aria-hidden="true">▾</span>
     </button>
     <Menu anchor={button.current} open={open} label={label} onClose={close}
-      items={options.map((option) => ({ key: String(option.value), label: option.label, kind: "radio", checked: option.value === value,
+      items={options.map((option) => ({ key: String(option.value), value: String(option.value), label: option.label, kind: "radio", checked: option.value === value,
         disabled: option.disabled, onSelect: () => onChange(option.value) }))} />
   </>;
 }
@@ -208,14 +213,14 @@ export function Chip({ children, note, onPress, pressTitle, onRemove, removeLabe
   note?: ReactNode;
   onPress?: () => void;
   pressTitle?: string;
-  onRemove?: () => void;
+  onRemove?: (event: MouseEvent<HTMLButtonElement>) => void;
   removeLabel?: string;
   className?: string;
 } & Record<`data-${string}`, string | number | boolean | undefined>) {
   return <span role="listitem" className={cx("ui-chip", className)} {...props}>
     {onPress
-      ? <button type="button" className="ui-chip__words" title={pressTitle} onClick={onPress}><span>{children}{note && <small className="ui-chip__note">{note}</small>}</span></button>
-      : <span className="ui-chip__words"><span>{children}{note && <small className="ui-chip__note">{note}</small>}</span></span>}
+      ? <button type="button" className="ui-chip__words" title={pressTitle} onClick={onPress}><span>{children}{note && <>{" "}<small className="ui-chip__note">{note}</small></>}</span></button>
+      : <span className="ui-chip__words"><span>{children}{note && <>{" "}<small className="ui-chip__note">{note}</small></>}</span></span>}
     {onRemove && <button type="button" className="ui-chip__remove" aria-label={removeLabel} title={removeLabel} onClick={onRemove}>×</button>}
   </span>;
 }

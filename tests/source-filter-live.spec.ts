@@ -4,6 +4,7 @@
  * said on the chip. A fixture with mixed storage classes, written by Python's
  * sqlite3, through the actual SourceHTTPServer. */
 import { test, expect, type Page } from "@playwright/test";
+import { choose } from "./menu";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -35,8 +36,8 @@ async function open(page: Page, origin: string) {
 async function add(page: Page, column: string, op: string, ...values: string[]) {
   await tables(page).getByRole("button", { name: "+ filter", exact: true }).click();
   const editor = tables(page).getByRole("group", { name: "new condition" });
-  await editor.getByRole("combobox", { name: "column" }).selectOption(column);
-  await editor.getByRole("combobox", { name: "operator" }).selectOption(op);
+  await choose(editor, "column", column);
+  await choose(editor, "operator", op);
   if (op === "any_of") {
     for (const value of values) { await editor.getByRole("textbox", { name: "add a value" }).fill(value); await editor.getByRole("textbox", { name: "add a value" }).press("Enter"); }
     await editor.getByRole("textbox", { name: "add a value" }).press("Enter");
@@ -97,15 +98,15 @@ test("a chip edits in place; is any of takes values one Enter at a time; Escape 
     await add(page, "outcome", "any_of", "met", "not_met");
     await expect(chips(page)).toHaveText(["outcome is any of met, not_met×"]);
     await expect(refs(page)).toHaveText(["F1", "F2", "F3", "F5", "F6"]);
-    await chips(page).first().locator("[data-edit-condition]").click();
+    await chips(page).first().locator(".ui-chip__words").click();
     const editor = tables(page).getByRole("group", { name: "edit condition" });
-    await editor.getByRole("combobox", { name: "operator" }).selectOption("empty");
+    await choose(editor, "operator", "empty");
     await editor.getByRole("button", { name: "apply", exact: true }).click();
     await expect(chips(page)).toHaveText(["outcome is empty×"]);
     await expect(refs(page)).toHaveText(["F4"]);
     // Escape in a new condition cancels it; the tables panel stays open.
     await tables(page).getByRole("button", { name: "+ filter", exact: true }).click();
-    await tables(page).getByRole("group", { name: "new condition" }).getByRole("combobox", { name: "column" }).press("Escape");
+    await tables(page).getByRole("group", { name: "new condition" }).getByRole("button", { name: /^column: / }).press("Escape");
     await expect(tables(page).getByRole("group", { name: "new condition" })).toHaveCount(0);
     await expect(tables(page).getByRole("button", { name: "+ filter", exact: true })).toBeFocused();
     await expect(page.locator('[data-overlay="source-tables"]')).toHaveClass(/is-open/);
@@ -122,5 +123,27 @@ test("chips refine the set in place: Back after the table list returns with them
     await tables(page).getByRole("button", { name: "Back", exact: true }).click();
     await expect(chips(page)).toHaveText(["outcome is not_met×"]);
     await expect(refs(page)).toHaveText(["F3", "F6"]);
+  });
+});
+
+test("a new condition opens above the chips; + filter pressed again keeps it; clicking away cancels it and leaves focus there", async ({ page }) => {
+  await serveSource(db, async ({ origin }) => {
+    await open(page, origin);
+    await add(page, "outcome", "is", "met");
+    const plus = tables(page).getByRole("button", { name: "+ filter", exact: true });
+    await plus.click();
+    const editor = tables(page).getByRole("group", { name: "new condition" });
+    await expect(editor).toBeVisible();
+    // Under the search row, beside the button that opened it, and above the chips.
+    expect((await editor.boundingBox())!.y).toBeLessThan((await chips(page).first().boundingBox())!.y);
+    await plus.click();
+    await expect(editor).toBeVisible();
+    await expect(editor.getByRole("button", { name: /^column: / })).toBeFocused();
+    // Leaving an unfinished condition cancels it; focus stays where the click went.
+    const search = tables(page).getByRole("searchbox", { name: "search finding" });
+    await search.click();
+    await expect(editor).toHaveCount(0);
+    await expect(search).toBeFocused();
+    await expect(chips(page)).toHaveText(["outcome is met×"]);
   });
 });

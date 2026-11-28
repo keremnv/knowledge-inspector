@@ -1,5 +1,5 @@
 import type { MouseEvent } from "react";
-import "./panelChrome.css";
+import { Button } from "../ui/controls";
 
 /**
  * Chrome a panel has because it is a panel, not because of what is in it.
@@ -23,9 +23,9 @@ import "./panelChrome.css";
 
 export function PanelClose({ onClose }: { onClose: () => void }) {
   return (
-    <button type="button" className="panel__close" onClick={onClose}>
+    <Button className="panel__close" onClick={onClose}>
       close
-    </button>
+    </Button>
   );
 }
 
@@ -38,8 +38,8 @@ export function PanelClose({ onClose }: { onClose: () => void }) {
  */
 export function PanelBack({ onBack, label = "Back" }: { onBack: (event: MouseEvent<HTMLButtonElement>) => void; label?: string }) {
   return (
-    <button type="button" className="panel__back" onClick={onBack} aria-label={label}>
+    <Button className="panel__back" onClick={onBack} aria-label={label}>
       back
-    </button>
+    </Button>
   );
 }

@@ -1,5 +1,6 @@
 /** Integrated canonical canvas, actual Source controller + real adapters; no route mocks. */
 import { test, expect, type Page } from '@playwright/test';
+import { choose } from "./menu";
 import { serveSource } from './source-serve';
 import { forgetSourceCanvas, openSourceReferences } from './canvas-parity';
 import { prepared, UPSTREAM } from './chinook-serve';
@@ -33,8 +34,8 @@ for(const motion of ['reduce','no-preference'] as const)for(const width of [1440
    const p=await browser.newPage({viewport:{width,height:1000},colorScheme:'dark',reducedMotion:motion}),errors:string[]=[];p.on('pageerror',e=>errors.push(e.message));
    try{
     // Named by Name, chosen in the table's header (O17); the demo URL policy is retired.
-    await p.goto(`${origin}/source`);await table(p).getByRole('button',{name:'Album table',exact:true}).click();await table(p).getByRole('combobox',{name:'name Album records by'}).selectOption('Title');
-    await track(p,origin,'?direction=selected');await table(p).getByRole('combobox',{name:'name Track records by'}).selectOption('Name');
+    await p.goto(`${origin}/source`);await table(p).getByRole('button',{name:'Album table',exact:true}).click();await choose(table(p), 'name Album records by', 'Title');
+    await track(p,origin,'?direction=selected');await choose(table(p), 'name Track records by', 'Name');
     await expect(p.locator('.source-layer:not(.source-schema) [data-canvas-treatment]')).toHaveAttribute('data-canvas-treatment','canonical');
     const first=(await state(p)).nodes[0];expect(first.style.labelText).toBe('Evil Walks');expect(first.style.lineWidth).toBe(0);expect(first.style.labelTextBaseline).toBe('middle');expect(first.style.labelOffsetY).not.toBe(51);
     await reference(p,'Album');await rest(p,2);let s=await state(p);
