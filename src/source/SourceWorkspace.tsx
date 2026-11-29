@@ -5,6 +5,7 @@ import { sourceClient, sourceContextKey, sourceSession, sourceGrounded, SourceRe
 import { Swap } from "../styles/Swap";
 import { OverlayPanel } from "../world/WorldOverlay";
 import { PanelBack } from "../world/panelChrome";
+import { Chip, MenuButton } from "../ui/controls";
 import { TableAction, TableFooter, TableHeader, TableSearch } from "../world/tableChrome";
 import { usePresence } from "../styles/usePresence";
 import { readStoredPanelSize, storePanelSize } from "../world/WorldResize";
@@ -1209,12 +1210,9 @@ function Workspace({ context }: { context: SourceContext }) {
               <div className="table__scroll table__scroll--flow source-catalogue" {...catalogueViewport}>
                 {declarationNote && <p className="source-limitation" data-declared-note>{declarationNote}</p>}
                 {overview?.error && <Problem error={overview.error} onRetry={overview.retry} />}
-                <div className="table__filters source-placement-filter"><label>Canvas placement <select aria-label="Canvas placement" value={placementFilter}
-                  onChange={(event) => setPlacementFilter(event.target.value as typeof placementFilter)}>
-                  <option value="all">All tables</option>
-                  <option value="placeable">Can place on canvas</option>
-                  <option value="other">Cannot place on canvas</option>
-                </select></label>
+                <div className="table__filters source-placement-filter"><span>Canvas placement</span>
+                  <MenuButton label="Canvas placement" value={placementFilter} onChange={setPlacementFilter} options={[
+                    { value: "all", label: "All tables" }, { value: "placeable", label: "Can place on canvas" }, { value: "other", label: "Cannot place on canvas" }]} />
                   <span role="status">{shownTables.length} of {catalogue?.data?.relations.length ?? 0}{catalogue?.data && catalogue.data.total > catalogue.data.relations.length ? " on this page" : ""}</span></div>
                 {catalogue?.error ? <Problem error={catalogue.error} onRetry={catalogue.retry} /> : catalogue?.data ? <>
                   {(catalogueQuery || placementFilter !== "all") && !shownTables.length && <p className="table__empty">No tables match.</p>}
@@ -1242,31 +1240,25 @@ function Workspace({ context }: { context: SourceContext }) {
               }}>table info</TableAction></>} />
               {relation.read_status === "available" && <SourceFind draft={findDraft} onDraft={setFindDraft} name={relation.name} columns={relation.columns ?? []} onEdit={() => changeSearch(null)} onSubmit={changeSearch} onClear={() => changeSearch(undefined)}
                 notCompared={(windowRows as { filter?: SourceSearch["filter"] } | null | undefined)?.filter?.not_compared}
-                origin={referencing && <span role="listitem" className="source-chip source-chip--origin">
-                  {/* The set's origin, first in the sentence (World's "mentioning"); its × is World's
-                      "whole relation". It stands alone for now: conditions on a related set come later. */}
-                  <span className="source-chip__text" data-incoming-subject>{referencing.count.status === "exact" ? incomingCountText(referencing.count) : "rows"} referencing{" "}
-                    <b>{nameOf(referencing.parent.table, referencing.parent.key, referencing.parent.recordId)}</b>{" "}
-                    through {incomingColumns(referencing.declaration)}{referencing.count.status !== "exact" && ` · ${incomingCountText(referencing.count)}`}</span>
-                  <button type="button" className="source-chip__remove" data-whole-table aria-label="whole table" title="the whole table" onClick={(event) => {
+                origin={referencing && <Chip className="source-chip source-chip--origin" removeLabel="whole table" onRemove={(event) => {
                     // Widening the set is a move: Back recovers the narrowed set.
                     remember(); changeSearch(undefined);
                     if (event.detail === 0) setFocusRequest(['#source-tables .source-table-slot .motion-swap__is .source-find input[type="search"]', FOCUS_TARGETS.table]);
-                  }}>×</button>
-                </span>} />}
+                  }}>
+                  {/* The set's origin, first in the sentence (World's "mentioning"); its × is World's
+                      "whole relation". It stands alone for now: conditions on a related set come later. */}
+                  <span data-incoming-subject>{referencing.count.status === "exact" ? incomingCountText(referencing.count) : "rows"} referencing{" "}
+                    <b>{nameOf(referencing.parent.table, referencing.parent.key, referencing.parent.recordId)}</b>{" "}
+                    through {incomingColumns(referencing.declaration)}{referencing.count.status !== "exact" && ` · ${incomingCountText(referencing.count)}`}</span>
+                </Chip>} />}
               {relation.read_status === "available" ? search === null ? <p className="source-find-prompt" role="status">press enter to filter</p> : <SourceRowsView searching={search !== undefined} named={naming[relation.name]} name={relation.name} rows={windowRows} error={windowResult?.error} onRetry={windowResult?.retry} selected={row} placed={placedHandles} onTakeOff={takeOffRecord} order={sort} onOrder={cycleSort} naming={canAddAll && (() => {
                   // O17: the person names this table's records by one of its columns, or by key.
                   const chosen = naming[relation.name] ?? "", columns = windowRows?.columns ?? relation.columns ?? [];
-                  return <label className="source-naming" title={chosen ? `${relation.name} records are named by ${chosen} on the canvas: your choice, in this tab` : `${relation.name} records are named by their key`}>
-                    <span>name by</span>
-                    <select aria-label={`name ${relation.name} records by`} value={chosen} onChange={(event) => {
-                      const column = event.target.value, table = relation.name;
-                      setNaming((current) => { const next = { ...current }; if (column) next[table] = column; else delete next[table]; return next; });
-                    }}>
-                      <option value="">key</option>
-                      {columns.map((column) => <option key={column.name} value={column.name}>{column.name}</option>)}
-                    </select>
-                  </label>;
+                  return <MenuButton className="source-naming" label={`name ${relation.name} records by`} prefix="name by" value={chosen}
+                    title={chosen ? `${relation.name} records are named by ${chosen} on the canvas: your choice, in this tab` : `${relation.name} records are named by their key`}
+                    options={[{ value: "", label: "key" }, ...columns.map((column) => ({ value: column.name, label: column.name }))]}
+                    onChange={(column) => { const table = relation.name;
+                      setNaming((current) => { const next = { ...current }; if (column) next[table] = column; else delete next[table]; return next; }); }} />;
                 })()}
                 rowName={(item) => item.record_id ? nameOf(relation.name, item.key, item.record_id, item.cells) : null} offset={offset} limit={limit} onPage={page} onSelect={select} scroll={tableScroll}
                 actions={(canAddAll || setShown || bulk?.key === setKey || blockedCause) && <span className="source-bulk__actions">

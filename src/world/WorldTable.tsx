@@ -13,6 +13,7 @@
  * which is different from, and must not be drawn as, WORLD.
  */
 
+import { MenuButton } from "../ui/controls";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { WorldOverview, WorldRelation } from "../api/world";
 import { ReadingAttribution, shownMode, shownRevision } from "./ReadingAttribution";
@@ -161,12 +162,9 @@ export function WorldTable({
       <TableSearch value={query} onChange={setQuery} label="Search relations" />
       <ReadingAttribution reading={overview?.reading} />
       {PLACEMENT_FILTER_ENABLED && <div className="table__filters">
-        <label>Field placement <select aria-label="Field placement" value={placement}
-          onChange={(event) => setPlacement(event.target.value)}>
-          <option value="all">All relations</option>
-          <option value="placeable">Can place on field</option>
-          <option value="other">Cannot place on field</option>
-        </select></label>
+        <span>Field placement</span>
+        <MenuButton label="Field placement" value={placement} onChange={setPlacement} options={[
+          { value: "all", label: "All relations" }, { value: "placeable", label: "Can place on field" }, { value: "other", label: "Cannot place on field" }]} />
         <span role="status">{rows.length} of {relations.length}</span>
       </div>}
       {query && !rows.length ? <p className="table__empty">No relations match this search.</p> : null}

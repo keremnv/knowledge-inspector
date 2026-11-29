@@ -1,4 +1,5 @@
 import { chooseSourceTable as choose } from "./source-navigation";
+import { choose as pick, menuButton } from "./menu";
 /** World's field and table gestures on the Source canvas (owner decision O8),
  * through pinned Chinook and the actual SourceHTTPServer. */
 import { test, expect, type Page } from "@playwright/test";
@@ -220,7 +221,7 @@ test("decision 4 (was O8.5) keep all keeps the whole set, not the page shown; re
     await expect(tables(page).locator("tbody tr")).not.toHaveCount(0);
     const matches = await tables(page).locator("tbody tr").count();
     expect(matches).toBeGreaterThan(0); expect(matches).toBeLessThan(50);
-    await tables(page).getByRole("combobox", { name: "rows per page" }).selectOption("1");
+    await pick(tables(page), "rows per page", "1");
     await expect(tables(page).locator("tbody tr")).toHaveCount(1);
     // No total is claimed for a filtered set.
     await expect(footer.locator("[data-keep-all]")).toHaveText("keep all");
@@ -240,7 +241,7 @@ test("decision 4 (was O8.9) keeping a referencing set draws its connections; rem
     await tables(page).locator('[data-row-position="1"]').click();
     await reader(page).locator(".source-incoming").getByRole("button", { name: /^Track · AlbumId, 10 rows$/ }).click();
     // One row per page: the whole group is still the unit.
-    await tables(page).getByRole("combobox", { name: "rows per page" }).selectOption("1");
+    await pick(tables(page), "rows per page", "1");
     const footer = tables(page).locator(".source-bulk__actions");
     await footer.getByRole("button", { name: "keep all 10", exact: true }).click();
     await expect(records(page)).toHaveCount(11);
@@ -275,12 +276,12 @@ test("O8.6 the catalogue searches by name and filters by placement; keep all is 
       await page.getByRole("searchbox", { name: "search tables" }).fill("KEYED");
       await expect(shown()).toHaveText(["keyed", "keyed_view"]);
       await page.getByRole("searchbox", { name: "search tables" }).fill("");
-      await page.getByRole("combobox", { name: "Canvas placement" }).selectOption("placeable");
+      await pick(page, "Canvas placement", "placeable");
       await expect(shown()).toHaveText(["keyed"]);
-      await page.getByRole("combobox", { name: "Canvas placement" }).selectOption("other");
+      await pick(page, "Canvas placement", "other");
       await expect(shown()).toHaveText(["keyed_view", "keyless"]);
       await expect(page.locator("#source-tables .source-placement-filter [role=status]")).toHaveText("2 of 3");
-      await page.getByRole("combobox", { name: "Canvas placement" }).selectOption("all");
+      await pick(page, "Canvas placement", "all");
       await choose(page, "keyless");
       await expect(tables(page).locator("[data-keep-all]")).toHaveCount(0);
       await choose(page, "keyed");
@@ -536,10 +537,10 @@ test("O17 a record is named by the column its table's header names it by, or by 
     await expect(records(page)).toHaveText(["Track 1"]);
     await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Track\s*, TrackId=1$/);
     // Chosen in the table's header, from its columns, never inferred; said to be the person's.
-    const picker = tables(page).getByRole("combobox", { name: "name Track records by" });
-    await expect(picker).toHaveValue("");
+    const picker = menuButton(tables(page), "name Track records by");
+    await expect(picker).toHaveAttribute("data-value", "");
     const reads = requests.length;
-    await picker.selectOption("Name");
+    await pick(tables(page), "name Track records by", "Name");
     await expect.poll(discs).toEqual(["For Those About To Rock (We Salute You)"]);
     await expect(records(page)).toHaveText(["For Those About To Rock (We Salute You)"]);
     expect(requests.slice(reads).filter((u) => u.pathname.endsWith("/record"))).toHaveLength(0); // named from the read in hand
@@ -548,11 +549,11 @@ test("O17 a record is named by the column its table's header names it by, or by 
     await expect(tables(page).locator(".source-naming")).toHaveAttribute("title", /named by Name on the canvas: your choice/);
     await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Track\s*, TrackId=1$/);
     // An empty value falls back to the key: Track 2 has no Composer.
-    await picker.selectOption("Composer");
+    await pick(tables(page), "name Track records by", "Composer");
     await tables(page).locator('[data-row-position="2"]').click();
     await expect(records(page)).toHaveText(["Angus Young, Malcolm Young, Brian Johnson", "Track 2"]);
     // Find calls a record by the same name.
-    await picker.selectOption("Name");
+    await pick(tables(page), "name Track records by", "Name");
     const finder = page.getByRole("combobox", { name: "Find tables and records" });
     await finder.fill("evil walks");
     await expect(page.getByRole("listbox", { name: "found tables and records" }).getByRole("option").first().locator(".nodefind__label")).toHaveText("Evil Walks");

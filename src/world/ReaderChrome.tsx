@@ -72,8 +72,11 @@ export function ReaderHeader({
         </div>
         {meta ? <p title={meta}>{meta}</p> : null}
       </div>
-      {onBack ? <PanelBack onBack={onBack} /> : null}
-      {onClose ? <PanelClose onClose={onClose} /> : null}
+      {/* One group: back first, out last (DECISIONS.md 2026-11-28 "Panel controls"). */}
+      {onBack || onClose ? <span className="panel__strip">
+        {onBack ? <PanelBack onBack={onBack} /> : null}
+        {onClose ? <PanelClose onClose={onClose} /> : null}
+      </span> : null}
     </header>
       {children}
     </div>

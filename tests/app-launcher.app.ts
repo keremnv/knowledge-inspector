@@ -5,6 +5,7 @@
  * PYTHONPATH, and with `node`, `npm`, `npx` and `vite` stubs first on PATH
  * that record any call (scripts/test_installed_wheel.py covers the rest). */
 import { test, expect } from "@playwright/test";
+import { choose, menuButton } from "./menu";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -91,7 +92,7 @@ test("bin/ki open: one loopback origin, refresh restores within a launch, a new 
     await page.locator("#source-tables").getByRole("button", { name: "Track table", exact: true }).click();
     await page.locator("#source-tables").locator('[data-row-position="1"]').click();
     await expect(page.locator("[data-field-record]")).toHaveCount(1);
-    await page.locator("#source-tables").getByRole("combobox", { name: "name Track records by" }).selectOption("Name");
+    await choose(page.locator("#source-tables"), "name Track records by", "Name");
     const reader = page.locator("#source-reader .motion-swap__is");
     await reader.getByText("source details", { exact: true }).click();
     await expect(reader.locator("dt").filter({ hasText: /^idle expiry$/ }).locator("+ dd")).toHaveText("none");
@@ -155,7 +156,7 @@ test("bin/ki open: one loopback origin, refresh restores within a launch, a new 
     expect(JSON.parse(freshState.find(([key]) => key.startsWith("ki.source.naming:"))![1])).toEqual({});
     expect(JSON.parse(freshState.find(([key]) => key.startsWith("ki.source.show:"))![1])).toMatchObject({ connections: true, hiddenTables: [] });
     await page.locator("#source-tables").getByRole("button", { name: "Track table", exact: true }).click();
-    await expect(page.locator("#source-tables").getByRole("combobox", { name: "name Track records by" })).toHaveValue("");
+    await expect(menuButton(page.locator("#source-tables"), "name Track records by")).toHaveAttribute("data-value", "");
     expect(await stop(second.child, "SIGTERM")).toBe(0);
     expect(captures()).toEqual([]);
     expect(digest(UPSTREAM)).toBe(before);

@@ -1,4 +1,5 @@
 import { chooseSourceTable as choose, preciseSourceLookup } from "./source-navigation";
+import { choose as pick } from "./menu";
 /** Real SourceHTTPServer/SQLite acceptance; no mocked responses. */
 import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
@@ -100,7 +101,7 @@ test("real search retains duplicate and mixed rows, local view identities and tr
       await expect(reader(page)).toContainText("9007199254740993");
       await tables(page).locator('[data-row-position="1"]').click();
       await expect(reader(page)).toContainText("9007199254740992");
-      await tables(page).getByRole("combobox", { name: "rows per page" }).selectOption("1");
+      await pick(tables(page), "rows per page", "1");
       await tables(page).getByRole("button", { name: "next rows" }).press("Enter");
       await expect(tables(page).locator('[data-row-position="2"]')).toBeVisible();
       await expect(tables(page).getByRole("button", { name: "next rows" })).toBeFocused();

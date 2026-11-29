@@ -20,8 +20,6 @@
 .source-workspace .source-global-find .nodefind__row--empty { white-space: normal; overflow-wrap: anywhere; }
 .source-workspace .instrument__group:has(.source-global-find .nodefind__input:focus) { border-color: var(--ink); }
 /* O17: the table header's naming choice, a cell of the header's own row. */
-.source-naming { display: inline-flex; align-items: center; gap: .4rem; color: var(--ink-muted); font-size: var(--type-label); }
-.source-naming select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); padding: 4px 6px; }
 .source-named { margin-left: .35rem; color: var(--ink-muted); font-size: var(--type-label); }
 /* The closed Reader's tab stands flush to the right edge, as the Tables tab does
    to the left; World floats a right-hand tab `--ov-float` clear of the frame. */
@@ -116,38 +114,20 @@
 .source-incoming .source-limitation { margin-top: .45rem; }
 .source-incoming .source-pager { margin-top: .45rem; }
 /* Column filtering: the chips under the search box are the sentence that defines the set.
-   A chip is the bordered chip (table info, keep all): the same height, border and hover;
-   its label is in ink because a condition in force is on, as a pressed button is. */
-.source-filter { border-bottom: 1px solid var(--rule); padding: 0 12px 7px; }
+   Chips, menu buttons, fields and buttons are the panel controls (src/ui/controls.css);
+   here only their places: a new condition under the search row, the chips under it. */
+.source-filter { display: grid; gap: 4px; border-bottom: 1px solid var(--rule); padding: 0 12px 7px; }
 .source-find:has(.source-filter) .table__search { border-bottom: 0; }
-.source-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.source-chip { display: inline-flex; align-items: stretch; box-sizing: border-box; max-width: 100%; min-height: var(--control-height, 26px);
-  border: 1px solid var(--rule); background: var(--canvas); color: var(--ink); font-size: var(--type-label);
-  transition: border-color var(--motion-hold-duration, 90ms) linear; }
-.source-chip > button, .source-chip__text { display: inline-flex; align-items: center; padding: 0 4px 0 9px; border: 0; background: none;
-  color: inherit; font: inherit; text-align: left; min-width: 0; overflow-wrap: anywhere; }
-.source-chip > button { cursor: pointer; }
+/* A chip's box, when it lifts, stands on the search field's edge; its words start at the field's text. */
+.source-chips { column-gap: 8px; row-gap: 2px; }
 .source-chip b { font-weight: var(--weight-regular); }
-.source-chip--origin .source-chip__text { color: var(--ink-muted); }
-.source-chip--origin b { color: var(--ink); }
-.source-chip__note { color: var(--ink-muted); font-size: inherit; white-space: pre; }
-/* The × is a target of its own, as tall as the chip. */
-.source-chip > .source-chip__remove { flex: 0 0 auto; justify-content: center; width: var(--control-height, 26px); padding: 0; color: var(--ink-muted);
-  transition: color var(--motion-hold-duration, 90ms) linear; }
-.source-chip:hover, .source-chip:focus-within { border-color: var(--ink); }
-.source-chip > .source-chip__remove:hover, .source-chips__clear:hover { color: var(--ink); }
-.source-chip > button:focus-visible, .source-chips__clear:focus-visible { outline: 1px solid var(--ink); outline-offset: -1px; }
-.source-chips__clear { height: var(--control-height, 26px); padding: 0 4px; border: 0; background: none; color: var(--ink-muted); font: inherit;
-  font-size: var(--type-label); cursor: pointer; }
-/* A condition being built or edited, where its chip stands: column, operator, value. */
+/* An existing condition is edited where its chip stands, across the row. */
 .source-chip-editor { display: contents; }
-.source-condition-editor { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--type-label); }
-.source-condition-editor select, .source-condition-editor input { box-sizing: border-box; height: var(--control-height, 26px); padding: 0 6px;
-  font: inherit; color: var(--ink); background: var(--canvas); border: 1px solid var(--rule); }
-.source-condition-editor input { flex: 1 1 8ch; min-width: 8ch; }
-.source-condition-editor select:focus-visible, .source-condition-editor input:focus-visible { outline: 0; border-color: var(--ink); }
+.source-chip-editor .source-condition-editor { flex: 1 1 100%; }
+.source-condition-editor { flex-wrap: wrap; }
+.source-condition-editor .ui-field { flex: 1 1 8ch; min-width: 8ch; }
 .source-condition-editor__value { display: inline-flex; align-items: center; box-sizing: border-box; height: var(--control-height, 26px);
-  padding: 0 0 0 7px; border: 1px solid var(--rule); color: var(--ink); }
+  padding: 0 0 0 7px; border: 1px solid var(--rule); color: var(--ink); font-size: var(--type-label); }
 .source-condition-editor__value button { height: 100%; padding: 0 7px; border: 0; background: none; color: var(--ink-muted); font: inherit; cursor: pointer; }
 
 /* What is on the canvas, as World's tables said it: an ink rule in the margin

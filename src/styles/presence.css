@@ -79,8 +79,21 @@
     var(--motion-emit-curve, ease-out) both;
 }
 
+/* Absorb before removal, for a thing leaving a list in place: opacity only,
+   so it does not read as the things after it moving. The caller keeps it
+   mounted for the absorb duration. */
+@keyframes motion-absorb-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.motion-absorb--fade {
+  animation: motion-absorb-fade var(--motion-absorb-duration, 190ms)
+    var(--motion-absorb-curve, ease-in) both;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .motion-emit--fade { animation: none; }
+  .motion-emit--fade, .motion-absorb--fade { animation: none; }
 }
 
 .motion-swap {

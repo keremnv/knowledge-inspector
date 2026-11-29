@@ -9,6 +9,7 @@
 
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode, Ref } from "react";
 import { PanelClose } from "./panelChrome";
+import { Button, Field } from "../ui/controls";
 
 export type TableSubject = "world" | "frontier" | "governed" | "other";
 
@@ -85,7 +86,7 @@ export function TableHeader({ title, meta, subjects, actions, onClose, heading =
 
 /** The existing table-bar chip, for small actions outside the bar as well. */
 export function TableAction({ className = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" className={`table__action ${className}`} {...props} />;
+  return <Button className={`table__action ${className}`} {...props} />;
 }
 
 export function TableFooter({ children, ...props }: HTMLAttributes<HTMLDivElement>) {
@@ -99,20 +100,17 @@ export function TableSearch({ value, onChange, label, placeholder = label, input
   /** Deliberately submitted retrieval can supply its own action; World remains live. */
   children?: ReactNode;
 }) {
-  // The clear sits inside the field, at its end, so the field keeps its width
-  // while typing; actions beside the field (children) keep their place.
+  // The panel field (src/ui/controls.tsx): its clear sits inside it, at its
+  // end, so it keeps its width while typing; actions beside it keep their place.
   return <div className="table__search">
-    <span className="table__search-field">
-      <input ref={inputRef} maxLength={maxLength} type="search" aria-label={label} placeholder={placeholder} value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && clearable) {
-            event.stopPropagation();
-            onClear();
-          }
-        }} />
-      {clearable ? <button type="button" className="table__search-clear" aria-label={clearLabel} title={clearLabel} onClick={onClear}>×</button> : null}
-    </span>
+    <Field inputRef={inputRef} maxLength={maxLength} type="search" label={label} placeholder={placeholder} value={value} onChange={onChange}
+      onClear={onClear} clearLabel={clearLabel} clearable={clearable}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && clearable) {
+          event.stopPropagation();
+          onClear();
+        }
+      }} />
     {children}
   </div>;
 }

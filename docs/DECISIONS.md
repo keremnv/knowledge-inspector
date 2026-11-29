@@ -259,3 +259,54 @@ the reflow at once, so a fading copy would stand where nothing is.
 **Status.** Decided (types and the count on 2026-11-28). The server mode is in `API_CONTRACT.md`, "Column filter";
 the chips and "+ filter" are applied; the column menu and the single footer are next.
 
+
+## 2026-11-28 · Panel controls: one drawing, two sizes, a gallery
+
+**The question.** Panel buttons had drifted from each other: filled with the canvas colour (a pale box on the grey
+table panel, invisible on the reader, which is canvas-coloured), the reader's back and close 22px beside the table's
+26px, the reader's type label drawn as a button though nothing presses it, and the dropdowns left to the browser,
+unlike anything around them.
+
+**The rule.**
+
+- **The canvas is its own case.** Its chrome is lettering until the pointer approaches, when the box lights up
+  (`worldOverlayChrome.css`). Panels are not: a panel command always shows its faint box. A box that appears only
+  on hover makes sense on an open field, not in a dense column. The one panel exception is the chip (below).
+- **Drawing.** A faint box (1px rule), no fill, muted label. Under the pointer the label and the box go to ink: the
+  box lifts. The current or pressed one is in ink with a 1px underline. Focus is a 2px ink ring inside the box.
+  Disabled fades to 42% and does not answer.
+- **Apart, not merged.** Neighbouring buttons stand 6px apart; no strips.
+- **Fields are wells.** What you type into keeps the canvas fill, which says "type here". What you press, including a
+  menu button, has none.
+- **Two sizes.** Canvas chrome: 28–30px, body type. Panels: 26px (`--control-height`), label type, so a panel's
+  buttons stand as tall as its search field and do not outweigh the rows.
+- **The controls** (`src/ui/controls.tsx`, drawn by `controls.css`; every panel builds from these):
+  - *Button*: a command; with `pressed`, a toggle. An icon button is a 26px square (×, ‹, ›).
+  - *Menu button*: replaces the browser's dropdown. Says its choice ("50 rows ▾", "name by key ▾") and opens the menu.
+  - *Menu*: the shared floating list: 26px items, a tint of ink under the pointer (a list item), ✓ on the chosen one;
+    arrow keys, Home, End and a typed letter move, Enter chooses, Escape gives focus back; it emits with the rise and
+    absorbs; it floats above the panel so nothing clips it. The column menu (step 3) is this menu.
+  - *Field*: 26px, canvas fill, border to ink on focus, its clear inside it.
+  - *Chip*: drawn as the canvas draws its chrome, because a chip is a word of a sentence, not a command: lettering at
+    rest (words in ink, a muted ×), and the faint box lifts when the pointer or focus reaches it, on emit, leaving on
+    absorb. Space between chips, no joining word. (An edge-label plate was considered and set aside: on a panel its
+    knockout fill is a field's fill, and its outline means "mechanical" on the map.)
+- **Not buttons:** rows, list items, dotted value links, disclosures, and the reader's full-width reveal | remove bar
+  keep their hover (2026-11-27). The reader's type is a reading: lettering, no box.
+- **Motion.** Hover is hold (~90ms). The menu and a new condition emit with the rise; a chip arriving emits (opacity
+  only); a chip removed absorbs (`.motion-absorb--fade`).
+
+**The filter row.** A new condition opens under the search row, above the chips, beside the "+ filter" that opened
+it. Pressing "+ filter" while one is open keeps it open; clicking away cancels it and leaves focus where the click
+went.
+
+**The gallery.** `/controls` shows every control in every state, on both panel surfaces, in either theme, and the
+filter row to try (`src/ui/ControlsGallery.tsx`).
+
+**Amends** "One hover per kind of control" (2026-11-27) only by adding the menu and the chip; its hover rules stand.
+
+**Status.** Decided and applied: the panels' dropdowns are menu buttons (rows per page, name by, canvas and field
+placement, the condition's column and operator), the search fields are the panel field, close, back and the bar's
+actions are Buttons, and the chips are Chips. One drawing remains for every panel control, `src/ui/controls.css`
+(`panelChrome.css` is gone). The precise lookup's controls, hidden behind a flag, keep the browser's own. Next: the
+column menu and the single footer.

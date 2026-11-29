@@ -3,8 +3,8 @@
 What is planned after the open pull requests, in rough order. Decisions are in `DECISIONS.md`; this is only the
 list of what comes next.
 
-1. **Column filtering** (decision of 2026-11-28): server mode, then the chip row and "+ filter", then the
-   column menu with one footer.
+1. **Column filtering** (decision of 2026-11-28): server mode, then the chip row and "+ filter" (done), then the
+   column menu with one footer, built from the panel controls (`src/ui/controls.tsx`, gallery at `/controls`).
 2. **Reader:** a dotted follow reads the record twice (once to place it, once to show it); the list of what is on
    the canvas is visible only while it has keyboard focus.
 3. **Prose cleanup:** apply "Exceptions in labels, not sentences" and "One cause, one label, on what it belongs

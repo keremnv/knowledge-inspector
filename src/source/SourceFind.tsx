@@ -1,3 +1,4 @@
+import { Button } from "../ui/controls";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TableSearch } from "../world/tableChrome";
 import type { SourceColumn, SourceCondition, SourceCount, SourceSearchKey, SourceSearchRequest } from "../api/source";
@@ -64,8 +65,13 @@ export function SourceFind({ name, columns, draft, onDraft, onEdit, onSubmit, on
         if (value === "") { run(request("", conditions)); return; }
         pending.current = setTimeout(() => { pending.current = null; run(request(value, conditions)); }, FILTER_PAUSE_MS);
       }}>
-      {mode === "literal" && <button type="button" data-add-condition aria-expanded={editing?.index === null}
-        onClick={() => setEditing({ index: null, condition: { column: "", op: "is", values: [] } })}>+ filter</button>}
+      {/* Pressed again while a new condition is open, it keeps that condition and returns to it. */}
+      {mode === "literal" && <Button data-add-condition aria-expanded={editing?.index === null}
+        onMouseDown={(event) => { if (editing?.index === null) event.preventDefault(); }}
+        onClick={(event) => {
+          if (editing?.index === null) { event.currentTarget.closest(".source-find")?.querySelector<HTMLElement>(".source-condition-editor [aria-haspopup=menu], .source-condition-editor input")?.focus(); return; }
+          setEditing({ index: null, condition: { column: "", op: "is", values: [] } });
+        }}>+ filter</Button>}
     </TableSearch>
     {preciseLookupShown() && <div className="table__filters source-filter-options"><small>{mode === "primary_key" ? "exact key" : `${draft.matchCase ? "matches case" : "ignores case"}${column ? ` · ${JSON.parse(column) as string}` : ""}`}</small><details open={draft.precise ?? false} onToggle={(event) => { const precise = event.currentTarget.open; if (precise !== (draft.precise ?? false)) onDraft({ ...draft, precise }); }}>
       <summary>precise lookup</summary>

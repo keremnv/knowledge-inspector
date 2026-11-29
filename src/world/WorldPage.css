@@ -327,24 +327,17 @@
   white-space: nowrap;
 }
 
-/* The type chip is the close chip is the table bar's button: `padding: 3px
-   9px`, one label size, one line box. They are the same chip in the same
-   product, and the reader used to size its pair off `--reader-size` — two
-   controls whose geometry depended on how large the subject's name was set. */
-.world-reader__header .node-reader__kind,
-.world-reader__header .panel__close,
-.world-reader__header .panel__back {
+/* The type is a reading, not a control (the panel controls rule, DECISIONS.md
+   2026-11-28): lettering beside the name, with no box, so it is never taken for
+   something to press. Back and close are panel buttons (src/ui/controls.css). */
+.world-reader__header .node-reader__kind {
   display: inline-flex;
   align-items: center;
-  box-sizing: border-box;
-  /* `auto`, against the base chip's `calc(1.25 * var(--reader-size))`. An
-     explicit height is what made these two grow and shrink with the heading;
-     padding and one line box give the same 21px the dock's buttons are. */
   height: auto;
   margin: 0;
-  padding: 3px 9px;
-  border: 1px solid var(--rule);
-  background: var(--canvas);
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ink-muted);
   font-family: var(--font-sans);
   font-size: var(--type-label);
@@ -363,8 +356,7 @@
   flex: 0 1 auto;
 }
 
-.world-reader__header .panel__close,
-.world-reader__header .panel__back {
+.world-reader__header .panel__strip {
   flex: 0 0 auto;
   align-self: center;
 }
@@ -819,10 +811,8 @@
    already faded away by the time this loses a pixel — `.table__said` takes the
    free space and gives all of it back first. */
 .table__subjects {
-  display: flex;
   flex: 0 1 auto;
   min-width: 0;
-  gap: 6px;
   overflow: hidden;
 }
 
@@ -839,9 +829,7 @@
 }
 
 .table__actions {
-  display: flex;
   flex: 0 0 auto;
-  gap: 6px;
   margin-left: auto;
 }
 
@@ -850,40 +838,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.table__bar button,
-.table__search button,
-.table__action {
-  padding: 3px 9px;
-  font: inherit;
-  font-size: var(--type-label);
-  color: var(--ink-muted);
-  background: var(--canvas);
-  border: 1px solid var(--rule);
-  cursor: pointer;
-  transition:
-    color var(--motion-hold-duration, 90ms) linear,
-    border-color var(--motion-hold-duration, 90ms) linear;
-}
-
-/* One hover for every bordered chip, the one Back and close already had: the
-   label and the border go to ink. A disabled chip fades and does not answer. */
-.table__bar button:hover:not(:disabled),
-.table__search button:hover,
-.table__action:hover:not(:disabled),
-.table__foot button:hover:not(:disabled):not([aria-disabled="true"]),
-.table__bar button[aria-pressed="true"] {
-  color: var(--ink);
-}
-.table__bar .table__action:hover:not(:disabled),
-.table__search button:hover,
-.table__action:hover:not(:disabled),
-.table__foot button:hover:not(:disabled):not([aria-disabled="true"]) {
-  border-color: var(--ink);
-}
-.table__action:disabled { opacity: 0.42; cursor: default; }
-
-.table__bar button[aria-pressed="true"] {
-  border-color: var(--ink);
+/* How the bar's buttons are drawn: src/ui/controls.css. A group of them stands apart, one gap. */
+.panel__strip,
+.table__subjects,
+.table__actions {
+  display: flex;
+  gap: var(--control-gap, 6px);
 }
 
 .table__head {
@@ -930,26 +890,12 @@
 .table__foot {
   display: flex;
   justify-content: flex-start;
-  gap: 6px;
-  padding: 8px 12px;
+  gap: var(--control-gap, 6px);
+  /* Every row of controls in a panel: 7px above and below, 12px at the sides. */
+  padding: 7px 12px;
   border-top: 1px solid var(--rule);
 }
 
-.table__foot button {
-  padding: 3px 9px;
-  font: inherit;
-  font-size: var(--type-label);
-  color: var(--ink-muted);
-  background: var(--canvas);
-  border: 1px solid var(--rule);
-  cursor: pointer;
-}
-
-
-.table__foot button:disabled, .table__foot button[aria-disabled="true"] {
-  opacity: 0.42;
-  cursor: default;
-}
 
 .table__spacer {
   position: relative;
@@ -1652,47 +1598,16 @@ button.change__row:hover .change__name {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--control-gap, 6px);
   padding: 7px 12px;
   border-bottom: 1px solid var(--rule);
   flex-shrink: 0;
 }
-.table__search-field {
-  position: relative;
-  display: flex;
+/* The field is the panel field (src/ui/controls.css); here it only takes the row. */
+.table__search .ui-field {
   flex: 1;
   min-width: 100px;
 }
-.table__search input {
-  flex: 1;
-  min-width: 0;
-  width: 0;
-  box-sizing: border-box;
-  height: var(--control-height, 26px);
-  padding: 0 7px;
-  border: 1px solid var(--rule);
-  background: var(--canvas);
-  color: var(--ink);
-  font: inherit;
-}
-/* The clear is the field's own, at its end; the text stops short of it. */
-.table__search-field:has(.table__search-clear) input { padding-right: var(--control-height, 26px); }
-.table__search .table__search-clear {
-  position: absolute;
-  top: 1px;
-  right: 1px;
-  bottom: 1px;
-  width: calc(var(--control-height, 26px) - 2px);
-  height: auto;
-  padding: 0;
-  justify-content: center;
-  border: 0;
-  background: none;
-  color: var(--ink-muted);
-}
-.table__search .table__search-clear:hover { color: var(--ink); }
-/* One clear per search box: the labelled one beside it, not also the browser's own ×. */
-.table__search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
 .table__filters select, .table__filters input {
   font: inherit;
   color: var(--ink);
@@ -1703,8 +1618,7 @@ button.change__row:hover .change__name {
 .table__filters label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .table__filters > span { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .table__empty { margin: 0; padding: 12px; color: var(--ink-muted); }
-.table__search input:focus-visible, .table__search button:focus-visible,
-.table__filters select:focus-visible, .table__row:focus-visible, .table__action:focus-visible, .table__foot button:focus-visible {
+.table__filters select:focus-visible, .table__row:focus-visible {
   outline: 1px solid var(--ink);
   outline-offset: -1px;
 }
@@ -1906,23 +1820,12 @@ button.change__row:hover .change__name {
 /* A navigation row inside an inset section returns to the panel's text edge. */
 .node-reader__link--bleed { margin-inline: calc(-1 * var(--reader-inset)); width: calc(100% + 2 * var(--reader-inset)); }
 
-/* One control height (base.css): the bar's chips, the search row's buttons, the
-   foot's buttons and the filter selects stand as tall as the field beside them. */
-.table__bar button,
-.table__search button,
-.table__action,
-.table__foot button,
+/* One control height (base.css) for the filter selects, as for every panel
+   button (src/ui/controls.css). A dropdown is pressed, not typed into: no fill. */
 .table__filters select {
   box-sizing: border-box;
   height: var(--control-height, 26px);
   padding-top: 0;
   padding-bottom: 0;
+  background: none;
 }
-.table__bar button,
-.table__search button,
-.table__action,
-.table__foot button {
-  display: inline-flex;
-  align-items: center;
-}
-
