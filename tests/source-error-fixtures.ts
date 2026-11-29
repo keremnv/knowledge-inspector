@@ -2,14 +2,12 @@
  * Any request can be answered differently by an override; nothing here is
  * SQLite evidence. Shared by the failure spec and its audit probe. */
 import type { Page, Route } from "@playwright/test";
-import type { SourceFindHit, SourceGlobalFind, SourceRecord } from "../src/api/source";
+import type { SourceRecord } from "../src/api/source";
 import { context, column, identity, child, parent, secondChild, observation } from "./source-reference-fixtures";
 
 export { context, child, parent, observation };
 export const reader = (p: Page) => p.locator("#source-reader > .motion-swap > .motion-swap__is");
 export const tables = (p: Page) => p.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is");
-export const field = (p: Page) => p.locator(".source-field-list [data-field-record]");
-export const find = (p: Page) => p.getByRole("combobox", { name: "Find tables and records" });
 export type Override = (route: Route, url: URL) => Promise<boolean> | boolean;
 
 const fk = { name: "parent_id", declared_type: "TEXT", pk_order: 0, notnull: false, default_sql: null, generated: null };
@@ -20,11 +18,6 @@ const records = [child, secondChild, parent].map(withFk);
 const columnsOf = (table: string | null) => table === "Child" ? [column, fk] : [column];
 
 export const refuse = (status: number, error: string) => (route: Route) => route.fulfill({ status, json: { error } }).then(() => true);
-export function found(text: string, hits: SourceFindHit[], skipped: SourceGlobalFind["skipped"], completion: SourceGlobalFind["completion"], next: string | null = null): SourceGlobalFind {
-  return { text, case: "ignore", relations: [], hits, completion, next_cursor: completion === "complete" ? null : next, skipped, tables: 2,
-    text_comparison: { policy: "casefold_v1", unicode_version: "15.1.0" } };
-}
-export const hit = (r = child): SourceFindHit => ({ table: r.name, record_id: r.record_id, key: r.key, matched_columns: ["id"], cells: r.key.map((cell) => ({ ...cell })) });
 
 export async function mock(p: Page, override?: Override) {
   const requests: URL[] = [];
@@ -49,7 +42,6 @@ export async function mock(p: Page, override?: Override) {
       const all = [observation()].filter((o) => o.child_record_id === url.searchParams.get("record"));
       data = { record_id: url.searchParams.get("record"), direction: "outgoing", total: all.length, observations: all, offset: 0, has_more: false, next_offset: null };
     } else if (url.pathname.endsWith("/reference")) data = observation();
-    else if (url.pathname.endsWith("/find")) data = found(url.searchParams.get("text")!, [], [], "complete");
     else throw new Error(`Unexpected source request ${url.pathname}`);
     await route.fulfill({ json: { context, data } });
   });

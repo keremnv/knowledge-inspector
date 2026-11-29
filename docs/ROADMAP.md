@@ -5,14 +5,14 @@ list of what comes next.
 
 1. **Column filtering** (decision of 2026-11-28): server mode, the chip row and "+ filter", the column menu and one
    footer (all built; in review).
-2. **Reader:** a follow read its record twice (fixed; in review). The list of what is on the canvas, shown only while
-   it has keyboard focus, is decided with the canvas's find (6): a find scoped to the canvas would be that list.
-3. **Prose cleanup:** the copy table is approved (`src/ui/copyTable.ts`, `/controls#copy`, kept as the record); apply
-   it area by area, each with before and after screenshots, marking each row applied.
+2. **Reader** (built; in review): a follow read its record twice (fixed). The hidden keyboard-only list of what is on
+   the canvas is retired into the canvas's find (6).
+3. **Prose cleanup** (first pass built; in review): the copy table is approved (`src/ui/copyTable.ts`,
+   `/controls#copy`, kept as the record) and applied; deferred rows wait for keep all (11) and precise lookup.
 4. **Documentation cleanup** (built; in review): `README.md`, `API_CONTRACT.md` and `docs/` brought in line with the
    interface as it now is; what was said twice now points to one place; the whole Python tree runs in one
    `python3 -m pytest` (root `conftest.py`).
-5. **Filters that come from relationships** (after column filtering): each a set taken from something already in
+5. **Filters that come from relationships** (skipped for now): each a set taken from something already in
    view, said as part of one sentence ("evidence · referencing F1 through holder · not on canvas"):
    - by the canvas: rows already on it, or not yet;
    - related to a record, chosen inside the table (typed or picked from the canvas), offering each declaration
@@ -20,7 +20,10 @@ list of what comes next.
    - the same value as one in the Reader ("outcome is not_met");
    - whether a relationship is present ("findings cited by another finding", "spans no evidence cites");
    - what connects records selected on the canvas (the rows that reference both).
-6. **The canvas's find:** reconsider its scope: perhaps only what is on the canvas rather than every table.
+6. **The canvas's find** (decision of 2026-11-29; built; in review): scoped to what is on the record canvas, in
+   memory (matching display name, table, key and loaded cell values, plus drawn connections under their own divider),
+   opening the full canvas list on focus and retiring the hidden keyboard-only `SourceFieldList`. `/source/v1/find`
+   stays in the server API; schema-ring find is deferred.
 7. **The agent side** (decision of 2026-11-28): an agent's answer opens in KI as a set ("from a query · 12
    rows"), verified row by row, with the query under details; and a description of the store an agent can read.
 8. **The ontology layer:** compatibility with declared ontologies; a way into a store by what its tables mean

@@ -5,6 +5,7 @@
  * PYTHONPATH, and with `node`, `npm`, `npx` and `vite` stubs first on PATH
  * that record any call (scripts/test_installed_wheel.py covers the rest). */
 import { test, expect } from "@playwright/test";
+import { expectCanvasCounts, readCanvasRecordLabels } from "./source-navigation";
 import { nameBy } from "./menu";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -94,7 +95,7 @@ test("bin/ki open: one loopback origin, refresh restores within a launch, a new 
     await expect(page.locator("#source-tables").locator("dt").filter({ hasText: /^idle expiry$/ }).locator("+ dd")).toHaveText("none");
     await page.locator("#source-tables").getByRole("button", { name: "Track table", exact: true }).click();
     await page.locator("#source-tables").locator('[data-row-position="1"]').click();
-    await expect(page.locator("[data-field-record]")).toHaveCount(1);
+    await expectCanvasCounts(page, 1);
     await nameBy(page.locator("#source-tables"), "Name");
     await page.getByRole("region", { name: "Source canvas", exact: true }).getByRole("button", { name: "show", exact: true }).click();
     await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "connections", exact: true }).click();
@@ -110,7 +111,8 @@ test("bin/ki open: one loopback origin, refresh restores within a launch, a new 
     expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => /^ki\.source\.(field|naming|show):|^worldir\.camera:field:source:/.test(key)))).toEqual([]);
     // Refresh: the same session, and the canvas comes back (O8.8 within a launch, O20).
     await page.reload();
-    await expect(page.locator("[data-field-record]")).toHaveText(["For Those About To Rock (We Salute You)"]);
+    await expectCanvasCounts(page, 1);
+    expect(await readCanvasRecordLabels(page)).toEqual(["For Those About To Rock (We Salute You)"]);
     await expect(page.locator(".source-restore")).toHaveCount(0);
     expect((await session()).generation).toBe(generation);
     await page.waitForTimeout(500);
@@ -137,7 +139,7 @@ test("bin/ki open: one loopback origin, refresh restores within a launch, a new 
     await expect(page.locator(".source-schema")).toHaveAttribute("data-schema-tables", "11");
     await page.waitForTimeout(500);
     await expect(page.locator(".source-restore")).toHaveCount(0);
-    await expect(page.locator("[data-field-record]")).toHaveCount(0);
+    await expectCanvasCounts(page, 0);
     const fresh = await session();
     expect(fresh.generation).not.toBe(generation);
     expect(fresh.source_namespace).not.toBe(descriptor.source_namespace);

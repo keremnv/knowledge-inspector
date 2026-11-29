@@ -1,4 +1,4 @@
-import { chooseSourceTable as choose } from "./source-navigation";
+import { canvasFindInput, chooseSourceTable as choose, expectCanvasCounts, expectSelectedMark, pickCanvasMark } from "./source-navigation";
 /** Real SourceHTTPServer/SQLite record placement acceptance; no mocked responses.
  * Every serveSource call fingerprints the producer before and after. */
 import { test, expect, type Page } from "@playwright/test";
@@ -13,7 +13,6 @@ type Mark = { id: string; x: number; y: number; sx: number; sy: number; label: s
 
 const tables = (page: Page) => page.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is");
 const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is");
-const fieldList = (page: Page) => page.getByRole("region", { name: "Records on canvas" });
 
 /** The field as drawn: model position, viewport position and lifecycle pose. */
 async function marks(page: Page): Promise<Mark[]> {
@@ -34,7 +33,7 @@ async function settled(page: Page, count: number) {
     const drawn = await marks(page);
     return drawn.length === count && drawn.every((mark) => mark.size === 90 && mark.opacity === 1) ? drawn.length : -1;
   }).toBe(count);
-  await expect(fieldList(page).getByRole("button", { name: /^remove / })).toHaveCount(count);
+  await expectCanvasCounts(page, count);
   await steady(page);
   return marks(page);
 }
@@ -113,7 +112,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       // The Reader subject is unchanged by placement, and the mark is its selection.
       await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Track\s*, TrackId=10$/);
       await expect(reader(page).locator('[data-placement="show"]')).toHaveText("reveal");
-      await expect(fieldList(page).getByRole("button", { name: "Track 10", exact: true })).toHaveAttribute("aria-pressed", "true");
+      await expectSelectedMark(page, mark.id);
       // Composed at readable scale in the middle of the canvas the docks leave.
       const room = await geometry(page);
       expect(await page.evaluate(() => (window as unknown as { __sourceFieldGraph: { getZoom: () => number } }).__sourceFieldGraph.getZoom())).toBe(1);
@@ -132,7 +131,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await page.mouse.click(mark.sx, mark.sy, { button: "right" });
       await expect.poll(async () => (await marks(page)).length).toBe(0);
       await expect(page.getByRole("region", { name: "Source canvas" })).not.toContainText("choose a table to inspect");
-      await expect(fieldList(page)).toHaveCount(0);
+      await expect(canvasFindInput(page)).toHaveCount(0);
       await expect(reader(page)).toContainText('"Evil Walks"');
       await expect(reader(page).getByRole("button", { name: "remove" })).toHaveCount(0);
       // Only reads were made, and only of this capture.
@@ -201,14 +200,13 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await page.mouse.wheel(0, -240);
       await expect.poll(async () => (await marks(page))[0].sx).not.toBe(both[0].sx);
       expect((await marks(page)).map(({ id, x, y }) => ({ id, x, y }))).toEqual(both.map(({ id, x, y }) => ({ id, x, y })));
-      // The keyboard list opens each record's Reader by its own handle.
-      await fieldList(page).getByRole("button", { name: "Track 10", exact: true }).focus();
-      await page.keyboard.press("Enter");
+      // Canvas find is the canvas's keyboard list: it opens each record's Reader by its own handle, and Escape returns there.
+      await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "Track 10" }));
       await expect(reader(page).locator("h2")).toBeFocused();
       await expect(reader(page).locator("h2")).toHaveAccessibleName(/TrackId=10$/);
       await expect(reader(page)).toContainText('"Evil Walks"');
       await page.keyboard.press("Escape");
-      await expect(fieldList(page).getByRole("button", { name: "Track 10", exact: true })).toBeFocused();
+      await expect(canvasFindInput(page)).toBeFocused();
     });
   });
 }
@@ -302,8 +300,8 @@ test("J1-D: viewport transitions, keyboard space and the compact single-dock arr
       expect(Math.round(room.unobscured)).toBe(room.reported);
       // A resize is not new matter: the record keeps its place in the field.
       expect((await marks(page))[0]).toMatchObject({ x: placed.x, y: placed.y });
-      // Explicit travel from the list reveals it within what the docks leave.
-      await fieldList(page).getByRole("button", { name: "Track 10", exact: true }).press("Enter");
+      // Explicit travel from canvas find reveals it within what the docks leave.
+      await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "Track 10" }));
       await steady(page);
       const [shown] = await marks(page);
       expect(shown.sx - 45).toBeGreaterThanOrEqual(room.left);
@@ -331,8 +329,8 @@ test("J1-D: viewport transitions, keyboard space and the compact single-dock arr
     expect(room.unobscured).toBeGreaterThanOrEqual(320);
     expect(Math.round(room.unobscured)).toBe(room.reported);
     await expect(reader(page).locator("h2")).toHaveAccessibleName(/TrackId=10$/);
-    // Travel from the list reveals the record inside the compact remainder.
-    await fieldList(page).getByRole("button", { name: "Track 10", exact: true }).press("Enter");
+    // Travel from canvas find reveals the record inside the compact remainder.
+    await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "Track 10" }));
     room = await geometry(page);
     const [compact] = await marks(page);
     expect(compact.sx - 45).toBeGreaterThanOrEqual(room.left);
@@ -365,7 +363,7 @@ test("J1-F: an expired capture clears the field and the producer is untouched", 
     await tables(page).locator('[data-row-position="11"]').click();
     await expect(page.getByRole("heading", { name: "reads stopped" })).toBeVisible();
     await expect(page.locator(".source-canvas > .source-layer:not(.source-schema) canvas")).toHaveCount(0);
-    await expect(fieldList(page)).toHaveCount(0);
+    await expect(canvasFindInput(page)).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Source canvas" })).not.toContainText("choose a table to inspect");
     expect(requests.filter((url) => url.pathname.endsWith("/session"))).toHaveLength(sessions);
   });

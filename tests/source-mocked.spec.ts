@@ -1,4 +1,4 @@
-import { chooseSourceTable as choose, preciseSourceLookup, settleSourceDocks } from "./source-navigation";
+import { chooseSourceTable as choose, expectCanvasCounts, preciseSourceLookup, settleSourceDocks } from "./source-navigation";
 import { choose as pick } from "./menu";
 /** Mocked HTTP boundary tests, separate from source-live.spec.ts. */
 import { test, expect, type Page, type Route } from "@playwright/test";
@@ -484,7 +484,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       // empty canvas) hides as World's does: one record takes the canvas first.
       await tables(page).locator('[data-row-position="1"]').click();
       await reader(page).getByRole("button", { name: "show on canvas", exact: true }).click();
-      await expect(page.locator("[data-field-record]")).toHaveCount(1);
+      await expectCanvasCounts(page, 1);
       await page.getByRole("button", { name: "Use dark appearance" }).click();
       await expect(page.locator("main.source-workspace")).toHaveClass(/is-dark/);
       const paletteAnimations = await page.locator("main.source-workspace").evaluate((node) => node.getAnimations().filter((animation) => "transitionProperty" in animation && /canvas|ink|panel|rule/.test((animation as CSSTransition).transitionProperty)).length);
@@ -495,7 +495,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       expect(durations.spine).toBeTruthy();
       expect(durations.own).toBe(motion === "reduce" ? "0.001s" : `${Number.parseFloat(durations.spine) / 1000}s`);
       // The switch placed nothing.
-      await expect(page.locator("[data-field-record]")).toHaveCount(1);
+      await expectCanvasCounts(page, 1);
     });
   });
 }

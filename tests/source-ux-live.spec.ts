@@ -5,11 +5,10 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { serveSource } from "./source-serve";
 import { UPSTREAM, prepared } from "./chinook-serve";
-import { chooseSourceTable, settleSourceDocks } from "./source-navigation";
+import { chooseSourceTable, expectCanvasCounts, readCanvasRecordLabels, settleSourceDocks } from "./source-navigation";
 
 const tables = (p: Page) => p.locator('#source-tables .source-table-slot > .motion-swap > .motion-swap__is');
 const reader = (p: Page) => p.locator('#source-reader > .motion-swap > .motion-swap__is');
-const field = (p: Page) => p.locator('.source-field-list');
 async function shot(p: Page, name: string) {
   if (!process.env.KI_UX_SHOTS) return;
   await mkdir(process.env.KI_UX_SHOTS, { recursive: true });
@@ -60,7 +59,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
         await reader(page).getByRole('button', { name: 'Back', exact: true }).press('Enter');
         await expect(reader(page).locator('h2')).toHaveAccessibleName(/^Track\s*, TrackId=10$/);
         await reader(page).getByRole('button', { name: 'show on canvas', exact: true }).press('Enter');
-        await expect(field(page).locator('[data-field-record]')).toHaveCount(1);
+        await expectCanvasCounts(page, 1);
         const album = reader(page).locator('.source-outgoing article').filter({ hasText: '→ Album' });
         await openSourceReferences(page); await album.getByRole('button', { name: /inspect FK/ }).press('Enter');
         await expect(reader(page).locator('[data-reference-status]')).toHaveAttribute("data-reference-status", "resolved");
@@ -68,15 +67,14 @@ for (const motion of ["reduce", "no-preference"] as const) {
         await expect(reader(page).locator('.source-reference-pairs')).not.toBeVisible();
         await shot(page, `${width}-reference-${motion}`);
         await reader(page).getByRole('button', { name: 'show connection', exact: true }).press('Enter');
-        await expect(field(page).locator('[data-field-reference]')).toHaveCount(1);
-        await expect(field(page).locator('[data-field-record]')).toHaveCount(2);
+        await expectCanvasCounts(page, 2, 1);
         await reader(page).getByRole('button', { name: /, the record this references$/ }).press('Enter');
         await expect(reader(page).locator('h2')).toHaveAccessibleName(/^Album\s*, AlbumId=1$/);
         await expect(reader(page).getByRole('button', { name: 'reveal', exact: true })).toBeVisible();
         await reader(page).getByRole('button', { name: 'Back', exact: true }).press('Enter');
         await reader(page).getByRole('button', { name: 'hide connection' }).press('Enter');
-        await expect(field(page).locator('[data-field-reference]')).toHaveCount(0);
-        await expect(field(page).locator('[data-field-record]')).toHaveText(['Track 10', 'Album 1']);
+        await expectCanvasCounts(page, 2, 0);
+        expect(await readCanvasRecordLabels(page)).toEqual(['Track 10', 'Album 1']);
         await reader(page).getByRole('button', { name: 'Back', exact: true }).press('Enter');
         await expect(reader(page).locator('h2')).toHaveAccessibleName(/^Track\s*, TrackId=10$/);
         await tables(page).locator('[data-catalogue]').press('Enter');
@@ -91,7 +89,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
         await expect(input).toHaveValue('Evil Walks');
         await expect(tables(page).locator('[data-row-position="1"]')).toHaveAttribute('aria-pressed', 'true');
         await expect(reader(page).locator('h2')).toHaveAccessibleName(/^Track\s*, TrackId=10$/);
-        await expect(field(page).locator('[data-field-record]')).toHaveCount(2);
+        await expectCanvasCounts(page, 2);
         await shot(page, `${width}-back-${motion}`);
         if (process.env.KI_UX_SHOTS) await writeFile(join(process.env.KI_UX_SHOTS, `${width}-geometry-${motion}.json`), JSON.stringify(geometry, null, 2));
         const filters = requests.filter((url) => url.pathname.endsWith('/search'));

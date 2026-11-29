@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serveSource } from './source-serve';
 import { canvasState, canvasRest, canvasPoint, closeCanvasDocks, sourceRecord,
-  sourceReader, sourceList, showSourceReference } from './canvas-parity';
+  sourceReader, showSourceReference } from './canvas-parity';
+import { expectCanvasCounts, expectSelectedMark, pickCanvasMark } from './source-navigation';
 
 const isMember = (e: any) => !e.id.startsWith('source-carrier:') && !e.id.startsWith('source-summary:');
 const visibleMembers = (s: Awaited<ReturnType<typeof canvasState>>) => s.edges.filter((e: any) => isMember(e) && e.style.labelOpacity === 1);
@@ -27,7 +28,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
             await showSourceReference(page, index);
             await sourceReader(page).getByRole('button', { name: 'Back', exact: true }).click();
           }
-          await sourceList(page).locator('[data-field-record]').first().press('Enter');
+          await pickCanvasMark(page, (list) => list.locator('[data-field-record]').first());
           await canvasRest(page, 'source', nodes);
           const initial = await canvasState(page), membership = initial.edges.filter(isMember).map((e: any) => e.id).sort();
           expect(membership).toHaveLength(count);
@@ -59,19 +60,19 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
           expect(requests).toHaveLength(reads); // Naming/opening never traverses the database.
           // A member beyond the cap gets the final seat when chosen by keyboard.
           const unseated = membership.find((id: string) => !visibleMembers(initial).some((e: any) => e.id === id))!;
-          await sourceList(page).locator(`[data-field-reference="${unseated}"]`).press('Enter');
+          await pickCanvasMark(page, (list) => list.locator(`[data-field-reference="${unseated}"]`));
           await expect(sourceReader(page).locator('h2')).toBeFocused();
           await canvasRest(page, 'source', nodes);
           expect(visibleMembers(await canvasState(page)).map((e: any) => e.id)).toContain(unseated);
           expect(visibleMembers(await canvasState(page))).toHaveLength(4);
           await expect(sourceReader(page)).toContainText('so1:');
           // Select a visible sibling by its painted plate; it opens that exact FK.
-          await sourceList(page).locator('[data-field-record]').first().press("Enter");
+          await pickCanvasMark(page, (list) => list.locator('[data-field-record]').first());
           await closeCanvasDocks(page);
           const shown = visibleMembers(await canvasState(page));
           const picked = shown[1].id, pickAt = await canvasPoint(page, picked, true);
           await page.mouse.click(pickAt.x, pickAt.y);
-          await expect(sourceList(page).locator(`[data-field-reference="${picked}"]`)).toHaveAttribute('aria-pressed', 'true');
+          await expectSelectedMark(page, picked);
           await expect(sourceReader(page).locator('[data-reference-status]')).toHaveAttribute("data-reference-status", "resolved");
           // Hiding one connection cannot remove an unrelated observation or any endpoint.
           await sourceReader(page).getByRole('button', { name: 'hide connection', exact: true }).click();
@@ -79,7 +80,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
           const after = await canvasState(page);
           expect(after.edges.filter(isMember).map((e: any) => e.id).sort()).toEqual(membership.filter((id: string) => id !== picked));
           expect(after.nodes.map((n: any) => [n.id, n.at])).toEqual(positioned);
-          await expect(sourceList(page).locator('[data-field-reference]')).toHaveCount(count - 1);
+          await expectCanvasCounts(page, nodes, count - 1);
           expect(after.edges.some((e: any) => e.id === picked)).toBe(false);
           // The old label no longer has a reachable region after absorption.
           expect(await page.evaluate(async ({ x, y, id }) => {
@@ -89,7 +90,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
           }, { ...pickAt, id: picked })).toBeNull();
           if (table === 'Child') {
             // Opposing FK: Parent → Child shares paint but retains its true direction.
-            await sourceList(page).getByRole('button', { name: 'Parent 1', exact: true }).press("Enter");
+            await pickCanvasMark(page, (list) => list.locator('[data-field-record]').filter({ hasText: 'Parent 1' }).first());
             await showSourceReference(page, 0);
             await expect(sourceReader(page)).toContainText('Parent → Child');
             await expect(sourceReader(page)).toContainText('child_id');

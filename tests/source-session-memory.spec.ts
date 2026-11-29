@@ -3,6 +3,7 @@ import { test, expect } from "@playwright/test";
 import { serveSource } from "./source-serve";
 import { UPSTREAM, prepared } from "./chinook-serve";
 import { canvasRest } from "./canvas-parity";
+import { expectCanvasCounts } from "./source-navigation";
 
 const camera = (page: import("@playwright/test").Page) => page.evaluate(() => {
   const graph = (window as any).__sourceSchemaGraph;
@@ -25,7 +26,7 @@ test("Source removes only its obsolete exploration entries at this origin, and k
     for (const key of retained) expect(local[key]).toBe("keep-unless-obsolete");
     await page.locator("#source-tables").getByRole("button", { name: "Track table", exact: true }).click();
     await page.locator("#source-tables").locator('[data-row-position="1"]').click();
-    await expect(page.locator("[data-field-record]")).toHaveCount(1);
+    await expectCanvasCounts(page, 1);
     await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith("ki.source.field:")).length)).toBe(1);
     expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => /^ki\.source\.(field|naming|show):/.test(key)))).toEqual([]);
     // A separately opened tab shares the origin's preferences, but no exploration.
@@ -33,7 +34,7 @@ test("Source removes only its obsolete exploration entries at this origin, and k
     try {
       await other.goto(`${origin}/source`);
       await expect(other.locator(".source-schema")).toHaveAttribute("data-schema-tables", "11");
-      await expect(other.locator("[data-field-record]")).toHaveCount(0);
+      await expectCanvasCounts(other, 0);
     } finally { await other.close(); }
   });
 });

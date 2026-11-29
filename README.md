@@ -32,7 +32,7 @@ Then build a small investigation:
 
 The result is five records and five displayed connections: two tracks sharing an album and genre, with the album connected to its artist. Close both panels and arrange the marks to create the canvas view above.
 
-Opened records remain available while you explore elsewhere. Hiding an individual connection keeps its endpoint records; removing canvas material changes the working set, not the database. Other declared relationships between visible records may remain undrawn unless followed or expanded.
+Opened records remain available while you explore elsewhere. The canvas's `find` box lists and filters every placed record and drawn connection in memory, matching names, keys and loaded cell values. Hiding an individual connection keeps its endpoint records; removing canvas material changes the working set, not the database. Other declared relationships between visible records may remain undrawn unless followed or expanded.
 
 Incoming references open as a set in their table: the Reader's "referenced by" lists them, and choosing one shows its rows, said as the first chip under the search box. To inspect the original track again, open Track, search `Evil Walks` and select TrackId 10:
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { SourceCell, SourceSearch, SourceSearchRequest, SourceCatalogue, SourceContext, SourceIdentity, SourceOrder, SourceRecordWindow, SourceFindHit, SourceRecord, SourceRow, SourceFKObservation,
+import type { SourceCell, SourceSearch, SourceSearchRequest, SourceCatalogue, SourceContext, SourceIdentity, SourceOrder, SourceRecordWindow, SourceRecord, SourceRow, SourceFKObservation,
   SourceFKDeclaration, SourceIncomingCount, SourceIncomingGroup } from "../api/source";
 import { sourceClient, sourceContextKey, sourceSession, sourceGrounded, SourceReadError } from "../api/sourceClient";
 import { Swap } from "../styles/Swap";
@@ -24,8 +24,8 @@ import { IncomingLedger, IncomingReferences, OutgoingReferences, ReferenceAction
 import { DISCOVERY_PAGE, useIncomingDiscovery, useOutgoingDiscovery } from "./useReferenceDiscovery";
 import { sourcePresentation, sourceRecordLink } from "./sourcePresentation";
 import { SourceCanvas } from "./SourceCanvas";
-import { schemaNamed, SOURCE_SHOW_DEFAULT, SourceFieldList, SourcePlacement, SourceShowBand, type SourceShow } from "./SourceFieldControls";
-import { SourceGlobalFind } from "./SourceGlobalFind";
+import { schemaNamed, SOURCE_SHOW_DEFAULT, SourcePlacement, SourceShowBand, type SourceShow } from "./SourceFieldControls";
+import { SourceCanvasFind } from "./SourceCanvasFind";
 import { schemaElement, sourceSchemaField } from "./sourceSchemaField";
 import { Instrument } from "../world/Instrument";
 import {
@@ -86,10 +86,10 @@ const FOCUS_TARGETS = {
   tableReturn: '[data-overlay="source-tables"] > .ov__handle',
   fallback: '#source-tables .motion-swap__is [data-focus-subject], [data-overlay="source-tables"] > .ov__handle',
 };
-/** A Reader opened from the canvas returns to the record it was opened from. */
+/** A Reader opened from the canvas returns to canvas find, as World does (DECISIONS 2026-11-29). */
 const FIELD_FOCUS_TARGETS = {
   ...FOCUS_TARGETS,
-  readerReturn: `.source-field-list button[aria-pressed="true"], ${FOCUS_TARGETS.readerReturn}`,
+  readerReturn: `.source-canvas-find .nodefind__input, ${FOCUS_TARGETS.readerReturn}`,
 };
 
 /** A referencing table when the catalogue page holding it is not loaded. Its
@@ -349,7 +349,7 @@ function Workspace({ context }: { context: SourceContext }) {
     // Compact hands the one dock back to Tables: return keyboard focus to the
     // record the Reader was opened from, as the desktop return does.
     if (layout.compact && tablesOpen && document.activeElement?.closest("#source-reader")) {
-      setFocusRequest(['.source-field-list button[aria-pressed="true"]',
+      setFocusRequest(['.source-canvas-find .nodefind__input',
         '#source-tables .motion-swap__is button[aria-pressed="true"][data-row]', "#source-tables .source-table-slot .motion-swap__is h2"]);
     }
     setReaderOpen(false);
@@ -462,29 +462,6 @@ function Workspace({ context }: { context: SourceContext }) {
     leaveSubject(); setSort(next); setRow(null);
     setSearchPage((current) => ({ ...current, offset: 0 }));
     setBrowse((current) => ({ ...current, offset: 0, window: current.window + 1 }));
-  };
-  // Global find (O8.11): a found record opens in the Reader, as one chosen in
-  // its table does, and direct placement places it. A row without a verified
-  // key opens its table, filtered by the same text.
-  const openFound = (hit: SourceFindHit, text: string) => {
-    remember(); leaveSubject();
-    if (hit.record_id) {
-      setPlacedSubject({ recordId: hit.record_id, table: hit.table, key: hit.key }); setRow(null); openReader();
-      if (presentation.placement === "direct") setDirectRow(hit.record_id);
-      return;
-    }
-    setCatalogueVisible(false);
-    setFindDraft({ ...emptySourceFind, text });
-    setSearch({ mode: "literal", text }); setSearchPage({ offset: 0, limit: PAGE }); setIncoming(null); setSort(null);
-    setBrowse((current) => ({ relation: catalogue?.data?.relations.find((item) => item.name === hit.table) ?? childRelation(hit.table),
-      offset: 0, limit: PAGE, window: current.window + 1 }));
-    setRow(null); setPlacedSubject(null); openTables();
-  };
-  // A table found by name (O10) opens in the Tables dock, as one chosen in the catalogue does.
-  const openFoundTable = (name: string) => {
-    cancelPlacement();
-    choose(catalogue?.data?.relations.find((item) => item.name === name) ?? schemaRead?.data?.find((item) => item.name === name) ?? childRelation(name));
-    openTables();
   };
   // Paging moves through the set in place: not a step.
   const page = (nextOffset: number, nextLimit: number) => {
@@ -705,9 +682,31 @@ function Workspace({ context }: { context: SourceContext }) {
     if (focus) setFocusRequest([focus]);
   };
   const removeFromList = (elementId: string) => {
-    const after = field.references.some((item) => item.elementId === elementId)
-      ? hideSourceReference(field, elementId) : removeSourceRecord(field, elementId);
-    removeMark(elementId, after.records.length ? `[data-field-record="${after.records[0].elementId}"]` : '.source-canvas');
+    removeMark(elementId, ".source-canvas");
+  };
+  // Picking from canvas find (DECISIONS 2026-11-29): if the mark is hidden by
+  // `show`, unhide what was hiding it so revealing actually brings it into view.
+  const pickFromCanvasFind = (elementId: string, keyboard: boolean) => {
+    const reference = field.references.find((item) => item.elementId === elementId);
+    if (reference) {
+      const child = field.records.find((item) => item.elementId === reference.child);
+      const parent = field.records.find((item) => item.elementId === reference.parent);
+      const hiddenEndpoints = new Set([child?.table, parent?.table].filter((name): name is string => Boolean(name)));
+      if (!show.connections || show.hiddenTables.some((table) => hiddenEndpoints.has(table))) {
+        setShow((current) => ({
+          ...current,
+          connections: true,
+          hiddenTables: current.hiddenTables.filter((table) => !hiddenEndpoints.has(table)),
+        }));
+      }
+    } else {
+      const placed = field.records.find((item) => item.elementId === elementId);
+      if (placed && show.hiddenTables.includes(placed.table)) {
+        setShow((current) => ({ ...current, hiddenTables: current.hiddenTables.filter((table) => table !== placed.table) }));
+      }
+    }
+    selectMark(elementId, true);
+    if (keyboard) setFocusRequest([FOCUS_TARGETS.reader]);
   };
   // World's right press in the tables: a marked row's record, or every
   // record of a table, leaves the canvas.
@@ -1170,7 +1169,8 @@ function Workspace({ context }: { context: SourceContext }) {
       <div className="product-shell__utils"><button type="button" className="product-shell__theme" onClick={() => setLocalTheme(mode === "light" ? "dark" : "light")} aria-label={`Use ${mode === "light" ? "dark" : "light"} appearance`}>{mode === "light" ? "dark" : "light"}</button></div>
     </div></header>
     <div className="source-stage" ref={stageRef}>
-      <section className="source-canvas" tabIndex={-1} aria-label="Source canvas" data-unobscured={layout.canvas} data-camera-insets={JSON.stringify(layout.camera)}>
+      <section className="source-canvas" tabIndex={-1} aria-label="Source canvas" data-unobscured={layout.canvas} data-camera-insets={JSON.stringify(layout.camera)}
+        data-field-records={field.records.length} data-field-references={field.references.length} data-selected-mark={selectedElement ?? undefined}>
         {!schemaView && restore.reading && <p className="source-restore" role="status">restoring…</p>}
         {linkNote && <div className="source-restore source-restore--problem" role="alert" data-record-link-problem><p>{linkNote}</p>
           {linkRetry && <TableAction className="source-retry" data-retry onClick={() => { setLinkNote(null); setLinkAttempt((count) => count + 1); }}>try again</TableAction>}</div>}
@@ -1200,17 +1200,20 @@ function Workspace({ context }: { context: SourceContext }) {
         {schemaView && schemaRead?.error && <div className="source-schema-problem"><Problem error={schemaRead.error} onRetry={schemaRead.retry} /></div>}
         {invitation.mounted && <div className={`source-quiet motion-layer motion-layer--fade${invitation.shown ? " is-in" : ""}`} aria-hidden={!invitation.shown} inert={!invitation.shown || undefined} style={canvasStyle}><h1 tabIndex={-1}>choose a table to inspect</h1></div>}
         {!fatal && <Instrument>
-          <div className="instrument__group" role="group" aria-label="find"><SourceGlobalFind find={(text, cursor, signal) => api.find(text, cursor, 20, signal)} onFailure={onFailure} onPick={openFound} onPickTable={openFoundTable}
-            nameOf={(hit) => hit.record_id ? nameOf(hit.table, hit.key, hit.record_id, hit.cells) : `${hit.table} · no verified key`} /></div>
+          {!schemaView && hasRecords && <div className="instrument__group" role="group" aria-label="find">
+            <SourceCanvasFind records={field.records} references={field.references} names={recordNames} cells={recordCells}
+              show={show} selected={selectedElement} onPick={pickFromCanvasFind} /></div>}
           {/* World's: nothing to press on the empty canvas, whose screen the schema
               is; with records, "schema" enters it and "clear" leaves. */}
           {hasRecords && (schemaView
             ? <div className="instrument__group" role="group" aria-label="Clear focus"><button type="button" onClick={() => setSchemaView(false)} title="back to the records on the canvas">clear</button></div>
             : <div className="instrument__group" role="group" aria-label="View"><button type="button" onClick={() => setSchemaView(true)} title="every table and its declared foreign keys">schema</button></div>)}
           {schemaView ? <SourceShowBand schema show={show} tables={[]} onShow={setShow} />
-            : field.records.length > 0 && <SourceShowBand show={show} tables={[...tablesOnCanvas]} onShow={setShow} />}
-          {!schemaView && field.records.length > 0 && <SourceFieldList records={field.records} names={recordNames} references={field.references} selected={selectedElement}
-            onSelect={(elementId) => selectMark(elementId, true)} onRemove={removeFromList} onSeparate={separate} onUndoSeparate={undoSeparate} />}
+            : hasRecords && <SourceShowBand show={show} tables={[...tablesOnCanvas]} onShow={setShow} />}
+          {!schemaView && hasRecords && <div className="instrument__group" role="group" aria-label="Arrange the canvas">
+            <button type="button" onClick={separate} title="push apart only what is sitting on top of something else">separate</button>
+            {undoSeparate && <button type="button" onClick={undoSeparate} title="put back what separate displaced">undo separate</button>}
+          </div>}
         </Instrument>}
       </section>
       {fatal ? <div className="source-fatal"><h2 tabIndex={-1} data-focus-subject>reads stopped</h2><Problem error={fatal} /><p data-stopped-recovery>Nothing was read from another capture or the original file, and the canvas was cleared. {stoppedRecovery(fatal)}</p></div> : <>

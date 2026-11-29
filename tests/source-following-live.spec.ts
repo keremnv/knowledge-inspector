@@ -10,12 +10,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { serveSource } from "./source-serve";
-import { sourceList as list, sourceReader as reader, sourceTable as tables, openSourceReferences } from "./canvas-parity";
+import { sourceReader as reader, sourceTable as tables, openSourceReferences } from "./canvas-parity";
+import { closeCanvasFind, expectCanvasCounts, openCanvasFind, sourceCanvas } from "./source-navigation";
 // Keep all is hidden from the interface until it is reworked; these tests keep it working.
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem("ki.source.keepAll", "on")));
 
-const records = (p: Page) => list(p).locator("[data-field-record]");
-const connections = (p: Page) => list(p).locator("[data-field-reference]");
 const incoming = (p: Page) => reader(p).locator(".source-incoming");
 const fact = (p: Page, column: string) => reader(p).locator(".source-cells > div").filter({ has: p.locator("dt", { hasText: new RegExp(`^${column}(key)?$`) }) }).locator("dd");
 
@@ -59,19 +58,17 @@ test("walk B: an incoming singleton opens in the Reader with its connection; thr
   await serveSource(db, async ({ origin }) => {
     await open(page, origin, "finding", "ref", "text", "F1");
     await expect(reader(page).locator("h2")).toHaveText("finding");
-    await expect(records(page)).toHaveCount(1);
+    await expectCanvasCounts(page, 1);
     // evidence · holder has one row: it opens directly, Tables untouched.
     await incoming(page).getByRole("button", { name: /^evidence · holder, 1 row$/ }).click();
     await expect(reader(page).locator("h2")).toHaveText("evidence");
     await expect(fact(page, "span")).toHaveText("s6");
-    await expect(records(page)).toHaveCount(2);
-    await expect(connections(page)).toHaveCount(1);
+    await expectCanvasCounts(page, 2, 1);
     await expect(page.locator("#source-tables .source-incoming-subject")).toHaveCount(0);
     // Follow the span: Reader → Reader, drawn.
     await fact(page, "span").getByRole("button").click();
     await expect(reader(page).locator("h2")).toHaveText("span");
-    await expect(records(page)).toHaveCount(3);
-    await expect(connections(page)).toHaveCount(2);
+    await expectCanvasCounts(page, 3, 2);
     // Back walks the trail without erasing it.
     await reader(page).getByRole("button", { name: "Back", exact: true }).click();
     await expect(reader(page).locator("h2")).toHaveText("evidence");
@@ -79,8 +76,7 @@ test("walk B: an incoming singleton opens in the Reader with its connection; thr
     await expect(reader(page).locator("h2")).toHaveText("finding");
     await expect(fact(page, "ref")).toContainText("F1");
     await expect(reader(page).getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
-    await expect(records(page)).toHaveCount(3);
-    await expect(connections(page)).toHaveCount(2);
+    await expectCanvasCounts(page, 3, 2);
   });
 });
 
@@ -92,15 +88,17 @@ test("a row chosen from a set draws its connection to the set's parent, even aft
     await expect(reader(page).locator("h2")).toHaveText("finding");
     await tables(page).locator('[data-row-position="1"]').click();
     await expect(reader(page).locator("h2")).toHaveText("evidence");
-    await expect(connections(page)).toHaveCount(1);
+    await expectCanvasCounts(page, 2, 1);
     // Wander off in the Reader: follow the holder to another finding.
     await fact(page, "holder").getByRole("button").click();
     await expect(reader(page).locator("h2")).toHaveText("finding");
-    const before = await connections(page).count();
+    const before = Number(await sourceCanvas(page).getAttribute("data-field-references"));
     // The set is still on the left: its next row is drawn to F1, not to the finding on show.
     await tables(page).locator('[data-row-position="2"]').click();
-    await expect(connections(page)).toHaveCount(before + 1);
-    const names = await connections(page).allTextContents();
+    await expect(sourceCanvas(page)).toHaveAttribute("data-field-references", String(before + 1));
+    const list = await openCanvasFind(page);
+    const names = await list.locator("[data-field-reference]").allTextContents();
+    await closeCanvasFind(page);
     expect(names.filter((name) => /F3/.test(name) && /F1/.test(name))).toHaveLength(1);
     // One Back: the previous Reader subject, with the same set on the left.
     await reader(page).getByRole("button", { name: "Back", exact: true }).click();
@@ -119,7 +117,7 @@ test("a row chosen from a set draws its connection to the set's parent, even aft
 test("a value in two declared references offers both; inspecting a reference leaves the canvas alone", async ({ page }) => {
   await serveSource(db, async ({ origin }) => {
     await open(page, origin, "span", "id", "text", "s6");
-    await expect(records(page)).toHaveCount(1);
+    await expectCanvasCounts(page, 1);
     // field takes part in one reference: a dotted value. source takes part in two: a choice.
     await expect(fact(page, "field").getByRole("button")).toHaveCount(1);
     const choice = fact(page, "source").locator("[data-reach-choice]");
@@ -132,12 +130,11 @@ test("a value in two declared references offers both; inspecting a reference lea
     await reader(page).locator(".source-outgoing article").filter({ hasText: "→ source ·" }).first().getByRole("button", { name: /inspect FK/ }).click();
     await expect(reader(page).locator("h2")).toHaveText("reference");
     await page.waitForTimeout(300);
-    await expect(records(page)).toHaveCount(1);
-    await expect(connections(page)).toHaveCount(0);
+    await expectCanvasCounts(page, 1, 0);
     await reader(page).getByRole("button", { name: "Back", exact: true }).click();
     await choice.getByRole("button", { name: /source_field/ }).click();
     await expect(reader(page).locator("h2")).toHaveText("source_field");
-    await expect(connections(page)).toHaveCount(1);
+    await expectCanvasCounts(page, 2, 1);
   });
 });
 
@@ -159,21 +156,19 @@ test("keep all keeps the whole set and says its size; remove set leaves what was
     await open(page, origin, "album", "id", "integer", "1");
     await fact(page, "artist").getByRole("button").click();
     await expect(reader(page).locator("h2")).toHaveText("artist");
-    await expect(records(page)).toHaveCount(2);
+    await expectCanvasCounts(page, 2);
     await incoming(page).getByRole("button", { name: /^album · artist, 2 rows$/ }).click();
     // One row per page: keep all still keeps the whole set.
     await choose(tables(page), "rows per page", "1");
     await expect(tables(page).locator("tbody tr")).toHaveCount(1);
     const keep = tables(page).getByRole("button", { name: "keep all 2", exact: true });
     await keep.click();
-    await expect(records(page)).toHaveCount(3);
-    await expect(connections(page)).toHaveCount(2);
+    await expectCanvasCounts(page, 3, 2);
     await expect(tables(page).locator("[data-outcome]")).toContainText("kept 1");
     await expect(tables(page).locator("[data-outcome]")).toContainText("1 already on the canvas");
     await tables(page).getByRole("button", { name: "remove set", exact: true }).click();
     // Album 1 was there before the set was kept: it stays, with the connection followed to it.
-    await expect(records(page)).toHaveCount(2);
-    await expect(connections(page)).toHaveCount(1);
+    await expectCanvasCounts(page, 2, 1);
     await expect(tables(page).getByRole("button", { name: "remove set", exact: true })).toHaveCount(0);
   });
 });
@@ -187,13 +182,13 @@ test("a follow reads the record it opens once: the read that places it is the on
     let before = recordReads();
     await incoming(page).getByRole("button", { name: /^evidence · holder, 1 row$/ }).click();
     await expect(fact(page, "span")).toHaveText("s6");
-    await expect(connections(page)).toHaveCount(1);
+    await expectCanvasCounts(page, 2, 1);
     expect(recordReads() - before).toBe(0);
     // A dotted value: one read places the span and shows it.
     before = recordReads();
     await fact(page, "span").getByRole("button").click();
     await expect(reader(page).locator("h2")).toHaveText("span");
-    await expect(connections(page)).toHaveCount(2);
+    await expectCanvasCounts(page, 3, 2);
     await expect(fact(page, "id")).toContainText("s6");
     expect(recordReads() - before).toBe(1);
   });
