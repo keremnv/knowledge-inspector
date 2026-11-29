@@ -9,8 +9,9 @@ list of what comes next.
    it has keyboard focus, is decided with the canvas's find (6): a find scoped to the canvas would be that list.
 3. **Prose cleanup:** the copy table is approved (`src/ui/copyTable.ts`, `/controls#copy`, kept as the record); apply
    it area by area, each with before and after screenshots, marking each row applied.
-4. **Documentation cleanup:** bring `README.md`, `API_CONTRACT.md` and the files under `docs/` in line with the
-   interface as it now is, in the same plain wording; remove what is out of date or said twice.
+4. **Documentation cleanup** (built; in review): `README.md`, `API_CONTRACT.md` and `docs/` brought in line with the
+   interface as it now is; what was said twice now points to one place; the whole Python tree runs in one
+   `python3 -m pytest` (root `conftest.py`).
 5. **Filters that come from relationships** (after column filtering): each a set taken from something already in
    view, said as part of one sentence ("evidence · referencing F1 through holder · not on canvas"):
    - by the canvas: rows already on it, or not yet;

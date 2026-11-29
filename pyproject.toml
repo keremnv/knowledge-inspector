@@ -33,3 +33,8 @@ version = { attr = "knowledge_inspector.__version__" }
 
 [tool.setuptools.package-data]
 knowledge_inspector = ["frontend/index.html", "frontend/ki-frontend.json", "frontend/assets/*"]
+
+[tool.pytest.ini_options]
+# The tree's tests. scripts/test_installed_wheel.py checks a built wheel and is
+# run on its own after `scripts/build_release.py` (docs/BUILD_AND_DEVELOPMENT.md).
+testpaths = ["adapters", "examples", "knowledge_inspector"]

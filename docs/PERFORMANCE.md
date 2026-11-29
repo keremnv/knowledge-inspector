@@ -125,7 +125,7 @@ Opening a table the first time verifies the identity of every row in it (so hand
 | 100,000 | 1,122 ms | 35 ms | 30.8 → 34.7 MiB (peak 44.7 MiB during verification) |
 | 1,000,000 | 160 ms, **verification refused** | 35 ms | 30.9 → 31.2 MiB |
 
-At 1,000,000 rows the table's footer reads *key verification incomplete · too large to verify within its limits*; rows remain browsable but *canvas placement unavailable*. This is the application's existing bounded-read budget working as designed. **The 160 ms is the time to refuse, not to verify**, and no limits were raised to obtain a result.
+At 1,000,000 rows the interface said, when this was measured, *key verification incomplete · too large to verify within its limits* and *canvas placement unavailable* (it now says *key check too large* beside the table's name); the rows remain browsable but cannot be placed. This is the application's existing bounded-read budget working as designed. **The 160 ms is the time to refuse, not to verify**, and no limits were raised to obtain a result.
 
 ### Interactions
 

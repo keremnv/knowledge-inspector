@@ -21,7 +21,7 @@ The temporary service was stopped and its private capture released afterwards.
 ## Reproduce the record investigation
 
 Prepare Chinook and launch it using the [installation instructions](../README.md#installation-and-quickstart).
-Choose each table’s `name by` field before opening records:
+Name each table's records before opening them: press the naming column's name in the table's header and choose `name records by this`.
 
 | Table | Naming column |
 | --- | --- |
@@ -30,10 +30,10 @@ Choose each table’s `name by` field before opening records:
 | Artist | Name |
 | Genre | Name |
 
-1. Filter Track to `Evil Walks` and select TrackId 10.
+1. Search Track for `Evil Walks` and select TrackId 10.
 2. Follow `AlbumId=1` to Album 1, “For Those About To Rock We Salute You”.
 3. Follow the album’s `ArtistId=1` to Artist 1, AC/DC.
-4. Filter Track to `Inject The Venom` and select TrackId 8. Follow its `AlbumId=1` to the existing album.
+4. Search Track for `Inject The Venom` and select TrackId 8. Follow its `AlbumId=1` to the existing album.
 5. Revisit each track and follow its `GenreId=1` to Genre 1, Rock.
 
 This gives exactly five records and five displayed references. Neither a group

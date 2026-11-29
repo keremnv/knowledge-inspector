@@ -18,6 +18,30 @@ KI_EXECUTABLE=/tmp/ki-test-venv/bin/ki npx playwright test -c playwright.app.con
 
 Use `-c playwright.app.config.ts` if using the Playwright command directly. The Source browser suite uses `npx playwright test -c playwright.source.config.ts`; it runs a development frontend and includes real SQLite and mocked HTTP tests. See [engineering evidence](ENGINEERING_EVIDENCE.md) for known failures and scope.
 
+## Running the tests
+
+Python, from the project root (the root `conftest.py` lets folders that each have their own `server.py` be collected in one run):
+
+```bash
+python3 -m pytest -q                      # every Python test in the tree
+python3 -m pytest -q adapters/source      # the Source read API only
+```
+
+Browser tests, with Playwright and a local Chromium:
+
+```bash
+npx playwright test                                   # everything (Source, World, controls)
+npx playwright test -c playwright.source.config.ts    # Source only
+npx playwright test -c playwright.app.config.ts       # the installed application
+KI_TEST_WORKERS=2 npx playwright test                 # fewer parallel browsers, when memory is short
+```
+
+Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use a system Chrome. Each worker is a browser and, for live tests, a Python source server (about 0.9 GB at peak); the default is two to four workers, depending on free memory. Tests that need pinned Chinook skip themselves until `python3 examples/chinook/prepare.py --view-copy` has run.
+
+## Development pages and flags
+
+With the development server (`npm run dev`), `/source` is the workspace and `/controls` the controls gallery: every panel control in every state, light and dark, and the copy table (`/controls#copy`), which records every sentence the interface says, what it became and why. Two hidden features are turned on per browser with local flags, as their tests do: `localStorage.setItem("ki.source.preciseLookup", "on")` (precise lookup: one column, match case, exact primary key) and `localStorage.setItem("ki.source.keepAll", "on")` (keep all, hidden while it is reworked).
+
 ## Continuous integration
 
 GitHub Actions runs a single Linux job with Python 3.13 and Node.js 22. It prints
