@@ -644,6 +644,13 @@ export const COPY: CopyRow[] = [
     where: "hover titles on clear, schema, separate, undo separate (SourceWorkspace.tsx, SourceFieldControls.tsx)",
     question: "Titles that describe canvas chrome; I'd keep them, lowercase.",
   },
+  {
+    id: "C9", area: "canvas", kind: "C", fate: "label",
+    current: "all hidden · show all",
+    where: "the records canvas when show hides every placed record (SourceWorkspace.tsx); new with the canvas stability fixes",
+    proposed: "all hidden · show all",
+    question: "New: the canvas used to go blank with no way back but the show band. A label and one action; approve the words?",
+  },
 
   // ---------------------------------------------------------------------- failures
   ...([

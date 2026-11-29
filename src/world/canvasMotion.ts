@@ -131,11 +131,38 @@ function planOptions(plan: MotionPlan) {
  * just a smaller body that appeared where the old one was. Unstated, arrival
  * and withdrawal both read as a cut.
  *
- * `setOptions` replaces this block rather than merging into it, so the theme's
- * own fields are restated alongside. Dropping `x`/`y` or `sourceNode`/
+ * The block replaces the graph's `update` list rather than merging into it, so
+ * the theme's own fields are restated alongside. Dropping `x`/`y` or `sourceNode`/
  * `targetNode` would let a filament leave the body it is bound to mid-stage,
  * and dropping `stroke` would take the status cross-fade with it.
  */
+/**
+ * Set one stage's motion without asking G6 to redraw the whole field.
+ *
+ * `setOptions({ node })` and `{ edge }` go through G6's `setNode`/`setEdge`,
+ * which call `model.refreshData()`: every element on the field is marked
+ * updated, so each stage's draw built an update animation for all of them —
+ * a drop, an arrival or a removal re-animated every disc and line, and the
+ * cost grew with the field. They also replaced the graph's own `node`/`edge`
+ * block, its cursors with it. G6 reads the animation channels from
+ * `options[type].animation` when it draws, so they are written there,
+ * merged into what the graph was built with; `setData` then marks only what
+ * actually changed.
+ */
+function stageMotion(
+  graph: Graph,
+  stage: {
+    animation: ReturnType<typeof planOptions>;
+    node?: ReturnType<typeof nodeUpdateAnimation>;
+    edge?: ReturnType<typeof edgeUpdateAnimation>;
+  },
+) {
+  graph.setOptions({ animation: stage.animation });
+  const options = graph.getOptions() as { node?: object; edge?: object };
+  if (stage.node) options.node = { ...options.node, ...stage.node };
+  if (stage.edge) options.edge = { ...options.edge, ...stage.edge };
+}
+
 function nodeUpdateAnimation(plan: MotionPlan) {
   return {
     animation: {
@@ -555,13 +582,22 @@ export function restyleCanvasData(
   // whole field of animations set up to express no change at all.
   if (!paint.length) return true;
 
+  // The store is written so later draws start from this frame; the paint below
+  // is what the eye gets. G6 also queues each write as a pending change (a deep
+  // copy of the datum and its original) for the next `draw()`, which this lane
+  // does not ask for — hover after hover they piled up, and the next draw or
+  // drag start replayed them all at once. Once every patched element has been
+  // painted directly, the changes this restyle queued are dropped.
+  const model = (graph as unknown as { context?: { model?: { changes?: unknown[] } } }).context?.model;
+  const queuedBefore = model?.changes?.length;
   if (nodePatches.length) graph.updateNodeData(nodePatches as never);
   if (edgePatches.length) graph.updateEdgeData(edgePatches as never);
+  let unpainted = false;
   for (const { id, kind, delta, labelWas, opacityWas } of paint) {
     const element = liveElement(graph, id);
     // The store is already correct; an element G6 has not built yet will be
-    // built from it. Nothing to repaint, nothing to fall back for.
-    if (!element) continue;
+    // built from it, so its queued change stays for the draw that builds it.
+    if (!element) { unpainted = true; continue; }
     const plan = options.labelPlan;
     const fading =
       plan !== undefined && naming(delta) ? element.labelParts() : [];
@@ -598,6 +634,7 @@ export function restyleCanvasData(
       fadeShape(keyTravel.part, keyTravel.from, keyTravel.to, keyPlan);
     }
   }
+  if (!unpainted && model?.changes && queuedBefore !== undefined) model.changes.length = queuedBefore;
   return true;
 }
 
@@ -859,7 +896,7 @@ export async function transitionCanvasData(
    */
   if (dyingEdges.length || hiddenNodes.length) {
     const releasePlan = options.releasePlan ?? DEFAULT_MOTION_PLANS.absorb;
-    graph.setOptions({
+    stageMotion(graph, {
       animation: planOptions(releasePlan),
       node: nodeUpdateAnimation(releasePlan),
       edge: edgeUpdateAnimation(releasePlan),
@@ -881,11 +918,11 @@ export async function transitionCanvasData(
     const collapsePlan =
       options.collapsePlan ??
       (options.stellarNodes ? NODE_COLLAPSE_PLAN : DEFAULT_MOTION_PLANS.absorb);
-    // Its own channels, not the release stage's. `setOptions` leaves the
+    // Its own channels, not the release stage's. A stage leaves the
     // previous `node` block standing, so a collapse that did not state one
     // contracted at whatever plan released the constraints a moment earlier —
     // the mass reading its own withdrawal at the speed of a filament's.
-    graph.setOptions({
+    stageMotion(graph, {
       animation: planOptions(collapsePlan),
       node: nodeUpdateAnimation(collapsePlan),
     });
@@ -919,7 +956,7 @@ export async function transitionCanvasData(
   if (settling) {
     const appearancePlan = options.appearancePlan ?? DEFAULT_MOTION_PLANS.hold;
     const labelPlan = options.labelPlan ?? DEFAULT_MOTION_PLANS.emit;
-    graph.setOptions({
+    stageMotion(graph, {
       animation: planOptions(appearancePlan),
       node: nodeUpdateAnimation(appearancePlan),
       edge: edgeUpdateAnimation(appearancePlan, labelPlan),
@@ -933,7 +970,7 @@ export async function transitionCanvasData(
   /** Occluded matter returns as one field, without replaying nucleation. */
   if (returningNodes.length || returningEdges.length) {
     const returnPlan = options.revealPlan ?? DEFAULT_MOTION_PLANS.emit;
-    graph.setOptions({
+    stageMotion(graph, {
       animation: planOptions(returnPlan),
       node: nodeUpdateAnimation(returnPlan),
       edge: edgeUpdateAnimation(returnPlan),
@@ -953,7 +990,7 @@ export async function transitionCanvasData(
     const arrivalPlan =
       options.birthPlan ??
       (options.stellarNodes ? NODE_BIRTH_PLAN : DEFAULT_MOTION_PLANS.emit);
-    graph.setOptions({
+    stageMotion(graph, {
       animation: planOptions(arrivalPlan),
       node: nodeUpdateAnimation(arrivalPlan),
       edge: edgeUpdateAnimation(arrivalPlan),

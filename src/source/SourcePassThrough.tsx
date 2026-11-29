@@ -142,7 +142,13 @@ function measure(graph: Graph) {
   for (const edge of graph.getEdgeData()) {
     const carrier = String(edge.id);
     if (!carrier.startsWith(CARRIER)) continue;
-    const legs = legsOf(element(carrier)?.getShape("key")?.attributes?.d);
+    // A line on its way out (or not yet in) passes through nothing, as a disc
+    // under half opacity is passed over below: its stage set it to 0 at once,
+    // and the stroke the eye sees fades on the key shape.
+    const key = element(carrier)?.getShape("key");
+    const opacity = Math.min(Number(edge.style?.opacity ?? 1), Number(key?.attributes?.opacity ?? 1));
+    if (!(opacity >= 0.5)) continue;
+    const legs = legsOf(key?.attributes?.d);
     if (legs.length) lines.push({ carrier, reference: carrier.slice(CARRIER.length), ends: [String(edge.source), String(edge.target)] as [string, string], legs });
   }
   const discs = [];

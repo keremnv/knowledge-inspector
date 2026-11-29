@@ -49,8 +49,18 @@ const LIFECYCLE = { birth: NODE_BIRTH_PLAN, collapse: NODE_COLLAPSE_PLAN };
  * explicitly shown structural observations are drawn; membership and evidence
  * remain Source-owned.
  */
-export function SourceCanvas({ field, mode, selected, reveal, insets, onSelect, onPositions, onRemove, presentation, labels: names, cameraRoom, standing = false, handleName = "__sourceFieldGraph", namedAtRest = false, inverted = false, fit = false, passThrough = false }: {
+export function SourceCanvas({ field, members, arrangeToken = 0, mode, selected, reveal, insets, onSelect, onPositions, onRemove, presentation, labels: names, cameraRoom, standing = false, handleName = "__sourceFieldGraph", namedAtRest = false, inverted = false, fit = false, passThrough = false }: {
   field: SourceField;
+  /**
+   * Every mark the field holds, drawn or not. `field` is what is drawn: a
+   * record `show` hides is still a member, so hiding it fades it out where it
+   * stands rather than collapsing it like a removal, and showing it again
+   * returns it rather than replaying its birth — World's unfiltered member set.
+   * Defaults to the drawn marks.
+   */
+  members?: ReadonlySet<string>;
+  /** Bumped when a person arranged the field (separate, undo separate): that frame settles rather than holds — World's `arrangeToken`. */
+  arrangeToken?: number;
   /**
    * Draw the hidden part of a line across a record it does not join
    * (`SourcePassThrough`). The record canvas only: the schema keeps World's look (O12).
@@ -119,6 +129,9 @@ export function SourceCanvas({ field, mode, selected, reveal, insets, onSelect, 
   visibilitySubjectsRef.current = { hover: litHover, selection: selected };
   const fieldRef = useRef(field);
   fieldRef.current = field;
+  const drawnArrangeToken = useRef(arrangeToken);
+  const membersRef = useRef(members);
+  membersRef.current = members;
   const onSelectRef = useRef(onSelect);
   const onRemoveRef = useRef(onRemove);
   onSelectRef.current = onSelect;
@@ -436,22 +449,27 @@ export function SourceCanvas({ field, mode, selected, reveal, insets, onSelect, 
 
   useEffect(() => {
     if (!ready || !stageSize.width || !stageSize.height || !graphRef.current) return;
+    const memberIds = membersRef.current ?? new Set(fieldRef.current.positions.keys());
+    const arranged = arrangeToken !== drawnArrangeToken.current;
+    drawnArrangeToken.current = arrangeToken;
     if (!data.nodes.length) {
-      // An emptied field has no viewpoint left to keep: the next first
-      // placement is composed afresh, and no flight lands on a mark that left.
-      cameraEstablishedRef.current = false;
+      // No flight lands on a mark that left. An emptied field has no viewpoint
+      // left to keep, so its next first placement is composed afresh; a field
+      // whose marks are only hidden keeps the camera they were drawn under.
       cancelPan(graphRef.current);
+      if (!memberIds.size) cameraEstablishedRef.current = false;
     }
     pendingFrameRef.current = {
       nodes: data.nodes,
       edges: data.edges,
       animateInitial: !mountedStanding,
       still: false,
-      fieldIds: new Set(fieldRef.current.positions.keys()),
-      arranged: false,
+      fieldIds: new Set(memberIds),
+      // A newer frame replacing an arrangement still waiting keeps its settle.
+      arranged: arranged || (pendingFrameRef.current?.arranged ?? false),
     };
     queueCanvasDraw();
-  }, [data, queueCanvasDraw, ready, stageSize.height, stageSize.width]);
+  }, [data, queueCanvasDraw, ready, stageSize.height, stageSize.width, arrangeToken]);
 
   useEffect(() => {
     if (!ready) return;
@@ -465,6 +483,12 @@ export function SourceCanvas({ field, mode, selected, reveal, insets, onSelect, 
     }
     spreadRef.current?.commit(spreadOwnerRef.current);
   }, [ready, selected, field.references]);
+
+  // A mark removed or hidden under the pointer sends no pointer leave: its
+  // hover goes with it, or the dead id keeps the light from the selection.
+  useEffect(() => {
+    if (hovered && !field.positions.has(hovered)) setHovered(null);
+  }, [field.positions, hovered]);
 
   useEffect(() => {
     if (openedGroup && !posesRef.current.has(openedGroup)) setOpenedGroup(null);

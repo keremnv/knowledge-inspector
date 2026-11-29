@@ -538,6 +538,8 @@ function Workspace({ context }: { context: SourceContext }) {
       positions: new Map([...field.positions].filter(([id]) => drawn.has(id))),
       depth: new Map([...field.depth].filter(([id]) => drawn.has(id))) };
   }, [field, show]);
+  // Every placed mark, drawn or not: what `show` hides is still on the canvas.
+  const fieldMembers = useMemo(() => new Set(field.positions.keys()), [field.positions]);
   // O8.8: the canvas left on this identical capture comes back, every record
   // and connection read and verified again first. A record is found by its
   // handle when the generation is unchanged, otherwise by its table and key.
@@ -662,6 +664,10 @@ function Workspace({ context }: { context: SourceContext }) {
     // Opened individually: no expansion takes it back any more (O8.9).
     setField(adoptSourceRecords(placed.field, [placed.elementId]));
     setCanvasMounted(true);
+    // Shown, so in view: a table `show` hides is shown again (as canvas find
+    // does), and the schema gives way to the records canvas it is placed on.
+    if (show.hiddenTables.includes(record.name)) setShow((current) => ({ ...current, hiddenTables: current.hiddenTables.filter((table) => table !== record.name) }));
+    setSchemaView(false);
     setReveal((current) => ({ id: placed.elementId, token: (current?.token ?? 0) + 1 }));
   };
   // Direct placement (the default, O1): selecting a row also places its record once
@@ -722,11 +728,14 @@ function Workspace({ context }: { context: SourceContext }) {
   const clearCanvas = () => { cancelPlacement(); setField(clearSourceField); setOutcomes(new Map()); };
   // World's "separate", with its undo for as long as nothing else has moved.
   const [separated, setSeparated] = useState<{ field: SourceField; before: SourceField["positions"] } | null>(null);
+  // Bumped by separate and its undo: marks moving to a new rest settle, as World's arrangement does.
+  const [arrangeToken, setArrangeToken] = useState(0);
   const separate = () => {
     const next = separateSourceRecords(field);
     if (next === field) return;
     setSeparated({ field: next, before: field.positions });
     setField(next);
+    setArrangeToken((token) => token + 1);
   };
   // One bulk run at a time: World's add-all, or a group expansion. Each page
   // is one field update; a run started from the table stops when the table
@@ -848,6 +857,7 @@ function Workspace({ context }: { context: SourceContext }) {
   const undoSeparate = separated?.field === field ? () => {
     setField({ ...field, positions: new Map(separated.before) });
     setSeparated(null);
+    setArrangeToken((token) => token + 1);
   } : undefined;
   const selectMark = (elementId: string | null, travel = false) => {
     if (elementId || row || placedSubject || observationSubject) remember();
@@ -1150,6 +1160,8 @@ function Workspace({ context }: { context: SourceContext }) {
       (!record.actions.incoming_references || !!incomingDiscovery && (incomingDiscovery.total !== null || !!incomingDiscovery.error));
   const canvasStyle = { left: layout.left, right: layout.right };
   const invitation = usePresence(!relation && field.records.length === 0 && !fatal && !schemaView);
+  // Every placed record hidden by `show`: the canvas is not empty, so it says so and offers them back.
+  const allHidden = usePresence(!fatal && !schemaView && field.records.length > 0 && shownField.records.length === 0);
 
   return <main {...navigation} onPointerDownCapture={() => { setFocusRequest(null); navigation.onPointerDownCapture(); }} onKeyDownCapture={(event) => {
     // A handled filter Escape is editing, not travel to the Reader subject
@@ -1186,7 +1198,7 @@ function Workspace({ context }: { context: SourceContext }) {
         {/* Both canvases stay mounted once drawn, the one not in view parked,
             as World keeps its field and its schema. */}
         {!fatal && canvasMounted && <div className={`source-layer${schemaView ? " is-parked" : ""}`} inert={schemaView || undefined}>
-          <SourceCanvas passThrough cameraRoom={sourceCameraRoom(context)} standing={!!restore.field && restore.field === field} presentation={presentation} labels={recordNames} field={shownField} mode={mode} selected={selectedElement} reveal={reveal} insets={layout.camera}
+          <SourceCanvas passThrough cameraRoom={sourceCameraRoom(context)} standing={!!restore.field && restore.field === field} presentation={presentation} labels={recordNames} field={shownField} members={fieldMembers} arrangeToken={arrangeToken} mode={mode} selected={selectedElement} reveal={reveal} insets={layout.camera}
           onSelect={(elementId) => selectMark(elementId)} onRemove={(elementId) => removeMark(elementId)}
           onPositions={(moved, dropped) => setField((current) => moveSourceRecords(current, moved, dropped))} /></div>}
         {!fatal && schemaField && <div className={`source-layer source-schema${schemaView ? "" : " is-parked"}`} inert={!schemaView || undefined} data-schema-tables={schemaField.records.length} data-schema-references={schemaField.references.length}>
@@ -1199,6 +1211,8 @@ function Workspace({ context }: { context: SourceContext }) {
         {schemaView && !schemaRead?.data && <p className="source-restore" role="status">{schemaRead?.error ? "schema unavailable" : "reading the schema…"}</p>}
         {schemaView && schemaRead?.error && <div className="source-schema-problem"><Problem error={schemaRead.error} onRetry={schemaRead.retry} /></div>}
         {invitation.mounted && <div className={`source-quiet motion-layer motion-layer--fade${invitation.shown ? " is-in" : ""}`} aria-hidden={!invitation.shown} inert={!invitation.shown || undefined} style={canvasStyle}><h1 tabIndex={-1}>choose a table to inspect</h1></div>}
+        {allHidden.mounted && <div className={`source-quiet motion-layer motion-layer--fade${allHidden.shown ? " is-in" : ""}`} aria-hidden={!allHidden.shown} inert={!allHidden.shown || undefined} style={canvasStyle} data-all-hidden>
+          <div className="source-quiet__hidden"><p>all hidden</p><TableAction onClick={() => setShow((current) => ({ ...current, hiddenTables: [] }))}>show all</TableAction></div></div>}
         {!fatal && <Instrument>
           {!schemaView && hasRecords && <div className="instrument__group" role="group" aria-label="find">
             <SourceCanvasFind records={field.records} references={field.references} names={recordNames} cells={recordCells}
