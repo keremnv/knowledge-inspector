@@ -1,5 +1,7 @@
 # Following records in Knowledge Inspector
 
+> **Status.** A review recorded at the time, kept as it was. Its findings fed the decisions in `DECISIONS.md` ("Following records", "One cause, one label", "Prose cleanup"). Section 8's copy inventory is superseded by the copy table (`src/ui/copyTable.ts`, shown at `/controls#copy`), which records the words as they are now.
+
 An evidence row identifies the finding that holds a citation and the record it cites. Reaching one cited span from its finding took three clicks. I had to know that the column to choose was `evidence.holder`. The adjacent `evidence.finding` was also populated, but led to *other findings citing this one*. In Chinook, getting from “Evil Walks” to its album took one click on the recorded album number. The difference matters more than the number of controls: in the first case the person has to reconstruct the direction of a two-leg path.
 
 ## 1. Routes in the current interface

@@ -8,8 +8,6 @@ The eight previously unmatched `@antv/layout` source-map entries now match publi
 
 ## Validated implementation
 
-The incoming-reference test uses SQLite's own foreign-key checker for REAL-to-TEXT expectations. Its sparse-page success test uses a bounded 800,000-step budget and explicitly checks refusal at lower budgets. Production defaults and `source_query_budget_exceeded` behavior remain unchanged. The full Source Python suite passed on the tested SQLite 3.51.1 and 3.53.1 builds. Query plans that exceed the limits remain explicitly incomplete or refused, rather than reported as empty. See [SQLite compatibility](SQLITE_COMPATIBILITY.md).
-
-Prior to the source-only packaging cleanup, the 22 selected Source browser scenarios, one installed-wheel launch/session test, 12 installed-artifact checks and a real installed Chinook walkthrough passed on Linux. The Chinook input fingerprint was unchanged. The README's source build and virtual-environment install commands were validated. These are functional checks, not a compatibility claim for all systems.
+What the tests cover, and on which SQLite builds, is in [engineering evidence](ENGINEERING_EVIDENCE.md) and [SQLite compatibility](SQLITE_COMPATIBILITY.md). Prior to the source-only packaging cleanup, the 22 selected Source browser scenarios, one installed-wheel launch/session test, 12 installed-artifact checks and a real installed Chinook walkthrough passed on Linux. The Chinook input fingerprint was unchanged. The README's source build and virtual-environment install commands were validated. These are functional checks, not a compatibility claim for all systems.
 
 MacOS and Windows remain untested. Dense canvases can obscure labels and reduce responsiveness. Those limitations do not prevent a clearly described experimental source release.

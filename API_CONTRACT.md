@@ -586,9 +586,9 @@ UI uses `references`, `reference`, `record`, `search` and `records`.
 **Discovery.** For the record in the Reader the workspace reads every page of
 its outgoing and of its incoming references, ten declarations per request, one
 page after another (at most 50 pages each). What has arrived is shown at once;
-"checking declarations…" stands until the last page, and "coverage
-incomplete" (with the failure and "try again", which resumes at the failed
-page) when a page fails or the page limit is reached. Leaving the record stops
+"checking…" stands until the last page, and "list incomplete" (with the
+failure and "try again", which resumes at the failed page) when a page fails
+or the page limit is reached ("list incomplete · declaration limit"). Leaving the record stops
 the rest. An empty list implies absence only after every page succeeded.
 
 **Outgoing.** A value whose column takes part in exactly one resolved,
@@ -600,14 +600,16 @@ record and draws the exact observation (both records placed if absent).
 
 **Incoming.** "referenced by" lists the incoming declarations that lead
 somewhere: an exact count above zero, or a count that is not exact (shown as
-its count status). An invalid declaration is listed with its validation reason,
-no count and no rows. A declaration with an exact zero is not listed there.
+its count status). An unverified declaration is listed with its cause as a label
+("evidence · holder · parent not unique"), its one sentence and validation code
+under the label's disclosure, no count and no rows. A declaration with an exact zero is not listed there.
 Following a group whose exact count is one reads the group's record window
 (`records?mode=reference`, limit 2); when it is complete, holds exactly one
 record and that record has a verified handle and observation, the child opens
 in the Reader and (direct placement) the observation is drawn. Any other group
-opens in Tables in reference mode: Find is replaced by `N rows referencing
-<parent> through <FK columns>` and **whole table** widens it. Choosing a row
+opens in Tables in reference mode, said as the first chip under the search box,
+`N rows referencing <parent> through <FK columns>`; its × (named **whole
+table**) widens to the whole table. Choosing a row
 there opens it in the Reader and (direct placement) reads the child, the exact
 observation and the parent, and draws that observation to the parent that
 defined the set, wherever the Reader has been since.
@@ -649,8 +651,7 @@ turns it on). The footer, beside the page size, offers
 **keep all** for the set on show (a table, a filtered table, or a referencing
 group), with its size when known (the group's exact count, or a whole table's
 verified row count). Where rows cannot be placed it is not offered; the cause
-is said once in the panel, above the rows when the row window names it,
-otherwise as a label where the button would be. It reads
+is said once, beside the table's name. It reads
 the whole set, 100 records per `records` page; a group also draws each
 member's observation to its parent. While it runs, "keeping… N of M" and
 **stop**; afterwards its outcome ("kept N", "stopped · N of M · kept K",
@@ -660,6 +661,14 @@ records it introduced, unless a record has since been opened, followed to, or
 joined by another drawn connection. Records already on the canvas before the
 run stay. Right-clicking a table in the catalogue still takes all its records
 off.
+
+**Causes and wording.** A table whose rows cannot be placed says its cause once,
+as a label beside its name (`link · view`, `evidence · no primary key`), and a
+row without a record identity says it in the Reader's caption (`row 3 · view`);
+the cause's one sentence is under the label's disclosure in table info. Failures
+are a short label ("service busy") with what follows and the code under
+"details". The words are kept in the copy table (`src/ui/copyTable.ts`, shown at
+`/controls#copy`); decisions: `docs/DECISIONS.md`, "Prose cleanup".
 
 **Unchanged.** In the working set records and connections are independent:
 **hide connection** hides only a connection; removing a record takes it and
@@ -902,7 +911,7 @@ target set by the product scope):
 
 In both, `%`, `_`, quotes, backslashes and NUL are literal. Empty `text` matches
 all TEXT cells, including empty strings. Whitespace is not trimmed. The UI clears
-back to browsing for empty Find. Canonical INTEGER input matching
+back to browsing when the search box is emptied. Canonical INTEGER input matching
 `-?(0|[1-9][0-9]*)` in signed 64-bit range also matches INTEGER cells by equality.
 Finite decimal REAL input (optional sign, decimal point, exponent) matches REAL
 cells using binary64 numeric equality; conversion rounds to binary64 and does

@@ -24,19 +24,25 @@ With [Chinook open](#installation-and-quickstart), the initial view shows its sc
 
 Then build a small investigation:
 
-1. Open Track, filter `Evil Walks`, submit the filter and select **TrackId 10**. Its values open in the Reader, and the record appears on the canvas.
+1. Open Track, search `Evil Walks` (the rows narrow as you type) and select **TrackId 10**. Its values open in the Reader, and the record appears on the canvas.
 2. Follow the Reader’s `AlbumId=1` value to **Album 1**, “For Those About To Rock We Salute You”.
 3. Follow the album’s `ArtistId=1` value to **Artist 1**, AC/DC.
-4. Return to Track, filter `Inject The Venom`, and select **TrackId 8**. Follow its `AlbumId=1` value to the existing album.
+4. Return to Track, search `Inject The Venom`, and select **TrackId 8**. Follow its `AlbumId=1` value to the existing album.
 5. Revisit each track and follow its `GenreId=1` value to **Genre 1**, Rock.
 
 The result is five records and five displayed connections: two tracks sharing an album and genre, with the album connected to its artist. Close both panels and arrange the marks to create the canvas view above.
 
 Opened records remain available while you explore elsewhere. Hiding an individual connection keeps its endpoint records; removing canvas material changes the working set, not the database. Other declared relationships between visible records may remain undrawn unless followed or expanded.
 
-Incoming references can also be browsed as a filtered table or expanded onto the canvas. To inspect the original track again, open Track, filter `Evil Walks` and select TrackId 10:
+Incoming references open as a set in their table: the Reader's "referenced by" lists them, and choosing one shows its rows, said as the first chip under the search box. To inspect the original track again, open Track, search `Evil Walks` and select TrackId 10:
 
 ![Track filtered to Evil Walks, with TrackId 10 selected and its recorded values and reachable foreign-key fields visible in the Reader.](docs/images/readme/table-reader.png)
+
+### Tables
+
+A table's search box finds text in any column as you type. **+ filter** adds a condition on one column (`Composer contains Young`, `Milliseconds > 300000`), shown as a chip under the search box; all chips must hold, and the footer says how many rows match. Pressing a column's name opens its menu: sort ascending or descending, filter by that column, name records by it, or hide it. Values are compared only with values of the same kind, never converted, and a chip says how many rows it could not compare. Anything you would have to phrase rather than point at (combinations, totals, long paths) is for SQL or an agent.
+
+Where a table's rows cannot be placed on the canvas, the reason is a short label beside its name (`link · view`, `evidence · no primary key`); its one sentence is under that label in table info.
 
 ### Schema context
 
@@ -107,7 +113,7 @@ flowchart TB
 
 ### Testing and measured results
 
-**Playwright** covers real SQLite-backed record and reference navigation, canvas interaction and keyboard focus, plus deterministic mocked HTTP errors, cancellation and recovery. A recorded Source browser run reports **283 passing scenarios**; most of those browser tests run against the development frontend, so they are not production performance benchmarks. [Recorded test run](docs/evidence/source-browser.txt) · [Canvas tests](tests/source-canvas-motion.spec.ts) · [Error tests](tests/source-errors-mocked.spec.ts)
+**Playwright** covers real SQLite-backed record and reference navigation, canvas interaction and keyboard focus, plus deterministic mocked HTTP errors, cancellation and recovery. A recorded Source browser run reported **283 passing scenarios** when it was taken; the browser suites have since grown to about 600 scenarios across Source, World and the installed application. Most run against the development frontend, so they are not production performance benchmarks. [Recorded test run](docs/evidence/source-browser.txt) · [Canvas tests](tests/source-canvas-motion.spec.ts) · [Error tests](tests/source-errors-mocked.spec.ts)
 
 Separate end-to-end browser tests launch the **installed Python wheel without Vite**. The packaging checks also validate compiled assets, installation outside the checkout, capture cleanup and source-file integrity. [Installed application tests](tests/app-launcher.app.ts) · [Packaging evidence](docs/ENGINEERING_EVIDENCE.md)
 
@@ -153,7 +159,9 @@ The underlying focus remains direct exploration of connected information.
 
 ## Further technical documentation
 
-- [Build and develop Source](docs/BUILD_AND_DEVELOPMENT.md), including packaging, session details and development servers.
+- [Build and develop Source](docs/BUILD_AND_DEVELOPMENT.md), including packaging, session details, development servers and how to run the tests.
+- [Interface decisions](docs/DECISIONS.md), each recorded so it can be revisited, and the [roadmap](docs/ROADMAP.md).
+- The controls gallery (`/controls` in a running application): every panel control in every state, and the copy table, which records every sentence the interface says and why.
 - [API contract](API_CONTRACT.md), including the Source read interface.
 - [Engineering evidence](docs/ENGINEERING_EVIDENCE.md), including validation and recorded measurements.
 - [Performance measurements](docs/PERFORMANCE.md), with methodology, raw results in [`benchmarks/results`](benchmarks/results/), reproduction steps and limits.

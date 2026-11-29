@@ -869,6 +869,8 @@ class TestIdentitySafety(WorldCase):
 
 
 class TestArchivedIdentity(unittest.TestCase):
+    # The interop run archive is not part of the public tree; without it there is nothing to compare.
+    @unittest.skipUnless((ROOT / "interop-runs/run-001").is_dir(), "interop-runs/run-001 archive not present")
     def test_original_and_repaired_run001_identifiers_are_unchanged(self):
         declared = world.load_declaration(ROOT / "interop-runs/run-001/inspector-consumer/declaration.json")
         for folder, expected_count in (("producer", 196), ("repair", 201)):
