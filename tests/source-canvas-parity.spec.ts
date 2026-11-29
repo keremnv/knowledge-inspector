@@ -71,7 +71,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
               await expect(driver.reader().locator('h2')).toBeVisible();
               if (driver.context === 'source') {
                 await expect(driver.reader().locator('[data-reference-status]')).toHaveAttribute("data-reference-status", "resolved");
-                await expect(page.locator('.source-field-list [data-field-reference]')).toHaveAttribute('aria-pressed', 'true');
+                await expect(page.getByRole('region', { name: 'Source canvas', exact: true })).toHaveAttribute('data-selected-mark', named.id);
                 await driver.reader().getByRole('button', { name: /, the record this references$/ }).press('Enter');
                 await expect(driver.reader().locator('h2')).toHaveAccessibleName('Album, AlbumId=1');
                 await driver.reader().getByRole('button', { name: 'Back', exact: true }).press('Enter');

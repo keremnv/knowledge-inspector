@@ -358,3 +358,40 @@ Where the build differs slightly from an approved row, the row says so under `re
 screenshots: `docs/prose-cleanup/`.
 
 **Status.** Decided and applied; expected to be revised as the words are used.
+
+## 2026-11-29 · Canvas find: on this canvas, and the canvas list
+
+**The question.** The `find…` box sat in the canvas toolbar beside `schema`, `show` and `separate`, every other
+control of which acts on what is drawn on the canvas, yet `find` queried `/source/v1/find` across every table in the
+file. Meanwhile, locating a mark already on a crowded canvas had no visible control — only `SourceFieldList`, a hidden
+button strip (`Records on canvas`) that popped into the toolbar whenever keyboard focus landed inside it or closed a
+Reader opened from the canvas (O9). World already scopes `find` to the field once anything is placed.
+
+**The rule.**
+- **Canvas-only, in memory (A2).** Canvas `find` searches only what is placed on the record canvas, with no server
+  reads, no query budgets and no skipped tables. `/source/v1/find` stays in the server and `API_CONTRACT.md` for
+  agents and tools, and leaves the Source UI.
+- **Shown only on a populated record canvas.** `find…` appears in `<Instrument>` once at least one record is placed
+  and hides when the canvas is empty or in the schema view (where Tables already offers `search tables…`). Schema-ring
+  find is deferred until its pick behaviour is decided.
+- **Replaces the hidden canvas list.** Focusing `find…` opens the list immediately even when empty, showing every
+  placed record and drawn connection on the canvas; typing narrows it live. `SourceFieldList` is retired. Closing a
+  Reader opened from the canvas returns keyboard focus to `find…` (matching World).
+- **Records and connections, clearly distinguished.** Placed records come first, then drawn connections under a
+  `connections` divider (`child → parent`, with the FK columns beneath it).
+- **Matching all loaded cells, ranked.** For a record, matches on display name, table name or key come first; matches
+  on any other loaded cell (`recordCells`, skipping NULL and BLOB previews, case-insensitive) follow, showing the
+  matched column and a compact snippet on the second line so the reason it matched is visible. Connections match on
+  endpoint names, FK columns and table names.
+- **Hidden marks stay findable.** Records whose table is hidden in `show`, or connections hidden by `show`, remain in
+  the list marked `hidden`. Picking one unhides what was hiding it so it reveals on the canvas.
+- **Select and reveal only.** Picking a record or connection selects it, pans/reveals its mark on the canvas, opens
+  it in the Reader, and clears the query. Removal stays on `Delete`/`Backspace`, the Reader's `remove` / `hide
+  connection`, and right-click on the canvas; options carry no inline `×`.
+
+**Amends** "The table header and its words" (2026-11-28): *find* searches what is on this canvas (not every table);
+*search* is text in the list in front of you in Tables; *filter* is conditions on columns; *show* chooses what the
+canvas draws. **Supersedes** O8.11 (global find in the UI), O9 (hidden keyboard-only canvas list) and O10 (as-you-type
+server find in the UI).
+
+**Status.** Decided and applied.

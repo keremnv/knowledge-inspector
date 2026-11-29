@@ -1,5 +1,5 @@
 import { openSourceReferences } from "./canvas-parity";
-import { chooseSourceTable as choose } from "./source-navigation";
+import { canvasFindInput, chooseSourceTable as choose, expectCanvasCounts, expectSelectedMark, pickCanvasMark, readCanvasRecords } from "./source-navigation";
 /** Mocked HTTP boundary tests for source record placement. Timing controls
  * here are not real-database evidence; see source-placement-live.spec.ts. */
 import { test, expect, type Page, type Route } from "@playwright/test";
@@ -53,14 +53,13 @@ async function mock(page: Page, override?: (route: Route, url: URL) => Promise<b
 }
 const tables = (page: Page) => page.locator("#source-tables");
 const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is");
-const fieldList = (page: Page) => page.getByRole("region", { name: "Records on canvas" });
 const show = (page: Page) => reader(page).locator('[data-placement="show"]');
 async function drawn(page: Page) {
   return page.evaluate(() => (window as unknown as { __sourceFieldGraph?: { getNodeData: () => { id: string; style: { labelText: string; opacity: number; size: number } }[] } })
     .__sourceFieldGraph?.getNodeData().map((node) => ({ id: node.id, label: node.style.labelText, at: node.style.opacity === 1 && node.style.size === 90 })) ?? []);
 }
 async function field(page: Page) {
-  return fieldList(page).locator("[data-field-record]").evaluateAll((buttons) => buttons.map((button) => [button.getAttribute("data-field-record"), button.textContent]));
+  return readCanvasRecords(page);
 }
 
 // The explicit show on canvas action: these run with direct placement (the
@@ -110,9 +109,8 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await expect.poll(async () => (await drawn(page)).filter((mark) => mark.at).length).toBe(2);
       expect((await drawn(page)).map((mark) => mark.label)).toEqual(["Alpha 9007199254740993", "Alpha 9007199254740993"]);
       // Each mark opens its own handle.
-      await fieldList(page).locator('[data-field-record="record-1"]').press("Enter");
-      await expect(fieldList(page).locator('[data-field-record="record-1"]')).toHaveAttribute("aria-pressed", "true");
-      await expect(fieldList(page).locator('[data-field-record="record-2"]')).toHaveAttribute("aria-pressed", "false");
+      await pickCanvasMark(page, (list) => list.locator('[data-field-record="record-1"]'));
+      await expectSelectedMark(page, "record-1");
       await expect(reader(page).locator("details.source-details").filter({ has: page.getByText("identity details", { exact: true }) })).toContainText("sr1:Alpha/1");
     });
 
@@ -142,19 +140,20 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await page.keyboard.press("Tab");
       await expect(page.locator("[data-placement=show]")).toBeFocused();
       await page.keyboard.press("Enter");
-      await expect.poll(() => field(page)).toEqual([["record-1", "Alpha 9007199254740992"]]);
+      await expectCanvasCounts(page, 1);
       await page.keyboard.press("Tab");
       await expect(page.locator("[data-placement=remove]")).toBeFocused();
       await page.keyboard.press("Enter");
-      await expect(fieldList(page)).toHaveCount(0);
+      await expectCanvasCounts(page, 0);
+      await expect(canvasFindInput(page)).toHaveCount(0);
       await expect(page.locator("[data-placement=show]")).toBeFocused();
       await page.keyboard.press("Enter");
+      await expectCanvasCounts(page, 1);
       await expect.poll(() => field(page)).toEqual([["record-2", "Alpha 9007199254740992"]]);
-      // The list is the canvas's keyboard surface: open the Reader, then remove.
-      await fieldList(page).locator("[data-field-record]").focus();
-      await page.keyboard.press("Tab");
-      await expect(fieldList(page).getByRole("button", { name: "remove Alpha 9007199254740992 from canvas" })).toBeFocused();
-      await page.keyboard.press("Enter");
+      // Canvas find is the canvas's keyboard surface: select from it, then remove with Delete.
+      await pickCanvasMark(page, (list) => list.locator("[data-field-record]").first());
+      await expect(reader(page).locator("h2")).toBeFocused();
+      await page.keyboard.press("Delete");
       await expect(page.getByRole("region", { name: "Source canvas" })).toBeFocused();
       await expect.poll(async () => (await drawn(page)).length).toBe(0);
       // The Reader keeps its subject; only the canvas changed.
@@ -233,8 +232,11 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await show(page).click();
       await tables(page).locator('[data-row-position="2"]').click();
       await show(page).click();
-      await fieldList(page).locator("[data-field-record]").first().press("Enter");
-      await fieldList(page).getByRole("button", { name: /^remove .*9007199254740993/ }).press("Enter");
+      await pickCanvasMark(page, (list) => list.locator("[data-field-record]").first());
+      await expect(reader(page).locator("h2")).toHaveAccessibleName(/9007199254740992$/);
+      await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "9007199254740993" }).first());
+      await expect(reader(page).locator("h2")).toHaveAccessibleName(/9007199254740993$/);
+      await reader(page).getByRole("button", { name: "remove", exact: true }).click();
       await expect.poll(() => field(page)).toEqual([["record-5", "Alpha 9007199254740992"]]);
       await expect.poll(async () => JSON.stringify(await drawn(page))).toBe(JSON.stringify([{ id: "record-5", label: "Alpha 9007199254740992", at: true }]));
     });
@@ -285,7 +287,7 @@ for (const status of [410, 409, 503] as const) {
     await expect(page.getByRole("heading", { name: "reads stopped" })).toBeVisible();
     // Unmounted in the same commit as the stop: nothing old fades as if current.
     await expect(page.locator(".source-canvas > .source-layer:not(.source-schema) canvas")).toHaveCount(0);
-    await expect(fieldList(page)).toHaveCount(0);
+    await expect(canvasFindInput(page)).toHaveCount(0);
     expect(await page.evaluate(() => "__sourceFieldGraph" in window)).toBe(false);
   });
 }

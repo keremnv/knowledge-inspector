@@ -379,7 +379,10 @@ first table of a request too; a verification the cap cuts short is
 
 `text` is required, 1–1024 UTF-8 bytes (`400 invalid_search_text`). `limit` is
 1–50 (`400 invalid_pagination` above 50); `offset` is not accepted. `case` is
-`ignore` (default) or `match`, as for literal search below.
+`ignore` (default) or `match`, as for literal search below. The endpoint stays
+in the server API for agents and tools; the Source UI's canvas `find` searches
+placed records and connections in memory instead (see `docs/DECISIONS.md`,
+2026-11-29).
 
 ### Exact values and identities
 
@@ -621,14 +624,24 @@ through"). Inspecting an observation opens it in the Reader and leaves the
 canvas unchanged; its `from` and `→` ends open the child and the parent, and
 **show connection** / **hide connection** change only the drawing.
 
-**Back.** Every move that changes what is open (a row, a follow, a set, a Find
-hit, a canvas mark, an inspected reference, table info, whole table, opening the
-table list from a table) records
-the workspace it leaves: Reader subject, table scope with its Find, sort and
-window, the selection, the catalogue state and the leading dock. One **back**,
-offered in either panel, restores it (up to 50 steps). Filtering, sorting and
-paging refine the set in place and are not steps. A record opened from an
-address is the first restorable state. A window-only row is not restored.
+**Back.** Every move that changes what is open (a row, a follow, a set, a canvas
+mark or connection chosen from the canvas or canvas find, an inspected
+reference, table info, whole table, opening the table list from a table) records
+the workspace it leaves: Reader subject, table scope with its search, filters,
+sort and window, the selection, the catalogue state and the leading dock. One
+**back**, offered in either panel, restores it (up to 50 steps). Filtering,
+sorting and paging refine the set in place and are not steps. A record opened
+from an address is the first restorable state. A window-only row is not
+restored.
+
+**Canvas find.** Shown on the record canvas once at least one record is placed
+(hidden on an empty canvas and in the schema view). Focusing `find…` opens the
+list of every placed record and drawn connection (under its own `connections`
+divider) immediately, replacing the hidden keyboard-only canvas list. Typing
+narrows it in memory with no server requests, matching display name, table or
+key first and then any loaded cell value (skipping NULL and BLOB previews), plus
+drawn connections. Picking an item selects and reveals it on the canvas (unhiding
+its table or connections in `show` if hidden) and opens it in the Reader.
 
 **Table filter.** The search box under a table's header sends `mode=literal`
 with the typed text when typing pauses (300 ms), or at once on Enter; an older

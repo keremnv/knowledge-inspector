@@ -1,12 +1,11 @@
 /** Thin UI drivers and read-only renderer observations. Domain identities are
  * never translated between Source records and declared Reading referents. */
 import { expect, type Page } from '@playwright/test';
-import { chooseSourceTable } from './source-navigation';
+import { chooseSourceTable, pickCanvasMark } from './source-navigation';
 import { nameBy } from './menu';
 export type CanvasContext = 'source' | 'world' | 'schema';
 export const sourceReader = (page: Page) => page.locator('#source-reader > .motion-swap > .motion-swap__is');
 export const sourceTable = (page: Page) => page.locator('#source-tables .source-table-slot > .motion-swap > .motion-swap__is');
-export const sourceList = (page: Page) => page.locator('.source-field-list');
 
 export async function canvasState(page: Page, context: CanvasContext = 'source') {
   return page.evaluate((context) => {
@@ -110,7 +109,7 @@ export class SourceCanvasDriver {
     await this.reader().locator('[data-reference-show]').click();
     await canvasRest(this.page, this.context, 2);
   }
-  async selectRecord() { await sourceList(this.page).getByRole('button', { name: 'Evil Walks', exact: true }).press('Enter'); }
+  async selectRecord() { await pickCanvasMark(this.page, (list) => list.locator('[data-field-record]').filter({ hasText: 'Evil Walks' }).first()); }
   async hideConnection() { await this.reader().getByRole('button', { name: 'hide connection', exact: true }).click(); }
 }
 export class ReadingCanvasDriver {

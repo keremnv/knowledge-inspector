@@ -1,16 +1,14 @@
-import { chooseSourceTable as choose } from "./source-navigation";
+import { canvasFindInput, canvasFindList, chooseSourceTable as choose, closeCanvasFind, expectCanvasCounts, openCanvasFind, pickCanvasMark, readCanvasRecordIds, readCanvasRecordLabels } from "./source-navigation";
 import { choose as pick, columnMenu, nameBy } from "./menu";
 /** World's field and table gestures on the Source canvas (owner decision O8),
  * through pinned Chinook and the actual SourceHTTPServer. */
 import { test, expect, type Page } from "@playwright/test";
 import { serveSource } from "./source-serve";
 import { UPSTREAM, prepared } from "./chinook-serve";
-import { canvasPoint, canvasRest, canvasState, closeCanvasDocks, sourceList as list, sourceReader as reader, sourceTable as tables, openSourceReferences } from "./canvas-parity";
+import { canvasPoint, canvasRest, canvasState, closeCanvasDocks, sourceReader as reader, sourceTable as tables, openSourceReferences } from "./canvas-parity";
 // Precise lookup is hidden in the interface for now (SourceFind); these tests keep it working.
 test.beforeEach(({ page }) => page.addInitScript(() => { localStorage.setItem("ki.source.preciseLookup", "on"); localStorage.setItem("ki.source.keepAll", "on"); }));
 
-const records = (p: Page) => list(p).locator("[data-field-record]");
-const connections = (p: Page) => list(p).locator("[data-field-reference]");
 async function connect(p: Page, parent: string) {
   await openSourceReferences(p); await reader(p).locator(".source-outgoing article").filter({ hasText: `→ ${parent}` }).getByRole("button", { name: /inspect FK/ }).click();
   await reader(p).getByRole("button", { name: /^(show|reveal) connection$/ }).click();
@@ -22,7 +20,8 @@ async function trackWithAlbumAndGenre(p: Page, origin: string) {
   await tables(p).locator('[data-row-position="1"]').click();
   await reader(p).getByRole("button", { name: "show on canvas", exact: true }).click();
   await connect(p, "Album"); await connect(p, "Genre");
-  await expect(records(p)).toHaveText(["Track 1", "Album 1", "Genre 1"]);
+  await expectCanvasCounts(p, 3, 2);
+  expect(await readCanvasRecordLabels(p)).toEqual(["Track 1", "Album 1", "Genre 1"]);
 }
 
 test("O8.1 Delete removes the selected record, Backspace hides a selected connection, never while typing", async ({ page }) => {
@@ -31,15 +30,17 @@ test("O8.1 Delete removes the selected record, Backspace hides a selected connec
     await trackWithAlbumAndGenre(page, origin);
     await tables(page).getByRole("searchbox").fill("Rock");
     await tables(page).getByRole("searchbox").press("Backspace");
-    await expect(records(page)).toHaveCount(3);
-    await list(page).getByRole("button", { name: "Album 1", exact: true }).press("Enter");
+    await expectCanvasCounts(page, 3, 2);
+    await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "Album 1" }));
+    await expect(reader(page).locator("h2")).toBeFocused();
     await page.keyboard.press("Delete");
-    await expect(records(page)).toHaveText(["Track 1", "Genre 1"]);
-    await expect(connections(page)).toHaveCount(1);
-    await connections(page).first().press("Enter");
+    await expectCanvasCounts(page, 2, 1);
+    expect(await readCanvasRecordLabels(page)).toEqual(["Track 1", "Genre 1"]);
+    await pickCanvasMark(page, (list) => list.locator("[data-field-reference]").first());
+    await expect(reader(page).locator("h2")).toBeFocused();
     await page.keyboard.press("Backspace");
-    await expect(connections(page)).toHaveCount(0);
-    await expect(records(page)).toHaveText(["Track 1", "Genre 1"]);
+    await expectCanvasCounts(page, 2, 0);
+    expect(await readCanvasRecordLabels(page)).toEqual(["Track 1", "Genre 1"]);
   });
 });
 
@@ -52,16 +53,18 @@ test("O8.3 clear takes everything off and ids keep counting", async ({ page }) =
     await tables(page).locator('[data-row-position="1"]').click();
     await reader(page).getByRole("button", { name: "show on canvas", exact: true }).click();
     await connect(page, "Album");
-    const last = await records(page).last().getAttribute("data-field-record");
+    const last = (await readCanvasRecordIds(page)).at(-1)!;
     await tables(page).locator("[data-catalogue]").click();
     await tables(page).getByRole("button", { name: "clear", exact: true }).click();
-    await expect(list(page)).toHaveCount(0);
+    await expectCanvasCounts(page, 0, 0);
+    await expect(canvasFindInput(page)).toHaveCount(0);
     expect(await page.evaluate(() => (window as any).__sourceFieldGraph.getNodeData().length)).toBe(0);
     await page.getByRole("button", { name: "Genre table", exact: true }).click();
     await tables(page).locator('[data-row-position="1"]').click();
     await reader(page).getByRole("button", { name: "show on canvas", exact: true }).click();
-    const next = await records(page).first().getAttribute("data-field-record");
-    expect(Number(next!.split("-")[1])).toBeGreaterThan(Number(last!.split("-")[1]));
+    await expectCanvasCounts(page, 1);
+    const next = (await readCanvasRecordIds(page))[0];
+    expect(Number(next.split("-")[1])).toBeGreaterThan(Number(last.split("-")[1]));
   });
 });
 
@@ -70,16 +73,18 @@ test("O8.4 right-click takes a marked row, or every row of a table, off the canv
   await serveSource(UPSTREAM, async ({ origin }) => {
     await page.goto(`${origin}/source?placement=direct`); await choose(page, "MediaType");
     for (const n of [1, 2, 3]) await tables(page).locator(`[data-row-position="${n}"]`).click();
-    await expect(records(page)).toHaveCount(3);
+    await expectCanvasCounts(page, 3);
     const second = tables(page).locator("tbody tr").nth(1);
     await second.click({ button: "right" });
     await expect(second).not.toHaveAttribute("data-present");
-    await expect(records(page)).toHaveText(["MediaType 1", "MediaType 3"]);
+    await expectCanvasCounts(page, 2);
+    expect(await readCanvasRecordLabels(page)).toEqual(["MediaType 1", "MediaType 3"]);
     await tables(page).locator("[data-catalogue]").click();
     const mediaType = page.getByRole("button", { name: "MediaType table", exact: true });
     await expect(mediaType).toHaveAttribute("title", /right-click takes it off the canvas/);
     await mediaType.click({ button: "right" });
-    await expect(list(page)).toHaveCount(0);
+    await expectCanvasCounts(page, 0);
+    await expect(canvasFindInput(page)).toHaveCount(0);
     await expect(mediaType).not.toHaveAttribute("title");
   });
 });
@@ -88,7 +93,7 @@ test("O8.7 on this disc is paused by the owner: not shown, though the record has
   test.skip(!prepared(), "Prepare pinned Chinook");
   await serveSource(UPSTREAM, async ({ origin }) => {
     await trackWithAlbumAndGenre(page, origin);
-    await expect(connections(page)).toHaveCount(2);
+    await expectCanvasCounts(page, 3, 2);
     await expect(reader(page).locator("h2")).toContainText("Track");
     await expect(reader(page).locator(".source-on-canvas")).toHaveCount(0);
   });
@@ -116,8 +121,7 @@ test("O14 a foreign-key value reaches its record, World's dotted value; the refe
     // Reaching: the Reader goes to Album 1, the connection is drawn (direct), Back returns.
     await album.click();
     await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Album\s*, AlbumId=1$/);
-    await expect(records(page)).toHaveCount(2);
-    await expect(connections(page)).toHaveCount(1);
+    await expectCanvasCounts(page, 2, 1);
     await reader(page).getByRole("button", { name: "Back", exact: true }).click();
     await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Track\s*, TrackId=1$/);
     // Opened once, the disclosure stays open from record to record.
@@ -125,7 +129,7 @@ test("O14 a foreign-key value reaches its record, World's dotted value; the refe
     await album.click();
     await expect(reader(page).locator("details.source-references")).toHaveAttribute("open", "");
     // Find, focused: the cell's own frame in ink, no inner border or outline.
-    const finder = page.getByRole("combobox", { name: "Find tables and records" });
+    const finder = canvasFindInput(page);
     await finder.click();
     expect(await finder.evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).borderTopColor])).toEqual(["none", "rgba(0, 0, 0, 0)"]);
     const cell = page.locator(".instrument__group", { has: finder });
@@ -140,7 +144,7 @@ test("O8.2 separate pushes apart only what overlaps, and undo puts it back until
     await page.goto(`${origin}/source?placement=direct`); await choose(page, "Genre");
     for (const n of [1, 2, 3]) await tables(page).locator(`[data-row-position="${n}"]`).click();
     await closeCanvasDocks(page); await canvasRest(page, "source", 3);
-    const ids = await records(page).evaluateAll((buttons) => buttons.map((b) => b.getAttribute("data-field-record")!));
+    const ids = await readCanvasRecordIds(page);
     // Drop the second record onto the first.
     const [a, b] = [await canvasPoint(page, ids[0]), await canvasPoint(page, ids[1])];
     await page.mouse.move(b.x, b.y); await page.mouse.down(); await page.waitForTimeout(150);
@@ -209,16 +213,17 @@ test("decision 4 (was O8.5) keep all keeps the whole set, not the page shown; re
     await page.goto(`${origin}/source`); await choose(page, "MediaType");
     const footer = tables(page).locator(".source-bulk__actions");
     await footer.locator("[data-keep-all]").click();
-    await expect(records(page)).toHaveCount(5);
+    await expectCanvasCounts(page, 5);
     // The run is brought into view where it starts, as one placement is.
     await canvasRest(page, "source", 5);
-    const first = await canvasPoint(page, (await records(page).first().getAttribute("data-field-record"))!);
+    const [firstId] = await readCanvasRecordIds(page);
+    const first = await canvasPoint(page, firstId);
     const insets = JSON.parse((await page.locator(".source-canvas").getAttribute("data-camera-insets"))!), view = page.viewportSize()!;
     expect(first.x).toBeGreaterThan(insets.left); expect(first.x).toBeLessThan(view.width - insets.right);
     expect(first.y).toBeGreaterThan(insets.top); expect(first.y).toBeLessThan(view.height - insets.bottom);
     await expect(tables(page).locator("tbody tr[data-present]")).toHaveCount(5);
     await footer.getByRole("button", { name: "remove set", exact: true }).click();
-    await expect(list(page)).toHaveCount(0);
+    await expectCanvasCounts(page, 0);
     // A filtered set, one row per page: keep all keeps every match, read 100 at a time.
     await choose(page, "Track");
     await tables(page).getByRole("searchbox").fill("Evil Walks"); await tables(page).getByRole("searchbox").press("Enter");
@@ -230,9 +235,9 @@ test("decision 4 (was O8.5) keep all keeps the whole set, not the page shown; re
     // No total is claimed for a filtered set.
     await expect(footer.locator("[data-keep-all]")).toHaveText("keep all");
     await footer.locator("[data-keep-all]").click();
-    await expect(records(page)).toHaveCount(matches);
+    await expectCanvasCounts(page, matches);
     await page.waitForTimeout(500);
-    expect(await records(page).count()).toBe(matches);
+    await expectCanvasCounts(page, matches);
     const windows = requests.filter((u) => u.pathname.endsWith("/records") && u.searchParams.get("table") === "Track");
     expect(windows.map((u) => [u.searchParams.get("offset"), u.searchParams.get("limit")])).toEqual([["0", "100"]]);
   });
@@ -248,16 +253,15 @@ test("decision 4 (was O8.9) keeping a referencing set draws its connections; rem
     await pick(tables(page), "rows per page", "1");
     const footer = tables(page).locator(".source-bulk__actions");
     await footer.getByRole("button", { name: "keep all 10", exact: true }).click();
-    await expect(records(page)).toHaveCount(11);
-    await expect(connections(page)).toHaveCount(10);
+    await expectCanvasCounts(page, 11, 10);
     await expect(footer.getByRole("button", { name: "remove set", exact: true })).toBeVisible();
     // Open one member individually: it stays when the set is removed.
-    await list(page).getByRole("button", { name: "Track 6", exact: true }).press("Enter");
+    await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "Track 6" }));
     await reader(page).getByRole("button", { name: "reveal", exact: true }).click();
-    await list(page).getByRole("button", { name: "Album 1", exact: true }).press("Enter");
+    await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "Album 1" }));
     await footer.getByRole("button", { name: "remove set", exact: true }).click();
-    await expect(records(page)).toHaveText(["Album 1", "Track 6"]);
-    await expect(connections(page)).toHaveCount(0);
+    await expectCanvasCounts(page, 2, 0);
+    expect(await readCanvasRecordLabels(page)).toEqual(["Album 1", "Track 6"]);
     await expect(footer.getByRole("button", { name: "remove set", exact: true })).toHaveCount(0);
   });
 });
@@ -290,7 +294,7 @@ test("O8.6 the catalogue searches by name and filters by placement; keep all is 
       await expect(tables(page).locator("[data-keep-all]")).toHaveCount(0);
       await choose(page, "keyed");
       await tables(page).locator(".source-bulk__actions").locator("[data-keep-all]").click();
-      await expect(records(page)).toHaveCount(2);
+      await expectCanvasCounts(page, 2);
     });
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
@@ -300,7 +304,7 @@ test("O8.8 the canvas and camera come back for the same capture, re-verified, an
   await serveSource(UPSTREAM, async ({ origin }) => {
     await trackWithAlbumAndGenre(page, origin);
     await closeCanvasDocks(page); await canvasRest(page, "source", 3);
-    const marks = await records(page).evaluateAll((buttons) => buttons.map((b) => b.getAttribute("data-field-record")!));
+    const marks = await readCanvasRecordIds(page);
     const at = async () => new Map<string, number[]>((await canvasState(page)).nodes.map((n: any) => [n.id, n.at.slice(0, 2)]));
     // Move one record and the camera, then let both settle into the store.
     const genre = await canvasPoint(page, marks[2]);
@@ -313,9 +317,9 @@ test("O8.8 the canvas and camera come back for the same capture, re-verified, an
     await page.reload();
     await canvasRest(page, "source", 3);
     await expect(page.locator(".source-restore")).toHaveCount(0);
-    expect(await records(page).evaluateAll((buttons) => buttons.map((b) => b.getAttribute("data-field-record")))).toEqual(marks);
+    expect(await readCanvasRecordIds(page)).toEqual(marks);
     expect(await at()).toEqual(before);
-    await expect(connections(page)).toHaveCount(2);
+    await expectCanvasCounts(page, 3, 2);
     expect(Math.abs((await canvasState(page)).zoom - zoom)).toBeLessThan(0.01);
     const back = await page.evaluate(() => (window as any).__sourceFieldGraph.getViewportCenter());
     expect(back[0]).toBeCloseTo(centre[0], 1);
@@ -330,48 +334,74 @@ test("O8.8 the canvas and camera come back for the same capture, re-verified, an
     });
     await page.reload();
     await expect(page.locator(".source-restore")).toHaveText("restore incomplete · 1 not found · 1 connection not restored");
-    await expect(records(page)).toHaveText(["Track 1", "Album 1"]);
-    await expect(connections(page)).toHaveCount(1);
+    await expectCanvasCounts(page, 2, 1);
+    expect(await readCanvasRecordLabels(page)).toEqual(["Track 1", "Album 1"]);
     // Clearing forgets what was kept.
     await page.locator("#source-tables").getByRole("button", { name: "clear", exact: true }).click();
     await page.waitForTimeout(500);
     await page.reload();
     await expect(page.locator(".source-restore")).toHaveCount(0);
-    await expect(list(page)).toHaveCount(0);
+    await expectCanvasCounts(page, 0, 0);
   });
 });
 
-test("O8.11/O10/O11 find asks as you type, lists tables then records ignoring case, opens either, and continues", async ({ page }) => {
+test("DECISIONS 2026-11-29 canvas find lists placed records and connections on focus, filters loaded cells in memory, and unhides hidden marks", async ({ page }) => {
   test.skip(!prepared(), "Prepare pinned Chinook");
   await serveSource(UPSTREAM, async ({ origin, requests }) => {
     await page.goto(`${origin}/source`);
-    const finder = page.getByRole("combobox", { name: "Find tables and records" });
-    const options = page.getByRole("listbox", { name: "found tables and records" }).getByRole("option");
-    const finds = () => requests.filter((u) => u.pathname.endsWith("/find"));
-    // Typing asks once, a beat after the last keystroke: no Enter, no request per letter.
-    await finder.pressSequentially("evil walks", { delay: 20 });
-    await expect(options.first()).toContainText(/^Track \d+/);
-    await expect(options.first()).toContainText('Name "Evil Walks"');   // ignores case
-    expect(finds().map((u) => u.searchParams.get("text"))).toEqual(["evil walks"]);
-    await finder.press("Enter");
-    await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Track\s*, TrackId=\d+$/);
-    await expect(records(page)).toHaveCount(1); // direct placement places it
-    // Tables come first, by name, and open in the Tables dock.
-    await finder.fill("playlist");
-    await expect(options.nth(0)).toHaveText(/^Playlist\s*table$/);
-    await expect(options.nth(1)).toHaveText(/^PlaylistTrack\s*table$/);
-    await finder.press("Enter");
-    await expect(tables(page).locator(".source-table-heading")).toContainText("Playlist");
-    // A broad search pages: "more results" continues without repeating anything.
-    await finder.fill("rock");
-    await expect(options.last()).toHaveText(/more results|stopped early · continue/);
-    const first = await options.count();
-    await options.last().dispatchEvent("mousedown");
-    await expect.poll(() => options.count()).toBeGreaterThan(first);
-    const labels = await options.allTextContents();
-    const hits = labels.filter((label) => !/more results|continue/.test(label));
-    expect(new Set(hits).size).toBe(hits.length);
-    expect(finds().every((u) => !u.searchParams.has("case"))).toBe(true);
+    // Empty canvas (schema view): canvas find is hidden.
+    await expect(canvasFindInput(page)).toHaveCount(0);
+    await choose(page, "Track");
+    await tables(page).locator('[data-row-position="1"]').click();
+    await reader(page).locator(".source-cells").getByRole("button", { name: "go to Album referenced by AlbumId", exact: true }).click();
+    await expectCanvasCounts(page, 2, 1);
+    // Schema view hides canvas find; leaving schema brings it back.
+    await page.getByRole("button", { name: "schema", exact: true }).click();
+    await expect(canvasFindInput(page)).toHaveCount(0);
+    await page.getByRole("button", { name: "clear", exact: true }).click();
+    await expect(canvasFindInput(page)).toBeVisible();
+    // Focusing empty find opens the full canvas list: records first, then connections under their divider.
+    const finder = canvasFindInput(page);
+    await finder.focus();
+    const list = canvasFindList(page);
+    await expect(list).toBeVisible();
+    await expect(list.locator(".nodefind__group")).toHaveText(["records", "connections"]);
+    await expect(list.locator("[data-field-record] .nodefind__label")).toHaveText(["Track 1", "Album 1"]);
+    await expect(list.locator("[data-field-reference] .nodefind__label")).toHaveText(["Track 1 → Album 1"]);
+    await expect(list.locator("[data-field-reference] .nodefind__anchor")).toHaveText(["AlbumId"]);
+    // Typing searches loaded cells in memory with zero /find requests; cell match names its column.
+    const beforeFind = requests.length;
+    await finder.fill("angus young");
+    await expect(list.locator("[data-field-record]")).toHaveCount(1);
+    await expect(list.locator("[data-field-record] .nodefind__label")).toHaveText(["Track 1"]);
+    await expect(list.locator("[data-field-record] .nodefind__anchor")).toContainText("Composer ·");
+    await expect(list.locator("[data-field-reference]")).toHaveCount(0);
+    // Matching a connection arrow finds only the connection under the connections header.
+    await finder.fill("track 1 →");
+    await expect(list.locator(".nodefind__group")).toHaveText(["connections"]);
+    await expect(list.locator("[data-field-reference]")).toHaveCount(1);
+    // Nothing matching says "no matches".
+    await finder.fill("zzzz-nothing");
+    await expect(list).toContainText("no matches");
+    expect(requests.slice(beforeFind).filter((u) => u.pathname.endsWith("/find"))).toHaveLength(0);
+    // Escape closes the list without leaving the workspace.
+    await finder.press("Escape");
+    await expect(list).toHaveCount(0);
+    // Hide Album via show: it stays in canvas find marked hidden, and picking it unhides it.
+    await page.getByRole("button", { name: "show", exact: true }).click();
+    await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Album", exact: true }).click();
+    await page.getByRole("button", { name: "show", exact: true }).click();
+    await finder.fill("");
+    await openCanvasFind(page);
+    const hiddenAlbum = list.locator("[data-field-record]").filter({ hasText: "Album 1" });
+    await expect(hiddenAlbum).toHaveAttribute("data-hidden-on-canvas", "true");
+    await expect(hiddenAlbum.locator(".nodefind__anchor")).toContainText("hidden");
+    await hiddenAlbum.click();
+    await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Album\s*, AlbumId=1$/);
+    await expect(finder).toHaveValue("");
+    await page.getByRole("button", { name: "show", exact: true }).click();
+    await expect(page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Album", exact: true })).toHaveAttribute("aria-pressed", "true");
+    expect(requests.filter((u) => u.pathname.endsWith("/find"))).toHaveLength(0);
   });
 });
 
@@ -389,10 +419,10 @@ test("O8.10 the filter hides connections or a table's records from the drawing o
     await filter.getByRole("button", { name: "Genre", exact: true }).click();
     await expect(filter.getByRole("button", { name: "Genre", exact: true })).toHaveAttribute("aria-pressed", "false");
     await expect.poll(drawn).toEqual([2, 0]);
-    await expect(records(page)).toHaveCount(3); // still on the canvas, only not drawn
+    await expectCanvasCounts(page, 3, 2); // still on the canvas, only not drawn
     await page.waitForTimeout(400);
     await page.reload();
-    await expect(records(page)).toHaveCount(3);
+    await expectCanvasCounts(page, 3, 2);
     await canvasRest(page, "source", 2);
     await expect(page.locator(".source-restore")).toHaveCount(0);
     expect(await drawn()).toEqual([2, 0]);
@@ -431,7 +461,7 @@ test("O8.12 the schema is the empty canvas's screen, as World's vocabulary: ever
     expect(await page.evaluate(() => (window as any).__sourceSchemaGraph.getNodeData().length)).toBe(11);
     // The first record placed takes the canvas; the schema waits behind its button.
     await tables(page).locator('[data-row-position="1"]').click();
-    await expect(records(page)).toHaveCount(1);
+    await expectCanvasCounts(page, 1);
     await expect(schema).toHaveClass(/is-parked/);
     await expect(page.locator(".product-shell__top")).toBeVisible();
     const enter = page.getByRole("button", { name: "schema", exact: true });
@@ -451,7 +481,7 @@ test("O8.12 the schema is the empty canvas's screen, as World's vocabulary: ever
     // The last record leaving brings the schema back (the catalogue's clear).
     await tables(page).locator("[data-catalogue]").click();
     await page.locator("#source-tables").getByRole("button", { name: "clear", exact: true }).last().click();
-    await expect(records(page)).toHaveCount(0);
+    await expectCanvasCounts(page, 0);
     await expect(schema).not.toHaveClass(/is-parked/);
   });
 });
@@ -506,7 +536,7 @@ test("O12 the schema looks like World's: a fixed alphabetical ring, fitted, inve
     // A placed record takes the canvas, and the field its own palette back.
     await choose(page, "Genre");
     await tables(page).locator('[data-row-position="1"]').click();
-    await expect(records(page)).toHaveCount(1);
+    await expectCanvasCounts(page, 1);
     await expect.poll(async () => (await tokens())[1]).toBe("");
   });
 });
@@ -539,14 +569,14 @@ test("O17 a record is named by the column its table's header names it by, or by 
     await canvasRest(page, "source", 1);
     const discs = async () => (await canvasState(page)).nodes.map((n: any) => n.style.labelText.replace(/\s+/g, " "));
     expect(await discs()).toEqual(["Track 1"]);
-    await expect(records(page)).toHaveText(["Track 1"]);
+    expect(await readCanvasRecordLabels(page)).toEqual(["Track 1"]);
     await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Track\s*, TrackId=1$/);
     // Chosen in the table's header, from its columns, never inferred; said to be the person's.
     await expect(tables(page).locator(".source-named")).toHaveCount(0);
     const reads = requests.length;
     await nameBy(tables(page), "Name");
     await expect.poll(discs).toEqual(["For Those About To Rock (We Salute You)"]);
-    await expect(records(page)).toHaveText(["For Those About To Rock (We Salute You)"]);
+    expect(await readCanvasRecordLabels(page)).toEqual(["For Those About To Rock (We Salute You)"]);
     expect(requests.slice(reads).filter((u) => u.pathname.endsWith("/record"))).toHaveLength(0); // named from the read in hand
     await expect(tables(page).locator("thead th .source-named")).toHaveCount(1);
     await expect(tables(page).getByRole("columnheader", { name: /^Name/ }).locator(".source-named")).toHaveText("name");
@@ -555,20 +585,26 @@ test("O17 a record is named by the column its table's header names it by, or by 
     // An empty value falls back to the key: Track 2 has no Composer.
     await nameBy(tables(page), "Composer");
     await tables(page).locator('[data-row-position="2"]').click();
-    await expect(records(page)).toHaveText(["Angus Young, Malcolm Young, Brian Johnson", "Track 2"]);
-    // Find calls a record by the same name.
+    await expectCanvasCounts(page, 2);
+    expect(await readCanvasRecordLabels(page)).toEqual(["Angus Young, Malcolm Young, Brian Johnson", "Track 2"]);
+    // Canvas find calls placed records by the same name.
     await nameBy(tables(page), "Name");
-    const finder = page.getByRole("combobox", { name: "Find tables and records" });
-    await finder.fill("evil walks");
-    await expect(page.getByRole("listbox", { name: "found tables and records" }).getByRole("option").first().locator(".nodefind__label")).toHaveText("Evil Walks");
+    const finder = canvasFindInput(page);
+    await finder.fill("salute");
+    await expect(canvasFindList(page).getByRole("option").first().locator(".nodefind__label")).toHaveText("For Those About To Rock (We Salute You)");
     await finder.fill("");
+    await closeCanvasFind(page);
     // A composite key keeps its column names.
     await choose(page, "PlaylistTrack");
     await tables(page).locator('[data-row-position="1"]').click();
-    await expect(records(page).last()).toHaveText(/^PlaylistTrack PlaylistId=\d+; TrackId=\d+$/);
+    await expectCanvasCounts(page, 3);
+    expect((await readCanvasRecordLabels(page)).at(-1)).toMatch(/^PlaylistTrack PlaylistId=\d+; TrackId=\d+$/);
     // The choice is kept for this capture.
     await page.waitForTimeout(400);
     await page.reload();
-    await expect(records(page)).toHaveText(["For Those About To Rock (We Salute You)", "Balls to the Wall", /^PlaylistTrack PlaylistId=\d+; TrackId=\d+$/]);
+    await expectCanvasCounts(page, 3);
+    const restored = await readCanvasRecordLabels(page);
+    expect(restored.slice(0, 2)).toEqual(["For Those About To Rock (We Salute You)", "Balls to the Wall"]);
+    expect(restored[2]).toMatch(/^PlaylistTrack PlaylistId=\d+; TrackId=\d+$/);
   });
 });

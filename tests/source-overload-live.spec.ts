@@ -1,4 +1,4 @@
-import { chooseSourceTable as choose } from "./source-navigation";
+import { chooseSourceTable as choose, expectCanvasCounts, readCanvasRecordLabels } from "./source-navigation";
 /** The incoming page budget and admission overload through the actual
  * SourceHTTPServer, no route mocks. A disposable fixture: one parent row that
  * every child row references through twelve parallel declarations, so every
@@ -9,7 +9,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { serveSource } from "./source-serve";
-import { sourceList as list, sourceReader as reader, sourceTable as tables } from "./canvas-parity";
+import { sourceReader as reader, sourceTable as tables } from "./canvas-parity";
 
 const incoming = (p: Page) => reader(p).locator(".source-incoming");
 const meta = (p: Page) => incoming(p).locator(".gm__list li .gm__list-meta");
@@ -59,7 +59,8 @@ test("admission overload is a recoverable busy refusal: the field stays and try 
   await fixture((db) => serveSource(db, async ({ origin, requests }) => {
     await openParent(page, origin);
     await reader(page).getByRole("button", { name: "show on canvas", exact: true }).click();
-    await expect(list(page).locator("[data-field-record]")).toHaveText(["parent 1"]);
+    await expectCanvasCounts(page, 1);
+    expect(await readCanvasRecordLabels(page)).toEqual(["parent 1"]);
     // The page's own declaration pages are read first: then the eight holders below are the only readers.
     await expect(incoming(page).locator(".gm__list li button")).toHaveCount(12);
     await expect(incoming(page).locator("[data-discovery]")).toHaveCount(0);
@@ -77,7 +78,8 @@ test("admission overload is a recoverable busy refusal: the field stays and try 
     await expect(tables(page).getByRole("alert").locator(".source-problem__label")).toHaveText("service busy");
     await expect(tables(page).getByRole("alert")).toContainText("source_server_busy");
     await expect(page.getByRole("heading", { name: "reads stopped" })).toHaveCount(0);
-    await expect(list(page).locator("[data-field-record]")).toHaveText(["parent 1"]);
+    await expectCanvasCounts(page, 1);
+    expect(await readCanvasRecordLabels(page)).toEqual(["parent 1"]);
     expect(await page.evaluate(() => "__sourceFieldGraph" in window)).toBe(true);
     const settled = await Promise.all(holders);
     // Serialized behind one lock, each holder waits at most the 5 s lock wait.
@@ -87,6 +89,7 @@ test("admission overload is a recoverable busy refusal: the field stays and try 
     await tables(page).getByRole("button", { name: "try again", exact: true }).click();
     await expect(tables(page).locator('[data-row-position="1"]')).toBeVisible();
     expect(otherRows()).toBe(2);
-    await expect(list(page).locator("[data-field-record]")).toHaveText(["parent 1"]);
+    await expectCanvasCounts(page, 1);
+    expect(await readCanvasRecordLabels(page)).toEqual(["parent 1"]);
   }, { vm_steps: 1e12 }));
 });

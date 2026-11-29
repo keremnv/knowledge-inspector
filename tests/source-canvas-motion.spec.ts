@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import { serveSource } from './source-serve';
 import { VISIBILITY_STRENGTHS_ON } from '../src/world/visibility';
 import { canvasState, canvasRest, canvasPoint, closeCanvasDocks, sourceRecord,
-  sourceReader, sourceTable, sourceList, showSourceReference, openSourceReferences } from './canvas-parity';
+  sourceReader, sourceTable, showSourceReference, openSourceReferences } from './canvas-parity';
+import { canvasFindInput, expectCanvasCounts, expectSelectedMark, pickCanvasMark } from './source-navigation';
 
 async function fixture() {
   const folder = await mkdtemp(join(tmpdir(), 'ki-canvas-motion-')), db = join(folder, 'fixture.sqlite');
@@ -27,12 +28,12 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
         await sourceReader(page).locator('[data-reference-show]').click();
         // Membership is committed before birth/reveal completes. A real wheel
         // gesture now owns the camera, even while material is still arriving.
-        await expect(sourceList(page).locator('[data-field-reference]')).toHaveCount(1);
+        await expectCanvasCounts(page, 2, 1);
         await page.mouse.move(300, 150); await page.mouse.wheel(0, -180);
         await canvasRest(page, 'source', 2);
         const interrupted = await canvasState(page);
         expect(interrupted.zoom).toBeGreaterThan(1);
-        await sourceList(page).locator('[data-field-record]').first().press("Enter");
+        await pickCanvasMark(page, (list) => list.locator('[data-field-reference]').first());
         await closeCanvasDocks(page);
         const child = (await canvasState(page)).nodes.find((n: any) => n.style.labelText.startsWith('Child'));
         const before = await canvasPoint(page, child.id);
@@ -41,8 +42,8 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
         await expect.poll(async () => (await canvasState(page)).nodes.find((n: any) => n.id === child.id).at[0]).not.toBe(child.at[0]);
         // Keyboard hiding while the pointer still owns a drag queues a newer
         // draw; it must retain this drag's live position when released.
-        await sourceList(page).getByRole('button', { name: /^hide connection .* → .*$/ }).press('Enter');
-        await expect(sourceList(page).locator('[data-field-reference]')).toHaveCount(0);
+        await page.keyboard.press('Delete');
+        await expectCanvasCounts(page, 2, 0);
         await page.evaluate(() => window.dispatchEvent(new Event('blur')));
         await page.mouse.up(); await canvasRest(page, 'source', 2);
         const after = await canvasPoint(page, child.id), state = await canvasState(page);
@@ -53,11 +54,15 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
         await page.emulateMedia({ colorScheme: 'dark' }); await canvasRest(page, 'source', 2);
         expect((await canvasState(page)).nodes.map((n: any) => [n.id, n.at])).toEqual(state.nodes.map((n: any) => [n.id, n.at]));
         expect((await canvasState(page)).edges).toHaveLength(0);
-        await sourceList(page).locator('[data-field-remove]').first().press('Enter');
-        await expect(sourceList(page).locator('[data-field-record]')).toHaveCount(1);
-        await expect(sourceList(page).locator('[data-field-record]')).toBeFocused();
-        await sourceList(page).locator('[data-field-remove]').press('Enter');
-        await expect(sourceList(page)).toHaveCount(0);
+        await pickCanvasMark(page, (list) => list.locator('[data-field-record]').first());
+        await expect(sourceReader(page).locator('h2')).toBeFocused();
+        await page.keyboard.press('Delete');
+        await expectCanvasCounts(page, 1);
+        await expect(page.getByRole('region', { name: 'Source canvas', exact: true })).toBeFocused();
+        await pickCanvasMark(page, (list) => list.locator('[data-field-record]').first());
+        await expect(sourceReader(page).locator('h2')).toBeFocused();
+        await page.keyboard.press('Delete');
+        await expect(canvasFindInput(page)).toHaveCount(0);
         await expect.poll(async () => (await canvasState(page)).nodes.length).toBe(0);
         await expect(page.getByRole('region', { name: 'Source canvas', exact: true })).toBeFocused();
         await expect(page.getByRole('region', { name: 'Source canvas', exact: true })).not.toContainText('choose a table to inspect');
@@ -87,12 +92,12 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
         for (let i = 0; i < 3; i += 1) {
           await showSourceReference(page, i); await sourceReader(page).getByRole('button', { name: 'Back', exact: true }).click();
         }
-        await sourceList(page).locator('[data-field-record]').press('Enter'); await closeCanvasDocks(page);
+        await pickCanvasMark(page, (list) => list.locator('[data-field-record]').first()); await closeCanvasDocks(page);
         const members = (await canvasState(page)).edges.filter((e: any) => e.id.startsWith('reference-') && e.style.labelOpacity === 1);
         expect(members).toHaveLength(3);
         const point = await canvasPoint(page, members[1].id, true);
         await page.touchscreen.tap(point.x, point.y);
-        await expect(sourceList(page).locator(`[data-field-reference="${members[1].id}"]`)).toHaveAttribute('aria-pressed', 'true');
+        await expectSelectedMark(page, members[1].id);
         await expect(sourceReader(page).locator('[data-reference-status]')).toHaveAttribute("data-reference-status", "resolved");
       });
     } finally { await page.close(); await f.dispose(); }
@@ -133,7 +138,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
         // Crowded names fade only while crowding is on; off (O16, the original), each keeps full strength.
         expect(labels.some((e: any) => (e.style.labelFillOpacity ?? 1) < 1)).toBe(VISIBILITY_STRENGTHS_ON);
         expect(hovered.edges.filter((e: any) => e.id.startsWith('source-carrier:')).every((e: any) => e.path.length === 2)).toBe(true);
-        await sourceList(page).getByRole('button', { name: 'Crowded 1', exact: true }).press('Enter'); await closeCanvasDocks(page);
+        await pickCanvasMark(page, (list) => list.locator('[data-field-record]').filter({ hasText: 'Crowded 1' }).first()); await closeCanvasDocks(page);
         const selected = await canvasState(page);
         expect(selected.edges.filter((e: any) => e.id.startsWith('source-carrier:')).some((e: any) => e.path.length === 3)).toBe(true);
         expect(selected.nodes.map((n: any) => [n.id, n.at])).toEqual(hovered.nodes.map((n: any) => [n.id, n.at]));

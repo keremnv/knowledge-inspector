@@ -1,5 +1,5 @@
 import { openSourceReferences } from "./canvas-parity";
-import { chooseSourceTable as choose } from "./source-navigation";
+import { chooseSourceTable as choose, pickCanvasMark, readCanvasRecordLabels } from "./source-navigation";
 /** Real pinned Chinook and disposable SQLite via SourceHTTPServer; no HTTP mocks. */
 import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
@@ -10,7 +10,6 @@ import { serveSource } from "./source-serve";
 import { UPSTREAM, prepared } from "./chinook-serve";
 const tables = (p: Page) => p.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is");
 const reader = (p: Page) => p.locator("#source-reader > .motion-swap > .motion-swap__is");
-const list = (p: Page) => p.getByRole("region", { name: "Records on canvas" });
 async function inspect(p: Page, parent: string) {
   const card = reader(p).locator(".source-outgoing article").filter({ hasText: `→ ${parent}` });
   await expect(card).toHaveCount(1);
@@ -62,7 +61,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await expect(reader(page).locator("h2")).toBeFocused();
       await reader(page).getByRole("button", { name: /^(show|reveal) connection$/ }).press("Enter");
       await settle(page, 2, 1);
-      await expect(list(page).locator("[data-field-record]")).toHaveText(["Track 10", "Album 1"]);
+      expect(await readCanvasRecordLabels(page)).toEqual(["Track 10", "Album 1"]);
       await shot(page, `track-album-${motion}.png`);
       const baseline = (await drawn(page)).nodes;
       await reader(page).getByRole("button", { name: /^(show|reveal) connection$/ }).click();
@@ -77,13 +76,13 @@ for (const motion of ["reduce", "no-preference"] as const) {
       for (const node of baseline) expect((await drawn(page)).nodes.find((n: any) => n.id === node.id)).toMatchObject({ x: node.x, y: node.y });
       await shot(page, `multiple-${motion}.png`);
       // A selectable filament exposes the exact observation, also from keyboard controls.
-      await list(page).locator("[data-field-reference]").filter({ hasText: "→ Album" }).press("Enter");
+      await pickCanvasMark(page, (list) => list.locator("[data-field-reference]").filter({ hasText: "→ Album" }));
       await expect(tables(page).locator('[data-row-position="1"]')).toHaveAttribute("aria-pressed", "true");
       await expect(reader(page)).toContainText("so1:");
       await expect(reader(page)).toContainText("sf1:");
       await shot(page, `selected-evidence-${motion}.png`);
       // Drag an endpoint, pan/zoom, then select the real rendered label with the pointer.
-      await list(page).getByRole("button", { name: "Track 10", exact: true }).press("Enter");
+      await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "Track 10" }));
       await expect(page.locator(".source-canvas .ants__mark")).toBeVisible();
       const box = await page.locator(".source-canvas .ants__mark").boundingBox();
       if (!box) throw new Error("Missing record selection");
@@ -103,7 +102,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await expect(reader(page)).toContainText("observation grounding");
       for (const width of [1000, 900, 1440]) {
         await page.setViewportSize({ width, height: 1000 });
-        await list(page).locator("[data-field-reference]").first().press("Enter");
+        await pickCanvasMark(page, (list) => list.locator("[data-field-reference]").first());
         const room = await page.locator(".source-canvas").evaluate((el) => {
           const t = document.querySelector('[data-overlay="source-tables"] .ov__body')!.getBoundingClientRect();
           const r = document.querySelector('[data-overlay="source-reader"] .ov__body')!.getBoundingClientRect();
@@ -141,7 +140,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await reader(page).getByRole("button", { name: "Back", exact: true }).click();
       await inspect(page, "Track"); await reader(page).getByRole("button", { name: /^(show|reveal) connection$/ }).click();
       await settle(page, 3, 2);
-      await expect(list(page).locator("[data-field-record]")).toContainText(["PlaylistTrack PlaylistId=1; TrackId=1", "Playlist 1", "Track 1"]);
+      expect(await readCanvasRecordLabels(page)).toEqual(["PlaylistTrack PlaylistId=1; TrackId=1", "Playlist 1", "Track 1"]);
       await shot(page, `junction-${motion}.png`);
     });
   });
@@ -187,25 +186,26 @@ test(`J2-D real HTTP shared parent and parallel observations hide independently,
     await openSourceReferences(page); await reader(page).getByRole("button", { name: "inspect FK 1 reference" }).click();
     await reader(page).getByRole("button", { name: /^(show|reveal) connection$/ }).click();
     await settle(page, 3, 3);
-    await list(page).locator("[data-field-reference]").first().press("Enter");
+    await pickCanvasMark(page, (list) => list.locator("[data-field-reference]").first());
     await reader(page).getByRole("button", { name: "hide connection" }).click();
     await settle(page, 3, 2);
     await shot(page, `shared-parent-standing-${motion}.png`);
-    await list(page).getByRole("button", { name: "Parent 10", exact: true }).press("Enter");
+    await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "Parent 10" }));
     await expect(reader(page).locator('[data-placement="show"]')).toHaveText("reveal");
     await reader(page).locator('[data-placement="show"]').click();
     for (let i = 0; i < 2; i++) {
-      await list(page).locator("[data-field-reference]").first().press("Enter");
+      await pickCanvasMark(page, (list) => list.locator("[data-field-reference]").first());
       await reader(page).getByRole("button", { name: "hide connection" }).click();
     }
     await settle(page, 3, 0);
-    await expect(list(page).locator("[data-field-record]")).toHaveText(["Child 1", "Parent 10", "Child 2"]);
+    expect(await readCanvasRecordLabels(page)).toEqual(["Child 1", "Parent 10", "Child 2"]);
     await shot(page, `hidden-connections-records-stand-${motion}.png`);
     await choose(page, "Self"); await tables(page).locator('[data-row-position="1"]').click();
     await inspect(page, "Self"); await reader(page).getByRole("button", { name: /^(show|reveal) connection$/ }).click();
     await settle(page, 4, 1); const edge = (await drawn(page)).edges[0]; expect(edge.source).toBe(edge.target);
     await shot(page, `self-${motion}.png`);
-    await list(page).getByRole("button", { name: "remove Self 1 from canvas", exact: true }).press("Enter");
+    await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "Self 1" }));
+    await reader(page).getByRole("button", { name: "remove", exact: true }).click();
     await settle(page, 3, 0);
   }));
 });

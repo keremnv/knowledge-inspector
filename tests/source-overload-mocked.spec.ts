@@ -1,4 +1,4 @@
-import { chooseSourceTable as choose } from "./source-navigation";
+import { chooseSourceTable as choose, expectCanvasCounts, readCanvasRecordLabels } from "./source-navigation";
 /** Busy refusals and incoming count states with controlled responses. These
  * are mocks, not SQLite evidence; the live spec uses the real adapter. */
 import { test, expect, type Page } from "@playwright/test";
@@ -53,7 +53,8 @@ async function placeParent(p: Page) {
   await p.goto("/source?placement=explicit"); await choose(p, "Parent");
   await tables(p).locator('[data-row-position="1"]').click();
   await reader(p).getByRole("button", { name: "show on canvas", exact: true }).click();
-  await expect(p.locator("[data-field-record]")).toHaveText(["Parent 10"]);
+  await expectCanvasCounts(p, 1);
+  expect(await readCanvasRecordLabels(p)).toEqual(["Parent 10"]);
 }
 
 test("busy codes never stop the context; capture failures still do", () => {
@@ -77,7 +78,8 @@ for (const [status, error] of [[429, "source_server_busy"], [429, "source_reader
     await expect(reader(page).getByRole("alert").locator(".source-problem__label")).toHaveText("service busy");
     await expect(reader(page).getByRole("alert")).toContainText(error);
     await expect(page.getByRole("heading", { name: "reads stopped" })).toHaveCount(0);
-    await expect(page.locator("[data-field-record]")).toHaveText(["Parent 10"]);
+    await expectCanvasCounts(page, 1);
+    expect(await readCanvasRecordLabels(page)).toEqual(["Parent 10"]);
     expect(await page.evaluate(() => "__sourceFieldGraph" in window)).toBe(true);
     await page.waitForTimeout(1500); // longer than Retry-After: nothing retries by itself
     const childReads = () => state.requests.filter((u) => u.pathname.endsWith("/record") && u.searchParams.get("id") === child.record_id).length;
@@ -86,7 +88,8 @@ for (const [status, error] of [[429, "source_server_busy"], [429, "source_reader
     await expect(reader(page).locator("h2")).toHaveAccessibleName("Child, id=1");
     await expect(reader(page).locator("h2")).toBeFocused(); // the vanished button hands focus to the subject
     expect(childReads()).toBe(2);
-    await expect(page.locator("[data-field-record]")).toHaveText(["Parent 10"]);
+    await expectCanvasCounts(page, 1);
+    expect(await readCanvasRecordLabels(page)).toEqual(["Parent 10"]);
   });
 }
 

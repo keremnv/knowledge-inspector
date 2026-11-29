@@ -540,11 +540,12 @@ export const COPY: CopyRow[] = [
 
   // -------------------------------------------------------------------------- find
   {
-    id: "N1", area: "find", kind: "A", fate: "once",
+    id: "N1", area: "find", kind: "A", fate: "silence",
     current: "Tables by name, records by any value; ignores case",
     where: "hover title on the canvas's find field (SourceGlobalFind.tsx)",
     proposed: "tables by name · records by any value · ignores case", home: "the find list's first line while it is open",
     question: "Title-only today. It may change anyway with the find's scope (roadmap 6).",
+    revised: [{ date: "2026-11-29", note: "Canvas find is now scoped to placed records and connections in memory; global find left the UI (DECISIONS 2026-11-29)." }],
   },
   ...([
     ["N2", "too large to search here; use its table's filter", "not searched · too large"],
@@ -552,32 +553,45 @@ export const COPY: CopyRow[] = [
     ["N4", "a virtual table, which is not read", "not searched · virtual table"],
     ["N5", "could not be searched", "not searched"],
   ] as const).map(([id, current, proposed]): CopyRow => ({
-    id, area: "find", kind: "C", fate: "label", current,
+    id, area: "find", kind: "C", fate: "silence", current,
     where: "the find list, per table not searched (SourceGlobalFind.tsx)", proposed,
     details: "Search it from its own table.",
+    revised: [{ date: "2026-11-29", note: "Removed with global find; canvas find reads placed marks in memory and never skips a table (DECISIONS 2026-11-29)." }],
   })),
   {
-    id: "N6", area: "find", kind: "C", fate: "label",
+    id: "N6", area: "find", kind: "C", fate: "silence",
     current: "could not continue: [failure]",
     where: "the find list and field (SourceGlobalFind.tsx)",
     proposed: "search stopped · [failure label]",
+    revised: [{ date: "2026-11-29", note: "Removed with global find; canvas find makes no server requests (DECISIONS 2026-11-29)." }],
   },
   {
     id: "N7", area: "find", kind: "B", fate: "keep",
     current: "searching every table… / no tables or records match / no matches in the tables searched",
-    where: "the find list (SourceGlobalFind.tsx)",
-    proposed: "searching… / no matches / no matches · [n] tables not searched",
+    where: "the find list (SourceCanvasFind.tsx, previously SourceGlobalFind.tsx)",
+    proposed: "no matches",
+    revised: [{ date: "2026-11-29", note: "Canvas find is instant in memory, so only \"no matches\" stays (DECISIONS 2026-11-29)." }],
   },
   {
-    id: "N9", area: "find", kind: "C", fate: "label",
+    id: "N9", area: "find", kind: "C", fate: "silence",
     current: "the search stopped early · continue",
     where: "the find list's last option when a search stopped at its limit (SourceGlobalFind.tsx); found while applying",
     proposed: "stopped early · continue",
+    revised: [{ date: "2026-11-29", note: "Removed with global find; canvas find has no request limit (DECISIONS 2026-11-29)." }],
   },
   {
-    id: "N8", area: "find", kind: "C", fate: "keep",
+    id: "N8", area: "find", kind: "C", fate: "silence",
     current: "[table] · no verified key",
     where: "a found row without a record identity (SourceWorkspace.tsx)",
+    applied: "canvas find, PR #16",
+    revised: [{ date: "2026-11-29", note: "Removed with global find; only verified records stand on the canvas (DECISIONS 2026-11-29)." }],
+  },
+  {
+    id: "N10", area: "find", kind: "B", fate: "label",
+    current: "records / connections / hidden (canvas find list)",
+    where: "canvas find's section headers and hidden-mark tag (SourceCanvasFind.tsx)",
+    proposed: "records / connections / hidden",
+    applied: "canvas find, PR #16",
   },
 
   // ------------------------------------------------------------------------ canvas
@@ -678,5 +692,5 @@ for (const row of COPY) {
   if (row.fate === "deferred" || (row.fate === "keep" && !row.proposed)) continue;
   row.applied ??= FIRST_PASS;
   const note = FIRST_PASS_REVISED[row.id];
-  if (note && !row.revised?.some((change) => change.note === note)) row.revised = [...(row.revised ?? []), { date: "2026-11-28", note }];
+  if (note && !row.revised?.some((change) => change.note === note)) row.revised = [{ date: "2026-11-28", note }, ...(row.revised ?? [])];
 }

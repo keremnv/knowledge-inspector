@@ -1,6 +1,6 @@
 import { openSourceReferences } from "./canvas-parity";
 import { test, expect, type Page } from "@playwright/test";
-import { chooseSourceTable as choose, settleSourceDocks } from "./source-navigation";
+import { chooseSourceTable as choose, expectCanvasCounts, settleSourceDocks } from "./source-navigation";
 import { serveSource } from "./source-serve";
 import { prepared, UPSTREAM, serve as serveReading } from "./chinook-serve";
 
@@ -30,7 +30,7 @@ for (const width of [1440, 900]) for (const colorScheme of ["light", "dark"] as 
           // leaves its schema room (the empty canvas, O12) by placing a record.
           await source.goto(`${origin}/source`); await choose(source, "Genre");
           await source.locator("#source-tables").locator('[data-row-position="1"]').click();
-          await expect(source.locator("[data-field-record]")).toHaveCount(1);
+          await expectCanvasCounts(source, 1);
           await expect(source.locator(".source-workspace")).not.toHaveClass(/is-schema/);
           await choose(source, "Artist"); await settled(source);
           await world.goto(`${readingOrigin}/world`);

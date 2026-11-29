@@ -5,6 +5,7 @@
  * A small generic fixture with a TEXT key, an INTEGER key and a composite key
  * is written by Python's sqlite3, so no sample download is needed. */
 import { test, expect, type Page } from "@playwright/test";
+import { expectCanvasCounts } from "./source-navigation";
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -80,7 +81,7 @@ test.describe("record links", () => {
     await page.goto(link(base, "author", [{ column: "author_id", storage_class: "text", exact: "ada:lovelace" }]));
     await expect(reader(page)).toContainText("Ada Lovelace");
     await expect(reader(page)).not.toContainText("Ada Byron");
-    await expect(page.locator("[data-field-record]")).toHaveCount(1);
+    await expectCanvasCounts(page, 1);
     await expect(problem(page)).toHaveCount(0);
   });
 
@@ -97,7 +98,7 @@ test.describe("record links", () => {
     for (const exact of ["ada", "ADA:LOVELACE", "grace:hopper"]) {
       await page.goto(link(base, "author", [{ column: "author_id", storage_class: "text", exact }]));
       await expect(problem(page)).toContainText("link not found");
-      await expect(page.locator("[data-field-record]")).toHaveCount(0);
+      await expectCanvasCounts(page, 0);
     }
   });
 
@@ -110,13 +111,13 @@ test.describe("record links", () => {
     await expect(problem(page)).toContainText("must be exactly");
     await page.goto(link(base, "no_such_table", [{ column: "id", storage_class: "text", exact: "x" }]));
     await expect(problem(page)).toContainText("link not opened");
-    await expect(page.locator("[data-field-record]")).toHaveCount(0);
+    await expectCanvasCounts(page, 0);
   });
 
   test("without a link the workspace opens as before", async ({ page }) => {
     await page.goto(base);
     await expect(page.locator(".source-schema")).toHaveAttribute("data-schema-tables", "3");
     await expect(problem(page)).toHaveCount(0);
-    await expect(page.locator("[data-field-record]")).toHaveCount(0);
+    await expectCanvasCounts(page, 0);
   });
 });

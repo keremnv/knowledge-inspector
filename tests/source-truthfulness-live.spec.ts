@@ -13,8 +13,8 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { serveSource } from "./source-serve";
 import { UPSTREAM, prepared } from "./chinook-serve";
-import { canvasRest, closeCanvasDocks, sourceList as list, sourceReader as reader, sourceTable as tables } from "./canvas-parity";
-import { chooseSourceTable as choose } from "./source-navigation";
+import { canvasRest, closeCanvasDocks, sourceReader as reader, sourceTable as tables } from "./canvas-parity";
+import { chooseSourceTable as choose, closeCanvasFind, expectCanvasCounts, openCanvasFind, pickCanvasMark, readCanvasRecordLabels, sourceCanvas } from "./source-navigation";
 // Precise lookup is hidden in the interface for now (SourceFind); these tests keep it working.
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem("ki.source.preciseLookup", "on")));
 
@@ -22,17 +22,25 @@ const BIRD = process.env.KI_BIRD_DEV_DATABASES ?? join(homedir(), ".cache/ki-dem
 const STACK_EXCHANGE = join(BIRD, "codebase_community/codebase_community.sqlite");
 const FINANCIAL = join(BIRD, "financial/financial.sqlite");
 
-const records = (p: Page) => list(p).locator("[data-field-record]");
-const connections = (p: Page) => list(p).locator("[data-field-reference]");
 const passes = (p: Page) => p.locator(".source-pass [data-pass-through]");
 
+async function readCanvasConnections(p: Page) {
+  const count = Number(await sourceCanvas(p).getAttribute("data-field-references") ?? "0");
+  if (!count) return [];
+  const list = await openCanvasFind(p);
+  const rows = await list.locator("[data-field-reference]").evaluateAll((items) =>
+    items.map((item) => [item.querySelector(".nodefind__label")?.textContent ?? "", item.querySelector(".nodefind__anchor")?.textContent ?? ""]),
+  );
+  await closeCanvasFind(p);
+  return rows;
+}
 async function follow(p: Page, column: string, table: string) {
-  const before = await connections(p).count();
+  const before = Number(await sourceCanvas(p).getAttribute("data-field-references") ?? "0");
   await reader(p).getByRole("button", { name: `go to ${table} referenced by ${column}` }).click();
-  await expect.poll(() => connections(p).count()).toBeGreaterThan(before);
+  await expect.poll(async () => Number(await sourceCanvas(p).getAttribute("data-field-references") ?? "0")).toBeGreaterThan(before);
 }
 async function openMark(p: Page, name: string) {
-  await list(p).getByRole("button", { name, exact: true }).press("Enter");
+  await pickCanvasMark(p, (list) => list.locator("[data-field-record]").filter({ has: p.locator(".nodefind__label", { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }) }).first());
   await expect(reader(p).locator("h2")).toBeVisible();
 }
 async function expand(p: Page, pattern: RegExp) {
@@ -85,18 +93,17 @@ test("I2: a line passing beneath an unrelated answer is drawn through it, and it
     await tables(page).getByRole("searchbox", { name: "search posts", exact: true }).fill("lasso vs ridge");
     await tables(page).getByRole("searchbox", { name: "search posts", exact: true }).press("Enter");
     await tables(page).locator('[data-row-position="1"]').click();
-    await expect(records(page)).toHaveCount(1);
+    await expectCanvasCounts(page, 1);
     await expand(page, /^posts · ParentId, 3 rows, place on the canvas$/);
-    await expect(records(page)).toHaveCount(4);
+    await expectCanvasCounts(page, 4);
     await expand(page, /^postLinks · RelatedPostId, 3 rows, place on the canvas$/);
-    await expect(records(page)).toHaveCount(7);
+    await expectCanvasCounts(page, 7);
     await follow(page, "OwnerUserId", "users");
     for (const answer of ["posts 874", "posts 876", "posts 8480"]) { await openMark(page, answer); await follow(page, "OwnerUserId", "users"); }
-    for (const link of (await records(page).allTextContents()).filter((name) => name.startsWith("postLinks "))) {
+    for (const link of (await readCanvasRecordLabels(page)).filter((name) => name.startsWith("postLinks "))) {
       await openMark(page, link); await follow(page, "PostId", "posts");
     }
-    await expect(records(page)).toHaveCount(14);
-    await expect(connections(page)).toHaveCount(13);
+    await expectCanvasCounts(page, 14, 13);
     // The arrangement PR #60 photographed, as a person dragging each disc there
     // would leave it in this tab's remembered canvas (O8.8); the reload reads
     // and verifies every record and connection again from the file.
@@ -120,7 +127,7 @@ test("I2: a line passing beneath an unrelated answer is drawn through it, and it
     }, arranged);
     await page.reload();
     // A full restore is silent (copy table C1): the records come back, and nothing is said.
-    await expect(page.locator("[data-field-record]")).toHaveCount(14, { timeout: 60_000 });
+    await expectCanvasCounts(page, 14, undefined, 60_000);
     await expect(page.locator(".source-restore")).toHaveCount(0);
     await closeCanvasDocks(page);
     await canvasRest(page, "source", 14);
@@ -146,9 +153,8 @@ test("I2: a line passing beneath an unrelated answer is drawn through it, and it
     await filter.click();
     await expect(page.locator(".source-show [data-canvas-connections]")).toContainText("may not be drawn");
     await filter.click();
-    // Selected from the keyboard list, by its ends: the Reader names both.
-    const name = "posts 876 · OwnerUserId → emakalic";
-    await list(page).getByRole("button", { name, exact: true }).press("Enter");
+    // Selected from canvas find, by its ends: the Reader names both.
+    await pickCanvasMark(page, (list) => list.locator("[data-field-reference]").filter({ hasText: "posts 876 → emakalic" }).filter({ hasText: "OwnerUserId" }).first());
     await expect(reader(page).locator("[data-reference-child]")).toHaveText("from posts · Id=876");
     await expect(reader(page).locator("[data-reference-parent]")).toHaveText(/^→ users · Id=\d+$/);
     await expect(reader(page).locator("[data-reference-parent] button")).toHaveAttribute("title", "emakalic");
@@ -172,22 +178,27 @@ test("I1: records placed separately stay unconnected, and nothing says their ref
     await expand(page, /^disp · account_id, 2 rows, place on the canvas$/);
     await exactKey(page, "client", "client_id", "1133");
     await exactKey(page, "district", "district_id", "37");
-    await expect(records(page)).toHaveText(["card 186", "disp 1133", "account 940", "disp 1134", "client 1133", "district 37"]);
+    await expectCanvasCounts(page, 6, 3);
+    expect(await readCanvasRecordLabels(page)).toEqual(["card 186", "disp 1133", "account 940", "disp 1134", "client 1133", "district 37"]);
     // Only what was followed or expanded is drawn: the disposition's client and the
     // account's and client's district are recorded, resolve, and are not drawn.
-    await expect(connections(page)).toHaveText(["card 186 · disp_id → disp 1133", "disp 1133 · account_id → account 940", "disp 1134 · account_id → account 940"]);
+    expect(await readCanvasConnections(page)).toEqual([
+      ["card 186 → disp 1133", "disp_id"],
+      ["disp 1133 → account 940", "account_id"],
+      ["disp 1134 → account 940", "account_id"],
+    ]);
     // The canvas says what its lines are, beside its show keys.
-    await page.getByRole("region", { name: "Source canvas" }).getByRole("button", { name: "filter", exact: true }).click();
+    await page.getByRole("region", { name: "Source canvas" }).getByRole("button", { name: "show", exact: true }).click();
     const note = page.locator(".source-show [data-canvas-connections]");
     await expect(note).toHaveText("A line is a reference you followed or kept. Other references between these records may not be drawn. Hiding changes only what is drawn; the recorded reference is unchanged.");
     await expect(page.locator('.source-show [data-layer="source-connections"]')).toHaveAttribute("aria-describedby", await note.getAttribute("id") as string);
-    await page.getByRole("region", { name: "Source canvas" }).getByRole("button", { name: "filter", exact: true }).click();
+    await page.getByRole("region", { name: "Source canvas" }).getByRole("button", { name: "show", exact: true }).click();
     // And the reference is still there to follow; following it draws it and moves nothing.
     await closeCanvasDocks(page);
     const before = new Map((await drawing(page)).nodes.map((n) => [n.label, n.at.slice(0, 2).map(Math.round).join(",")]));
     await openMark(page, "client 1133");
     await follow(page, "district_id", "district");
-    await expect(connections(page).filter({ hasText: "client 1133 · district_id → district 37" })).toHaveCount(1);
+    expect((await readCanvasConnections(page)).filter(([label, cols]) => label === "client 1133 → district 37" && cols === "district_id")).toHaveLength(1);
     await closeCanvasDocks(page);
     const after = new Map((await drawing(page)).nodes.map((n) => [n.label, n.at.slice(0, 2).map(Math.round).join(",")]));
     expect(after).toEqual(before);
@@ -203,14 +214,20 @@ test("Chinook: placing, following and hiding are unchanged; a connection is name
     await follow(page, "AlbumId", "Album");
     await openMark(page, "Track 1");
     await follow(page, "GenreId", "Genre");
-    await expect(records(page)).toHaveText(["Track 1", "Album 1", "Genre 1"]);
-    await expect(connections(page)).toHaveText(["Track 1 · AlbumId → Album 1", "Track 1 · GenreId → Genre 1"]);
+    await expectCanvasCounts(page, 3, 2);
+    expect(await readCanvasRecordLabels(page)).toEqual(["Track 1", "Album 1", "Genre 1"]);
+    expect(await readCanvasConnections(page)).toEqual([
+      ["Track 1 → Album 1", "AlbumId"],
+      ["Track 1 → Genre 1", "GenreId"],
+    ]);
     await closeCanvasDocks(page);
     await canvasRest(page, "source", 3);
     await expect(passes(page)).toHaveCount(0);
     // Hiding a connection keeps both records (O2) and is said by its ends.
-    await list(page).getByRole("button", { name: "hide connection Track 1 · GenreId → Genre 1", exact: true }).press("Enter");
-    await expect(connections(page)).toHaveText(["Track 1 · AlbumId → Album 1"]);
-    await expect(records(page)).toHaveCount(3);
+    await pickCanvasMark(page, (list) => list.locator("[data-field-reference]").filter({ hasText: "Track 1 → Genre 1" }).first());
+    await expect(reader(page).locator("h2")).toBeFocused();
+    await page.keyboard.press("Delete");
+    await expectCanvasCounts(page, 3, 1);
+    expect(await readCanvasConnections(page)).toEqual([["Track 1 → Album 1", "AlbumId"]]);
   });
 });

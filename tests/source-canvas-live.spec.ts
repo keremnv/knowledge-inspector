@@ -3,6 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { nameBy } from "./menu";
 import { serveSource } from './source-serve';
 import { forgetSourceCanvas, openSourceReferences } from './canvas-parity';
+import { expectCanvasCounts, expectSelectedMark, pickCanvasMark } from './source-navigation';
 import { prepared, UPSTREAM } from './chinook-serve';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -10,7 +11,6 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 const table=(p:Page)=>p.locator('#source-tables .source-table-slot > .motion-swap > .motion-swap__is');
 const reader=(p:Page)=>p.locator('#source-reader > .motion-swap > .motion-swap__is');
-const list=(p:Page)=>p.locator('.source-field-list');
 async function state(p:Page){return p.evaluate(()=>{
  const g=(window as any).__sourceFieldGraph;
  return g?{zoom:g.getZoom(),nodes:g.getNodeData().map((n:any)=>({id:n.id,at:g.getElementPosition(n.id),style:n.style})),edges:g.getEdgeData().map((e:any)=>({id:e.id,source:e.source,target:e.target,type:e.type,style:e.style,path:g.context.element.getElement(e.id)?.getShape('key')?.attributes?.d}))}:{nodes:[],edges:[],zoom:1};
@@ -47,15 +47,15 @@ for(const motion of ['reduce','no-preference'] as const)for(const width of [1440
     expect(observation.style.labelText).toBe('AlbumId → Album.AlbumId');
     for(const parent of ['Genre','MediaType']){await reader(p).getByRole('button',{name:'Back',exact:true}).click();await reference(p,parent);}
     await rest(p,4);
-    await list(p).getByRole('button',{name:'Evil Walks',exact:true}).press("Enter");await rest(p,4);
+    await pickCanvasMark(p,(list)=>list.locator('[data-field-record]').filter({hasText:'Evil Walks'}).first());await rest(p,4);
     expect((await state(p)).edges.filter((e:any)=>!e.id.startsWith('source-carrier:')&&!e.id.startsWith('source-summary:')).every((e:any)=>e.style.labelOpacity===1)).toBe(true);
     // The actual plate, not an invented target or a click on its carrier.
     let at=await point(p,observation.id,true);await p.mouse.click(at.x,at.y);await expect(reader(p).locator('h2')).toContainText('reference');await expect(reader(p).locator('[data-reference-status]')).toHaveAttribute("data-reference-status", "resolved");
-    await expect(list(p).locator(`[data-field-reference="${observation.id}"]`)).toHaveAttribute('aria-pressed','true');
+    await expectSelectedMark(p,observation.id);
     // An endpoint stands independently of its observation's display.
     await reader(p).getByRole('button',{ name: /, the record this references$/ }).click();await expect(reader(p).locator('[data-placement="show"]')).toHaveText('reveal');await reader(p).getByRole('button',{name:'Back',exact:true}).click();await reader(p).getByRole('button',{name:'hide connection',exact:true}).click();await rest(p,4);
-    await expect(list(p).locator('[data-field-reference]')).toHaveCount(2);
-    await list(p).getByRole('button',{name:'Evil Walks',exact:true}).press("Enter");await rest(p,4);
+    await expectCanvasCounts(p,4,2);
+    await pickCanvasMark(p,(list)=>list.locator('[data-field-record]').filter({hasText:'Evil Walks'}).first());await rest(p,4);
     for(const dock of ['reader','tables'])await p.locator(`#source-${dock} .motion-swap__is`).getByRole('button',{name:'close',exact:true}).first().click();await rest(p,4);
     at=await point(p,first.id);await p.mouse.move(at.x,at.y);await p.mouse.down();await p.waitForTimeout(150);await p.mouse.move(at.x-15,at.y+8,{steps:4});await p.mouse.move(at.x-65,at.y+35,{steps:12});await p.mouse.up();await rest(p,4);
     const drop=(await state(p)).nodes.find((n:any)=>n.id===first.id).at;
@@ -63,7 +63,7 @@ for(const motion of ['reduce','no-preference'] as const)for(const width of [1440
     await p.mouse.move(width/2,110);await p.mouse.down();await p.waitForTimeout(150);await p.mouse.move(width/2+40,140,{steps:10});await p.mouse.up();await p.mouse.wheel(0,-120);await rest(p,4);
     expect((await state(p)).nodes.find((n:any)=>n.id===first.id).at).toEqual(drop);
     await p.mouse.click(width/2,80);await p.keyboard.press('.');await expect(p.locator('.instrument')).toBeHidden();await p.keyboard.press('.');await expect(p.locator('.instrument')).toBeVisible();
-    await list(p).getByRole('button',{name:'Evil Walks',exact:true}).press('Enter');await expect(reader(p).locator('h2')).toHaveAccessibleName('Track, TrackId=10');await rest(p,4);
+    await pickCanvasMark(p,(list)=>list.locator('[data-field-record]').filter({hasText:'Evil Walks'}).first());await expect(reader(p).locator('h2')).toHaveAccessibleName('Track, TrackId=10');await rest(p,4);
     expect((await state(p)).nodes.find((n:any)=>n.id===first.id).at).toEqual(drop);expect(errors).toEqual([]);
    }finally{await p.close();}
   });
@@ -90,9 +90,9 @@ CREATE TABLE Crowded(id INTEGER PRIMARY KEY,parent_a INTEGER REFERENCES ParentA(
   await page.goto(origin+'/source');await table(page).getByRole('button',{name:'Child table',exact:true}).click();await table(page).locator('[data-row-position="1"]').click();await reader(page).locator('[data-placement="show"]').click();
   for(let i=0;i<3;i++){await openSourceReferences(page); await reader(page).locator('.source-outgoing article').nth(i).getByRole('button',{name:/inspect FK/}).click();await reader(page).locator('[data-reference-show]').click();await reader(page).getByRole('button',{name:'Back',exact:true}).click();}
   await rest(page,2);const s=await state(page);expect(s.edges).toHaveLength(6);expect(new Set(s.edges.map((e:any)=>e.id)).size).toBe(6);expect(s.edges.filter((e:any)=>e.id.startsWith('source-summary:'))).toHaveLength(1);expect(s.nodes.map((n:any)=>n.style.labelText)).toContain('Parent a=1; b=2');
-  await expect(list(page).locator('[data-field-reference]')).toHaveCount(3);
+  await expectCanvasCounts(page,2,3);
   const self=s.edges.find((e:any)=>e.source===e.target&&e.style.lineWidth===1);expect(self?.path.some((c:any)=>c[0]==='C')).toBe(true);
-  await list(page).locator('[data-field-reference]').first().press("Enter");await reader(page).getByRole('button',{name:'hide connection',exact:true}).click();await expect(list(page).locator('[data-field-reference]')).toHaveCount(2);await rest(page,2);
+  await pickCanvasMark(page,(list)=>list.locator('[data-field-reference]').first());await reader(page).getByRole('button',{name:'hide connection',exact:true}).click();await expectCanvasCounts(page,2,2);await rest(page,2);
   // A fresh canvas for the second fixture, not the one kept from the first (O8.8).
   await forgetSourceCanvas(page,origin);await page.goto(origin+'/source?canvas=canonical');await table(page).getByRole('button',{name:'Crowded table',exact:true}).click();await table(page).locator('[data-row-position="1"]').click();await reader(page).locator('[data-placement="show"]').click();
   for(let i=0;i<2;i++){await openSourceReferences(page); await reader(page).locator('.source-outgoing article').nth(i).getByRole('button',{name:/inspect FK/}).click();await reader(page).locator('[data-reference-show]').click();await reader(page).getByRole('button',{name:'Back',exact:true}).click();}
@@ -108,7 +108,7 @@ CREATE TABLE Crowded(id INTEGER PRIMARY KEY,parent_a INTEGER REFERENCES ParentA(
   const hoverState=await state(page);
   expect(hoverState.edges.filter((e:any)=>!e.id.startsWith('source-carrier:')&&!e.id.startsWith('source-summary:')).every((e:any)=>e.style.labelOpacity===1)).toBe(true);
   expect(hoverState.edges.filter((e:any)=>e.id.startsWith('source-carrier:')).every((e:any)=>e.path.length===2)).toBe(true);
-  await list(page).getByRole('button',{name:'Crowded 1',exact:true}).press("Enter");await rest(page,3);
+  await pickCanvasMark(page,(list)=>list.locator('[data-field-record]').filter({hasText:'Crowded 1'}).first());await rest(page,3);
   await expect.poll(async()=>(await state(page)).edges.filter((e:any)=>e.id.startsWith('source-carrier:')).some((e:any)=>e.path.length===3)).toBe(true);
   expect((await state(page)).nodes.find((n:any)=>n.id===anchor.id).at).toEqual(anchor.at);
  });}finally{await rm(folder,{recursive:true,force:true});}

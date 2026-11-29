@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CANVAS_CONNECTIONS, HIDING_CONNECTIONS, referenceName } from "./SourceReferences";
 import { ReaderAction, ReaderActions } from "../world/ReaderChrome";
-import { placedRecordName, sourceConnectionName, type PlacedReference, type PlacedRecord } from "./sourceField";
+import { placedRecordName, type PlacedReference, type PlacedRecord } from "./sourceField";
 
 
 /**
@@ -23,54 +23,6 @@ export function SourcePlacement({ placed, onShow, onRemove }: {
   </div>;
 }
 
-
-/**
- * The placed records, as controls: the keyboard's way onto the canvas.
- *
- * A canvas mark has no DOM to focus, so every placed record is also a button
- * here — choosing one opens its Reader and brings its mark into view — with
- * a removal beside it; a connection's × hides only the connection. Pointer
- * users select marks directly and remove one with a right press, the World
- * field's gesture. The list itself is off (owner decision O9): it shows only
- * while keyboard focus is inside it.
- */
-export function SourceFieldList({ records, names, references, selected, onSelect, onRemove, onSeparate, onUndoSeparate }: {
-  records: PlacedRecord[];
-  /** Each record's name by element id (O17). */
-  names: ReadonlyMap<string, string>;
-  references: PlacedReference[];
-  selected: string | null;
-  onSelect: (elementId: string) => void;
-  onRemove: (elementId: string) => void;
-  /** World's "separate": push apart only marks sitting on one another. */
-  onSeparate: () => void;
-  /** Put back what the last separate displaced, while nothing else has changed. */
-  onUndoSeparate?: () => void;
-}) {
-  const nameOf = (elementId: string) => {
-    const record = records.find((item) => item.elementId === elementId);
-    return names.get(elementId) ?? (record ? placedRecordName(record) : "a record no longer on the canvas");
-  };
-  return <><section className="source-field-list" aria-label="Records on canvas">
-    <ul className="instrument__items">{records.map((record) => {
-      const name = nameOf(record.elementId);
-      return <li className="instrument__group" key={record.elementId}>
-        <button type="button" data-field-record={record.elementId} aria-pressed={record.elementId === selected} onClick={() => onSelect(record.elementId)}>{name}</button>
-        <button type="button" data-field-remove={record.elementId} aria-label={`remove ${name} from canvas`} title="remove from canvas" onClick={() => onRemove(record.elementId)}>×</button>
-      </li>;
-    })}{references.map((reference) => {
-      const name = sourceConnectionName(reference, nameOf);
-      return <li className="instrument__group" key={reference.elementId}>
-        <button type="button" data-field-reference={reference.elementId} aria-pressed={reference.elementId === selected} onClick={() => onSelect(reference.elementId)}>{name}</button>
-        <button type="button" data-field-hide={reference.elementId} aria-label={`hide connection ${name}`} title="hide connection" onClick={() => onRemove(reference.elementId)}>×</button>
-      </li>;
-    })}</ul>
-  </section>
-  <div className="instrument__group" role="group" aria-label="Arrange the canvas">
-    <button type="button" onClick={onSeparate} title="push apart only what is sitting on top of something else">separate</button>
-    {onUndoSeparate && <button type="button" onClick={onUndoSeparate} title="put back what separate displaced">undo separate</button>}
-  </div></>;
-}
 
 /**
  * What on the canvas joins this record: World's "on this disc". Each line is

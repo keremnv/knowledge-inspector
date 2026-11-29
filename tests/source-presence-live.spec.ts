@@ -1,11 +1,11 @@
-import { chooseSourceTable as choose } from "./source-navigation";
+import { chooseSourceTable as choose, pickCanvasMark } from "./source-navigation";
 /** The table panel says what is on the canvas, as World's did: an ink rule in
  * the row's margin for a placed record, and in the catalogue for a table whose
  * every row is placed. Pinned Chinook through the actual SourceHTTPServer. */
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { serveSource } from "./source-serve";
 import { UPSTREAM, prepared } from "./chinook-serve";
-import { sourceList as list, sourceReader as reader, sourceTable as tables } from "./canvas-parity";
+import { sourceReader as reader, sourceTable as tables } from "./canvas-parity";
 
 const row = (p: Page, n: number) => tables(p).locator("tbody tr").nth(n - 1);
 const catalogue = (p: Page, name: string) => p.locator("#source-tables .source-table-list").getByRole("button", { name: `${name} table`, exact: true });
@@ -55,7 +55,8 @@ test("a catalogue table carries the rule only while every one of its rows is pla
     // The open table is told by a tint, so the two never read as one mark.
     expect(await rule(catalogue(page, "Genre"))).toBe("none");
     // Remove one record: the table is no longer whole on the canvas.
-    await list(page).getByRole("button", { name: "remove MediaType 3 from canvas", exact: true }).press("Enter");
+    await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "MediaType 3" }));
+    await reader(page).getByRole("button", { name: "remove", exact: true }).click();
     await expect(catalogue(page, "MediaType")).not.toHaveAttribute("data-present");
     await catalogue(page, "MediaType").click();
     await expect(row(page, 3)).not.toHaveAttribute("data-present");

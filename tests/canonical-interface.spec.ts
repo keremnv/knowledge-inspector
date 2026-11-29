@@ -1,5 +1,6 @@
 /** Real-adapter equivalence: shared DOM recipes, measured styles and behavior. */
 import { test, expect, type Locator } from '@playwright/test';
+import { canvasFindInput, expectCanvasCounts, pickCanvasMark } from './source-navigation';
 import { serve, UPSTREAM, prepared } from './chinook-serve';
 import { serveSource } from './source-serve';
 
@@ -95,20 +96,23 @@ for (const motion of ['reduce', 'no-preference'] as const) test(`instrument rece
     await st.getByRole('button', { name: 'Track table', exact: true }).press('Enter');
     await st.locator('[data-row-position="10"]').press('Enter');
     await sr.getByRole('button', { name: 'show on canvas', exact: true }).press('Enter');
-    const chooser = page.getByRole('region', { name: 'Records on canvas' });
-    await expect(chooser.locator('[data-field-record]')).toHaveCount(1);
+    const finder = canvasFindInput(page);
+    await expectCanvasCounts(page, 1);
+    await expect(finder).toBeVisible();
     await sr.getByRole('button', { name: 'close', exact: true }).click();
     await st.getByRole('button', { name: 'close', exact: true }).click();
     await page.mouse.click(700, 70); await page.mouse.move(700, 300);
     await expect.poll(() => page.locator('.instrument').evaluate(el => getComputedStyle(el).opacity)).toBe('0.72');
-    await chooser.locator('[data-field-record]').focus();
+    await finder.focus();
     await expect.poll(() => page.locator('.instrument').evaluate(el => getComputedStyle(el).opacity)).toBe('1');
-    await page.keyboard.press('.'); await expect(chooser).toBeHidden();
-    await page.keyboard.press('Escape'); await expect(chooser).toBeVisible();
-    await chooser.locator('[data-field-record]').press('Enter');
+    await page.getByRole('button', { name: 'schema', exact: true }).focus();
+    await page.keyboard.press('.'); await expect(finder).toBeHidden();
+    await page.keyboard.press('Escape'); await expect(finder).toBeVisible();
+    await pickCanvasMark(page, (list) => list.locator('[data-field-record]').first());
     await expect(sr.locator('h2')).toHaveAccessibleName('Track, TrackId=10');
-    await chooser.locator('[data-field-remove]').press('Enter');
-    await expect(chooser).toHaveCount(0);
+    await expect(sr.locator('h2')).toBeFocused();
+    await page.keyboard.press('Delete');
+    await expect(finder).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Source canvas' })).toBeFocused();
     await expect(page.locator('.source-quiet')).toHaveCount(0);
   });
