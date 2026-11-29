@@ -75,9 +75,20 @@ export function SourceFilterChips({ columns, conditions, notCompared, editing, o
     onEditing(null);
     if (ending === "key") focusChip(index);
   };
+  // The conditions as they stand when a removal lands, not when it was asked for:
+  // a second removal, or "clear all", inside the leave must not be undone by the first.
+  const latest = useRef(conditions);
+  latest.current = conditions;
+  const changeRef = useRef(onChange);
+  changeRef.current = onChange;
   const remove = (index: number) => {
+    const gone = conditions[index];
     onEditing(null); setLeaving(index);
-    window.setTimeout(() => { setLeaving(null); onChange(conditions.filter((_, i) => i !== index)); focusChip(null); }, presenceLeaveMs());
+    window.setTimeout(() => {
+      setLeaving(null);
+      if (latest.current.includes(gone)) changeRef.current(latest.current.filter((condition) => condition !== gone));
+      focusChip(null);
+    }, presenceLeaveMs());
   };
   if (!origin && !conditions.length && !editing) return null;
   const editor = (isNew: boolean) => editing && <ConditionEditor key={`${editing.index ?? "new"}:${editing.condition.column}`} columns={columns} initial={editing.condition} isNew={isNew}
