@@ -51,7 +51,8 @@ canvas's visual states (12); then the agent side (7) or what deserves a node (9)
    - Open: a selected plate's box not following its name when hover moves it (`source-canvas-parity.spec.ts:138`,
      failing on main); a held disc's name and the parallel-connection counts flaking under motion
      (`inspector.spec.ts:785`, `source-canvas-parallel.spec.ts:17`); a compact panel's focus after travel and Back
-     flaking with motion on (`source-ux-live.spec.ts:164`); finished `fill: "both"` animations left on edge labels
+     flaking with motion on (`source-ux-live.spec.ts:164`); a coarse pointer's self plate flaking with motion on in CI
+     (`source-canvas-motion.spec.ts:69`, failed on #9, #10 and #15, passed on re-run); finished `fill: "both"` animations left on edge labels
      (`styles/motionG6.ts`); `resize` racing an animated draw (`SourceCanvas.tsx`, outside the lane); G6 5.1.1
      never awaiting sub-animations (`executor.js:84`, `filter(r => r !== r)`), to patch or work around.
    - Watched, not reproduced in live probes: a drag left standing without its `dragend` (it would hold the lane;
