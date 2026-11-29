@@ -50,8 +50,8 @@ test("a server error offers try again; nothing is claimed about the capture", as
 test("a filter over its query budget says how to narrow it, offers no blind retry, and claims no absence", async ({ page }) => {
   await mock(page, (route, url) => url.pathname.endsWith("/search") ? refuse(422, "source_query_budget_exceeded")(route) : false);
   await open(page);
-  await tables(page).getByRole("searchbox", { name: "filter Child", exact: true }).fill("x");
-  await tables(page).getByRole("searchbox", { name: "filter Child", exact: true }).press("Enter");
+  await tables(page).getByRole("searchbox", { name: "search Child", exact: true }).fill("x");
+  await tables(page).getByRole("searchbox", { name: "search Child", exact: true }).press("Enter");
   const problem = tables(page).getByRole("alert");
   await expect(problem).toContainText("did not finish within the query limit");
   await expect(problem).toContainText("one column");

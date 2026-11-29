@@ -19,11 +19,12 @@ list of what comes next.
    - the same value as one in the Reader ("outcome is not_met");
    - whether a relationship is present ("findings cited by another finding", "spans no evidence cites");
    - what connects records selected on the canvas (the rows that reference both).
-6. **The agent side** (decision of 2026-11-28): an agent's answer opens in KI as a set ("from a query · 12
+6. **The canvas's find:** reconsider its scope: perhaps only what is on the canvas rather than every table.
+7. **The agent side** (decision of 2026-11-28): an agent's answer opens in KI as a set ("from a query · 12
    rows"), verified row by row, with the query under details; and a description of the store an agent can read.
-7. **The ontology layer:** compatibility with declared ontologies; a way into a store by what its tables mean
+8. **The ontology layer:** compatibility with declared ontologies; a way into a store by what its tables mean
    ("51 tables, how do I understand them?", "what is a node?"); a span's offsets selecting the text they point to.
-8. **What deserves a node on the canvas, and in what shape.**
-9. **Architecture, without changing behaviour,** once behaviour is solid: logic out of React components into
+9. **What deserves a node on the canvas, and in what shape.**
+10. **Architecture, without changing behaviour,** once behaviour is solid: logic out of React components into
    plain modules; the graph library behind a small interface of our own; the largest components
    (`WorldCanvas.tsx`, `SourceWorkspace.tsx`) split.

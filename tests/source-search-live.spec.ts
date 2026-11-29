@@ -13,7 +13,7 @@ test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem("ki.
 const tables = (page: Page) => page.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is");
 const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is");
 async function find(page: Page, table: string, text: string) {
-  await tables(page).getByRole("searchbox", { name: `filter ${table}`, exact: true }).fill(text);
+  await tables(page).getByRole("searchbox", { name: `search ${table}`, exact: true }).fill(text);
   await tables(page).locator(".source-find input[type=search]").press("Enter");
 }
 async function shot(page: Page, name: string) {
@@ -33,7 +33,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await choose(page, "Track");
       await tables(page).getByRole("button", { name: "next rows" }).click();
       await expect(tables(page).locator('[data-row-position="51"]')).toBeVisible();
-      const input = tables(page).getByRole("searchbox", { name: "filter Track", exact: true });
+      const input = tables(page).getByRole("searchbox", { name: "search Track", exact: true });
       // The filter runs when typing pauses, as the catalogue's search does: no Enter needed.
       await input.fill("Evil Walks");
       await expect(tables(page).getByRole("row").nth(1)).toContainText("Evil Walks");
@@ -54,7 +54,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await expect(tables(page)).toContainText("press enter to filter");
       await tables(page).locator(".source-find input[type=search]").press("Enter");
       await expect(tables(page).getByRole("row")).toHaveCount(2);
-      await tables(page).getByRole("form", { name: /^filter / }).getByRole("button", { name: "clear" }).click();
+      await tables(page).getByRole("form", { name: /^search / }).getByRole("button", { name: "clear" }).click();
       await expect(tables(page).locator('[data-row-position="51"]')).toBeVisible();
       await preciseSourceLookup(page);
       await tables(page).getByRole("combobox", { name: "lookup mode" }).selectOption("primary_key");

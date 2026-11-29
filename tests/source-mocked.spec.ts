@@ -651,10 +651,10 @@ for (const motion of ["reduce", "no-preference"] as const) {
       // Precise lookup is hidden in the interface for now (SourceFind); this case keeps it working.
       if (change === "column") await page.addInitScript(() => localStorage.setItem("ki.source.preciseLookup", "on"));
       await page.goto("/source"); await choose(page, "Alpha");
-      const input = tables(page).getByRole("searchbox", { name: "filter Alpha", exact: true });
+      const input = tables(page).getByRole("searchbox", { name: "search Alpha", exact: true });
       await input.fill("first"); await input.press("Enter"); await started.promise;
       if (change === "table") await choose(page, "Beta");
-      else if (change === "clear") await tables(page).getByRole("form", { name: /^filter / }).getByRole("button", { name: "clear" }).click();
+      else if (change === "clear") await tables(page).getByRole("form", { name: /^search / }).getByRole("button", { name: "clear" }).click();
       else if (change === "column") { await preciseSourceLookup(page); await tables(page).getByRole("combobox", { name: "search columns" }).selectOption('"id"'); }
       else { await input.fill("second"); await input.press("Enter"); }
       release.resolve(); await completed.promise;
@@ -688,7 +688,7 @@ for (const failure of ["session", "generation", "capture_digest", "source_namesp
     if (failure === "budget") {
       await expect(tables(page)).toContainText("filter incomplete");
       await expect(tables(page)).not.toContainText("no matches");
-      await tables(page).getByRole("form", { name: /^filter / }).getByRole("button", { name: "clear" }).click();
+      await tables(page).getByRole("form", { name: /^search / }).getByRole("button", { name: "clear" }).click();
       await expect(tables(page).locator('[data-row-position="1"]')).toBeVisible();
     } else {
       await expect(page.getByRole("heading", { name: "source reads stopped" })).toBeVisible();
@@ -743,7 +743,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
     await input.press("Enter");
     await tables(page).locator('[data-row-position="1"]').press("Enter");
     await expect(reader(page).locator("h2")).toBeFocused();
-    const clear = tables(page).getByRole("form", { name: /^filter / }).getByRole("button", { name: "clear" });
+    const clear = tables(page).getByRole("form", { name: /^search / }).getByRole("button", { name: "clear" });
     await clear.press("Enter");
     await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Alpha\s*, table$/);
     await expect(page.locator(".motion-swap__was")).toHaveCount(0);

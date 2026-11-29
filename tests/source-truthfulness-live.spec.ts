@@ -81,8 +81,8 @@ test("I2: a line passing beneath an unrelated answer is drawn through it, and it
     const details = tables(page).locator(".source-filter-options details");
     if (await details.getAttribute("open") === null) await details.locator("summary").click();
     await tables(page).getByRole("combobox", { name: "search columns" }).selectOption('"Title"');
-    await tables(page).getByRole("searchbox", { name: "filter posts", exact: true }).fill("lasso vs ridge");
-    await tables(page).getByRole("searchbox", { name: "filter posts", exact: true }).press("Enter");
+    await tables(page).getByRole("searchbox", { name: "search posts", exact: true }).fill("lasso vs ridge");
+    await tables(page).getByRole("searchbox", { name: "search posts", exact: true }).press("Enter");
     await tables(page).locator('[data-row-position="1"]').click();
     await expect(records(page)).toHaveCount(1);
     await expand(page, /^posts · ParentId, 3 rows, place on the canvas$/);

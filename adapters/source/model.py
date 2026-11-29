@@ -749,10 +749,10 @@ class SourceReader:
         rows = []
         for row in found:
             encoded = self.encode_row(db, name, row, state)
-            # The columns a condition names, then those where the text was found.
+            # Where the text was found. In filter mode the conditions are named by the
+            # request itself; marking their columns would mark every row.
             texted = [] if text is None else names if mode == "filter" else searched
-            encoded["matched_columns"] = searched if mode in {"primary_key", "reference"} else list(dict.fromkeys(
-                (searched if mode == "filter" else []) + [
+            encoded["matched_columns"] = searched if mode in {"primary_key", "reference"} else list(dict.fromkeys([
                 field for field in texted if
                 (row[field][1] == "text" and (text.casefold() in row[field][0].casefold() if case == "ignore" else text in row[field][0])) or
                 (row[field][1] == "integer" and integer is not None and row[field][0] == integer) or

@@ -32,7 +32,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
         const bootstraps = requests.filter((url) => url.pathname.endsWith('/session')).length;
         await shot(page, `${width}-opening-${motion}`);
         await chooseSourceTable(page, 'Track');
-        await expect(tables(page).getByRole('searchbox', { name: 'filter Track', exact: true })).toBeVisible();
+        await expect(tables(page).getByRole('searchbox', { name: 'search Track', exact: true })).toBeVisible();
         await expect(page.locator('.source-catalogue')).toHaveCount(0);
         await expect(tables(page).getByRole('combobox', { name: 'lookup mode' })).toHaveCount(0);
         await expect(reader(page).locator('.source-columns')).toContainText('NVARCHAR(200)');

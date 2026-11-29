@@ -55,7 +55,7 @@ export function SourceRowsView({ name, named, naming, actions, rowName, rows, er
     </div>
     <div className="table__scroll source-row-scroll" {...viewport} role="region" aria-label={`${name} rows`} tabIndex={0} aria-busy={!rows && !error}>
       {rows && (rows.returned === 0 ? <p>{search ? search.completion !== "complete" ? "filter incomplete" : offset > 0 ? "no further matches"
-        : search.search.mode === "reference" ? "no referencing rows in this capture" : `no matches · ${search.search.case === "match" ? "matches case" : "ignores case"}; NULL and BLOB excluded` : "no rows on this page"}</p> : <table className="table__data source-row-table"><thead><tr><th scope="col"><span className="sr-only">Window position</span></th>{rows.columns.map((column) => {
+        : search.search.mode === "reference" ? "no referencing rows in this capture" : search.search.mode === "filter" ? "no matches" : `no matches · ${search.search.case === "match" ? "matches case" : "ignores case"}; NULL and BLOB excluded` : "no rows on this page"}</p> : <table className="table__data source-row-table"><thead><tr><th scope="col"><span className="sr-only">Window position</span></th>{rows.columns.map((column) => {
           const sorted = order?.column === column.name ? order : null;
           // The arrow is the order's picture, hidden from speech: aria-sort says it. Its
           // place is kept when unsorted, so sorting never shifts the columns, and a
@@ -88,6 +88,9 @@ export function SourceRowsView({ name, named, naming, actions, rowName, rows, er
       {/* The order is said with the rows it orders, where it is seen whichever columns are
           scrolled into view; the header's third press undoes it. */}
       <span role="status">{error ? "page unavailable" : rows ? rows.returned ? <>{`${search ? "matches" : "rows"} ${offset + 1}–${offset + rows.returned}`}
+        {/* A filter's size, capped; a count that was not made is said, never shown as a number. */}
+        {search?.filter?.count && (search.filter.count.status === "exact" ? ` of ${search.filter.count.value!.toLocaleString("en-US")}`
+          : search.filter.count.status === "at_least" ? ` of ${search.filter.count.value!.toLocaleString("en-US")}+` : " · count unavailable")}
         {order && <span data-sorted-by> · by {order.column} <span aria-hidden="true">{order.desc ? "↓" : "↑"}</span><span className="sr-only">{order.desc ? "descending" : "ascending"}</span></span>}
         {rows.has_more ? " · more available" : search?.completion === "complete" ? " · no more matches" : search ? " · bounded results" : " · end"}</> : "0 rows" : "loading…"}</span>
       <button type="button" aria-disabled={!nextAvailable} onClick={() => { if (nextAvailable) onPage(rows!.next_offset!, limit); }}>next rows</button>

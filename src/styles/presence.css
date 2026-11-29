@@ -67,6 +67,22 @@
     var(--motion-emit-curve, ease-out) both;
 }
 
+/* Emit without travel: for something that comes into force in place (a chip in
+   a row of chips), where moving would read as the row moving. */
+@keyframes motion-emit-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.motion-emit--fade {
+  animation: motion-emit-fade var(--motion-emit-duration, 280ms)
+    var(--motion-emit-curve, ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-emit--fade { animation: none; }
+}
+
 .motion-swap {
   position: relative;
   min-width: 0;

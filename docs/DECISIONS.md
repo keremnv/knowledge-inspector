@@ -157,6 +157,10 @@ visible said the rows were sorted, and the chip squeezed the table name to one l
 **Three words, one meaning each.** *Find* searches every table (the canvas's find). *Filter* narrows the list on
 show: "filter tables…" on the table list, "filter span…" in a table. *Show* chooses what the canvas draws: the
 canvas's show/hide control, which was called "filter", is now "show" (Source only; World's canvas is unchanged).
+*Amended 2026-11-28:* four words. Once column conditions exist the text box is a search and the conditions are the
+filters, so: *find* searches every table (the canvas's find); *search* is text in the list in front of you ("search
+tables…", "search span…"); *filter* is conditions on columns ("+ filter", chips); *show* chooses what the canvas
+draws.
 
 **Name by** moves from the header bar to the bottom bar, between rows per page and keep all: a setting of the rows
 on show, where rows are placed.
@@ -240,5 +244,18 @@ said to be unavailable, never 0.
 
 **Related sets with conditions:** later; for now a related set's or a query's chip stands alone.
 
-**Status.** Decided (types and the count on 2026-11-28). The server mode is in `API_CONTRACT.md`, "Column filter".
+**As built (step 2).** A condition is edited where its chip stands, with no frame: the chip opens into its column,
+operator and value, and "+ filter" opens a new one at the end of the row. Chips are the bordered chip (table info,
+keep all): one control height for fields, chips, buttons and selects (`--control-height`). The search box's clear is
+an × inside the field, so the field keeps its width while typing, and "+ filter" keeps its place beside it. Rows
+underline only where the search text was found; the conditions are said by the chips. With no chips, the search box
+alone still sends the literal search, so the footer shows a count only once there is a condition.
+
+**Motion.** By the motion grammar (`src/styles/motion.ts`): a chip coming into force *emits*, opacity only, with no
+travel, since moving would read as the row moving (`.motion-emit--fade`); the editor opening is *hold*, immediate,
+because it answers the pointer directly; the rows do not move. Removing a chip is immediate: its place is taken by
+the reflow at once, so a fading copy would stand where nothing is.
+
+**Status.** Decided (types and the count on 2026-11-28). The server mode is in `API_CONTRACT.md`, "Column filter";
+the chips and "+ filter" are applied; the column menu and the single footer are next.
 

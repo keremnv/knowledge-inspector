@@ -293,7 +293,9 @@ class TestFilter(Fixture):
         self.assertEqual(self.refs(both), ['F2', 'F5'])
         with_text = self.filter(m, [self.c('outcome', 'is', 'met'), self.c('position', 'gt', '0')], text='s0')
         self.assertEqual(self.refs(with_text), ['F5'])
-        self.assertEqual(with_text['rows'][0]['matched_columns'], ['outcome', 'position', 'note'])
+        # Where the text was found; the conditions are named by the request.
+        self.assertEqual(with_text['rows'][0]['matched_columns'], ['note'])
+        self.assertEqual(both['rows'][0]['matched_columns'], [])
         self.assertEqual(with_text['search']['conditions'][0], self.c('outcome', 'is', 'met'))
         self.assertEqual(with_text['text_comparison']['policy'], 'casefold_v1')
         # Text alone is the search box as one more condition.
