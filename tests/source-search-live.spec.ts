@@ -109,10 +109,10 @@ test("real search retains duplicate and mixed rows, local view identities and tr
       await choose(page, "keyless"); await find(page, "keyless", "same");
       await expect(tables(page).getByRole("row")).toHaveCount(3);
       await tables(page).locator('[data-row-position="2"]').click();
-      await expect(reader(page)).toContainText("No registered source handle");
+      await expect(reader(page).locator(".world-reader__heading > p")).toHaveText(/^row \d+ · /);
       await choose(page, "computed", "view"); await find(page, "computed", "SAME");
       await tables(page).locator('[data-row-position="1"]').click();
-      await expect(reader(page)).toContainText("computed view output");
+      await expect(reader(page).locator(".world-reader__heading > p")).toHaveText("row 1 · view");
       await choose(page, "strange");
       await preciseSourceLookup(page);
       await tables(page).getByRole("combobox", { name: "lookup mode" }).selectOption("primary_key");
@@ -130,7 +130,7 @@ test("real search retains duplicate and mixed rows, local view identities and tr
       await page.goto(`${origin}/source`);
       await choose(page, "large"); await find(page, "large", "absent");
       await expect(tables(page).getByRole("alert")).toContainText("source_query_budget_exceeded");
-      await expect(tables(page)).toContainText("filter incomplete");
+      await expect(tables(page)).toContainText("search incomplete");
       await expect(tables(page)).not.toContainText("no matches");
       await shot(page, "budget-failure.png");
     }, { vm_steps: 10000 });

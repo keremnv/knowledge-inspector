@@ -13,18 +13,18 @@ import { useBrowserTheme } from "../world/useBrowserTheme";
 import { useNavigationFocus } from "../world/useNavigationFocus";
 import { worldChromeDockVars, worldShellStyle } from "../world/worldChrome";
 import { chromeClass, OverlayChromeProvider, OVERLAY_RANK, useDismissableLayer, useOverlayChrome } from "../world/worldOverlayChrome";
-import { CaptureDetails, Loading, Problem, RecordDetails, TableDetails } from "./SourceDetails";
+import { CaptureDetails, Cause, Loading, Problem, RecordDetails, TableDetails } from "./SourceDetails";
 import { ReaderDisclosure } from "../world/ReaderDisclosure";
 import { SourceReaderPanel, useSourceScroll, type SourceScrollPosition } from "./SourcePanel";
 import { SourceFind, emptySourceFind, keepAllShown, type SourceFindDraft } from "./SourceFind";
 import { SourceRowsView } from "./SourceRowsView";
 import { BulkOutcomeNote, type BulkOutcome } from "./SourceOutcome";
-import { identityBlocksPlacement, identityExplanation, readFailure, stoppedRecovery } from "./sourceExplain";
+import { identityBlocksPlacement, identityExplanation, readFailure, stoppedRecovery, tableCause } from "./sourceExplain";
 import { IncomingLedger, IncomingReferences, OutgoingReferences, ReferenceActions, ReferenceDetails, addressableReference, incomingColumns, incomingCountText, referenceName } from "./SourceReferences";
 import { DISCOVERY_PAGE, useIncomingDiscovery, useOutgoingDiscovery } from "./useReferenceDiscovery";
 import { sourcePresentation, sourceRecordLink } from "./sourcePresentation";
 import { SourceCanvas } from "./SourceCanvas";
-import { schemaNamed, SOURCE_SHOW_DEFAULT, SourceFieldList, SourcePlacement, SourceShowBand, SourceUnplaceable, type SourceShow } from "./SourceFieldControls";
+import { schemaNamed, SOURCE_SHOW_DEFAULT, SourceFieldList, SourcePlacement, SourceShowBand, type SourceShow } from "./SourceFieldControls";
 import { SourceGlobalFind } from "./SourceGlobalFind";
 import { schemaElement, sourceSchemaField } from "./sourceSchemaField";
 import { Instrument } from "../world/Instrument";
@@ -116,15 +116,16 @@ function placeableTable(item: Relation): boolean {
  * is recorded as constraints: the data may still hold relationships no
  * declaration names.
  */
-function declaredStructureNote(relations?: Relation[]): string | null {
+/** What the whole file does not declare, as a label for the table list's caption and its one sentence (copy table I17). */
+function declaredStructureNote(relations?: Relation[]): { label: string; sentence: string } | null {
   const tables = (relations ?? []).filter((item) => item.kind === "table" && item.read_status === "available");
   if (!tables.length) return null;
   const keys = tables.some((item) => (item.primary_key?.length ?? 0) > 0);
   const references = tables.some((item) => (item.foreign_keys?.length ?? 0) > 0);
-  const caveat = " This describes the recorded constraints only, not whether the data relates.";
-  if (!keys && !references) return "This file declares no primary keys and no foreign keys. Its tables can be read, but records cannot be placed on the canvas or followed through declared references." + caveat;
-  if (!keys) return "This file declares no primary keys. Its tables and declared references can be read, but no record can be placed on the canvas or followed." + caveat;
-  if (!references) return "This file declares no foreign keys. Records can be placed on the canvas, but there are no declared references to follow." + caveat;
+  const caveat = " This describes what the file declares, not whether its data relates.";
+  if (!keys && !references) return { label: "no primary keys · no foreign keys", sentence: "No record can be placed or followed." + caveat };
+  if (!keys) return { label: "no primary keys", sentence: "No record can be placed on the canvas or followed." + caveat };
+  if (!references) return { label: "no foreign keys", sentence: "Records can be placed, but there are no declared references to follow." + caveat };
   return null;
 }
 
@@ -632,7 +633,7 @@ function Workspace({ context }: { context: SourceContext }) {
   // that matches no verified row opens nothing and says so.
   const [recordLink] = useState(() => sourceRecordLink(window.location.search));
   const [linkNote, setLinkNote] = useState<string | null>(() =>
-    recordLink && "problem" in recordLink ? `the linked record was not opened: ${recordLink.problem}` : null);
+    recordLink && "problem" in recordLink ? `link not opened · ${recordLink.problem}` : null);
   // A lookup refused only because the service was busy can be asked again.
   const [linkRetry, setLinkRetry] = useState(false);
   const [linkAttempt, setLinkAttempt] = useState(0);
@@ -651,12 +652,11 @@ function Workspace({ context }: { context: SourceContext }) {
           cell.column === key[index].column && cell.storage_class === key[index].storage_class &&
           "exact" in cell && cell.exact === key[index].exact));
         if (page.name !== table || exact.length !== 1) {
-          setLinkNote(exact.length ? `the linked record was not opened: more than one ${table} row has that key`
-            : `the linked record was not found: no ${table} row has that key in this capture`);
+          setLinkNote(exact.length ? "link not opened · several rows have that key" : "link not found");
           return;
         }
         const found = exact[0];
-        if (!found.record_id) { setLinkNote(`the linked ${table} row has no verified record identity in this session`); return; }
+        if (!found.record_id) { setLinkNote("linked row has no record identity"); return; }
         // The first restorable state: nothing before it to go back to.
         leaveSubject();
         setPlacedSubject({ recordId: found.record_id, table, key: found.key }); setRow(null); openReader();
@@ -664,7 +664,7 @@ function Workspace({ context }: { context: SourceContext }) {
         setLinkNote(null);
       } catch (error) {
         if (controller.signal.aborted) return;
-        setLinkNote(`the linked record was not opened: ${error instanceof SourceReadError ? error.code : "the read failed"}`);
+        setLinkNote(`link not opened · ${readFailure(error instanceof Error ? error : new Error(String(error))).label}`);
         if (error instanceof SourceReadError && readFailure(error).recovery === "retry") { linkFollowed.current = false; setLinkRetry(true); }
       }
     })();
@@ -1093,8 +1093,12 @@ function Workspace({ context }: { context: SourceContext }) {
   const setShown = !!setKey && expansionShown(field, setKey);
   const readerTitle = observationSubject ? "reference" : readerTable ?? "reader";
   const readerKey = placedSubject?.key ?? row?.key;
-  const readerCaption = observationSubject ? observation ? referenceName(observation) : "loading reference…" : !readerRecordSubject ? readerRelation?.kind === "view" ? "view · computed output" : readerRelation?.kind : handle && readerKey ? sourceKeyText(readerKey)
-    : `row ${offset + (row ? windowRows?.rows.indexOf(row) ?? 0 : 0) + 1} · this page only`;
+  // A table's or a row's cause is said beside it, in the one label it has everywhere (copy table I2, I14, I16).
+  const readerCause = tableCause(readerRelation?.kind, windowRows?.identity ?? readerRelation?.identity)?.short;
+  const readerCaption = observationSubject ? observation ? referenceName(observation) : "loading…"
+    : !readerRecordSubject ? [readerRelation?.kind, readerCause !== readerRelation?.kind ? readerCause : null].filter(Boolean).join(" · ") || undefined
+    : handle && readerKey ? sourceKeyText(readerKey)
+    : `row ${offset + (row ? windowRows?.rows.indexOf(row) ?? 0 : 0) + 1}${readerCause ? ` · ${readerCause}` : ""}`;
   const readerActions = observationSubject ? observationResult?.error ? null
     : observation && <ReferenceActions observation={observation} childReady={!!record} visible={!!shownReference} pending={!!activePlacement?.pending}
       onCancel={() => {
@@ -1107,19 +1111,19 @@ function Workspace({ context }: { context: SourceContext }) {
 
     : record && readerRecordSubject ? <SourcePlacement placed={shownPlaced} onShow={showOnCanvas} onRemove={() => shownPlaced && removeMark(shownPlaced.elementId, '#source-reader .motion-swap__is [data-placement="show"]')} /> : null;
   const readerBody = observationSubject ? observationResult?.error ? <Problem error={observationResult.error} onRetry={observationResult.retry} />
-    : observation ? <ReferenceDetails observation={observation} context={context} childReady={!!record} childError={recordResult?.error} onRetryChild={recordResult?.retry} pending={!!activePlacement?.pending} error={activePlacement?.error}
+    : observation ? <ReferenceDetails observation={observation} childReady={!!record} childError={recordResult?.error} onRetryChild={recordResult?.retry} pending={!!activePlacement?.pending} error={activePlacement?.error}
       onRetryPlacement={() => void showReference()}
       drawn={!!shownReference} ends={observation.parent?.record_id ? {
         child: nameOf(observation.grounding.table, observation.grounding.key, observation.child_record_id),
         parent: nameOf(observation.parent.name, observation.parent.key, observation.parent.record_id),
         onChild: openChild, onParent: openParent } : undefined} /> : <Loading />
     : !readerTable || !readerRelation ? <CaptureDetails context={context} />
-    : !readerRecordSubject ? <><TableDetails relation={readerRelation} identity={windowRows?.identity} /><CaptureDetails context={context} /></>
-    : !handle && row ? <><SourceUnplaceable relation={readerRelation} identity={windowRows?.identity} /><RecordDetails row={row} relation={readerRelation} context={context} identity={windowRows?.identity} columns={windowRows?.columns} /></>
+    : !readerRecordSubject ? <TableDetails relation={readerRelation} identity={windowRows?.identity} />
+    : !handle && row ? <RecordDetails row={row} relation={readerRelation} identity={windowRows?.identity} columns={windowRows?.columns} />
     : recordResult?.error ? <Problem error={recordResult.error} onRetry={recordResult.retry} />
     : record ? <>{activePlacement?.error && <div className="source-placement-problem" data-placement-problem>
       <Problem error={activePlacement.error} onRetry={() => lastPlacement.current?.()} /></div>}
-    <RecordDetails row={record} record={record} relation={readerRelation} context={context} reach={reach} onReach={(observation) => void reachReference(observation)} nameOf={nameOf}>
+    <RecordDetails row={record} record={record} relation={readerRelation} reach={reach} onReach={(observation) => void reachReference(observation)} nameOf={nameOf}>
       {record.actions.incoming_references && <IncomingReferences groups={incomingDiscovery?.total !== null ? incomingDiscovery?.items : undefined} done={!!incomingDiscovery?.done}
         capped={incomingDiscovery?.capped} error={incomingDiscovery?.error} onRetry={incomingDiscovery?.retry} following={following}
         open={!catalogueVisible && incoming?.parent.recordId === record.record_id && relation?.name === incoming.declaration.child_table ? incoming.declaration.declaration_id : null}
@@ -1167,16 +1171,16 @@ function Workspace({ context }: { context: SourceContext }) {
     </div></header>
     <div className="source-stage" ref={stageRef}>
       <section className="source-canvas" tabIndex={-1} aria-label="Source canvas" data-unobscured={layout.canvas} data-camera-insets={JSON.stringify(layout.camera)}>
-        {!schemaView && restore.reading && <p className="source-restore" role="status">restoring the canvas…</p>}
+        {!schemaView && restore.reading && <p className="source-restore" role="status">restoring…</p>}
         {linkNote && <div className="source-restore source-restore--problem" role="alert" data-record-link-problem><p>{linkNote}</p>
           {linkRetry && <TableAction className="source-retry" data-retry onClick={() => { setLinkNote(null); setLinkAttempt((count) => count + 1); }}>try again</TableAction>}</div>}
-        {!schemaView && restore.field && restore.field === field && (restore.restored || restore.lost || restore.unplaceable) ? <p className="source-restore" role="status">
-          restored {restore.restored} {restore.restored === 1 ? "record" : "records"} from the last visit
-          {restore.lost ? ` · ${restore.lost} not found in this capture` : ""}{restore.unplaceable ? ` · ${restore.unplaceable} cannot be placed in this session` : ""}
+        {/* A restore that brought everything back is silent: the canvas shows it. Only what did not come back is said. */}
+        {!schemaView && restore.field && restore.field === field && (restore.lost || restore.unplaceable || restore.lostConnections) ? <p className="source-restore" role="status">
+          restore incomplete{restore.lost ? ` · ${restore.lost} not found` : ""}{restore.unplaceable ? ` · ${restore.unplaceable} cannot be placed` : ""}
           {restore.lostConnections ? ` · ${restore.lostConnections} ${restore.lostConnections === 1 ? "connection" : "connections"} not restored` : ""}</p> : null}
         {restore.unread && <div className="source-restore source-restore--problem" role="alert" data-restore-problem>
-          <p>the canvas from your last visit could not be read yet: {readFailure(restore.unread).sentence} It is kept as it was.
-            <small className="source-problem__code"> details · <code>{(restore.unread as SourceReadError).code}</code></small></p>
+          <p>restore pending · {readFailure(restore.unread).label}
+            <small className="source-problem__code"> · <code>{(restore.unread as SourceReadError).code}</code></small></p>
           <TableAction className="source-retry" onClick={retryRestore}>try again</TableAction>
           <TableAction onClick={() => setRestore({ reading: false })}>start without it</TableAction></div>}
         {/* Both canvases stay mounted once drawn, the one not in view parked,
@@ -1192,8 +1196,7 @@ function Workspace({ context }: { context: SourceContext }) {
           <SourceCanvas standing inverted fit namedAtRest={schemaNamed(show)} handleName="__sourceSchemaGraph" cameraRoom={`${sourceCameraRoom(context)}:schema`} presentation={presentation} labels={schemaLabels} field={schemaField} mode={mode}
             selected={schemaSelected} reveal={null} insets={layout.camera} onSelect={chooseSchemaMark} onRemove={() => {}}
             onPositions={(moved, dropped) => setSchemaField((current) => current && moveSourceRecords(current, moved, dropped))} /></div>}
-        {schemaView && declarationNote && <p className="source-declared-note" data-declared-note>{declarationNote}</p>}
-        {schemaView && !schemaRead?.data && <p className="source-restore" role="status">{schemaRead?.error ? "the schema could not be read" : "reading the schema…"}</p>}
+        {schemaView && !schemaRead?.data && <p className="source-restore" role="status">{schemaRead?.error ? "schema unavailable" : "reading the schema…"}</p>}
         {schemaView && schemaRead?.error && <div className="source-schema-problem"><Problem error={schemaRead.error} onRetry={schemaRead.retry} /></div>}
         {invitation.mounted && <div className={`source-quiet motion-layer motion-layer--fade${invitation.shown ? " is-in" : ""}`} aria-hidden={!invitation.shown} inert={!invitation.shown || undefined} style={canvasStyle}><h1 tabIndex={-1}>choose a table to inspect</h1></div>}
         {!fatal && <Instrument>
@@ -1202,34 +1205,34 @@ function Workspace({ context }: { context: SourceContext }) {
           {/* World's: nothing to press on the empty canvas, whose screen the schema
               is; with records, "schema" enters it and "clear" leaves. */}
           {hasRecords && (schemaView
-            ? <div className="instrument__group" role="group" aria-label="Clear focus"><button type="button" onClick={() => setSchemaView(false)} title="Back to the records on the canvas">clear</button></div>
-            : <div className="instrument__group" role="group" aria-label="View"><button type="button" onClick={() => setSchemaView(true)} title="Every table and its declared foreign keys">schema</button></div>)}
+            ? <div className="instrument__group" role="group" aria-label="Clear focus"><button type="button" onClick={() => setSchemaView(false)} title="back to the records on the canvas">clear</button></div>
+            : <div className="instrument__group" role="group" aria-label="View"><button type="button" onClick={() => setSchemaView(true)} title="every table and its declared foreign keys">schema</button></div>)}
           {schemaView ? <SourceShowBand schema show={show} tables={[]} onShow={setShow} />
             : field.records.length > 0 && <SourceShowBand show={show} tables={[...tablesOnCanvas]} onShow={setShow} />}
           {!schemaView && field.records.length > 0 && <SourceFieldList records={field.records} names={recordNames} references={field.references} selected={selectedElement}
             onSelect={(elementId) => selectMark(elementId, true)} onRemove={removeFromList} onSeparate={separate} onUndoSeparate={undoSeparate} />}
         </Instrument>}
       </section>
-      {fatal ? <div className="source-fatal"><h2 tabIndex={-1} data-focus-subject>source reads stopped</h2><Problem error={fatal} /><p data-stopped-recovery>Nothing was read from another capture or the original file, and the canvas was cleared. {stoppedRecovery(fatal)}</p></div> : <>
+      {fatal ? <div className="source-fatal"><h2 tabIndex={-1} data-focus-subject>reads stopped</h2><Problem error={fatal} /><p data-stopped-recovery>Nothing was read from another capture or the original file, and the canvas was cleared. {stoppedRecovery(fatal)}</p></div> : <>
         <OverlayPanel id="source-tables" title="tables" open={layout.tables.open} onToggle={(open) => open ? openTables() : setTablesOpen(false)} handleWhen="closed" width={layout.tables.width} onWidthChange={(size) => { setTablesWidth(size); setPrimary("tables"); storePanelSize("ki.source.tables.width", size); }} minWidth={SOURCE_DOCK_MIN} maxWidth={layout.tables.maxWidth} reserve={layout.right} flush surface="panel">
           <div className="table source-dock"><div className="source-table-slot"><Swap id={tableSubject} className="motion-swap--fill">
             {catalogueVisible ? <div className="source-table-view">
               <TableHeader className="source-catalogue-heading" title="tables" heading onClose={() => setTablesOpen(false)}
-                meta={counts ? `${counts.tables} tables · ${counts.views} views${counts.unsupported_virtual_or_shadow ? ` · ${counts.unsupported_virtual_or_shadow} unsupported objects` : ""}` : undefined}
+                meta={counts ? `${counts.tables} tables · ${counts.views} views${counts.unsupported_virtual_or_shadow ? ` · ${counts.unsupported_virtual_or_shadow} unsupported objects` : ""}${declarationNote ? ` · ${declarationNote.label}` : ""}` : undefined}
                 subjects={history.length > 0 && <nav className="table__subjects" aria-label="table navigation"><PanelBack onBack={(event) => goBack(event.detail === 0)} /></nav>} />
               {/* The search stands where a table's filter stands: moving from the catalogue to a table keeps the panel's structure. */}
               <TableSearch value={catalogueQuery} onChange={setCatalogueQuery} label="search tables" placeholder="search tables…" clearLabel="clear" />
               <div className="table__scroll table__scroll--flow source-catalogue" {...catalogueViewport}>
-                {declarationNote && <p className="source-limitation" data-declared-note>{declarationNote}</p>}
+                {declarationNote && <Cause label={declarationNote.label} sentence={declarationNote.sentence} data-declared-note />}
                 {overview?.error && <Problem error={overview.error} onRetry={overview.retry} />}
-                <div className="table__filters source-placement-filter"><span>Canvas placement</span>
-                  <MenuButton label="Canvas placement" value={placementFilter} onChange={setPlacementFilter} options={[
-                    { value: "all", label: "All tables" }, { value: "placeable", label: "Can place on canvas" }, { value: "other", label: "Cannot place on canvas" }]} />
+                <div className="table__filters source-placement-filter">
+                  <MenuButton label="Canvas placement" prefix="placement" value={placementFilter} onChange={setPlacementFilter} options={[
+                    { value: "all", label: "all tables" }, { value: "placeable", label: "can be placed" }, { value: "other", label: "cannot be placed" }]} />
                   <span role="status">{shownTables.length} of {catalogue?.data?.relations.length ?? 0}{catalogue?.data && catalogue.data.total > catalogue.data.relations.length ? " on this page" : ""}</span></div>
                 {catalogue?.error ? <Problem error={catalogue.error} onRetry={catalogue.retry} /> : catalogue?.data ? <>
-                  {(catalogueQuery || placementFilter !== "all") && !shownTables.length && <p className="table__empty">No tables match.</p>}
+                  {(catalogueQuery || placementFilter !== "all") && !shownTables.length && <p className="table__empty">no tables match</p>}
                   <div className="table__catalogue source-table-list" aria-label="table catalogue">{shownTables.map((item) => <button type="button" className="table__row" data-loaded key={item.name} aria-pressed={relation?.name === item.name} data-present={wholeTables.has(item.name) || undefined}
-                    title={tablesOnCanvas.has(item.name) ? `${wholeTables.has(item.name) ? "Every row is on the canvas. " : ""}Right-click takes every row of ${item.name} off the canvas` : undefined}
+                    title={tablesOnCanvas.has(item.name) ? `${wholeTables.has(item.name) ? "every row is on the canvas · " : ""}right-click takes it off the canvas` : undefined}
                     onContextMenu={tablesOnCanvas.has(item.name) ? (event) => { event.preventDefault(); takeOffTable(item.name); } : undefined}
                     onClick={(event) => choose(item, event.detail === 0)}><span title={item.name}>{item.name}</span><span className="table__origin">{item.kind}{item.read_status === "unsupported" && " · unsupported"}</span></button>)}</div>
                   {catalogue.data.total === 0 && <p>no tables or views</p>}
@@ -1242,7 +1245,8 @@ function Workspace({ context }: { context: SourceContext }) {
               {/* World's catalogue footer: one action takes everything off the canvas. */}
               <TableFooter className="table__foot source-canvas-clear"><button type="button" disabled={!field.records.length} onClick={clearCanvas} title="Clear the canvas">clear</button></TableFooter>
             </div> : relation ? <div className="source-table-view">
-              <TableHeader className="source-table-heading" title={relation.name} heading onClose={() => setTablesOpen(false)} subjects={<nav className="table__subjects" aria-label="table navigation">
+              <TableHeader className="source-table-heading" title={relation.name} heading
+                meta={tableCause(relation.kind, windowRows?.identity ?? relation.identity)?.short /* the table's cause, beside its name (copy table I1–I10) */} onClose={() => setTablesOpen(false)} subjects={<nav className="table__subjects" aria-label="table navigation">
                 <TableAction data-catalogue onClick={showCatalogue}>tables</TableAction>
                 {history.length > 0 && <PanelBack onBack={(event) => goBack(event.detail === 0)} />}
               </nav>} actions={<>

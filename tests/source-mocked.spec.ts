@@ -123,17 +123,17 @@ for (const field of ["generation", "session", "capture_digest", "source_namespac
     const bootstraps = requests.filter((url) => url.pathname.endsWith("/session")).length;
     await choose(page, "Alpha");
     await expect(page.getByRole("alert")).toContainText("source_context_mismatch");
-    await expect(page.getByRole("heading", { name: "source reads stopped" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "reads stopped" })).toBeVisible();
     await expect(page.locator("#source-reader")).toHaveCount(0);
     expect(requests.filter((url) => url.pathname.endsWith("/session"))).toHaveLength(bootstraps);
   });
 }
 
 for (const [status, code, message] of [
-  [410, "source_session_missing_or_expired", "This source session has ended"],
-  [503, "source_capture_missing", "The private capture of the file is missing, changed or unreadable"],
+  [410, "source_session_missing_or_expired", "session ended"],
+  [503, "source_capture_missing", "capture unavailable"],
   [422, "unsupported_source_operation", "not supported"],
-  [500, "source_server_failure", "The source service could not complete this read"],
+  [500, "source_server_failure", "service error"],
 ] as const) {
   test(`bootstrap ${status} is explicit and never falls back to World`, async ({ page }) => {
     const world: string[] = [];
@@ -149,7 +149,7 @@ for (const [status, code, message] of [
 test("disconnected source and invalid JSON are explicit errors", async ({ page }) => {
   await page.route("**/source/v1/session", (route) => route.abort("connectionrefused"));
   await page.goto("/source");
-  await expect(page.getByRole("alert")).toContainText("The source service did not answer");
+  await expect(page.getByRole("alert")).toContainText("service not answering");
   await page.unroute("**/source/v1/session");
   await page.route("**/source/v1/session", (route) => route.fulfill({ body: "not JSON", contentType: "text/plain" }));
   await page.reload();
@@ -247,9 +247,9 @@ test("unsupported catalogue metadata remains unavailable rather than an invented
   });
   await page.goto("/source");
   await tables(page).getByRole("button", { name: "Unknown virtual · unsupported", exact: true }).click();
-  await expect(reader(page)).toContainText("key · metadata unavailable");
-  await expect(reader(page)).toContainText("reference metadata unavailable");
-  await expect(reader(page)).toContainText("column metadata unavailable");
+  await expect(reader(page)).toContainText("key · unavailable");
+  await expect(reader(page)).toContainText("references unavailable");
+  await expect(reader(page)).toContainText("columns unavailable");
   await expect(reader(page)).not.toContainText("key · none declared");
   await expect(reader(page)).not.toContainText("none declared");
   expect(requests.some((url) => url.pathname.endsWith("/rows"))).toBe(false);
@@ -279,7 +279,7 @@ test("an exact record payload from another table is refused even with a matching
   await page.goto("/source"); await choose(page, "Alpha");
   await tables(page).locator('[data-row-position="1"]').click();
   await expect(page.getByRole("alert")).toContainText("source_context_mismatch");
-  await expect(page.getByRole("heading", { name: "source reads stopped" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "reads stopped" })).toBeVisible();
 });
 
 type SourceMotionFrame = {
@@ -352,14 +352,15 @@ for (const motion of ["reduce", "no-preference"] as const) {
     test.use({ reducedMotion: motion });
 
     test("record snapshots retain their own key, exact values, disclosures and viewport without restarting reads", async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 700 });
+      // Short enough that the record, with two disclosures open, scrolls.
+      await page.setViewportSize({ width: 1440, height: 480 });
       const requests = await mock(page);
       await page.goto("/source"); await choose(page, "Alpha");
       await tables(page).locator('[data-row-position="1"]').click();
       await expect(reader(page).locator(".source-cells code")).toHaveText("9007199254740992");
       await reader(page).getByText("identity details", { exact: true }).click();
-      await reader(page).getByText("source details", { exact: true }).click();
-      await expect(reader(page).locator("dt").filter({ hasText: /^idle expiry$/ }).locator("+ dd")).toHaveText("3600 seconds");
+      // Capture details are said once, in the table list (copy table A7); the record keeps its own disclosures.
+      await reader(page).getByText("value details", { exact: true }).click();
       await expect(reader(page).locator("details[open]")).toHaveCount(2);
       await reader(page).locator(".source-reader-body").evaluate((node) => { node.scrollTop = node.scrollHeight; });
       await expect.poll(() => reader(page).locator(".source-reader-body").evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
@@ -463,13 +464,13 @@ for (const motion of ["reduce", "no-preference"] as const) {
       });
       await page.goto("/source"); await choose(page, "Alpha");
       await tables(page).locator('[data-row-position="1"]').click();
-      await expect(reader(page).locator(".world-reader__heading > p")).toHaveText("row 1 · this page only");
+      await expect(reader(page).locator(".world-reader__heading > p")).toHaveText("row 1 · no primary key");
       await tables(page).locator('[data-row-position="2"]').click();
-      await expect(reader(page).locator(".world-reader__heading > p")).toHaveText("row 2 · this page only");
-      await expect(reader(page)).toContainText("No registered source handle");
+      await expect(reader(page).locator(".world-reader__heading > p")).toHaveText("row 2 · no primary key");
+      await expect(reader(page).locator(".world-reader__heading > p")).toHaveText(/^row \d+ · /);
       await pick(tables(page), "rows per page", "1");
       await tables(page).locator('[data-row-position="1"]').click();
-      await expect(reader(page).locator(".world-reader__heading > p")).toHaveText("row 1 · this page only");
+      await expect(reader(page).locator(".world-reader__heading > p")).toHaveText("row 1 · no primary key");
       await expect(reader(page).locator(".source-cells code")).toHaveText("duplicate");
       expect(requests.some((url) => url.pathname.endsWith("/record"))).toBe(false);
     });
@@ -687,12 +688,12 @@ for (const failure of ["session", "generation", "capture_digest", "source_namesp
     await tables(page).getByRole("searchbox").fill("test");
     await tables(page).locator(".source-find input[type=search]").press("Enter");
     if (failure === "budget") {
-      await expect(tables(page)).toContainText("filter incomplete");
+      await expect(tables(page)).toContainText("search incomplete");
       await expect(tables(page)).not.toContainText("no matches");
       await tables(page).getByRole("form", { name: /^search / }).getByRole("button", { name: "clear" }).click();
       await expect(tables(page).locator('[data-row-position="1"]')).toBeVisible();
     } else {
-      await expect(page.getByRole("heading", { name: "source reads stopped" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "reads stopped" })).toBeVisible();
       await expect(page.locator(".source-find")).toHaveCount(0);
     }
     expect(requests.filter((url) => url.pathname.endsWith("/session"))).toHaveLength(bootstraps);

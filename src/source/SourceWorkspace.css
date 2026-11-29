@@ -255,3 +255,22 @@
 /* Text controls answer hover as chips do: muted to ink. */
 .source-text__more:hover, .source-json__more:hover,
 .source-workspace .reader-disclosure > summary:hover { color: var(--ink); }
+
+/* Prose cleanup (DECISIONS 2026-11-28): a cause is its label; its one sentence is under the label's own disclosure. */
+.source-cause { margin: .35rem 0; font-size: var(--type-label); }
+.source-cause > summary { color: var(--ink-muted); }
+.source-cause[open] > summary { color: var(--ink); }
+.source-cause > p { margin: .25rem 0 0; }
+.source-problem > p { margin: 0; }
+.source-problem__details { margin-top: .25rem; }
+.source-problem__details > p { margin: .2rem 0; }
+.source-search-note, .source-table-key { font-size: var(--type-label); color: var(--ink-muted); }
+.source-search-note > span, .source-table-key > span { color: var(--ink-muted); }
+.source-pager .source-pager__cause { margin: 0; align-self: center; }
+.source-pager .source-pager__cause[open] { flex: 1 1 100%; order: 10; }
+/* The schema view's legend, in its show band. */
+.source-legend { display: grid; gap: 6px; margin: 0; text-align: left; }
+.source-legend > div { display: grid; gap: 1px; }
+.source-legend dt { color: var(--ink); }
+.source-legend dd { margin: 0; }
+.nodefind__row--scope { color: var(--ink-muted); }

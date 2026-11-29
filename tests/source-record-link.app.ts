@@ -96,7 +96,7 @@ test.describe("record links", () => {
   test("a key that is only a prefix, a different case or absent opens nothing and says so", async ({ page }) => {
     for (const exact of ["ada", "ADA:LOVELACE", "grace:hopper"]) {
       await page.goto(link(base, "author", [{ column: "author_id", storage_class: "text", exact }]));
-      await expect(problem(page)).toContainText("was not found");
+      await expect(problem(page)).toContainText("link not found");
       await expect(page.locator("[data-field-record]")).toHaveCount(0);
     }
   });
@@ -109,7 +109,7 @@ test.describe("record links", () => {
     await page.goto(link(base, "author", [{ column: "author_id", storage_class: "real", exact: "1" }]));
     await expect(problem(page)).toContainText("must be exactly");
     await page.goto(link(base, "no_such_table", [{ column: "id", storage_class: "text", exact: "x" }]));
-    await expect(problem(page)).toContainText("was not opened");
+    await expect(problem(page)).toContainText("link not opened");
     await expect(page.locator("[data-field-record]")).toHaveCount(0);
   });
 

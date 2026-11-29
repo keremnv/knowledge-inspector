@@ -29,14 +29,14 @@ type Item = { kind: "table"; relation: Relation } | { kind: "hit"; hit: SourceFi
 /** A failed request: its question, and where it was continuing from. */
 type Failed = { error: Error; text: string; cursor: string | null; serial: number };
 
-/** Why a table was not searched, in plain words; the code stays beside it. */
+/** Why a table was not searched, as its label (copy table N2–N5); an unknown reason is said by its code. */
 const SKIPPED: Record<string, string> = {
-  find_budget_exceeded: "too large to search here; use its table's filter",
-  source_query_budget_exceeded: "its search ran out of its query limit; use its table's filter",
-  unsupported_virtual_source: "a virtual table, which is not read",
-  unsupported_source_operation: "could not be searched",
+  find_budget_exceeded: "not searched · too large",
+  source_query_budget_exceeded: "not searched · query limit",
+  unsupported_virtual_source: "not searched · virtual table",
+  unsupported_source_operation: "not searched",
 };
-const skippedText = (table: Answer["skipped"][number]) => SKIPPED[table.reason] ? `${SKIPPED[table.reason]} · ${table.reason}` : table.reason;
+const skippedText = (table: Answer["skipped"][number]) => SKIPPED[table.reason] ?? `not searched · ${table.reason}`;
 type Asked = { text: string; relations: Relation[]; hits: SourceFindHit[]; next: string | null; stoppedEarly: boolean; skipped: Answer["skipped"] };
 
 export function SourceGlobalFind({ find, onPick, onPickTable, nameOf, onFailure }: {
@@ -131,12 +131,12 @@ export function SourceGlobalFind({ find, onPick, onPickTable, nameOf, onFailure 
       <span className="nodefind__label">{nameOf(item.hit)}</span>
       <span className="nodefind__anchor">{item.hit.cells.map((cell) => `${cell.column} ${sourceValueText(cell)}`).join(" · ")}</span>
     </> : item.kind === "retry" ? <span className="nodefind__label">{busy ? "searching…" : "try again"}</span>
-    : <span className="nodefind__label">{busy ? "searching…" : asked?.stoppedEarly ? "the search stopped early · continue" : "more results"}</span>}
+    : <span className="nodefind__label">{busy ? "searching…" : asked?.stoppedEarly ? "stopped early · continue" : "more results"}</span>}
   </li>;
 
   return <div className="nodefind source-global-find" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setOpen(false); }}>
     <input className="nodefind__input" type="text" role="combobox" aria-label="Find tables and records" placeholder="find…"
-      title={failed ? `${asked ? "could not continue: " : ""}${failed.sentence}` : "Tables by name, records by any value; ignores case"}
+      title={failed ? `search stopped · ${failed.label}` : undefined}
       aria-expanded={presence.mounted} aria-controls={listId} aria-autocomplete="list"
       aria-activedescendant={open && items[active] ? `${listId}-${active}` : undefined}
       aria-describedby={failed ? problemId : undefined} aria-invalid={failed ? true : undefined}
@@ -154,21 +154,24 @@ export function SourceGlobalFind({ find, onPick, onPickTable, nameOf, onFailure 
       }} />
     {/* Said once, by the field: the open list shows it, and so does the field's title while it is closed. */}
     {failed && <p key={problem!.serial} className="source-find-problem sr-only" role="alert" id={problemId} data-find-problem>
-      {asked ? "could not continue: " : ""}{failed.sentence}<span className="source-problem__code"> · {failed.code}</span></p>}
+      search stopped · {failed.label}<span className="source-problem__code"> · {failed.code}</span></p>}
     {presence.mounted && <ul id={listId} role="listbox" aria-label="found tables and records"
       className={`nodefind__list motion-layer motion-layer--fade${presence.shown ? " is-in" : ""}`}>
+      {/* What the find looks through, said once, at the top of its list (copy table N1). */}
+      <li className="nodefind__row nodefind__row--empty nodefind__row--scope" role="presentation">tables by name · records by any value · ignores case</li>
       {failed && !asked ? <>
-          <li className="nodefind__row nodefind__row--empty" role="presentation">{failed.sentence}</li>
+          <li className="nodefind__row nodefind__row--empty" role="presentation">search stopped · {failed.label}</li>
           {items.map(option)}
         </>
-        : !asked || asked.text !== text ? <li className="nodefind__row nodefind__row--empty" role="presentation">searching every table…</li>
+        : !asked || asked.text !== text ? <li className="nodefind__row nodefind__row--empty" role="presentation">searching…</li>
         : <>
           {items.map(option)}
-          {failed && <li className="nodefind__row nodefind__row--empty" role="presentation">could not continue: {failed.sentence}</li>}
+          {failed && <li className="nodefind__row nodefind__row--empty" role="presentation">search stopped · {failed.label}</li>}
           {!asked.hits.length && !asked.relations.length && !asked.next && !failed && <li className="nodefind__row nodefind__row--empty" role="presentation">
-            {asked.skipped.length ? "no matches in the tables searched" : "no tables or records match"}</li>}
-          {asked.skipped.length > 0 && <li className="nodefind__row nodefind__row--empty" role="presentation">
-            not searched: {asked.skipped.map((table) => `${table.table} (${skippedText(table)})`).join(", ")}</li>}
+            {asked.skipped.length ? `no matches · ${asked.skipped.length} ${asked.skipped.length === 1 ? "table" : "tables"} not searched` : "no matches"}</li>}
+          {asked.skipped.map((table) => <li key={table.table} className="nodefind__row nodefind__row--empty" role="presentation" data-not-searched>
+            {table.table} · {skippedText(table)}</li>)}
+          {asked.skipped.length > 0 && <li className="nodefind__row nodefind__row--empty" role="presentation">search those from their own tables</li>}
         </>}
     </ul>}
   </div>;

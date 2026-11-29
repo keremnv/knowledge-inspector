@@ -77,7 +77,7 @@ test("O8.4 right-click takes a marked row, or every row of a table, off the canv
     await expect(records(page)).toHaveText(["MediaType 1", "MediaType 3"]);
     await tables(page).locator("[data-catalogue]").click();
     const mediaType = page.getByRole("button", { name: "MediaType table", exact: true });
-    await expect(mediaType).toHaveAttribute("title", /Right-click takes every row of MediaType off the canvas/);
+    await expect(mediaType).toHaveAttribute("title", /right-click takes it off the canvas/);
     await mediaType.click({ button: "right" });
     await expect(list(page)).toHaveCount(0);
     await expect(mediaType).not.toHaveAttribute("title");
@@ -311,8 +311,8 @@ test("O8.8 the canvas and camera come back for the same capture, re-verified, an
     const before = await at(), zoom = (await canvasState(page)).zoom;
     const centre = await page.evaluate(() => (window as any).__sourceFieldGraph.getViewportCenter());
     await page.reload();
-    await expect(page.locator(".source-restore")).toHaveText("restored 3 records from the last visit");
     await canvasRest(page, "source", 3);
+    await expect(page.locator(".source-restore")).toHaveCount(0);
     expect(await records(page).evaluateAll((buttons) => buttons.map((b) => b.getAttribute("data-field-record")))).toEqual(marks);
     expect(await at()).toEqual(before);
     await expect(connections(page)).toHaveCount(2);
@@ -329,7 +329,7 @@ test("O8.8 the canvas and camera come back for the same capture, re-verified, an
       sessionStorage.setItem(key, JSON.stringify(stored));
     });
     await page.reload();
-    await expect(page.locator(".source-restore")).toHaveText("restored 2 records from the last visit · 1 not found in this capture · 1 connection not restored");
+    await expect(page.locator(".source-restore")).toHaveText("restore incomplete · 1 not found · 1 connection not restored");
     await expect(records(page)).toHaveText(["Track 1", "Album 1"]);
     await expect(connections(page)).toHaveCount(1);
     // Clearing forgets what was kept.
@@ -364,7 +364,7 @@ test("O8.11/O10/O11 find asks as you type, lists tables then records ignoring ca
     await expect(tables(page).locator(".source-table-heading")).toContainText("Playlist");
     // A broad search pages: "more results" continues without repeating anything.
     await finder.fill("rock");
-    await expect(options.last()).toHaveText(/more results|the search stopped early · continue/);
+    await expect(options.last()).toHaveText(/more results|stopped early · continue/);
     const first = await options.count();
     await options.last().dispatchEvent("mousedown");
     await expect.poll(() => options.count()).toBeGreaterThan(first);
@@ -392,8 +392,9 @@ test("O8.10 the filter hides connections or a table's records from the drawing o
     await expect(records(page)).toHaveCount(3); // still on the canvas, only not drawn
     await page.waitForTimeout(400);
     await page.reload();
-    await expect(page.locator(".source-restore")).toContainText("restored 3 records");
+    await expect(records(page)).toHaveCount(3);
     await canvasRest(page, "source", 2);
+    await expect(page.locator(".source-restore")).toHaveCount(0);
     expect(await drawn()).toEqual([2, 0]);
     await page.getByRole("button", { name: "show", exact: true }).click();
     await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "connections", exact: true }).click();
@@ -549,7 +550,7 @@ test("O17 a record is named by the column its table's header names it by, or by 
     expect(requests.slice(reads).filter((u) => u.pathname.endsWith("/record"))).toHaveLength(0); // named from the read in hand
     await expect(tables(page).locator("thead th .source-named")).toHaveCount(1);
     await expect(tables(page).getByRole("columnheader", { name: /^Name/ }).locator(".source-named")).toHaveText("name");
-    await expect(tables(page).locator(".source-named")).toHaveAttribute("title", /named by Name on the canvas: your choice/);
+    await expect(tables(page).locator(".source-named")).toHaveAttribute("title", "named by Name");
     await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Track\s*, TrackId=1$/);
     // An empty value falls back to the key: Track 2 has no Composer.
     await nameBy(tables(page), "Composer");

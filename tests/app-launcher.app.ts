@@ -89,13 +89,13 @@ test("bin/ki open: one loopback origin, refresh restores within a launch, a new 
     await page.reload();
     await expect(page.locator(".source-schema canvas").first()).toBeVisible();
     expect(Object.entries(await exploration()).find(([key]) => key.endsWith(":schema:1"))).toEqual(schemaCamera);
+    // Capture details are said once, in the table list (copy table A7).
+    await page.locator("#source-tables").getByText("source details", { exact: true }).click();
+    await expect(page.locator("#source-tables").locator("dt").filter({ hasText: /^idle expiry$/ }).locator("+ dd")).toHaveText("none");
     await page.locator("#source-tables").getByRole("button", { name: "Track table", exact: true }).click();
     await page.locator("#source-tables").locator('[data-row-position="1"]').click();
     await expect(page.locator("[data-field-record]")).toHaveCount(1);
     await nameBy(page.locator("#source-tables"), "Name");
-    const reader = page.locator("#source-reader .motion-swap__is");
-    await reader.getByText("source details", { exact: true }).click();
-    await expect(reader.locator("dt").filter({ hasText: /^idle expiry$/ }).locator("+ dd")).toHaveText("none");
     await page.getByRole("region", { name: "Source canvas", exact: true }).getByRole("button", { name: "show", exact: true }).click();
     await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "connections", exact: true }).click();
     await page.getByRole("region", { name: "Source canvas", exact: true }).getByRole("button", { name: "show", exact: true }).click();
@@ -110,8 +110,8 @@ test("bin/ki open: one loopback origin, refresh restores within a launch, a new 
     expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => /^ki\.source\.(field|naming|show):|^worldir\.camera:field:source:/.test(key)))).toEqual([]);
     // Refresh: the same session, and the canvas comes back (O8.8 within a launch, O20).
     await page.reload();
-    await expect(page.locator(".source-restore")).toHaveText("restored 1 record from the last visit");
     await expect(page.locator("[data-field-record]")).toHaveText(["For Those About To Rock (We Salute You)"]);
+    await expect(page.locator(".source-restore")).toHaveCount(0);
     expect((await session()).generation).toBe(generation);
     await page.waitForTimeout(500);
     const restored = await exploration();

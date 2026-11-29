@@ -160,7 +160,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await choose(page, "Parent");
       delayChild = true;
       await page.locator("[data-field-reference]").press("Enter"); await started.promise;
-      await expect(reader(page)).toContainText("loading child record…");
+      await expect(reader(page)).toContainText("loading…");
       await expect(reader(page).getByRole("button", { name: /^(show|reveal) connection$/ })).toBeDisabled();
       release.resolve();
       await expect(reader(page).getByRole("button", { name: /^(show|reveal) connection$/ })).toBeEnabled();
@@ -195,7 +195,7 @@ for (const corruption of ["session", "generation", "source_namespace", "capture_
     });
     await start(page); await reader(page).locator('[data-placement="show"]').click();
     await openSourceReferences(page); await reader(page).getByRole("button", { name: "inspect FK 0 reference" }).click();
-    await expect(page.getByRole("heading", { name: "source reads stopped" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "reads stopped" })).toBeVisible();
     await expect(page.locator(".source-canvas > .source-layer:not(.source-schema) canvas")).toHaveCount(0);
   });
 }
@@ -253,13 +253,13 @@ test.describe("individual canvas membership", () => {
     await expect(names(page)).toHaveText(["Child 1", "Parent 10"]);
     const ids = await names(page).evaluateAll((buttons) => buttons.map((button) => button.getAttribute("data-field-record")));
     const hide = reader(page).getByRole("button", { name: "hide connection", exact: true });
-    await expect(hide).toHaveAttribute("title", "hide connection on canvas · the recorded reference is unchanged");
-    await expect(page.getByRole("button", { name: /^hide connection Child 1 · .+ → Parent 10$/ })).toHaveAttribute("title", /recorded reference is unchanged/);
+    await expect(hide).not.toHaveAttribute("title");
+    await expect(page.getByRole("button", { name: /^hide connection Child 1 · .+ → Parent 10$/ })).toHaveAttribute("title", "hide connection");
     const reads = requests.length;
     await hide.click();
     await expect(page.locator("[data-field-reference]")).toHaveCount(0);
     await expect(names(page)).toHaveText(["Child 1", "Parent 10"]);
-    await expect(reader(page).locator("[data-reference-status]")).toHaveText("resolved");
+    await expect(reader(page).locator("[data-reference-status]")).toHaveAttribute("data-reference-status", "resolved");
     expect(requests.length).toBe(reads);
     await reader(page).getByRole("button", { name: "show connection" }).click();
     await expect(page.locator("[data-field-reference]")).toHaveCount(1);

@@ -63,7 +63,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
         await expect(field(page).locator('[data-field-record]')).toHaveCount(1);
         const album = reader(page).locator('.source-outgoing article').filter({ hasText: '→ Album' });
         await openSourceReferences(page); await album.getByRole('button', { name: /inspect FK/ }).press('Enter');
-        await expect(reader(page).locator('[data-reference-status]')).toHaveText('resolved');
+        await expect(reader(page).locator('[data-reference-status]')).toHaveAttribute("data-reference-status", "resolved");
         await expect(reader(page).getByText('reference details', { exact: true })).toBeVisible();
         await expect(reader(page).locator('.source-reference-pairs')).not.toBeVisible();
         await shot(page, `${width}-reference-${motion}`);
@@ -123,10 +123,10 @@ CREATE TABLE Dangling(id INTEGER PRIMARY KEY,p REFERENCES Parent(id)); INSERT IN
       await page.setViewportSize({ width, height: 1000 });
       await serveSource(db, async ({ origin, requests }) => {
         await page.goto(`${origin}/source?placement=explicit`);
-        for (const [table, limitation] of [['Keyless','no primary key'],['Nullable','primary key contains NULL'],['BlobKey','key type unsupported']]) {
+        for (const [table, limitation] of [['Keyless','no primary key'],['Nullable','primary key has NULL'],['BlobKey','key type unsupported']]) {
           await chooseSourceTable(page, table);
           await tables(page).locator('[data-row-position="1"]').press('Enter');
-          await expect(reader(page).locator('.source-placement--unavailable')).toContainText(limitation);
+          await expect(reader(page).locator('.world-reader__heading > p')).toContainText(limitation);
           await expect(reader(page).locator('[data-placement="show"]')).toHaveCount(0);
           await expect(reader(page).locator('.source-cells')).toBeVisible();
           await expect(reader(page).getByText('identity details', { exact: true })).toBeVisible();
@@ -148,7 +148,7 @@ CREATE TABLE Dangling(id INTEGER PRIMARY KEY,p REFERENCES Parent(id)); INSERT IN
         await chooseSourceTable(page, 'Dangling');
         await tables(page).locator('[data-row-position="1"]').press('Enter');
         await openSourceReferences(page); await reader(page).getByRole('button', { name: 'inspect FK 0 reference' }).press('Enter');
-        await expect(reader(page).locator('[data-reference-status]')).toHaveText('no matching record in this capture');
+        await expect(reader(page).locator('[data-reference-status] .source-reference-status > summary')).toHaveText('no matching record');
         await expect(reader(page).getByRole('button', { name: /, the record this references$/ })).toHaveCount(0);
         await expect(reader(page).getByRole('button', { name: 'show connection' })).toHaveCount(0);
         await expect(reader(page).getByText('reference details', { exact: true })).toBeVisible();

@@ -1,36 +1,41 @@
 /** Fetch-free evidence panels. Request ownership lives above the Swap boundary. */
 import { ReaderAction, ReaderActions } from "../world/ReaderChrome";
 import { ReaderDisclosure } from "../world/ReaderDisclosure";
-import type { SourceContext, SourceFKDeclaration, SourceFKObservation, SourceIncomingCount, SourceIncomingGroup } from "../api/source";
-import { CaptureDetails, DeclarationDetails, Loading, Problem } from "./SourceDetails";
+import type { SourceFKDeclaration, SourceFKObservation, SourceIncomingCount, SourceIncomingGroup } from "../api/source";
+import { Cause, DeclarationDetails, Loading, Problem } from "./SourceDetails";
 import { sourceKeyText } from "./sourceField";
 import { SourceValue } from "./SourceValue";
-import { declarationExplanation } from "./sourceExplain";
+import { declarationCause } from "./sourceExplain";
 
-export const REFERENCE_STATUS: Record<SourceFKObservation["status"], string> = {
-  resolved: "resolved",
-  resolved_unaddressable: "matching row has no verified record identity",
-  null_reference: "NULL reference · no target required",
-  dangling: "no matching record in this capture",
-  ambiguous: "multiple matching records · no single target",
-  invalid_declaration: "invalid reference declaration",
-  unsupported: "reference could not be checked",
-  budget_exceeded: "reference check incomplete · query limit reached",
+/**
+ * A reference's status, as its label (copy table S1–S8). Resolved and NULL say nothing: the target, or the NULL
+ * value, already shows it. The others are exceptions, each with its one sentence.
+ */
+export const REFERENCE_STATUS: Record<SourceFKObservation["status"], { label: string; sentence?: string } | null> = {
+  resolved: null,
+  null_reference: null,
+  resolved_unaddressable: { label: "match has no record identity", sentence: "A row matches, but it has no record identity, so it cannot be opened." },
+  dangling: { label: "no matching record", sentence: "No row in this capture has the referenced key." },
+  ambiguous: { label: "several matching records", sentence: "More than one row has the referenced key, so there is no single record to open." },
+  invalid_declaration: { label: "declaration not verified" },
+  unsupported: { label: "not checked" },
+  budget_exceeded: { label: "not checked · query limit", sentence: "Checking it did not finish within the query limit." },
 };
 export function addressableReference(observation: SourceFKObservation): boolean {
   return observation.status === "resolved" && observation.declaration.validation.status === "verified_declaration" && !!observation.parent?.record_id &&
     observation.parent.identity.status === "verified";
 }
 export function referenceName(observation: SourceFKObservation): string {
-  return `FK ${observation.declaration.recorded_id} · ${observation.declaration.child_table} → ${observation.declaration.parent_table ?? "unresolved parent table"}`;
+  return `FK ${observation.declaration.recorded_id} · ${observation.declaration.child_table} → ${observation.declaration.parent_table ?? "parent table unknown"}`;
 }
 
 /**
  * What the canvas draws (owner decisions O1, O2): a connection is a reference
- * someone followed or expanded, and nothing more. Said where connections are
- * inspected and where the canvas's drawing is chosen, never as a banner.
+ * someone followed or kept, and nothing more. Said once, where the canvas's
+ * drawing is chosen (the show band; copy table A1, A2), never as a banner.
  */
-export const CANVAS_CONNECTIONS = "Connections on the canvas are references you followed or expanded. Other recorded references between these records may not be drawn.";
+export const CANVAS_CONNECTIONS = "A line is a reference you followed or kept. Other references between these records may not be drawn.";
+export const HIDING_CONNECTIONS = "Hiding changes only what is drawn; the recorded reference is unchanged.";
 
 /**
  * Each end of a drawn connection, as the Reader names it: the record holding
@@ -41,10 +46,13 @@ export type ReferenceEnds = { child: string; parent: string; onChild: () => void
 
 export function ReferenceEvidence({ observation, detailed = false, ends }: { observation: SourceFKObservation; detailed?: boolean; ends?: ReferenceEnds }) {
   const fk = observation.declaration;
-  const parentText = <>{observation.parent?.name ?? fk.parent_table ?? fk.recorded_pairs[0]?.table ?? "unresolved table"}
-    {observation.parent && <> · {observation.parent.key.length ? sourceKeyText(observation.parent.key) : "row without a verified key"}</>}</>;
+  const parentText = <>{observation.parent?.name ?? fk.parent_table ?? fk.recorded_pairs[0]?.table ?? "parent table unknown"}
+    {observation.parent && <> · {observation.parent.key.length ? sourceKeyText(observation.parent.key) : "no verified key"}</>}</>;
+  const status = REFERENCE_STATUS[observation.status];
+  const unverified = fk.validation.status !== "verified_declaration" ? declarationCause(fk.validation.reason) : null;
   const childText = `${observation.grounding.table} · ${sourceKeyText(observation.grounding.key)}`;
-  return <div className="source-reference-evidence">
+  // The reference's status is kept on it (data-reference-status) even where nothing is said (resolved, NULL).
+  return <div className="source-reference-evidence" data-reference-status={observation.status}>
     {ends && <p className="source-reference-from" data-reference-child>from <button type="button" className="source-reach" title={ends.child}
       aria-label={`go to ${childText}, the record holding this reference`} onClick={ends.onChild}>{childText}</button></p>}
     <dl className="source-facts">{observation.child_values.map((cell) => <div key={cell.column}>
@@ -52,9 +60,11 @@ export function ReferenceEvidence({ observation, detailed = false, ends }: { obs
     </div>)}</dl>
     <p className="source-reference-target" data-reference-parent>→ {ends ? <button type="button" className="source-reach" title={ends.parent}
       aria-label={`go to ${observation.parent?.name ?? "the referenced record"}, the record this references`} onClick={ends.onParent}>{parentText}</button> : parentText}</p>
-    <p className={`source-reference-status${observation.status === "resolved" || observation.status === "null_reference" ? " source-note" : " source-reference-status--blocked"}`} data-reference-status={observation.status}>{REFERENCE_STATUS[observation.status]}</p>
-    {fk.validation.status !== "verified_declaration" && <p className="source-limitation" data-declaration-limit>{declarationExplanation(fk.validation.reason)}
-      <small> · declaration <code>{fk.validation.status}</code>{fk.validation.reason && <> · <code>{fk.validation.reason}</code></>}</small></p>}
+    {/* An unverified declaration is said by its cause; the status adds only what the cause does not. */}
+    {unverified ? <Cause className="source-reference-status source-reference-status--blocked" data-declaration-limit
+      label={unverified.short} sentence={unverified.sentence} code={<>declaration <code>{fk.validation.status}</code>{fk.validation.reason && <> · <code>{fk.validation.reason}</code></>}</>} />
+      : status && (status.sentence ? <Cause className="source-reference-status source-reference-status--blocked" label={status.label} sentence={status.sentence} />
+        : <p className="source-reference-status source-reference-status--blocked">{status.label}</p>)}
     {detailed && <ReaderDisclosure className="source-details" label="reference details">
       <dl className="reader-metadata"><dt>reference</dt><dd>{referenceName(observation)}</dd>
         <dt>resolution</dt><dd><code>{observation.status}</code>{observation.reason && <> · <code>{observation.reason}</code></>}</dd></dl>
@@ -63,9 +73,9 @@ export function ReferenceEvidence({ observation, detailed = false, ends }: { obs
         <tbody>{fk.pairs.map((pair) => {
           const child = observation.child_values.find((value) => value.column === pair.child_column);
           const target = observation.parent?.target_values.find((value) => value.column === pair.parent_column);
-          return <tr key={pair.seq}><td>{pair.seq + 1}</td><td>{pair.child_column ?? "unresolved column"}
+          return <tr key={pair.seq}><td>{pair.seq + 1}</td><td>{pair.child_column ?? "column unknown"}
             {child ? <SourceValue value={child} detailed /> : <small>value unavailable</small>}</td>
-            <td>{pair.parent_column ?? "unresolved column"}{target ? <SourceValue value={target} detailed /> : <small>no matched value</small>}
+            <td>{pair.parent_column ?? "column unknown"}{target ? <SourceValue value={target} detailed /> : <small>no match</small>}
             <small>{pair.target_basis}</small></td></tr>;
         })}</tbody></table>
       <DeclarationDetails fk={fk} />
@@ -82,7 +92,7 @@ export function ReferenceEvidence({ observation, detailed = false, ends }: { obs
         <dt>capture SHA-256</dt><dd><code>{observation.grounding.capture_digest}</code></dd>
         <dt>generation</dt><dd><code>{observation.grounding.generation}</code></dd>
         <dt>comparison basis</dt><dd><code>{observation.comparison_basis}</code></dd>
-      </dl><p className="source-note">Resolution describes this capture under the checked SQLite parent-affinity and collation rules, not independent factual verification.</p>
+      </dl>
     </ReaderDisclosure>}
   </div>;
 }
@@ -107,14 +117,14 @@ export function OutgoingReferences({ observations, total, done, capped, error, o
 
 /** Said only while a list is incomplete: still reading, stopped at its limit, or a page failed. */
 export function DiscoveryState({ done, capped, error, onRetry }: { done: boolean; capped?: boolean; error?: Error; onRetry?: () => void }) {
-  if (error) return <div className="source-discovery" data-discovery="incomplete"><small className="source-limitation">coverage incomplete</small> <Problem error={error} onRetry={onRetry} /></div>;
-  if (capped) return <p className="source-discovery" data-discovery="capped"><small className="source-limitation">coverage incomplete · declaration limit</small></p>;
-  if (!done) return <p className="source-discovery" role="status" data-discovery="checking"><small>checking declarations…</small></p>;
+  if (error) return <div className="source-discovery" data-discovery="incomplete"><small className="source-limitation">list incomplete</small> <Problem error={error} onRetry={onRetry} /></div>;
+  if (capped) return <p className="source-discovery" data-discovery="capped"><small className="source-limitation">list incomplete · declaration limit</small></p>;
+  if (!done) return <p className="source-discovery" role="status" data-discovery="checking"><small>checking…</small></p>;
   return null;
 }
 
 export function incomingColumns(fk: SourceFKDeclaration): string {
-  return (fk.pairs.length ? fk.pairs.map((pair) => pair.child_column ?? "unresolved column") : fk.recorded_pairs.map((pair) => pair.from)).join(", ");
+  return (fk.pairs.length ? fk.pairs.map((pair) => pair.child_column ?? "column unknown") : fk.recorded_pairs.map((pair) => pair.from)).join(", ");
 }
 /** A declaration seen from its parent: the child table and its FK columns. */
 export function incomingName(fk: SourceFKDeclaration): string {
@@ -123,11 +133,11 @@ export function incomingName(fk: SourceFKDeclaration): string {
 /** Unavailable or not checked is never zero, and an exact zero is never "unavailable". */
 export function incomingCountText(count: SourceIncomingCount): string {
   if (count.status === "exact") return `${count.value} ${count.value === 1 ? "row" : "rows"}`;
-  if (count.status === "invalid_declaration") return "no count · invalid declaration";
-  if (count.status === "not_checked") return "count not checked · page limit reached";
-  return count.reason === "source_query_budget_exceeded" ? "count unavailable · query limit reached"
-    : count.reason === "incoming_page_budget_exceeded" ? "count unavailable · page limit reached"
-    : count.reason === "child_blob_matching_budget_exceeded" ? "count unavailable · BLOB values too large to check"
+  if (count.status === "invalid_declaration") return "no count";
+  if (count.status === "not_checked") return "count not checked · page limit";
+  return count.reason === "source_query_budget_exceeded" ? "count unavailable · query limit"
+    : count.reason === "incoming_page_budget_exceeded" ? "count unavailable · page limit"
+    : count.reason === "child_blob_matching_budget_exceeded" ? "count unavailable · BLOB too large"
     : "count unavailable";
 }
 export function incomingBrowsable(group: SourceIncomingGroup): boolean {
@@ -160,9 +170,12 @@ export function IncomingReferences({ groups, done, capped, error, open, followin
           <span className="gm__list-meta" data-incoming-count={group.count.status}>{group.count.status === "exact" ? group.count.value : incomingCountText(group.count)}</span>
         </button></li>;
       })}</ul>}
-      {limited.map((group) => <p className="source-limitation world-reader__absent" key={group.declaration.declaration_id} data-declaration-limit>
-        {incomingName(group.declaration)} · {declarationExplanation(group.declaration.validation.reason)} No count, and its rows are not followed.
-        <small> · declaration <code>{group.declaration.validation.status}</code>{group.declaration.validation.reason && <> · <code>{group.declaration.validation.reason}</code></>}</small></p>)}
+      {limited.map((group) => {
+        const cause = declarationCause(group.declaration.validation.reason);
+        return <Cause className="source-limitation world-reader__absent" key={group.declaration.declaration_id} data-declaration-limit
+          label={`${incomingName(group.declaration)} · ${cause.short}`} sentence={cause.sentence}
+          code={<>declaration <code>{group.declaration.validation.status}</code>{group.declaration.validation.reason && <> · <code>{group.declaration.validation.reason}</code></>}</>} />;
+      })}
       <DiscoveryState done={done} capped={capped} error={error} onRetry={onRetry} />
     </>}
   </section>;
@@ -178,8 +191,6 @@ export function IncomingLedger({ groups }: { groups?: SourceIncomingGroup[] }) {
   </section>;
 }
 
-/** Hiding is display only; it never stands for a change to the recorded data. */
-export const HIDE_CONNECTION = "hide connection on canvas · the recorded reference is unchanged";
 
 export function ReferenceActions({ observation, visible, pending, childReady, onShow, onHide, onCancel }: {
   observation: SourceFKObservation; visible: boolean; pending: boolean; childReady: boolean;
@@ -188,14 +199,14 @@ export function ReferenceActions({ observation, visible, pending, childReady, on
   return (
     <ReaderActions className="world-reader__actions source-reference-actions">
     {addressableReference(observation) && <ReaderAction data-reference-show disabled={pending || !childReady} onClick={onShow}>{visible ? "reveal connection" : "show connection"}</ReaderAction>}
-    {visible && <ReaderAction data-reference-hide title={HIDE_CONNECTION} onClick={onHide}>hide connection</ReaderAction>}
+    {visible && <ReaderAction data-reference-hide onClick={onHide}>hide connection</ReaderAction>}
     {pending && <ReaderAction onClick={onCancel}>cancel placement</ReaderAction>}
     </ReaderActions>
   );
 }
 
-export function ReferenceDetails({ observation, context, pending, error, childReady, childError, onRetryChild, onRetryPlacement, ends, drawn = false }: {
-  observation: SourceFKObservation; context: SourceContext; pending: boolean; error?: Error; childReady: boolean; childError?: Error;
+export function ReferenceDetails({ observation, pending, error, childReady, childError, onRetryChild, onRetryPlacement, ends }: {
+  observation: SourceFKObservation; pending: boolean; error?: Error; childReady: boolean; childError?: Error;
   onRetryChild?: () => void;
   /** Ask again for the placement that failed (`error`): the same show connection. */
   onRetryPlacement?: () => void;
@@ -205,12 +216,10 @@ export function ReferenceDetails({ observation, context, pending, error, childRe
   drawn?: boolean;
 }) {
   return <>
-    {addressableReference(observation) && !childReady && !childError && <p role="status">loading child record…</p>}
+    {addressableReference(observation) && !childReady && !childError && <p role="status">loading…</p>}
     {childError && <Problem error={childError} onRetry={onRetryChild} />}
-    {pending && <p role="status">loading referenced record…</p>}
+    {pending && <p role="status">loading…</p>}
     {error && <div className="source-placement-problem" data-placement-problem><Problem error={error} onRetry={onRetryPlacement} /></div>}
     <ReferenceEvidence observation={observation} detailed ends={addressableReference(observation) ? ends : undefined} />
-    {drawn && <p className="source-note" data-canvas-connections>{CANVAS_CONNECTIONS}</p>}
-    <CaptureDetails context={context} />
   </>;
 }

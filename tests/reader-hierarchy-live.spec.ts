@@ -93,7 +93,8 @@ for (const width of [1440, 900]) for (const colorScheme of ["light", "dark"] as 
           expect(await summary.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
           await expect(schema.locator(".reader-metadata").first()).toContainText("verified");
           await expect(schema).toContainText("NOT NULL");
-          await expect(schema).toContainText("default SQL");
+          // A default is said only where one is declared (copy table T3).
+          await expect(schema).not.toContainText("default SQL");
           await expect(reader(page).getByText("INTEGER", { exact: true })).toHaveCount(1);
           await expect(reader(page).locator("details details")).toHaveCount(0);
           await page.keyboard.press("Space");
@@ -107,7 +108,7 @@ for (const width of [1440, 900]) for (const colorScheme of ["light", "dark"] as 
           await reader(page).locator('[data-placement="show"]').click();
           const identity = disclosure(page, "identity details");
           await identity.locator("summary").click();
-          await disclosure(page, "source details").locator("summary").click();
+          await disclosure(page, "value details").locator("summary").click();
           await reader(page).locator(".source-reader-body").evaluate((el) => { el.scrollTop = el.scrollHeight; });
           await expect.poll(() => reader(page).locator(".source-reader-body").evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
           await openSourceReferences(page);
@@ -115,7 +116,7 @@ for (const width of [1440, 900]) for (const colorScheme of ["light", "dark"] as 
           await inspectAlbum.scrollIntoViewIfNeeded();
           const scroll = await reader(page).locator(".source-reader-body").evaluate((el) => el.scrollTop);
           await inspectAlbum.click();
-          await expect(reader(page).locator("[data-reference-status]")).toHaveText("resolved");
+          await expect(reader(page).locator("[data-reference-status]")).toHaveAttribute("data-reference-status", "resolved");
           // Text may arrive before the incoming motion layer is visible.
           // Native keyboard disclosure actions require a focusable subject.
           await expect(disclosure(page, "reference details").locator("summary")).toBeVisible();
@@ -129,7 +130,7 @@ for (const width of [1440, 900]) for (const colorScheme of ["light", "dark"] as 
           await settled(page);
           await expect(reader(page).locator("h2")).toHaveAccessibleName("Track, TrackId=10");
           await expect(identity).toHaveAttribute("open", "");
-          await expect(disclosure(page, "source details")).toHaveAttribute("open", "");
+          await expect(disclosure(page, "value details")).toHaveAttribute("open", "");
           expect(Math.abs(await reader(page).locator(".source-reader-body").evaluate((el) => el.scrollTop) - scroll)).toBeLessThan(2);
           await reader(page).getByRole("button", { name: "close", exact: true }).press("Enter");
           await expect(tables(page).locator('[data-row-position="10"]')).toBeFocused();

@@ -135,31 +135,34 @@ test("referenced by: an unavailable count is not zero, and unaddressable rows st
   await fixture((db) => serveSource(db, async ({ origin }) => {
     await page.goto(`${origin}/source?placement=explicit`); await choose(page, "Parent");
     await tables(page).locator('[data-row-position="1"]').click();
-    const big = incoming(page).getByRole("button", { name: "Big · p, count unavailable · query limit reached", exact: true });
-    await expect(big.locator("[data-incoming-count]")).toHaveText("count unavailable · query limit reached");
+    const big = incoming(page).getByRole("button", { name: "Big · p, count unavailable · query limit", exact: true });
+    await expect(big.locator("[data-incoming-count]")).toHaveText("count unavailable · query limit");
     await expect(incoming(page).getByRole("button", { name: "Keyless · p, 2 rows", exact: true })).toBeVisible();
     // Spare's exact zero is silent here.
     await expect(incoming(page)).not.toContainText("Spare");
     await shot(page, "unavailable-reader.png");
     // The same group can still be browsed: unavailable never meant empty.
     await big.click();
-    await expect(tables(page).locator("[data-incoming-subject]")).toHaveText("rows referencing Parent 1 through p · count unavailable · query limit reached");
+    await expect(tables(page).locator("[data-incoming-subject]")).toHaveText("rows referencing Parent 1 through p · count unavailable · query limit");
     await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("1–50");
-    await expect(tables(page).locator(".source-browse__status")).toContainText("key verification incomplete");
+    await expect(tables(page).locator(".table__meta")).toHaveText("key check too large");
     // Keyless children are listed, counted and readable, never addressable.
     await tables(page).getByRole("button", { name: "Back", exact: true }).click();
     await incoming(page).getByRole("button", { name: /^Keyless · p/ }).click();
     await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("1–2");
-    await expect(tables(page).locator(".source-browse__status")).toContainText("no primary key");
+    await expect(tables(page).locator(".table__meta")).toHaveText("no primary key");
     await tables(page).locator('[data-row-position="1"]').click();
-    await expect(reader(page)).toContainText("No registered source handle");
+    await expect(reader(page).locator(".world-reader__heading > p")).toHaveText(/^row \d+ · /);
     await expect(reader(page).getByRole("button", { name: "show on canvas" })).toHaveCount(0);
     await shot(page, "keyless-row.png");
     // An invalid declaration names the parent table but has no count and no rows.
     await choose(page, "Loose");
     await tables(page).locator('[data-row-position="1"]').click();
     // Plain words first; the exact validation code stays beside them.
-    await expect(incoming(page).locator(".source-limitation")).toHaveText("ToLoose · g · This foreign key references columns that do not uniquely identify a parent record. No count, and its rows are not followed. · declaration invalid · parent_key_not_eligible_unique_constraint");
+    const limit = incoming(page).locator(".source-limitation");
+    await expect(limit.locator("summary")).toHaveText("ToLoose · g · parent not unique");
+    await expect(limit).toContainText("The columns it references do not identify one parent record, so it is not followed.");
+    await expect(limit).toContainText("declaration invalid · parent_key_not_eligible_unique_constraint");
     await expect(incoming(page).getByRole("button")).toHaveCount(0);
   }, { vm_steps: 100_000 }));
 });
@@ -174,6 +177,6 @@ test("referenced by: a failed incoming read leaves the record and its outgoing r
     await expect(incoming(page).getByRole("alert")).toContainText("source_query_budget_exceeded");
     await expect(reader(page).locator(".source-outgoing article")).toHaveCount(1);
     await expect(reader(page).locator(".source-cells")).toContainText("For Those About To Rock");
-    await expect(page.getByRole("heading", { name: "source reads stopped" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "reads stopped" })).toHaveCount(0);
   });
 });

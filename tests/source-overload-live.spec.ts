@@ -43,12 +43,12 @@ test("a spent page budget is named per group, never zero, and every group stays 
       ...Array(8).fill(["not_checked", "incoming_page_budget_exceeded"])]);
     // Every declaration page is read in turn (decision 4); a page of fewer
     // declarations has its own budget, so the last two are counted afresh.
-    await expect(meta(page)).toHaveText(["count unavailable · query limit reached", "count unavailable · page limit reached",
-      ...Array(8).fill("count not checked · page limit reached"),
-      "count unavailable · query limit reached", "count unavailable · page limit reached"]);
+    await expect(meta(page)).toHaveText(["count unavailable · query limit", "count unavailable · page limit",
+      ...Array(8).fill("count not checked · page limit"),
+      "count unavailable · query limit", "count unavailable · page limit"]);
     await expect(incoming(page).locator("[data-discovery]")).toHaveCount(0);
     await incoming(page).locator(".gm__list li button").nth(5).click();
-    await expect(tables(page).locator("[data-incoming-subject]")).toHaveText("rows referencing parent 1 through c · count not checked · page limit reached");
+    await expect(tables(page).locator("[data-incoming-subject]")).toHaveText("rows referencing parent 1 through c · count not checked · page limit");
     await expect(tables(page).locator('[data-row-position="50"]')).toBeVisible();
     expect(await captureFingerprint()).toEqual(capture);
   }));
@@ -74,8 +74,9 @@ test("admission overload is a recoverable busy refusal: the field stays and try 
       return [r.status, (await r.json()).error, r.headers.get("retry-after")];
     }).toEqual([429, "source_server_busy", "1"]);
     await choose(page, "other");
-    await expect(tables(page).getByRole("alert")).toContainText("The source service is busy with another read. Nothing on the canvas changed; try again. details · source_server_busy");
-    await expect(page.getByRole("heading", { name: "source reads stopped" })).toHaveCount(0);
+    await expect(tables(page).getByRole("alert").locator(".source-problem__label")).toHaveText("service busy");
+    await expect(tables(page).getByRole("alert")).toContainText("source_server_busy");
+    await expect(page.getByRole("heading", { name: "reads stopped" })).toHaveCount(0);
     await expect(list(page).locator("[data-field-record]")).toHaveText(["parent 1"]);
     expect(await page.evaluate(() => "__sourceFieldGraph" in window)).toBe(true);
     const settled = await Promise.all(holders);

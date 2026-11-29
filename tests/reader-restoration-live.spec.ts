@@ -34,7 +34,7 @@ async function track(page: Page, origin: string) {
 }
 async function inspectAlbum(page: Page) {
   await openSourceReferences(page); await reader(page).locator(".source-outgoing article").filter({ hasText: "→ Album" }).getByRole("button", { name: /inspect FK/ }).click();
-  await expect(reader(page).locator("[data-reference-status]")).toHaveText("resolved");
+  await expect(reader(page).locator("[data-reference-status]")).toHaveAttribute("data-reference-status", "resolved");
   await expect(page.locator(".motion-swap__was")).toHaveCount(0);
 }
 async function viewport(page: Page) {
@@ -58,7 +58,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
         await references.received;
         const anchor = details(page, "identity details").locator("summary");
         await anchor.press("Enter");
-        await details(page, "source details").locator("summary").press("Enter");
+        await details(page, "value details").locator("summary").press("Enter");
         const painted = () => page.evaluate(() => new Promise<void>((resolve) =>
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
         await body(page).hover();
@@ -71,7 +71,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
         await painted();
         expect(Math.abs((await anchor.boundingBox())!.y - before)).toBeLessThan(2);
         await expect(details(page, "identity details")).toHaveAttribute("open", "");
-        await expect(details(page, "source details")).toHaveAttribute("open", "");
+        await expect(details(page, "value details")).toHaveAttribute("open", "");
       });
     } finally { release?.(); await page.close(); }
   });
@@ -86,7 +86,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
           await track(page, origin);
           await openSourceReferences(page);
           await details(page, "identity details").locator("summary").press("Enter");
-          await details(page, "source details").locator("summary").press("Space");
+          await details(page, "value details").locator("summary").press("Space");
           const inspect = reader(page).locator(".source-outgoing article").filter({ hasText: "→ Album" }).getByRole("button", { name: /inspect FK/ });
           await inspect.scrollIntoViewIfNeeded();
           const saved = await viewport(page);
@@ -119,10 +119,10 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
           await expect(details(page, "identity details")).toHaveAttribute("open", "");
           if (resumeReading) {
             await expect(reader(page).locator(".source-outgoing")).toContainText("→ Album");
-            await expect(details(page, "source details")).not.toHaveAttribute("open");
+            await expect(details(page, "value details")).not.toHaveAttribute("open");
             await expect(details(page, "identity details").locator("summary")).toBeFocused();
           } else {
-            await expect(details(page, "source details")).toHaveAttribute("open", "");
+            await expect(details(page, "value details")).toHaveAttribute("open", "");
             await expect.poll(() => viewport(page)).toEqual(saved);
             await expect(reader(page).locator("h2")).toBeFocused();
           }
@@ -145,7 +145,6 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
         const reference = details(page, "reference details"), summary = reference.locator("summary");
         await summary.press("Enter");
         await expect(reference).toHaveAttribute("open", "");
-        await details(page, "source details").locator("summary").press("Space");
         // Wheel is a real user scroll, without moving focus from the summary.
         await summary.focus();
         await body(page).hover();

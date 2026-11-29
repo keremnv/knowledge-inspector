@@ -22,8 +22,8 @@ test("a service that stops answering mid-session says so, changes nothing, and c
   await tables(page).locator("[data-catalogue]").click();
   await page.getByRole("button", { name: "Parent table", exact: true }).click();
   const problem = tables(page).getByRole("alert");
-  await expect(problem).toContainText("The source service did not answer");
-  await expect(problem).toContainText("Nothing on the canvas changed");
+  await expect(problem).toContainText("service not answering");
+  await expect(problem).toContainText("nothing changed");
   await expect(problem).toContainText("source_disconnected");
   await expect(field(page)).toHaveCount(1);
   // The recovery is the next stop for the keyboard after the table's own controls.
@@ -40,8 +40,8 @@ test("a server error offers try again; nothing is claimed about the capture", as
   let fail = true;
   await mock(page, (route, url) => fail && url.pathname.endsWith("/rows") ? refuse(500, "source_server_failure")(route) : false);
   await open(page);
-  await expect(tables(page).getByRole("alert")).toContainText("The source service could not complete this read");
-  await expect(page.getByRole("heading", { name: "source reads stopped" })).toHaveCount(0);
+  await expect(tables(page).getByRole("alert")).toContainText("service error");
+  await expect(page.getByRole("heading", { name: "reads stopped" })).toHaveCount(0);
   fail = false;
   await tables(page).getByRole("button", { name: "try again", exact: true }).click();
   await expect(tables(page).locator('[data-row-position="1"]')).toBeVisible();
@@ -53,10 +53,10 @@ test("a filter over its query budget says how to narrow it, offers no blind retr
   await tables(page).getByRole("searchbox", { name: "search Child", exact: true }).fill("x");
   await tables(page).getByRole("searchbox", { name: "search Child", exact: true }).press("Enter");
   const problem = tables(page).getByRole("alert");
-  await expect(problem).toContainText("did not finish within the query limit");
-  await expect(problem).toContainText("one column");
+  await expect(problem).toContainText("query limit reached");
+  await expect(problem).toContainText("add a condition to narrow it");
   await expect(problem).toContainText("source_query_budget_exceeded");
-  await expect(tables(page)).toContainText("filter incomplete · no absence claim");
+  await expect(tables(page)).toContainText("search incomplete");
   await expect(tables(page).getByRole("button", { name: "try again", exact: true })).toHaveCount(0);
 });
 
@@ -71,7 +71,7 @@ test("a lost context stops every read, clears the canvas, and says what to do by
   await tables(page).locator("[data-catalogue]").click();
   await page.getByRole("button", { name: "Parent table", exact: true }).click();
   const stopped = page.locator(".source-fatal");
-  await expect(stopped.getByRole("heading", { name: "source reads stopped" })).toBeVisible();
+  await expect(stopped.getByRole("heading", { name: "reads stopped" })).toBeVisible();
   await expect(stopped).toContainText("source_context_mismatch");
   await expect(stopped).toContainText("reload this page");
   await expect(stopped).toContainText("Nothing was read from another capture");
@@ -85,7 +85,7 @@ test("an unreachable service at start offers try again, which starts the workspa
   let down = true;
   await mock(page, (route, url) => down && url.pathname.endsWith("/session") ? route.abort("connectionrefused").then(() => true) : false);
   await page.goto("/source");
-  await expect(page.getByRole("alert")).toContainText("The source service did not answer");
+  await expect(page.getByRole("alert")).toContainText("service not answering");
   down = false;
   await page.getByRole("button", { name: "try again", exact: true }).click();
   await expect(page.getByRole("button", { name: "Child table", exact: true })).toBeVisible();
@@ -98,10 +98,10 @@ test.describe("global find", () => {
     await page.goto("/source?placement=explicit");
     await find(page).fill("zz");
     const list = page.getByRole("listbox", { name: "found tables and records" });
-    await expect(list).toContainText("no matches in the tables searched");
-    await expect(list).toContainText("not searched: Parent");
-    await expect(list).toContainText("ran out of its query limit");
-    await expect(list).not.toContainText("no tables or records match");
+    await expect(list).toContainText("no matches · 1 table not searched");
+    await expect(list).toContainText("Parent · not searched");
+    await expect(list).toContainText("not searched · query limit");
+    await expect(list.locator("[data-not-searched]")).toHaveCount(1);
   });
 
   test("a failed find is announced, stays with the find field after its list closes, and can be tried again", async ({ page }) => {
@@ -112,14 +112,14 @@ test.describe("global find", () => {
     await page.goto("/source?placement=explicit");
     await find(page).fill("1");
     const announced = page.locator(".source-global-find [data-find-problem]");
-    await expect(announced).toContainText("The source service is busy");
+    await expect(announced).toContainText("search stopped · service busy");
     await expect(announced).toHaveAttribute("role", "alert");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("listbox", { name: "found tables and records" })).toHaveCount(0);
     // Closed, the failure is still said by the field itself.
     const describedBy = await find(page).getAttribute("aria-describedby");
     expect(describedBy).toBeTruthy();
-    await expect(page.locator(`[id="${describedBy}"]`)).toContainText("The source service is busy");
+    await expect(page.locator(`[id="${describedBy}"]`)).toContainText("service busy");
     busy = false;
     await find(page).press("ArrowDown");
     const retry = page.getByRole("option", { name: /try again/ });
@@ -143,7 +143,7 @@ test.describe("global find", () => {
     await find(page).fill("1");
     await expect(page.getByRole("option", { name: /Child 1/ })).toBeVisible();
     await page.getByRole("option", { name: /stopped early · continue/ }).click();
-    await expect(page.locator(".source-global-find [data-find-problem]")).toContainText("could not continue");
+    await expect(page.locator(".source-global-find [data-find-problem]")).toContainText("search stopped");
     await expect(page.getByRole("option", { name: /Child 1/ })).toBeVisible();
     await page.getByRole("option", { name: /try again/ }).click();
     await expect(page.getByRole("option", { name: /Parent 10/ })).toBeVisible();
@@ -155,7 +155,7 @@ test.describe("global find", () => {
       ? route.fulfill({ json: { context: { ...context, generation: "gen1_other" }, data: found(url.searchParams.get("text")!, [], [], "complete") } }).then(() => true) : false);
     await page.goto("/source?placement=explicit");
     await find(page).fill("1");
-    await expect(page.getByRole("heading", { name: "source reads stopped" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "reads stopped" })).toBeVisible();
   });
 });
 
@@ -168,8 +168,8 @@ test("a reference followed from its value that cannot be placed says so where it
   await expect(field(page)).toHaveCount(1);
   await reader(page).getByRole("button", { name: "go to Parent referenced by parent_id" }).click();
   const problem = reader(page).locator("[data-placement-problem]");
-  await expect(problem).toContainText("The source service is busy");
-  await expect(problem).toContainText("Nothing on the canvas changed");
+  await expect(problem.locator(".source-problem__label")).toHaveText("service busy");
+  await expect(problem).toContainText("nothing changed");
   await expect(field(page)).toHaveCount(1);
   await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Child/);
   busy = false;
@@ -198,7 +198,7 @@ test("a canvas restore that could not read every record changes nothing, keeps w
   refuseParent = true;
   await page.reload();
   const note = page.locator(".source-restore");
-  await expect(note).toContainText("could not be read");
+  await expect(note).toContainText("restore pending");
   await expect(note).toContainText("busy");
   await expect(note).not.toContainText("not found");
   await expect(page.locator(".source-field-list [data-field-record]")).toHaveCount(0);
@@ -206,7 +206,8 @@ test("a canvas restore that could not read every record changes nothing, keeps w
   expect(await remembered()).toBe(2);
   refuseParent = false;
   await note.getByRole("button", { name: "try again", exact: true }).click();
-  await expect(page.locator(".source-restore")).toContainText("restored 2 records from the last visit");
+  await expect(page.locator(".source-field-list [data-field-record]")).toHaveCount(2);
+  await expect(page.locator(".source-restore")).toHaveCount(0);
   await expect(page.locator(".source-field-list [data-field-reference]")).toHaveCount(1);
 });
 
@@ -226,7 +227,7 @@ test("a read that fails while its panel is closed is there, with its recovery, w
   hold!();
   await page.waitForTimeout(500);
   await page.locator('[data-overlay="source-reader"] .ov__handle').click();
-  await expect(reader(page).getByRole("alert")).toContainText("The source service is busy");
+  await expect(reader(page).getByRole("alert").locator(".source-problem__label")).toHaveText("service busy");
   await reader(page).getByRole("button", { name: "try again", exact: true }).click();
   await expect(reader(page).getByRole("button", { name: "show on canvas", exact: true })).toBeVisible();
 });
@@ -234,7 +235,7 @@ test("a read that fails while its panel is closed is there, with its recovery, w
 test("a session description this page cannot read is said, with no retry that could not help", async ({ page }) => {
   await mock(page, (route, url) => url.pathname.endsWith("/session") ? route.fulfill({ json: { ...context, projection_version: "sqlite_source_v9" } }).then(() => true) : false);
   await page.goto("/source");
-  await expect(page.getByRole("alert")).toContainText("in a form this page cannot read");
+  await expect(page.getByRole("alert")).toContainText("service not readable");
   await expect(page.getByRole("alert")).toContainText("source_invalid_context");
   await expect(page.getByRole("button", { name: "try again", exact: true })).toHaveCount(0);
 });

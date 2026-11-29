@@ -8,7 +8,7 @@ export function sourceValueText(value: SourceScalar): string {
     case "integer": return value.exact;
     case "text": return JSON.stringify(value.exact);
     case "real": return value.display;
-    case "blob": return `BLOB · ${value.bytes} bytes · preview only`;
+    case "blob": return `BLOB · ${value.bytes} bytes · preview`;
   }
 }
 

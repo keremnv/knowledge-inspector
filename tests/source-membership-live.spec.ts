@@ -66,13 +66,13 @@ for (const motion of ["reduce", "no-preference"] as const) {
 
       // Hide one connection to the shared parent: every record stays, unmoved.
       await list(page).locator("[data-field-reference]").first().press("Enter");
-      await expect(reader(page).locator("[data-reference-status]")).toHaveText("resolved");
+      await expect(reader(page).locator("[data-reference-status]")).toHaveAttribute("data-reference-status", "resolved");
       await reader(page).getByRole("button", { name: "hide connection", exact: true }).click();
       await canvasRest(page, "source", 4);
       await expect(list(page).locator("[data-field-reference]")).toHaveCount(2);
       expect(await at(page)).toEqual(standing);
       await expect(reader(page).getByRole("button", { name: "show connection", exact: true })).toBeVisible();
-      await expect(reader(page).locator("[data-reference-status]")).toHaveText("resolved");
+      await expect(reader(page).locator("[data-reference-status]")).toHaveAttribute("data-reference-status", "resolved");
       await shot(page, `hidden-${motion}.png`);
 
       // Remove the shared parent: Track 6 stays although its only connection went with it.
