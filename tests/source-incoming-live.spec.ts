@@ -43,7 +43,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await expect(tables(page).locator("h2")).toBeFocused();
       await expect(tables(page).locator("[data-incoming-subject]")).toHaveText("10 rows referencing Album 1 through AlbumId");
       await expect(tables(page).getByRole("searchbox")).toHaveCount(0);
-      await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("matches 1–10 · no more matches");
+      await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("1–10");
       await expect(group).toHaveAttribute("aria-pressed", "true");
       // The Reader keeps the parent while its children are listed.
       await expect(reader(page).locator("h2")).toHaveAccessibleName(/AlbumId=1$/);
@@ -79,7 +79,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await tables(page).getByRole("button", { name: "whole table" }).click();
       await expect(tables(page).locator("[data-incoming-subject]")).toHaveCount(0);
       await expect(tables(page).getByRole("searchbox")).toHaveValue("");
-      await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("rows 1–50 · more available");
+      await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("1–50");
       expect(await captureFingerprint()).toEqual(captureBefore);
       for (const request of requests.filter((r) => !r.pathname.endsWith("/session"))) {
         expect(request.searchParams.get("session")).toBeTruthy(); expect(request.searchParams.get("generation")).toBeTruthy();
@@ -144,12 +144,12 @@ test("referenced by: an unavailable count is not zero, and unaddressable rows st
     // The same group can still be browsed: unavailable never meant empty.
     await big.click();
     await expect(tables(page).locator("[data-incoming-subject]")).toHaveText("rows referencing Parent 1 through p · count unavailable · query limit reached");
-    await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("matches 1–50 · more available");
+    await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("1–50");
     await expect(tables(page).locator(".source-browse__status")).toContainText("key verification incomplete");
     // Keyless children are listed, counted and readable, never addressable.
     await tables(page).getByRole("button", { name: "Back", exact: true }).click();
     await incoming(page).getByRole("button", { name: /^Keyless · p/ }).click();
-    await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("matches 1–2 · no more matches");
+    await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("1–2");
     await expect(tables(page).locator(".source-browse__status")).toContainText("no primary key");
     await tables(page).locator('[data-row-position="1"]').click();
     await expect(reader(page)).toContainText("No registered source handle");

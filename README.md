@@ -20,7 +20,7 @@ It is meant to be casual. Questions you can ask by pointing (a column, a value, 
 
 ## How it works
 
-With [Chinook open](#installation-and-quickstart), the initial view shows its schema and table catalogue. In the bar under each table’s rows, choose `name by`: use `Name` for Track, Artist and Genre, and `Title` for Album. These choices affect labels; verified keys remain the identities.
+With [Chinook open](#installation-and-quickstart), the initial view shows its schema and table catalogue. Press a column's name in a table's header for its menu, and choose `name records by this`: use `Name` for Track, Artist and Genre, and `Title` for Album. These choices affect labels; verified keys remain the identities.
 
 Then build a small investigation:
 
@@ -137,7 +137,7 @@ File sizes and `tracemalloc` figures are decimal MB; process, heap and database 
 - **Whole-table verification is bounded.** Identity verification has a default ceiling of **200,000 rows per table**, alongside time and SQLite instruction budgets. Smaller tables can also exceed those budgets.
 - **Issued handles have separate session limits.** The session permits at most **200,000 issued record handles** and **64 MiB of accounted registry payload**, including records returned by reads but never placed on the canvas. This accounting bound is not a process-memory cap. Reads that would exceed either limit issue no new handles; previously issued handles remain valid.
 - **Connections are selective.** A missing line does not establish that two visible records are unrelated.
-- **Expansion and dense canvases.** In Source, `keep all` places a whole set (a table, a filtered table, or every row referencing a record through one foreign key), stoppable, with its size shown first when known; in World, `add all` places the current table page and `expand through` an entire relationship group. Dense arrangements can become difficult to interpret and less responsive, and remain an area for refinement: expanding 500 relationships at once measured about 11 s to place ([measurements](docs/PERFORMANCE.md#working-set-growth)).
+- **Expansion and dense canvases.** In Source, `keep all` (hidden in the interface while it is reworked) places a whole set (a table, a filtered table, or every row referencing a record through one foreign key), stoppable, with its size shown first when known; in World, `add all` places the current table page and `expand through` an entire relationship group. Dense arrangements can become difficult to interpret and less responsive, and remain an area for refinement: expanding 500 relationships at once measured about 11 s to place ([measurements](docs/PERFORMANCE.md#working-set-growth)).
 - **Exploration is session-scoped.** The same tab can restore its canvas on refresh during a launch. A new launch starts empty; there are no saved projects.
 - **Compatibility is still being evaluated.** Testing has focused on Linux; macOS and Windows are untested. SQLite behavior follows the library supplied with Python. Tests cover SQLite 3.51.1 and 3.53.1; tight query budgets can refuse expensive incoming-reference reads. See the [validation notes](docs/SQLITE_COMPATIBILITY.md).
 

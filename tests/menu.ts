@@ -17,3 +17,15 @@ export function menuButton(scope: Page | Locator, label: string | RegExp) {
   const name = typeof label === "string" ? new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: `) : label;
   return scope.getByRole("button", { name }).first();
 }
+
+/** Open a column's menu from its header and choose an item by its name ("sort descending", "hide column"). */
+export async function columnMenu(scope: Page | Locator, column: string, item: string | RegExp) {
+  const page = "page" in scope ? scope.page() : scope;
+  await scope.locator(`thead th[data-column="${column}"] .source-column`).click();
+  await page.getByRole("menu", { name: `${column} column` }).getByRole(/^name records by/.test(String(item)) ? "menuitemcheckbox" : /^sort /.test(String(item)) ? "menuitemradio" : "menuitem", { name: item }).click();
+}
+
+/** Name a table's records by a column, from that column's menu (O17). */
+export async function nameBy(scope: Page | Locator, column: string) {
+  await columnMenu(scope, column, "name records by this");
+}

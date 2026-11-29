@@ -578,14 +578,14 @@ for (const motion of ["reduce", "no-preference"] as const) {
       if (outcome === "error") {
         await expect(tables(page).getByRole("alert")).toContainText("source_read_failed");
         await expect(tables(page).getByRole("status")).toHaveText("page unavailable");
-      } else await expect(tables(page)).toContainText("rows 51–51 · end");
+      } else await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("51–51");
       await expect(next).toBeFocused();
       await expect(next).toBeDisabled();
       await page.keyboard.press("Shift+Tab");
       const previous = tables(page).getByRole("button", { name: "previous rows" });
       await expect(previous).toBeFocused();
       await page.keyboard.press("Space");
-      await expect(tables(page)).toContainText("rows 1–2 · more available");
+      await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("1–2");
       await expect(previous).toBeFocused();
       expect(requests.filter((url) => url.pathname.endsWith("/rows")).map((url) => url.searchParams.get("offset"))).toEqual(["0", "50", "0"]);
       await page.keyboard.press("Escape");

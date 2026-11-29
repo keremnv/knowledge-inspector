@@ -256,8 +256,18 @@ travel, since moving would read as the row moving (`.motion-emit--fade`); the ed
 because it answers the pointer directly; the rows do not move. Removing a chip is immediate: its place is taken by
 the reflow at once, so a fading copy would stand where nothing is.
 
-**Status.** Decided (types and the count on 2026-11-28). The server mode is in `API_CONTRACT.md`, "Column filter";
-the chips and "+ filter" are applied; the column menu and the single footer are next.
+**As built (step 3).** A column's header opens its menu (the shared menu, "Panel controls"): sort ascending, sort
+descending, stop sorting (once sorted), filter by the column (a new condition on it, focus in its value), name records
+by it (a check; only where rows can be placed; the header's "name" tag says the choice), hide column (not the last
+one). There is no repeated press with a hidden meaning. Hidden columns come back from a last header cell, "2 hidden ▾",
+which lists them ("show note", "show all"); hiding is a display setting of that table in this tab, kept across visits,
+not a Back step, and the search still looks in hidden columns (said on that cell). One footer: ‹ › (named "previous
+rows", "next rows"), which rows these are ("1–50 of 312 · by record ↑"), and the page size. A greyed › says there is no
+next page, so "more available", "end" and "no more matches" are gone, as are the words "rows" and "matches"; the one
+exception said is a search stopped at its bound ("bounded results"). Keep all is hidden until it is reworked (ROADMAP).
+
+**Status.** Decided (types and the count on 2026-11-28; step 3 on 2026-11-28). The server mode is in `API_CONTRACT.md`,
+"Column filter"; the chips, "+ filter", the column menu and the single footer are applied.
 
 
 ## 2026-11-28 · Panel controls: one drawing, two sizes, a gallery

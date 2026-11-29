@@ -16,7 +16,7 @@ import { chromeClass, OverlayChromeProvider, OVERLAY_RANK, useDismissableLayer, 
 import { CaptureDetails, Loading, Problem, RecordDetails, TableDetails } from "./SourceDetails";
 import { ReaderDisclosure } from "../world/ReaderDisclosure";
 import { SourceReaderPanel, useSourceScroll, type SourceScrollPosition } from "./SourcePanel";
-import { SourceFind, emptySourceFind, type SourceFindDraft } from "./SourceFind";
+import { SourceFind, emptySourceFind, keepAllShown, type SourceFindDraft } from "./SourceFind";
 import { SourceRowsView } from "./SourceRowsView";
 import { BulkOutcomeNote, type BulkOutcome } from "./SourceOutcome";
 import { identityBlocksPlacement, identityExplanation, readFailure, stoppedRecovery } from "./sourceExplain";
@@ -203,6 +203,10 @@ function Workspace({ context }: { context: SourceContext }) {
   const [incoming, setIncoming] = useState<IncomingSubject | null>(null);
   // World's sort: one column, by the database, for the table on show.
   const [sort, setSort] = useState<SourceOrder | null>(null);
+  // Columns hidden per table: a display setting in this tab, kept across visits to the table, not a Back step.
+  const [hiddenColumns, setHiddenColumns] = useState<Record<string, string[]>>({});
+  // "filter by …" from a column's menu: opens a new condition on that column (the nonce makes a repeat a new request).
+  const [filterBy, setFilterBy] = useState<{ column: string; nonce: number } | null>(null);
   const { offset, limit } = search === undefined ? browse : searchPage;
   // The set on show is the rows referencing one record through one declaration.
   const referencing = search?.mode === "reference" && incoming && search.record === incoming.parent.recordId &&
@@ -243,9 +247,14 @@ function Workspace({ context }: { context: SourceContext }) {
   const handle = placedSubject ? placedSubject.recordId : row?.record_id;
   const grounded = useCallback((record: SourceRecord) =>
     sourceGrounded(context, record.grounding), [context]);
+  // A record a follow has just read, handed to the Reader it opens in, so the same record is not read
+  // twice (once to place it, once to show it). For that handle only, checked as any read is, and let go
+  // once the Reader holds its record, so a retry reads again.
+  const handedRecord = useRef<SourceRecord | null>(null);
   const loadRecord = useCallback(async (signal: AbortSignal) => {
     if (!handle || !readerTable) return null;
-    const record = await api.record(handle, signal);
+    const handed = handedRecord.current?.record_id === handle ? handedRecord.current : null;
+    const record = handed ?? await api.record(handle, signal);
     if (record.record_id !== handle || record.name !== readerTable || record.grounding.table !== readerTable || !grounded(record)) {
       throw new SourceReadError("source_context_mismatch", 409);
     }
@@ -253,6 +262,7 @@ function Workspace({ context }: { context: SourceContext }) {
   }, [api, handle, readerTable, grounded]);
   const recordResult = useSourceRead(loadRecord, onFailure, !fatal);
   useEffect(() => { if (recordResult?.data) rememberDisplay(recordResult.data); }, [recordResult?.data, rememberDisplay]);
+  useEffect(() => { if (recordResult) handedRecord.current = null; }, [recordResult]);
   const readerRelation = placedSubject
     ? catalogue?.data?.relations.find((item) => item.name === placedSubject.table) ?? placedRelation(placedSubject.table, recordResult?.data ?? undefined)
     : relation;
@@ -452,7 +462,6 @@ function Workspace({ context }: { context: SourceContext }) {
     setSearchPage((current) => ({ ...current, offset: 0 }));
     setBrowse((current) => ({ ...current, offset: 0, window: current.window + 1 }));
   };
-  const cycleSort = (column: string) => reorder(sort?.column !== column ? { column, desc: false } : sort.desc ? null : { column, desc: true });
   // Global find (O8.11): a found record opens in the Reader, as one chosen in
   // its table does, and direct placement places it. A row without a verified
   // key opens its table, filtered by the same text.
@@ -888,8 +897,8 @@ function Workspace({ context }: { context: SourceContext }) {
     if (!observation || !record) return;
     await placeReference(observation, record);
   };
-  /** Show one addressable observation of `child` on the canvas; true once it stands. */
-  const placeReference = async (observation: SourceFKObservation, record: SourceRecord): Promise<boolean> => {
+  /** Show one addressable observation of `child` on the canvas; the parent record read, once it stands. */
+  const placeReference = async (observation: SourceFKObservation, record: SourceRecord): Promise<SourceRecord | false> => {
     if (fatal || !addressableReference(observation)) return false;
     cancelPlacement();
     const controller = new AbortController();
@@ -916,7 +925,7 @@ function Workspace({ context }: { context: SourceContext }) {
       // The field update is atomic. Reveal is resolved against its latest identities below.
       setReferenceReveal(observation.observation_id);
       setPlacementRead(null);
-      return true;
+      return parent;
     } catch (error) {
       if (!owns()) return false;
       const failure = error instanceof Error ? error : new Error(String(error));
@@ -997,6 +1006,7 @@ function Workspace({ context }: { context: SourceContext }) {
     if (!only) { openIncoming(group, keyboard); return; }
     remember(); leaveSubject();
     const child = only.record;
+    handedRecord.current = child;
     setPlacedSubject(placedRecord(fieldRef.current, child.record_id) ?? { recordId: child.record_id, table: child.name, key: child.grounding.key });
     setRow(null); openReader();
     if (keyboard) setFocusRequest([FOCUS_TARGETS.reader]);
@@ -1008,9 +1018,11 @@ function Workspace({ context }: { context: SourceContext }) {
   const reachReference = async (next: SourceFKObservation) => {
     if (!record || next.child_record_id !== record.record_id || !addressableReference(next)) return;
     lastPlacement.current = () => void reachReference(next);
-    if (presentation.placement === "direct" && !(await placeReference(next, record))) return;
+    const read = presentation.placement === "direct" ? await placeReference(next, record) : null;
+    if (read === false) return;
     remember(); leaveSubject();
     const parent = next.parent!;
+    if (read) handedRecord.current = read;
     setPlacedSubject(placedRecord(fieldRef.current, parent.record_id!) ?? { recordId: parent.record_id!, table: parent.name, key: parent.key });
     openReader();
   };
@@ -1238,7 +1250,7 @@ function Workspace({ context }: { context: SourceContext }) {
                 if (readerRecordSubject || observationSubject) remember();
                 leaveSubject(); setRow(null); setPlacedSubject(null); openReader();
               }}>table info</TableAction></>} />
-              {relation.read_status === "available" && <SourceFind draft={findDraft} onDraft={setFindDraft} name={relation.name} columns={relation.columns ?? []} onEdit={() => changeSearch(null)} onSubmit={changeSearch} onClear={() => changeSearch(undefined)}
+              {relation.read_status === "available" && <SourceFind filterBy={filterBy} draft={findDraft} onDraft={setFindDraft} name={relation.name} columns={relation.columns ?? []} onEdit={() => changeSearch(null)} onSubmit={changeSearch} onClear={() => changeSearch(undefined)}
                 notCompared={(windowRows as { filter?: SourceSearch["filter"] } | null | undefined)?.filter?.not_compared}
                 origin={referencing && <Chip className="source-chip source-chip--origin" removeLabel="whole table" onRemove={(event) => {
                     // Widening the set is a move: Back recovers the narrowed set.
@@ -1251,17 +1263,16 @@ function Workspace({ context }: { context: SourceContext }) {
                     <b>{nameOf(referencing.parent.table, referencing.parent.key, referencing.parent.recordId)}</b>{" "}
                     through {incomingColumns(referencing.declaration)}{referencing.count.status !== "exact" && ` · ${incomingCountText(referencing.count)}`}</span>
                 </Chip>} />}
-              {relation.read_status === "available" ? search === null ? <p className="source-find-prompt" role="status">press enter to filter</p> : <SourceRowsView searching={search !== undefined} named={naming[relation.name]} name={relation.name} rows={windowRows} error={windowResult?.error} onRetry={windowResult?.retry} selected={row} placed={placedHandles} onTakeOff={takeOffRecord} order={sort} onOrder={cycleSort} naming={canAddAll && (() => {
-                  // O17: the person names this table's records by one of its columns, or by key.
-                  const chosen = naming[relation.name] ?? "", columns = windowRows?.columns ?? relation.columns ?? [];
-                  return <MenuButton className="source-naming" label={`name ${relation.name} records by`} prefix="name by" value={chosen}
-                    title={chosen ? `${relation.name} records are named by ${chosen} on the canvas: your choice, in this tab` : `${relation.name} records are named by their key`}
-                    options={[{ value: "", label: "key" }, ...columns.map((column) => ({ value: column.name, label: column.name }))]}
-                    onChange={(column) => { const table = relation.name;
-                      setNaming((current) => { const next = { ...current }; if (column) next[table] = column; else delete next[table]; return next; }); }} />;
-                })()}
+              {relation.read_status === "available" ? search === null ? <p className="source-find-prompt" role="status">press enter to filter</p> : <SourceRowsView searching={search !== undefined} named={naming[relation.name]} name={relation.name} rows={windowRows} error={windowResult?.error} onRetry={windowResult?.retry} selected={row} placed={placedHandles} onTakeOff={takeOffRecord} order={sort} onSort={reorder}
+                onName={canAddAll ? (column) => { const table = relation.name;
+                  // O17: the person names this table's records by one of its columns, or by key (null).
+                  setNaming((current) => { const next = { ...current }; if (column) next[table] = column; else delete next[table]; return next; }); } : undefined}
+                hidden={hiddenColumns[relation.name] ?? []}
+                onHide={(column) => setHiddenColumns((current) => ({ ...current, [relation.name]: [...(current[relation.name] ?? []), column] }))}
+                onShow={(columns) => setHiddenColumns((current) => ({ ...current, [relation.name]: (current[relation.name] ?? []).filter((column) => !columns.includes(column)) }))}
+                onFilterBy={referencing ? undefined : (column) => setFilterBy((current) => ({ column, nonce: (current?.nonce ?? 0) + 1 }))}
                 rowName={(item) => item.record_id ? nameOf(relation.name, item.key, item.record_id, item.cells) : null} offset={offset} limit={limit} onPage={page} onSelect={select} scroll={tableScroll}
-                actions={(canAddAll || setShown || bulk?.key === setKey || blockedCause) && <span className="source-bulk__actions">
+                actions={keepAllShown() && (canAddAll || setShown || bulk?.key === setKey || blockedCause) && <span className="source-bulk__actions">
                   {/* Where rows cannot be placed there is nothing to keep: no button, and no sentence about one.
                       The cause is said once in this panel: above the rows when the row window already names it
                       (a view, a table without a key), otherwise here, where the action would be. */}
@@ -1273,7 +1284,7 @@ function Workspace({ context }: { context: SourceContext }) {
                       keep all{setTotal !== null ? ` ${setTotal.toLocaleString("en-US")}` : ""}</button>}
                   {setShown && !(bulk?.key === setKey) && <button type="button" data-remove-set onClick={() => removeSet(setKey!)}>remove set</button>}
                 </span>} /> : <p role="alert">read unavailable · {relation.reason}</p>}
-              {relation.read_status === "available" && search !== null && <div className="source-bulk">
+              {keepAllShown() && relation.read_status === "available" && search !== null && <div className="source-bulk">
                 {bulk?.key === setKey && bulk.skipped ? <p className="source-note">{bulk.skipped} {bulk.skipped === 1 ? "row" : "rows"} without a verified key · not placed</p> : null}
                 {!(bulk?.key === setKey) && dockOutcome && <BulkOutcomeNote outcome={dockOutcome} />}
               </div>}

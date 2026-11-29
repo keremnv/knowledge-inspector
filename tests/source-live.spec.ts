@@ -169,15 +169,15 @@ test("real fixture: empty, keyless, mixed values, generated columns, invalid and
     await choose(page, "Nullable");
     await expect(tables(page)).toContainText("primary key contains NULL");
     await choose(page, "Paged");
-    await expect(tables(page)).toContainText("rows 1–50 · more available");
+    await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("1–50");
     await tables(page).getByRole("button", { name: "next rows" }).focus();
     await page.keyboard.press("Enter");
-    await expect(tables(page)).toContainText("rows 51–51 · end");
+    await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("51–51");
     await expect(tables(page).getByRole("button", { name: "next rows" })).toBeDisabled();
     await expect(tables(page).getByRole("button", { name: "next rows" })).toBeFocused();
     await expect(page.locator("body")).not.toBeFocused();
     await tables(page).getByRole("button", { name: "previous rows" }).click();
-    await expect(tables(page)).toContainText("rows 1–50 · more available");
+    await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("1–50");
     await choose(page, "Computed", "view");
     await expect(reader(page)).toContainText("computed view output");
     await reader(page).getByText("schema details", { exact: true }).click();
@@ -202,7 +202,7 @@ for (const command of ["retire", "delete", "damage"]) {
     await fixture(async (db) => serveSource(db, async ({ origin, commands, requests }) => {
       await page.goto(`${origin}/source`);
       await choose(page, "Paged");
-      await expect(tables(page)).toContainText("rows 1–50");
+      await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("1–50");
       await commands(command);
       const bootstraps = requests.filter((url) => url.pathname.endsWith("/session")).length;
       await tables(page).getByRole("button", { name: "next rows" }).click();

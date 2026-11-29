@@ -4,7 +4,7 @@
  * said on the chip. A fixture with mixed storage classes, written by Python's
  * sqlite3, through the actual SourceHTTPServer. */
 import { test, expect, type Page } from "@playwright/test";
-import { choose } from "./menu";
+import { choose, columnMenu } from "./menu";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -55,7 +55,7 @@ test("a condition is a chip; all chips and the search text must hold; the footer
     await expect(chips(page)).toHaveText(["outcome is met×"]);
     // Ignoring case, as the search box does: MET is met.
     await expect(refs(page)).toHaveText(["F1", "F2", "F5"]);
-    await expect(status(page)).toHaveText("matches 1–3 of 3 · no more matches");
+    await expect(status(page)).toHaveText("1–3 of 3");
     const sent = requests.filter((u) => u.pathname.endsWith("/search") && u.searchParams.get("mode") === "filter").at(-1)!;
     expect(JSON.parse(sent.searchParams.get("conditions")!)).toEqual([{ column: "outcome", op: "is", values: ["met"] }]);
     await add(page, "position", "gt", "0");
@@ -145,5 +145,36 @@ test("a new condition opens above the chips; + filter pressed again keeps it; cl
     await expect(editor).toHaveCount(0);
     await expect(search).toBeFocused();
     await expect(chips(page)).toHaveText(["outcome is met×"]);
+  });
+});
+
+test("a column's menu filters by it, hides it, and the hidden-columns cell shows it again", async ({ page }) => {
+  await serveSource(db, async ({ origin }) => {
+    await open(page, origin);
+    const headers = () => tables(page).locator("thead th[data-column]");
+    // "filter by …" opens a new condition on that column, ready for its value.
+    await columnMenu(tables(page), "outcome", "filter by outcome…");
+    const editor = tables(page).getByRole("group", { name: "new condition" });
+    await expect(editor.getByRole("button", { name: /^column: / })).toHaveAttribute("data-value", "outcome");
+    await expect(editor.getByRole("textbox", { name: "value" })).toBeFocused();
+    await editor.getByRole("textbox", { name: "value" }).fill("met");
+    await editor.getByRole("textbox", { name: "value" }).press("Enter");
+    await expect(chips(page)).toHaveText(["outcome is met×"]);
+    // Hiding takes the column out of the rows; the cell that brings it back takes focus.
+    await columnMenu(tables(page), "note", "hide column");
+    await expect(headers()).toHaveText(["ref▾", "outcome▾", "position▾"]);
+    const hiddenCell = tables(page).locator("[data-hidden-columns]");
+    await expect(hiddenCell).toHaveText("1 hidden▾");
+    await expect(hiddenCell).toBeFocused();
+    await expect(tables(page).locator("tbody tr").first().locator("td")).toHaveCount(5);
+    // Not a step: it stays hidden after the table list and Back.
+    await tables(page).getByRole("button", { name: "tables", exact: true }).click();
+    await tables(page).getByRole("button", { name: "Back", exact: true }).click();
+    await expect(hiddenCell).toHaveText("1 hidden▾");
+    await hiddenCell.click();
+    await page.getByRole("menu", { name: "hidden columns" }).getByRole("menuitem", { name: "show note" }).click();
+    await expect(headers()).toHaveText(["ref▾", "outcome▾", "position▾", "note▾"]);
+    await expect(tables(page).locator('thead th[data-column="note"] .source-column')).toBeFocused();
+    await expect(hiddenCell).toHaveCount(0);
   });
 });
