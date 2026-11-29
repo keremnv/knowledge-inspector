@@ -320,3 +320,33 @@ placement, the condition's column and operator), the search fields are the panel
 actions are Buttons, and the chips are Chips. One drawing remains for every panel control, `src/ui/controls.css`
 (`panelChrome.css` is gone). The precise lookup's controls, hidden behind a flag, keep the browser's own. Next: the
 column menu and the single footer.
+
+## 2026-11-28 · Prose cleanup: where things are said, in what words
+
+Applies "Exceptions in labels, not sentences" and "One cause, one label, on what it belongs to" to the copy
+inventory (`docs/TRAVERSAL_REVIEW.md` section 8).
+
+- **A standing truth is said once, where its subject is,** not in a general help page:
+  - truths about connections (what a drawn line means, what is not drawn, that hiding changes only the display)
+    with the canvas's show band;
+  - truths about identity and declarations (what "verified identity" and "resolved" mean, that historical
+    enforcement is not established, declared type versus stored class) with the schema view;
+  - truths about the capture (fixed capture, time basis) with capture details.
+- **Labels are plain lowercase words,** in the product's register: "no matching record", "several matching
+  records", "declaration not verified". Not jargon or capitals ("Dangling in capture", "Invalid FK").
+- **Reasons are under disclosures only.** A reason is never said only in a hover title, which keyboard and touch
+  users do not see; a title may repeat what a label or disclosure already says.
+- **Precise lookup's help text** is left as it is while its controls are hidden.
+- **Process.** A copy table comes first: every current sentence, what it becomes (a label, silence, or once in a
+  named place), where it moves, and its details sentence. Kerem approves the words row by row (it lives with the
+  controls gallery); then it is applied area by area, each with before and after screenshots.
+
+**Approved.** Kerem approved every row of the copy table as proposed (2026-11-28), including the suggestions on
+the rows that asked a question: how search matches is said once in table info (W5); right-click stays a hover title,
+as a shortcut (C6); "add a condition to narrow it" (W3); a repeated JSON key gets a "repeated key" label (R1).
+
+**The table is kept as the record** (`src/ui/copyTable.ts`, shown at `/controls#copy`), so the words can be come back
+to: applying a row records the change that applied it, and the row keeps the words as they were; a later change of
+words updates the row and notes when and why; new copy gets a new row; a row is never deleted.
+
+**Status.** Decided, and expected to be revised as the copy table is worked through.

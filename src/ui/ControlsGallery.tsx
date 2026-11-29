@@ -1,31 +1,48 @@
 /**
  * The controls gallery (/controls): every panel control, in every state, on
  * both panel surfaces, in either theme — and the table panel's filter row
- * built from them, to try. Nothing here reads a source.
+ * built from them, to try. Beside it, the copy table to approve
+ * (/controls#copy). Nothing here reads a source.
  */
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { worldShellStyle } from "../world/worldChrome";
 import { useBrowserTheme } from "../world/useBrowserTheme";
 import { usePresence } from "../styles/usePresence";
 import { Button, Chip, Field, Menu, MenuButton, type MenuItem } from "./controls";
+import { CopyReview } from "./CopyReview";
 import "./ControlsGallery.css";
 
 type Mode = "light" | "dark";
+
+type View = "controls" | "copy";
+const viewOf = (): View => window.location.hash === "#copy" ? "copy" : "controls";
 
 export function ControlsGallery() {
   const browser = useBrowserTheme();
   const [chosen, setChosen] = useState<Mode | null>(null);
   const mode = chosen ?? browser;
+  // Which page of the gallery, kept in the address so a link opens it.
+  const [view, setView] = useState<View>(viewOf);
+  useEffect(() => {
+    const follow = () => setView(viewOf());
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
+  const go = (next: View) => { window.location.hash = next === "copy" ? "copy" : ""; setView(next); };
   return <div data-ui-root className="controls-gallery" style={worldShellStyle(mode)}>
     <header className="controls-gallery__top">
-      <h1>controls</h1>
-      <p>Every panel control, drawn by <code>src/ui/controls.css</code>. Left: on a table panel. Right: on the reader, which is canvas-coloured.</p>
+      <h1>{view === "copy" ? "copy" : "controls"}</h1>
+      {view === "controls" && <p>Every panel control, drawn by <code>src/ui/controls.css</code>. Left: on a table panel. Right: on the reader, which is canvas-coloured.</p>}
       <div className="ui-row">
+        <Button pressed={view === "controls"} onClick={() => go("controls")}>controls</Button>
+        <Button pressed={view === "copy"} onClick={() => go("copy")}>copy</Button>
+        <span className="controls-gallery__gap" />
         <Button pressed={mode === "light"} onClick={() => setChosen("light")}>light</Button>
         <Button pressed={mode === "dark"} onClick={() => setChosen("dark")}>dark</Button>
         <a className="controls-gallery__back" href="/source">source</a>
       </div>
     </header>
+    {view === "copy" ? <CopyReview /> : <>
     <div className="controls-gallery__surfaces">
       <Surface name="table panel" tone="panel" />
       <Surface name="reader" tone="canvas" />
@@ -35,6 +52,7 @@ export function ControlsGallery() {
       <p>"+ filter" opens a condition under the search row, above the chips. Enter adds it; × removes it. A chip arriving emits (opacity only, it does not travel); a chip removed absorbs. Pressing "+ filter" while one is open keeps it open; clicking away cancels it without taking focus.</p>
       <TablePanelSketch />
     </section>
+    </>}
   </div>;
 }
 

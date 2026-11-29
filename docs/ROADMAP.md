@@ -5,10 +5,10 @@ list of what comes next.
 
 1. **Column filtering** (decision of 2026-11-28): server mode, the chip row and "+ filter", the column menu and one
    footer (all built; in review).
-2. **Reader:** a dotted follow reads the record twice (once to place it, once to show it); the list of what is on
-   the canvas is visible only while it has keyboard focus.
-3. **Prose cleanup:** apply "Exceptions in labels, not sentences" and "One cause, one label, on what it belongs
-   to" to every sentence inventoried in `TRAVERSAL_REVIEW.md` section 8.
+2. **Reader:** a follow read its record twice (fixed; in review). The list of what is on the canvas, shown only while
+   it has keyboard focus, is decided with the canvas's find (6): a find scoped to the canvas would be that list.
+3. **Prose cleanup:** the copy table is approved (`src/ui/copyTable.ts`, `/controls#copy`, kept as the record); apply
+   it area by area, each with before and after screenshots, marking each row applied.
 4. **Documentation cleanup:** bring `README.md`, `API_CONTRACT.md` and the files under `docs/` in line with the
    interface as it now is, in the same plain wording; remove what is out of date or said twice.
 5. **Filters that come from relationships** (after column filtering): each a set taken from something already in
@@ -33,3 +33,8 @@ list of what comes next.
    how a run in progress and its stop are shown, how its outcome is said ("stopped · kept 498 · 2 already on the
    canvas" sat misaligned in the footer), what "remove set" is beside it, and where the reason rows cannot be
    placed is said once it is not beside the button.
+12. **The canvas's visual states and their transitions:** look for bugs and inconsistencies in how marks, names,
+   selection, hover, focus and connections move between states. Already seen: a selected plate's box not following
+   its name when hover moves it (`source-canvas-parity.spec.ts:138`, failing on main); a held disc's name and the
+   parallel-connection counts flaking under motion (`inspector.spec.ts:785`, `source-canvas-parallel.spec.ts:17`); a
+   compact panel's focus after travel and Back flaking with motion on (`source-ux-live.spec.ts:164`).

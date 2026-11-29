@@ -97,3 +97,27 @@ test("clicking away from an unfinished condition cancels it and leaves focus whe
   await expect(panel.getByRole("group", { name: "new condition" })).toBeHidden();
   await expect(search).toBeFocused();
 });
+
+test("the copy table lists every row, keeps marks in this browser, and copies them as text", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/controls#copy");
+  await expect(page.getByRole("heading", { name: "copy" })).toBeVisible();
+  const rows = page.locator(".copy-line");
+  expect(await rows.count()).toBeGreaterThan(100);
+  // Kept as the record: a row is never deleted or reused, so ids stay unique.
+  const ids = await rows.evaluateAll((items) => items.map((item) => item.getAttribute("data-copy-row")));
+  expect(new Set(ids).size).toBe(ids.length);
+  await expect(page.locator(".copy-review__top p")).toContainText("Approved as proposed on 2026-11-28");
+  await page.locator('[data-copy-row="A1"]').getByRole("button", { name: "approve" }).click();
+  await page.locator('[data-copy-row="I2"]').getByRole("button", { name: "change" }).click();
+  await page.locator('[data-copy-row="I2"]').getByRole("textbox").fill("keep the word computed");
+  await expect(page.locator(".copy-review__count")).toHaveText(/^1 approved · 1 to change · \d+ rows$/);
+  await page.reload();
+  await expect(page.locator('[data-copy-row="A1"]').getByRole("button", { name: "approve" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "copy marks" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("copy table marks\nA1 approve\nI2 change: keep the word computed");
+  // The gallery's two pages switch in place and keep the address.
+  await page.getByRole("button", { name: "controls", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "controls" })).toBeVisible();
+  await expect(rows).toHaveCount(0);
+});
