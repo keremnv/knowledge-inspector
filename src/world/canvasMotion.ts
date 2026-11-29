@@ -583,21 +583,16 @@ export function restyleCanvasData(
   if (!paint.length) return true;
 
   // The store is written so later draws start from this frame; the paint below
-  // is what the eye gets. G6 also queues each write as a pending change (a deep
-  // copy of the datum and its original) for the next `draw()`, which this lane
-  // does not ask for — hover after hover they piled up, and the next draw or
-  // drag start replayed them all at once. Once every patched element has been
-  // painted directly, the changes this restyle queued are dropped.
-  const model = (graph as unknown as { context?: { model?: { changes?: unknown[] } } }).context?.model;
-  const queuedBefore = model?.changes?.length;
-  if (nodePatches.length) graph.updateNodeData(nodePatches as never);
-  if (edgePatches.length) graph.updateEdgeData(edgePatches as never);
-  let unpainted = false;
+  // is what the eye gets — so no redraw is queued for it (`writeWithoutRedraw`).
+  writeWithoutRedraw(graph, paint.map((entry) => entry.id), () => {
+    if (nodePatches.length) graph.updateNodeData(nodePatches as never);
+    if (edgePatches.length) graph.updateEdgeData(edgePatches as never);
+  });
   for (const { id, kind, delta, labelWas, opacityWas } of paint) {
     const element = liveElement(graph, id);
     // The store is already correct; an element G6 has not built yet will be
-    // built from it, so its queued change stays for the draw that builds it.
-    if (!element) { unpainted = true; continue; }
+    // built from it. Nothing to repaint, nothing to fall back for.
+    if (!element) continue;
     const plan = options.labelPlan;
     const fading =
       plan !== undefined && naming(delta) ? element.labelParts() : [];
@@ -634,7 +629,35 @@ export function restyleCanvasData(
       fadeShape(keyTravel.part, keyTravel.from, keyTravel.to, keyPlan);
     }
   }
-  if (!unpainted && model?.changes && queuedBefore !== undefined) model.changes.length = queuedBefore;
+  return true;
+}
+
+type QueuedChange = { type: string; value?: { id?: unknown } };
+type ChangeModel = { changes: QueuedChange[]; silence: (write: () => void) => void };
+
+/**
+ * Write marks to G6's store that the caller paints directly, without queueing a redraw.
+ *
+ * Every `updateNodeData`/`updateEdgeData` also queues a change (a deep copy of
+ * the datum) for the next `draw()`. A restyle or a label-strength pass paints
+ * its elements itself and never asks for that draw, so the copies piled up
+ * hover after hover, and the next draw or drag start replayed them all — an
+ * older copy repainting a mark with the style it had before. When every
+ * written mark is already drawn, the store is written silently and any update
+ * still queued for those marks is dropped: the store and the paint are the
+ * newer truth. A mark G6 has not built yet keeps the ordinary, queued write,
+ * since the draw that builds it reads it. Returns whether it wrote silently.
+ */
+export function writeWithoutRedraw(graph: Graph, ids: Iterable<string>, write: () => void): boolean {
+  const model = (graph as unknown as { context?: { model?: Partial<ChangeModel> } }).context?.model;
+  const painted = new Set(ids);
+  if (!model?.silence || !Array.isArray(model.changes) || [...painted].some((id) => !liveElement(graph, id))) {
+    write();
+    return false;
+  }
+  model.silence(write);
+  model.changes = model.changes.filter((change) =>
+    !((change.type === "NodeUpdated" || change.type === "EdgeUpdated") && painted.has(String(change.value?.id))));
   return true;
 }
 

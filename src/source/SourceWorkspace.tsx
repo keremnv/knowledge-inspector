@@ -24,6 +24,7 @@ import { IncomingLedger, IncomingReferences, OutgoingReferences, ReferenceAction
 import { DISCOVERY_PAGE, useIncomingDiscovery, useOutgoingDiscovery } from "./useReferenceDiscovery";
 import { sourcePresentation, sourceRecordLink } from "./sourcePresentation";
 import { SourceCanvas } from "./SourceCanvas";
+import { sourceCarrierId, sourceSummaryId } from "./sourceCanonicalFrame";
 import { schemaNamed, SOURCE_SHOW_DEFAULT, SourcePlacement, SourceShowBand, type SourceShow } from "./SourceFieldControls";
 import { SourceCanvasFind } from "./SourceCanvasFind";
 import { schemaElement, sourceSchemaField } from "./sourceSchemaField";
@@ -539,7 +540,10 @@ function Workspace({ context }: { context: SourceContext }) {
       depth: new Map([...field.depth].filter(([id]) => drawn.has(id))) };
   }, [field, show]);
   // Every placed mark, drawn or not: what `show` hides is still on the canvas.
-  const fieldMembers = useMemo(() => new Set(field.positions.keys()), [field.positions]);
+  // A connection is its observation's line, the pair's carrier and its count.
+  const fieldMembers = useMemo(() => new Set([...field.positions.keys(),
+    ...field.references.flatMap((reference) => [reference.elementId, sourceCarrierId(reference), sourceSummaryId(reference)])]),
+  [field.positions, field.references]);
   // O8.8: the canvas left on this identical capture comes back, every record
   // and connection read and verified again first. A record is found by its
   // handle when the generation is unchanged, otherwise by its table and key.

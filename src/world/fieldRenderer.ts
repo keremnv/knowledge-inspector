@@ -22,6 +22,7 @@ import { isDecoration, PAINT_LAYER_MARK } from "./marks";
 import { paintDepths, restackTop } from "./fieldDepth";
 import {
   convergeStrandedToFrame,
+  writeWithoutRedraw,
   paintLabelStrength,
   reducedMotion,
   restyleCanvasData,
@@ -354,8 +355,11 @@ export function settleFieldLabels(
     paint.push({ id, from: base * (record?.strength ?? 1), to: base * strength });
   }
   if (!paint.length) return;
-  if (nodePatches.length) graph.updateNodeData(nodePatches as never);
-  if (edgePatches.length) graph.updateEdgeData(edgePatches as never);
+  // Painted below, so no redraw is queued for it — see `writeWithoutRedraw`.
+  writeWithoutRedraw(graph, paint.map((entry) => entry.id), () => {
+    if (nodePatches.length) graph.updateNodeData(nodePatches as never);
+    if (edgePatches.length) graph.updateEdgeData(edgePatches as never);
+  });
   // Pointer travel already supplies the motion. Restarting a fade at each
   // position makes strength trail the hand and settle only after release.
   const tracking = dragging || reducedMotion();

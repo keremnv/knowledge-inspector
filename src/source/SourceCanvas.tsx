@@ -131,6 +131,8 @@ export function SourceCanvas({ field, members, arrangeToken = 0, mode, selected,
   fieldRef.current = field;
   const drawnArrangeToken = useRef(arrangeToken);
   const membersRef = useRef(members);
+  /** Marks this canvas has drawn at least once: only those come back rather than arrive. */
+  const everDrawnRef = useRef(new Set<string>());
   membersRef.current = members;
   const onSelectRef = useRef(onSelect);
   const onRemoveRef = useRef(onRemove);
@@ -450,6 +452,14 @@ export function SourceCanvas({ field, members, arrangeToken = 0, mode, selected,
   useEffect(() => {
     if (!ready || !stageSize.width || !stageSize.height || !graphRef.current) return;
     const memberIds = membersRef.current ?? new Set(fieldRef.current.positions.keys());
+    // A member counts as standing (retained when hidden, returning when shown)
+    // only once it has been drawn: a record placed while its table was hidden
+    // is born when it is first shown.
+    const everDrawn = everDrawnRef.current;
+    const drawnNow = new Set([...data.nodes, ...data.edges].map((datum) => datum.id));
+    for (const id of drawnNow) everDrawn.add(id);
+    for (const id of everDrawn) if (!memberIds.has(id) && !drawnNow.has(id)) everDrawn.delete(id);
+    const standing = new Set([...memberIds].filter((id) => everDrawn.has(id)));
     const arranged = arrangeToken !== drawnArrangeToken.current;
     drawnArrangeToken.current = arrangeToken;
     if (!data.nodes.length) {
@@ -457,14 +467,14 @@ export function SourceCanvas({ field, members, arrangeToken = 0, mode, selected,
       // left to keep, so its next first placement is composed afresh; a field
       // whose marks are only hidden keeps the camera they were drawn under.
       cancelPan(graphRef.current);
-      if (!memberIds.size) cameraEstablishedRef.current = false;
+      if (!standing.size) cameraEstablishedRef.current = false;
     }
     pendingFrameRef.current = {
       nodes: data.nodes,
       edges: data.edges,
       animateInitial: !mountedStanding,
       still: false,
-      fieldIds: new Set(memberIds),
+      fieldIds: standing,
       // A newer frame replacing an arrangement still waiting keeps its settle.
       arranged: arranged || (pendingFrameRef.current?.arranged ?? false),
     };
