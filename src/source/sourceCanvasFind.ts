@@ -51,7 +51,8 @@ function fkColumns(reference: PlacedReference): string {
 function cellSnippet(text: string, needle: string): string {
   const flat = text.replace(/\s+/g, " ").trim();
   if (flat.length <= MAX_SNIPPET) return flat;
-  const hit = flat.toLowerCase().indexOf(needle);
+  // The needle flattened as the text is, so a match across spaces or lines is found again.
+  const hit = flat.toLowerCase().indexOf(needle.replace(/\s+/g, " ").trim());
   const start = hit < 0 ? 0 : Math.max(0, hit - SNIPPET_LEAD);
   const end = Math.min(flat.length, start + MAX_SNIPPET);
   return `${start > 0 ? "…" : ""}${flat.slice(start, end)}${end < flat.length ? "…" : ""}`;

@@ -32,6 +32,7 @@ import { ensureWorldFilamentRegistered } from "./filaments";
 import { observeHostSize } from "./canvasHost";
 import {
   convergeStrandedToFrame,
+  writeWithoutRedraw,
   paintLabelStrength,
   reducedMotion,
   restyleCanvasData,
@@ -586,8 +587,11 @@ export function SchemaCanvas({
       paint.push({ id, from: base * (record?.strength ?? 1), to: base * strength });
     }
     if (!paint.length) return;
-    if (nodePatches.length) graph.updateNodeData(nodePatches as never);
-    if (edgePatches.length) graph.updateEdgeData(edgePatches as never);
+    // Painted below, so no redraw is queued for it — see `writeWithoutRedraw`.
+    writeWithoutRedraw(graph, paint.map((entry) => entry.id), () => {
+      if (nodePatches.length) graph.updateNodeData(nodePatches as never);
+      if (edgePatches.length) graph.updateEdgeData(edgePatches as never);
+    });
     // Geometry follows the hand during a drag; a restarted fade would lag
     // behind it even though the crowding curve itself is already continuous.
     const tracking = draggingRef.current || reducedMotion();

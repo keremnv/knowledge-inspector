@@ -41,6 +41,8 @@
 /* The first invitation uses the shared presence law, only until a table is chosen. */
 .source-quiet { position: absolute; z-index: 1; top: 0; bottom: 0; display: grid; place-items: center; padding: 2rem; text-align: center; color: var(--ink-muted); }
 .source-quiet h1 { margin: 0; font-size: var(--type-subject); font-weight: var(--weight-regular); }
+.source-quiet__hidden { display: grid; justify-items: center; gap: .5rem; pointer-events: auto; }
+.source-quiet__hidden p { margin: 0; }
 .source-start, .source-fatal { padding: 2rem; color: var(--ink); background: var(--canvas); }
 .source-fatal { position: absolute; inset: 4rem 2rem auto; z-index: 35; border: 1px solid var(--rule); }
 .source-dock { display: flex; flex-direction: column; height: 100%; min-height: 0; }
@@ -117,6 +119,8 @@
    Chips, menu buttons, fields and buttons are the panel controls (src/ui/controls.css);
    here only their places: a new condition under the search row, the chips under it. */
 .source-filter { display: grid; gap: 4px; border-bottom: 1px solid var(--rule); padding: 0 12px 7px; }
+/* With no search row above (a reference-scoped table), the chips stand alone: even padding about them. */
+.source-filter:first-child { padding-top: 7px; }
 .source-find:has(.source-filter) .table__search { border-bottom: 0; }
 /* A chip's box, when it lifts, stands on the search field's edge; its words start at the field's text. */
 .source-chips { column-gap: 8px; row-gap: 2px; }

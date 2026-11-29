@@ -22,6 +22,7 @@ import { isDecoration, PAINT_LAYER_MARK } from "./marks";
 import { paintDepths, restackTop } from "./fieldDepth";
 import {
   convergeStrandedToFrame,
+  writeWithoutRedraw,
   paintLabelStrength,
   reducedMotion,
   restyleCanvasData,
@@ -354,8 +355,11 @@ export function settleFieldLabels(
     paint.push({ id, from: base * (record?.strength ?? 1), to: base * strength });
   }
   if (!paint.length) return;
-  if (nodePatches.length) graph.updateNodeData(nodePatches as never);
-  if (edgePatches.length) graph.updateEdgeData(edgePatches as never);
+  // Painted below, so no redraw is queued for it — see `writeWithoutRedraw`.
+  writeWithoutRedraw(graph, paint.map((entry) => entry.id), () => {
+    if (nodePatches.length) graph.updateNodeData(nodePatches as never);
+    if (edgePatches.length) graph.updateEdgeData(edgePatches as never);
+  });
   // Pointer travel already supplies the motion. Restarting a fade at each
   // position makes strength trail the hand and settle only after release.
   const tracking = dragging || reducedMotion();
@@ -400,6 +404,13 @@ export type FieldLaneOptions = {
  */
 export function createFieldLane(lane: FieldLaneOptions): () => void {
   let drawLane: Promise<void> = Promise.resolve();
+  /**
+   * Whether this graph has drawn any marks yet. Restoring is the first frame
+   * of a remembered field only: a field emptied later and placed into again
+   * is a birth, framed as a first placement — not drawn still under a camera
+   * the recorder already put back once.
+   */
+  let stood = false;
   return () => {
     const scheduledGraph = lane.graph.current;
     if (!scheduledGraph || lane.holds()) return;
@@ -425,9 +436,11 @@ export function createFieldLane(lane: FieldLaneOptions): () => void {
              * used to undo the vertical half of the centre operation.
              */
             const restoring =
+              !stood &&
               !next.animateInitial &&
               lane.drawnCount.current === 0 &&
               next.nodes.length > 0;
+            if (next.nodes.length > 0) stood = true;
             /**
              * Only if the constructor really held it. The stored field is put
              * back once the world's overview arrives, which can be after the

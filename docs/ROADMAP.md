@@ -3,6 +3,9 @@
 What is planned after the open pull requests, in rough order. Decisions are in `DECISIONS.md`; this is only the
 list of what comes next.
 
+**Order agreed 2026-11-29:** merge the open stack (#11–#16, then canvas stability) before new work; then finish the
+canvas's visual states (12); then the agent side (7) or what deserves a node (9); architecture (10) only after 9 and 11.
+
 1. **Column filtering** (decision of 2026-11-28): server mode, the chip row and "+ filter", the column menu and one
    footer (all built; in review).
 2. **Reader** (built; in review): a follow read its record twice (fixed). The hidden keyboard-only list of what is on
@@ -37,8 +40,21 @@ list of what comes next.
    how a run in progress and its stop are shown, how its outcome is said ("stopped · kept 498 · 2 already on the
    canvas" sat misaligned in the footer), what "remove set" is beside it, and where the reason rows cannot be
    placed is said once it is not beside the button.
-12. **The canvas's visual states and their transitions:** look for bugs and inconsistencies in how marks, names,
-   selection, hover, focus and connections move between states. Already seen: a selected plate's box not following
-   its name when hover moves it (`source-canvas-parity.spec.ts:138`, failing on main); a held disc's name and the
-   parallel-connection counts flaking under motion (`inspector.spec.ts:785`, `source-canvas-parallel.spec.ts:17`); a
-   compact panel's focus after travel and Back flaking with motion on (`source-ux-live.spec.ts:164`).
+12. **The canvas's visual states and their transitions** (started 2026-11-29, `fix/canvas-stability`): look for bugs
+   and inconsistencies in how marks, names, selection, hover, focus and connections move between states.
+   - Done: hiding a table fades its records where they stand and showing it fades them back (it collapsed them like
+     a removal); every record hidden says "all hidden · show all" (the canvas went blank; copy row C9 to approve);
+     reveal shows a hidden table again and leaves the schema view; a stage no longer re-animates every element
+     (G6's `setNode`/`setEdge` refresh the whole field); a restyle no longer leaves its changes queued in G6's model;
+     a mark removed under the pointer takes its hover; separate settles; emptied after a refresh, the next record
+     is born and framed; pass-through skips a fading line; the reference-scoped chip is centred.
+   - Open: a selected plate's box not following its name when hover moves it (`source-canvas-parity.spec.ts:138`,
+     failing on main); a held disc's name and the parallel-connection counts flaking under motion
+     (`inspector.spec.ts:785`, `source-canvas-parallel.spec.ts:17`); a compact panel's focus after travel and Back
+     flaking with motion on (`source-ux-live.spec.ts:164`); a coarse pointer's self plate flaking with motion on in CI
+     (`source-canvas-motion.spec.ts:69`, failed on #9, #10 and #15, passed on re-run); finished `fill: "both"` animations left on edge labels
+     (`styles/motionG6.ts`); `resize` racing an animated draw (`SourceCanvas.tsx`, outside the lane); G6 5.1.1
+     never awaiting sub-animations (`executor.js:84`, `filter(r => r !== r)`), to patch or work around.
+   - Watched, not reproduced in live probes: a drag left standing without its `dragend` (it would hold the lane;
+     two World tests rely on a drag outliving a click's release, so a reset on pointer up is wrong); a mark dragged
+     during a removal snapping back to where the drag began.
