@@ -111,7 +111,8 @@ for (const motion of ["reduce", "no-preference"] as const) {
       expect(mark.label).toBe("Track 10");
       // The Reader subject is unchanged by placement, and the mark is its selection.
       await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Track\s*, TrackId=10$/);
-      await expect(reader(page).locator('[data-placement="show"]')).toHaveText("reveal");
+      await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
+      await expect(reader(page).locator('[data-placement="show"]')).toHaveCount(0);
       await expectSelectedMark(page, mark.id);
       // Composed at readable scale in the middle of the canvas the docks leave.
       const room = await geometry(page);
@@ -148,7 +149,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await page.goto(`${origin}/source`);
       await choose(page, "Track");
       await tables(page).locator('[data-row-position="10"]').click();
-      await reader(page).locator('[data-placement="show"]').click();
+      await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
       const [ten] = await settled(page, 1);
       // Drag Track 10 by hand; the drop is where it stays.
       await page.mouse.move(ten.sx, ten.sy);
@@ -158,13 +159,13 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await page.mouse.up();
       await expect.poll(async () => { const [mark] = await marks(page); return [mark.x, mark.y]; }).toEqual([ten.x - 140, ten.y + 80]);
       const dragged = (await marks(page))[0];
-      // Show again: idempotent, nothing moves, no duplicate.
-      await reader(page).locator('[data-placement="show"]').click();
+      // Reselecting the row: idempotent, nothing moves, no duplicate.
+      await tables(page).locator('[data-row-position="10"]').click();
       await settled(page, 1);
       expect((await marks(page))[0]).toMatchObject({ x: dragged.x, y: dragged.y });
       await tables(page).locator('[data-row-position="11"]').click();
       await expect(reader(page).locator("h2")).toHaveAccessibleName(/TrackId=11$/);
-      await reader(page).locator('[data-placement="show"]').click();
+      await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
       const both = await settled(page, 2);
       const [a, b] = both;
       expect(a.label).toBe("Track 10");
@@ -243,7 +244,7 @@ test("J1-C: keyless, invalid-key, budget-exceeded and view rows stay inspectable
       // Positive control under the same budget: a verified record is placeable.
       await choose(page, "small");
       await tables(page).locator('[data-row-position="2"]').click();
-      await reader(page).locator('[data-placement="show"]').click();
+      await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
       const [mark] = await settled(page, 1);
       expect(mark.label).toBe("small 2");
     }, { verify_rows: 3 });
@@ -260,7 +261,7 @@ for (const width of [1440, 1000, 900] as const) {
         await page.goto(`${origin}/source`);
         await choose(page, "Track");
         await tables(page).locator('[data-row-position="10"]').click();
-        await reader(page).locator('[data-placement="show"]').click();
+        await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
         const [mark] = await settled(page, 1);
         await expect(page.locator(".ov.is-open")).toHaveCount(2);
         const room = await geometry(page);
@@ -290,7 +291,7 @@ test("J1-D: viewport transitions, keyboard space and the compact single-dock arr
     await page.goto(`${origin}/source`);
     await choose(page, "Track");
     await tables(page).locator('[data-row-position="10"]').click();
-    await reader(page).locator('[data-placement="show"]').click();
+    await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
     const [placed] = await settled(page, 1);
     for (const width of [900, 1000, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -310,7 +311,7 @@ test("J1-D: viewport transitions, keyboard space and the compact single-dock arr
     // Keyboard: closing the Reader from its own control gives its width to the canvas.
     await page.setViewportSize({ width: 900, height: 900 });
     await expect.poll(async () => (await geometry(page)).reported).toBe(320);
-    await reader(page).locator('[data-placement="show"]').focus();
+    await reader(page).locator('[data-placement="remove"]').focus();
     await page.keyboard.press("Escape");
     await expect(page.locator('[data-overlay="source-reader"]')).not.toHaveClass(/is-open/);
     // The remaining dock returns to its preferred width; the camera agrees.
@@ -356,7 +357,7 @@ test("J1-F: an expired capture clears the field and the producer is untouched", 
     await page.goto(`${origin}/source`);
     await choose(page, "Track");
     await tables(page).locator('[data-row-position="10"]').click();
-    await reader(page).locator('[data-placement="show"]').click();
+    await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
     await settled(page, 1);
     const sessions = requests.filter((url) => url.pathname.endsWith("/session")).length;
     await commands("retire");
@@ -379,7 +380,7 @@ test("J1: ordinary and reduced motion come to rest in the same field and camera"
       await choose(page, "Track");
       for (const row of [10, 11]) {
         await tables(page).locator(`[data-row-position="${row}"]`).click();
-        await reader(page).locator('[data-placement="show"]').click();
+        await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
         await settled(page, row === 10 ? 1 : 2);
       }
       const [ten, eleven] = await marks(page);

@@ -164,7 +164,10 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
             expect(names.length).toBeGreaterThan(0);
             for (const name of names) {
               expect(name.wrap, name.id).toBe(false);
-              expect(name.dy, name.id).toBeGreaterThan(0.5);
+              // Linux FreeType measures 7px Jost capital centring at ~0.31px
+              // (vs ~0.81px on macOS CoreText); both are a positive downward
+              // shift matching the browser's measured H metrics below.
+              expect(name.dy, name.id).toBeGreaterThan(0.2);
               expect(Math.abs(name.dy - name.measured), name.id).toBeLessThan(0.01);
               expect(Math.abs(name.lowered - name.dy), name.id).toBeLessThan(0.01);
             }

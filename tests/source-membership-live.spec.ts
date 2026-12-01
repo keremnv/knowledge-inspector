@@ -90,10 +90,10 @@ for (const motion of ["reduce", "no-preference"] as const) {
       expect(requests.length).toBe(reads + 2); // the selected reference and its child record; hiding and removal read nothing
       await shot(page, `removed-${motion}.png`);
 
-      // Reopening a standing record reveals it; nothing is added or moved.
+      // Reopening a standing record via canvas find reveals it; nothing is added or moved.
       await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "Genre 1" }));
-      await expect(reader(page).locator('[data-placement="show"]')).toHaveText("reveal");
-      await reader(page).locator('[data-placement="show"]').click();
+      await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
+      await expect(reader(page).locator('[data-placement="show"]')).toHaveCount(0);
       await reader(page).getByRole("button", { name: "close", exact: true }).first().click();
       await canvasRest(page, "source", 2);
       expect((await marks(page)).map(([, id]) => id)).toEqual(["record-4", "record-6"]);
@@ -120,7 +120,8 @@ test("direct placement trial: a reselected row and a reopened endpoint are never
     await reader(page).getByRole("button", { name: "hide connection", exact: true }).click();
     await expectCanvasCounts(page, 2, 0);
     await reader(page).getByRole("button", { name: /, the record this references$/ }).click();
-    await expect(reader(page).locator('[data-placement="show"]')).toHaveText("reveal");
+    await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
+    await expect(reader(page).locator('[data-placement="show"]')).toHaveCount(0);
     await tables(page).locator('[data-row-position="1"]').click();
     await canvasRest(page, "source", 2);
     expect((await marks(page)).map(([name]) => name)).toEqual(["Track 1", "Album 1"]);

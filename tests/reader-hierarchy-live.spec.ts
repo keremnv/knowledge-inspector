@@ -105,7 +105,7 @@ for (const width of [1440, 900]) for (const colorScheme of ["light", "dark"] as 
           await choose(page, "Track");
           await tables(page).locator('[data-row-position="10"]').press("Enter");
           await expect(reader(page).locator(".source-cells")).toContainText('Evil Walks');
-          await reader(page).locator('[data-placement="show"]').click();
+          await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
           const identity = disclosure(page, "identity details");
           await identity.locator("summary").click();
           await disclosure(page, "value details").locator("summary").click();

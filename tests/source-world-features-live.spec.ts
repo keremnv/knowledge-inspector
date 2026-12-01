@@ -138,39 +138,19 @@ test("O14 a foreign-key value reaches its record, World's dotted value; the refe
   });
 });
 
-test("O8.2 separate pushes apart only what overlaps, and undo puts it back until something else moves", async ({ page }) => {
+test("reveal and separate are absent from the Source UI (deferred to presentation/layout work)", async ({ page }) => {
   test.skip(!prepared(), "Prepare pinned Chinook");
   await serveSource(UPSTREAM, async ({ origin }) => {
-    await page.goto(`${origin}/source?placement=direct`); await choose(page, "Genre");
-    for (const n of [1, 2, 3]) await tables(page).locator(`[data-row-position="${n}"]`).click();
-    await closeCanvasDocks(page); await canvasRest(page, "source", 3);
-    const ids = await readCanvasRecordIds(page);
-    // Drop the second record onto the first.
-    const [a, b] = [await canvasPoint(page, ids[0]), await canvasPoint(page, ids[1])];
-    await page.mouse.move(b.x, b.y); await page.mouse.down(); await page.waitForTimeout(150);
-    await page.mouse.move(a.x + 6, a.y + 4, { steps: 12 }); await page.mouse.up();
-    await canvasRest(page, "source", 3);
-    const at = async () => new Map<string, number[]>((await canvasState(page)).nodes.map((n: any) => [n.id, n.at.slice(0, 2)]));
-    const overlapped = await at();
-    const gap = (m: Map<string, number[]>, x: string, y: string) => Math.hypot(m.get(x)![0] - m.get(y)![0], m.get(x)![1] - m.get(y)![1]);
-    expect(gap(overlapped, ids[0], ids[1])).toBeLessThan(20);
-    await page.getByRole("button", { name: "separate", exact: true }).click();
-    await canvasRest(page, "source", 3);
-    const separated = await at();
-    expect(gap(separated, ids[0], ids[1])).toBeGreaterThan(80);
-    // The third record overlapped nothing and did not move.
-    expect(separated.get(ids[2])).toEqual(overlapped.get(ids[2]));
-    await page.getByRole("button", { name: "undo separate", exact: true }).click();
-    await canvasRest(page, "source", 3);
-    expect(await at()).toEqual(overlapped);
-    await expect(page.getByRole("button", { name: "undo separate", exact: true })).toHaveCount(0);
-    // Undo is offered only until something else changes the canvas.
-    await page.getByRole("button", { name: "separate", exact: true }).click();
-    await expect(page.getByRole("button", { name: "undo separate", exact: true })).toBeVisible();
-    await page.mouse.move(5, 5);
-    const c = await canvasPoint(page, ids[2]);
-    await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.waitForTimeout(150);
-    await page.mouse.move(c.x + 60, c.y + 40, { steps: 8 }); await page.mouse.up();
+    await page.goto(`${origin}/source?placement=explicit`); await choose(page, "Genre");
+    await tables(page).locator('[data-row-position="1"]').click();
+    await expect(reader(page).getByRole("button", { name: "show on canvas", exact: true })).toBeVisible();
+    await expect(reader(page).getByRole("button", { name: "reveal", exact: true })).toHaveCount(0);
+    await reader(page).getByRole("button", { name: "show on canvas", exact: true }).click();
+    await canvasRest(page, "source", 1);
+    await expect(reader(page).getByRole("button", { name: "show on canvas", exact: true })).toHaveCount(0);
+    await expect(reader(page).getByRole("button", { name: "reveal", exact: true })).toHaveCount(0);
+    await expect(reader(page).getByRole("button", { name: "remove", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "separate", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "undo separate", exact: true })).toHaveCount(0);
   });
 });
@@ -255,13 +235,12 @@ test("decision 4 (was O8.9) keeping a referencing set draws its connections; rem
     await footer.getByRole("button", { name: "keep all 10", exact: true }).click();
     await expectCanvasCounts(page, 11, 10);
     await expect(footer.getByRole("button", { name: "remove set", exact: true })).toBeVisible();
-    // Open one member individually: it stays when the set is removed.
-    await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "Track 6" }));
-    await reader(page).getByRole("button", { name: "reveal", exact: true }).click();
-    await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "Album 1" }));
+    // Open one member individually from the set: it (and its followed connection) stay when the set is removed.
+    await tables(page).locator('[data-row-position="1"]').click();
+    await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Track\s*, TrackId=1$/);
     await footer.getByRole("button", { name: "remove set", exact: true }).click();
-    await expectCanvasCounts(page, 2, 0);
-    expect(await readCanvasRecordLabels(page)).toEqual(["Album 1", "Track 6"]);
+    await expectCanvasCounts(page, 2, 1);
+    expect(await readCanvasRecordLabels(page)).toEqual(["Album 1", "Track 1"]);
     await expect(footer.getByRole("button", { name: "remove set", exact: true })).toHaveCount(0);
   });
 });

@@ -374,6 +374,8 @@ export type FieldLaneOptions = {
   /** Whether a held pointer owns the field, which holds every draw. */
   holds: () => boolean;
   pending: Ref<FieldFrame | null>;
+  /** Pending host size change, applied on the lane so it never races a draw. */
+  pendingResize?: Ref<{ width: number; height: number } | null>;
   /** The frame this canvas last put on the field — see `authoredRef`. */
   authored: Ref<CanvasData | null>;
   /** Marks on the field last time we drew, for returning matter. */
@@ -421,10 +423,19 @@ export function createFieldLane(lane: FieldLaneOptions): () => void {
         const graph = lane.graph.current;
         if (!graph || graph !== scheduledGraph || graph.destroyed) return;
 
+        const applyPendingResize = () => {
+          const size = lane.pendingResize?.current;
+          if (!size || graph.destroyed) return;
+          lane.pendingResize!.current = null;
+          graph.resize(size.width, size.height);
+        };
+        applyPendingResize();
+
         // Whether any frame landed this run, for the visibility pass below:
         // strengths settle off the drawing, so only a run that drew owes one.
         let drew = false;
         while (lane.pending.current && !lane.holds()) {
+          applyPendingResize();
           const next = lane.pending.current;
           lane.pending.current = null;
 
@@ -468,6 +479,43 @@ export function createFieldLane(lane: FieldLaneOptions): () => void {
                 );
               }
               lane.established.current = true;
+              if (lane.graph.current !== graph || graph.destroyed) return;
+              /**
+               * A selection, theme or label change may have arrived while the
+               * constructor's render was in flight. Reconcile against what the
+               * constructor drew; when nothing changed, restyle is a no-op
+               * without calling `graph.draw()` or disturbing the camera.
+               */
+              if (
+                !next.arranged &&
+                restyleCanvasData(graph, lane.authored.current, next, {
+                  labelPlan: undefined,
+                  revealPlan: undefined,
+                  releasePlan: undefined,
+                })
+              ) {
+                lane.authored.current = next;
+                lane.drawnIds.current = next.fieldIds;
+                if (convergeStrandedToFrame(graph, next)) {
+                  try {
+                    await graph.draw();
+                  } catch {
+                    // Healing is best-effort; the lane continues settled.
+                  }
+                }
+                drew = true;
+                continue;
+              }
+              lane.authored.current = next;
+              await transitionCanvasData(
+                graph,
+                next,
+                () => lane.graph.current !== graph || graph.destroyed,
+                { still: true },
+              );
+              lane.drawnIds.current = next.fieldIds;
+              lane.drawnCount.current = next.nodes.length;
+              if (lane.graph.current !== graph || graph.destroyed) return;
               drew = true;
               continue;
             }
@@ -578,9 +626,16 @@ export function createFieldLane(lane: FieldLaneOptions): () => void {
               lane.established.current = true;
             }
           } catch (problem: unknown) {
-            if (lane.graph.current === graph) console.error(problem);
+            if (lane.graph.current === graph) {
+              // Do not leave a failed frame as the authored baseline: the next
+              // frame must reconcile through `transitionCanvasData`, not assume
+              // this frame landed.
+              lane.authored.current = null;
+              console.error(problem);
+            }
           }
         }
+        applyPendingResize();
         if (lane.graph.current === graph && !graph.destroyed) {
           lane.afterDraw(graph, drew);
         }
@@ -1031,7 +1086,13 @@ export function bindFieldPointer(
    * gives up rather than pull the camera back afterwards. Whatever the
    * person framed is the viewpoint from then on.
    */
-  const personTakesCamera = () => {
+  /** Whether a real pointer press on this canvas host started the current drag. */
+  let canvasPointerDown = false;
+  let canvasPointerDrag = false;
+  let orphanDragTimer: number | undefined;
+
+  const personTakesCamera = (event?: Event) => {
+    if (event?.type === "pointerdown") canvasPointerDown = true;
     options.intent.current += 1;
     options.established.current = true;
     cancelPan(graph);
@@ -1108,6 +1169,7 @@ export function bindFieldPointer(
   let dragged: string | null = null;
   graph.on("node:dragstart", (event) => {
     options.dragging.current = true;
+    if (canvasPointerDown) canvasPointerDrag = true;
     const id = options.subject(elementIdOf(event));
     dragged = id;
     if (id) {
@@ -1141,16 +1203,20 @@ export function bindFieldPointer(
   // placement. The product canvas also swallows the click that fires after
   // a real drag, or the reader opens on a mark you were only moving.
   graph.on("node:dragend", (event) => {
+    window.clearTimeout(orphanDragTimer);
+    orphanDragTimer = undefined;
+    canvasPointerDown = false;
+    canvasPointerDrag = false;
     const id = options.subject(elementIdOf(event)) ?? dragged;
     if (id) followAt(id);
     options.dragging.current = false;
     dragged = null;
-    markReleaseClick();
     options.harvest(id ?? undefined);
     if (id) options.restate(id);
     // A press that went nowhere restacks nothing — see `restoreRestDepth`.
-    // A moved mark's draw restates the depth the grab already rode.
+    // Only a drag that actually moved its mark swallows the release click.
     const moved = options.moved(id);
+    if (moved) markReleaseClick();
     if (id && !moved) restoreRestDepth(id);
     options.contact.release();
     physicsHeld = null;
@@ -1165,6 +1231,10 @@ export function bindFieldPointer(
   // G6 owns picking, but release belongs to the pointer even when it leaves
   // the canvas. A lost release would leave matter compressed indefinitely.
   const cancelPointer = () => {
+    window.clearTimeout(orphanDragTimer);
+    orphanDragTimer = undefined;
+    canvasPointerDown = false;
+    canvasPointerDrag = false;
     options.cancelled?.();
     const wasDragging = options.dragging.current;
     const id = dragged ?? physicsHeld;
@@ -1172,6 +1242,21 @@ export function bindFieldPointer(
     dragged = null;
     physicsHeld = null;
     if (wasDragging) {
+      // If G6 dropped `node:dragend` (for instance when the dragged mark was
+      // destroyed mid-gesture and `behavior.js:25` discarded the event),
+      // `DragElement` still holds `isDragging` and an open batch; close it.
+      if (!graph.destroyed) {
+        const dragBehavior = (
+          graph as unknown as {
+            context?: {
+              behavior?: {
+                extensionMap?: Record<string, { onDragEnd?: () => void }>;
+              };
+            };
+          }
+        ).context?.behavior?.extensionMap?.["drag-element"];
+        dragBehavior?.onDragEnd?.();
+      }
       options.harvest(id ?? undefined);
       if (id) options.restate(id);
       const moved = options.moved(id);
@@ -1183,9 +1268,22 @@ export function bindFieldPointer(
     scheduleLabels();
   };
   const releasePointer = () => {
+    canvasPointerDown = false;
     physicsHeld = null;
     options.contact.release();
     options.released?.();
+    if (canvasPointerDrag && options.dragging.current) {
+      // G6's own `pointerup` -> `dragend` runs synchronously during pointerup;
+      // if a real pointer drag is still held a tick later, G6 lost its
+      // `dragend` (e.g. mark destroyed mid-drag), so end it before it freezes
+      // the draw lane and selection paint. Synthetic drags with no canvas
+      // pointerdown stay untouched for tests that hold a drag across clicks.
+      window.clearTimeout(orphanDragTimer);
+      orphanDragTimer = window.setTimeout(() => {
+        orphanDragTimer = undefined;
+        if (canvasPointerDrag && options.dragging.current) cancelPointer();
+      }, 0);
+    }
   };
   window.addEventListener("pointerup", releasePointer);
   window.addEventListener("pointercancel", cancelPointer);
@@ -1204,6 +1302,7 @@ export function bindFieldPointer(
       window.removeEventListener("pointercancel", cancelPointer);
       window.removeEventListener("blur", cancelPointer);
       window.clearTimeout(releaseClickTimer);
+      window.clearTimeout(orphanDragTimer);
       holdHover();
       window.cancelAnimationFrame(visibilityFrame);
       visibilityFrame = 0;

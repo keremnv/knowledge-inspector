@@ -5,11 +5,12 @@ import { placedRecordName, type PlacedReference, type PlacedRecord } from "./sou
 
 
 /**
- * Show on canvas, for a record whose verified read succeeded in this context.
+ * Show on canvas or remove, for a record whose verified read succeeded in this
+ * context.
  *
  * Offered only with the record in hand: the workspace renders this beside an
- * exact-record read, never beside a window row. Showing a record already on
- * the canvas reveals its mark rather than adding a second one.
+ * exact-record read, never beside a window row. Once placed, only `remove` is
+ * offered here (canvas find locates marks already on the canvas).
  */
 export function SourcePlacement({ placed, onShow, onRemove }: {
   placed: PlacedRecord | null;
@@ -17,8 +18,10 @@ export function SourcePlacement({ placed, onShow, onRemove }: {
   onRemove: () => void;
 }) {
   return <div className="source-placement" role="group" aria-label="canvas placement">
-    <ReaderActions><ReaderAction data-placement="show" onClick={onShow}>{placed ? "reveal" : "show on canvas"}</ReaderAction>
-    {placed && <ReaderAction data-placement="remove" onClick={onRemove}>remove</ReaderAction>}
+    <ReaderActions>
+      {placed
+        ? <ReaderAction data-placement="remove" onClick={onRemove}>remove</ReaderAction>
+        : <ReaderAction data-placement="show" onClick={onShow}>show on canvas</ReaderAction>}
     </ReaderActions>
   </div>;
 }

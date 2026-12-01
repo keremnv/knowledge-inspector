@@ -99,7 +99,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       });
     }
 
-    test("hiding during a pending repeat cannot be undone by a late parent read", async ({ page }) => {
+    test("cancelling a pending re-show cannot be undone by a late parent read", async ({ page }) => {
       let delayed = false; const started = deferred(), release = deferred(), complete = deferred();
       await page.addInitScript(() => { const fetch = window.fetch.bind(window); window.fetch = (input, init) => fetch(input, { ...init, signal: undefined }); });
       await mock(page, [observation()], async (route, url) => {
@@ -109,11 +109,13 @@ for (const motion of ["reduce", "no-preference"] as const) {
         return true;
       });
       await start(page); await openSourceReferences(page); await reader(page).getByRole("button", { name: "inspect FK 0 reference" }).click();
-      await reader(page).getByRole("button", { name: /^(show|reveal) connection$/ }).click();
+      await reader(page).getByRole("button", { name: "show connection", exact: true }).click();
       await expectCanvasCounts(page, 2, 1);
+      await reader(page).getByRole("button", { name: "hide connection", exact: true }).click();
+      await expectCanvasCounts(page, 2, 0);
       delayed = true;
-      await reader(page).getByRole("button", { name: /^(show|reveal) connection$/ }).click(); await started.promise;
-      await reader(page).getByRole("button", { name: "hide connection" }).click();
+      await reader(page).getByRole("button", { name: "show connection", exact: true }).click(); await started.promise;
+      await reader(page).getByRole("button", { name: "cancel placement", exact: true }).click();
       release.resolve(); await complete.promise;
       await expectCanvasCounts(page, 2, 0);
       expect(await readCanvasRecordLabels(page)).toEqual(["Child 1", "Parent 10"]);
@@ -160,10 +162,11 @@ for (const motion of ["reduce", "no-preference"] as const) {
       delayChild = true;
       await pickCanvasMark(page, (list) => list.locator("[data-field-reference]").first()); await started.promise;
       await expect(reader(page)).toContainText("loading…");
-      await expect(reader(page).getByRole("button", { name: /^(show|reveal) connection$/ })).toBeDisabled();
+      await reader(page).getByRole("button", { name: "hide connection", exact: true }).click();
+      await expect(reader(page).getByRole("button", { name: "show connection", exact: true })).toBeDisabled();
       release.resolve();
-      await expect(reader(page).getByRole("button", { name: /^(show|reveal) connection$/ })).toBeEnabled();
-      await expectCanvasCounts(page, 2);
+      await expect(reader(page).getByRole("button", { name: "show connection", exact: true })).toBeEnabled();
+      await expectCanvasCounts(page, 2, 0);
     });
 
     test("failed parent read is visible and retains the existing investigation", async ({ page }) => {
@@ -207,7 +210,8 @@ test("placed records carry no status line under their Reader actions", async ({ 
   await openSourceReferences(page); await reader(page).getByRole("button", { name: "inspect FK 0 reference" }).click();
   await reader(page).getByRole("button", { name: "show connection" }).click();
   await reader(page).getByRole("button", { name: /, the record this references$/ }).click();
-  await expect(reader(page).locator('[data-placement="show"]')).toHaveText("reveal");
+  await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
+  await expect(reader(page).locator('[data-placement="show"]')).toHaveCount(0);
   await expect(reader(page).locator(".source-placement [role=status]")).toHaveCount(0);
 });
 
@@ -216,7 +220,8 @@ test.describe("direct placement, the default (O1)", () => {
     await mock(page, [observation(), { ...observation(child, parent, 1), status: "dangling", reason: null, parent: null }]);
     await start(page, "");
     await expectCanvasCounts(page, 1);
-    await expect(reader(page).locator('[data-placement="show"]')).toHaveText("reveal");
+    await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
+    await expect(reader(page).locator('[data-placement="show"]')).toHaveCount(0);
     await openSourceReferences(page); await reader(page).getByRole("button", { name: "inspect FK 1 reference", exact: true }).click();
     await expect(reader(page).locator("[data-reference-status]")).toHaveAttribute("data-reference-status", "dangling");
     await expectCanvasCounts(page, 1, 0);
@@ -312,8 +317,8 @@ test.describe("individual canvas membership", () => {
     expect((await readCanvasRecordIds(page))[0]).toBe(visited);
     await reader(page).getByRole("button", { name: "hide connection" }).click();
     await reader(page).getByRole("button", { name: /, the record this references$/ }).click();
-    await expect(reader(page).locator('[data-placement="show"]')).toHaveText("reveal");
-    await reader(page).locator('[data-placement="show"]').click();
+    await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
+    await expect(reader(page).locator('[data-placement="show"]')).toHaveCount(0);
     await reader(page).getByRole("button", { name: "close", exact: true }).first().click();
     await expectCanvasCounts(page, 2);
     expect(await readCanvasRecordLabels(page)).toEqual(["Parent 10", "Child 1"]);

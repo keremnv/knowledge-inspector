@@ -641,8 +641,9 @@ export const COPY: CopyRow[] = [
   {
     id: "C7", area: "canvas", kind: "B", fate: "keep",
     current: "Back to the records on the canvas / Every table and its declared foreign keys / Push apart only what is sitting on top of something else / Put back what separate displaced",
-    where: "hover titles on clear, schema, separate, undo separate (SourceWorkspace.tsx, SourceFieldControls.tsx)",
+    where: "hover titles on clear and schema (SourceWorkspace.tsx); separate and undo separate removed 2026-12-01",
     question: "Titles that describe canvas chrome; I'd keep them, lowercase.",
+    revised: [{ date: "2026-12-01", note: "separate and undo separate removed from the Source toolbar (deferred to presentation/layout research); only clear and schema titles remain." }],
   },
   {
     id: "C9", area: "canvas", kind: "C", fate: "label",
