@@ -40,21 +40,28 @@ canvas's visual states (12); then the agent side (7) or what deserves a node (9)
    how a run in progress and its stop are shown, how its outcome is said ("stopped · kept 498 · 2 already on the
    canvas" sat misaligned in the footer), what "remove set" is beside it, and where the reason rows cannot be
    placed is said once it is not beside the button.
-12. **The canvas's visual states and their transitions** (started 2026-11-29, `fix/canvas-stability`): look for bugs
-   and inconsistencies in how marks, names, selection, hover, focus and connections move between states.
+12. **The canvas's visual states and their transitions** (started 2026-11-29, `fix/canvas-stability`; continued
+   2026-12-01): look for bugs and inconsistencies in how marks, names, selection, hover, focus and connections move
+   between states.
    - Done: hiding a table fades its records where they stand and showing it fades them back (it collapsed them like
      a removal); every record hidden says "all hidden · show all" (the canvas went blank; copy row C9 to approve);
-     reveal shows a hidden table again and leaves the schema view; a stage no longer re-animates every element
-     (G6's `setNode`/`setEdge` refresh the whole field); a restyle no longer leaves its changes queued in G6's model;
-     a mark removed under the pointer takes its hover; separate settles; emptied after a refresh, the next record
-     is born and framed; pass-through skips a fading line; the reference-scoped chip is centred.
-   - Open: a selected plate's box not following its name when hover moves it (`source-canvas-parity.spec.ts:138`,
-     failing on main); a held disc's name and the parallel-connection counts flaking under motion
-     (`inspector.spec.ts:785`, `source-canvas-parallel.spec.ts:17`); a compact panel's focus after travel and Back
-     flaking with motion on (`source-ux-live.spec.ts:164`); a coarse pointer's self plate flaking with motion on in CI
-     (`source-canvas-motion.spec.ts:69`, failed on #9, #10 and #15, passed on re-run); finished `fill: "both"` animations left on edge labels
-     (`styles/motionG6.ts`); `resize` racing an animated draw (`SourceCanvas.tsx`, outside the lane); G6 5.1.1
-     never awaiting sub-animations (`executor.js:84`, `filter(r => r !== r)`), to patch or work around.
-   - Watched, not reproduced in live probes: a drag left standing without its `dragend` (it would hold the lane;
-     two World tests rely on a drag outliving a click's release, so a reset on pointer up is wrong); a mark dragged
-     during a removal snapping back to where the drag began.
+     placing a record shows a hidden table again and leaves the schema view; a stage no longer re-animates every
+     element (G6's `setNode`/`setEdge` refresh the whole field); a restyle no longer leaves its changes queued in
+     G6's model; a mark removed under the pointer takes its hover; emptied after a refresh, the next record is born
+     and framed; pass-through skips a fading line; the reference-scoped chip is centred; restored canvas reconciles
+     selection/theme changes arriving before `ready`; `restyleCanvasData` falls back to a draw when a changed mark is
+     unbuilt and `convergeStrandedToFrame` heals stranded node fill/selection paint; orphaned real pointer drags
+     (e.g. a mark destroyed mid-drag where G6 drops `dragend`) recover on `pointerup` and close `DragElement`'s
+     batch so selection hollows and edge picking keep working; a drag that did not move its mark no longer eats the
+     click; dragging a standing mark during another mark's removal preserves its live position instead of snapping
+     back; finished `fill: "both"` fade animations clean up on finish; `transitionCanvasData` awaits still-running
+     edge `key`/`label` sub-animations dropped by G6 5.1.1 `executor.js:84`; `resize` is serialized onto the draw
+     lane; `source-canvas-parity.spec.ts:138` Linux FreeType `capitalCentring` threshold fixed (0.31px vs macOS
+     0.81px).
+   - Open: a held disc's name and the parallel-connection counts flaking under motion (`inspector.spec.ts:785`,
+     `source-canvas-parallel.spec.ts:17`); a compact panel's focus after travel and Back flaking with motion on
+     (`source-ux-live.spec.ts:164`); a coarse pointer's self plate flaking with motion on in CI
+     (`source-canvas-motion.spec.ts:74`, failed on #9, #10 and #15, passed on re-run).
+13. **Canvas presentation and layouts** (second priority after the ontology layer, decision of 2026-12-01): research
+   and design for how information is arranged and located on the canvas (layouts, grouping, overlap handling, and
+   revisiting `separate` and `reveal`, which are removed from the Source UI until then).

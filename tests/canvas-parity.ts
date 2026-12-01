@@ -87,7 +87,8 @@ export async function sourceRecord(page: Page, origin: string, table: string, ro
   await page.goto(`${origin}/source${query}`);
   await chooseSourceTable(page, table);
   await sourceTable(page).locator(`[data-row-position="${row}"]`).press('Enter');
-  await sourceReader(page).locator('[data-placement="show"]').click();
+  if (query.includes('placement=explicit')) await sourceReader(page).locator('[data-placement="show"]').click();
+  else await expect(sourceReader(page).locator('[data-placement="remove"]')).toBeVisible();
   await canvasRest(page, 'source', 1);
 }
 export async function showSourceReference(page: Page, index: number) {

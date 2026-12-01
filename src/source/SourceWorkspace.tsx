@@ -36,7 +36,6 @@ import {
   placeSourceRecord,
   removeSourceRecord,
   removeSourceTable,
-  separateSourceRecords,
   clearSourceField,
   adoptSourceRecords,
   contributeSourceRecords,
@@ -730,17 +729,6 @@ function Workspace({ context }: { context: SourceContext }) {
   };
   // World's catalogue "clear".
   const clearCanvas = () => { cancelPlacement(); setField(clearSourceField); setOutcomes(new Map()); };
-  // World's "separate", with its undo for as long as nothing else has moved.
-  const [separated, setSeparated] = useState<{ field: SourceField; before: SourceField["positions"] } | null>(null);
-  // Bumped by separate and its undo: marks moving to a new rest settle, as World's arrangement does.
-  const [arrangeToken, setArrangeToken] = useState(0);
-  const separate = () => {
-    const next = separateSourceRecords(field);
-    if (next === field) return;
-    setSeparated({ field: next, before: field.positions });
-    setField(next);
-    setArrangeToken((token) => token + 1);
-  };
   // One bulk run at a time: World's add-all, or a group expansion. Each page
   // is one field update; a run started from the table stops when the table
   // on show changes under it, as World's buffer check does.
@@ -858,11 +846,6 @@ function Workspace({ context }: { context: SourceContext }) {
     void runBulk("add", key, key, table, (at) => api.recordWindow(table, request, 100, at),
       (window) => contributePage(key, window.records.map((entry) => entry.record)), setTotal);
   };
-  const undoSeparate = separated?.field === field ? () => {
-    setField({ ...field, positions: new Map(separated.before) });
-    setSeparated(null);
-    setArrangeToken((token) => token + 1);
-  } : undefined;
   const selectMark = (elementId: string | null, travel = false) => {
     if (elementId || row || placedSubject || observationSubject) remember();
     leaveSubject();
@@ -1202,7 +1185,7 @@ function Workspace({ context }: { context: SourceContext }) {
         {/* Both canvases stay mounted once drawn, the one not in view parked,
             as World keeps its field and its schema. */}
         {!fatal && canvasMounted && <div className={`source-layer${schemaView ? " is-parked" : ""}`} inert={schemaView || undefined}>
-          <SourceCanvas passThrough cameraRoom={sourceCameraRoom(context)} standing={!!restore.field && restore.field === field} presentation={presentation} labels={recordNames} field={shownField} members={fieldMembers} arrangeToken={arrangeToken} mode={mode} selected={selectedElement} reveal={reveal} insets={layout.camera}
+          <SourceCanvas passThrough cameraRoom={sourceCameraRoom(context)} standing={!!restore.field && restore.field === field} presentation={presentation} labels={recordNames} field={shownField} members={fieldMembers} mode={mode} selected={selectedElement} reveal={reveal} insets={layout.camera}
           onSelect={(elementId) => selectMark(elementId)} onRemove={(elementId) => removeMark(elementId)}
           onPositions={(moved, dropped) => setField((current) => moveSourceRecords(current, moved, dropped))} /></div>}
         {!fatal && schemaField && <div className={`source-layer source-schema${schemaView ? "" : " is-parked"}`} inert={!schemaView || undefined} data-schema-tables={schemaField.records.length} data-schema-references={schemaField.references.length}>
@@ -1228,10 +1211,6 @@ function Workspace({ context }: { context: SourceContext }) {
             : <div className="instrument__group" role="group" aria-label="View"><button type="button" onClick={() => setSchemaView(true)} title="every table and its declared foreign keys">schema</button></div>)}
           {schemaView ? <SourceShowBand schema show={show} tables={[]} onShow={setShow} />
             : hasRecords && <SourceShowBand show={show} tables={[...tablesOnCanvas]} onShow={setShow} />}
-          {!schemaView && hasRecords && <div className="instrument__group" role="group" aria-label="Arrange the canvas">
-            <button type="button" onClick={separate} title="push apart only what is sitting on top of something else">separate</button>
-            {undoSeparate && <button type="button" onClick={undoSeparate} title="put back what separate displaced">undo separate</button>}
-          </div>}
         </Instrument>}
       </section>
       {fatal ? <div className="source-fatal"><h2 tabIndex={-1} data-focus-subject>reads stopped</h2><Problem error={fatal} /><p data-stopped-recovery>Nothing was read from another capture or the original file, and the canvas was cleared. {stoppedRecovery(fatal)}</p></div> : <>

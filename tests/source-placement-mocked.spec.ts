@@ -97,13 +97,18 @@ for (const motion of ["reduce", "no-preference"] as const) {
       expect(await field(page)).toEqual([["record-1", "Alpha 9007199254740993"]]);
     });
 
-    test("distinct handles with identical key text stay distinct, and Show again adds nothing", async ({ page }) => {
+    test("distinct handles with identical key text stay distinct, and placed rows offer remove rather than duplicating", async ({ page }) => {
       await mock(page);
       await page.goto("/source?placement=explicit");
       await choose(page, "Alpha");
-      for (const row of [2, 3, 2, 3]) {
+      for (const row of [2, 3]) {
         await tables(page).locator(`[data-row-position="${row}"]`).click();
         await show(page).click();
+      }
+      for (const row of [2, 3]) {
+        await tables(page).locator(`[data-row-position="${row}"]`).click();
+        await expect(show(page)).toHaveCount(0);
+        await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
       }
       await expect.poll(() => field(page)).toEqual([["record-1", "Alpha 9007199254740993"], ["record-2", "Alpha 9007199254740993"]]);
       await expect.poll(async () => (await drawn(page)).filter((mark) => mark.at).length).toBe(2);
@@ -141,7 +146,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await expect(page.locator("[data-placement=show]")).toBeFocused();
       await page.keyboard.press("Enter");
       await expectCanvasCounts(page, 1);
-      await page.keyboard.press("Tab");
+      // Placing swaps "show on canvas" to "remove" in place, keeping focus on it.
       await expect(page.locator("[data-placement=remove]")).toBeFocused();
       await page.keyboard.press("Enter");
       await expectCanvasCounts(page, 0);

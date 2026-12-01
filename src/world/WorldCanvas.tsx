@@ -581,6 +581,7 @@ export function WorldCanvas({
    * a drag waits here instead of being discarded.
    */
   const pendingFrameRef = useRef<FieldFrame | null>(null);
+  const pendingResizeRef = useRef<{ width: number; height: number } | null>(null);
   /**
    * The frame this canvas last put on the field.
    *
@@ -1736,6 +1737,7 @@ export function WorldCanvas({
         holds: () =>
           draggingRef.current || contactHoldsLane(contactRef.current.phase),
         pending: pendingFrameRef,
+        pendingResize: pendingResizeRef,
         authored: authoredRef,
         drawnIds: drawnFieldIds,
         drawnCount: drawnRef,
@@ -2376,6 +2378,7 @@ export function WorldCanvas({
       contact.dispose();
       spreadContainer?.removeEventListener(SPREAD_FRAME_EVENT, pointer.scheduleLabels);
       pendingFrameRef.current = null;
+      pendingResizeRef.current = null;
       authoredRef.current = null;
       spreadFieldRef.current?.dispose();
       spreadFieldRef.current = null;
@@ -2477,16 +2480,15 @@ export function WorldCanvas({
     const host = hostRef.current;
     if (!host) return;
     return observeHostSize(host, (width, height) => {
-      const graph = graphRef.current;
-      if (!graph) return;
-      graph.resize(width, height);
+      pendingResizeRef.current = { width, height };
+      queueCanvasDraw();
       setStageSize((current) =>
         current.width === width && current.height === height
           ? current
           : { width, height },
       );
     });
-  }, []);
+  }, [queueCanvasDraw]);
 
   /**
    * Nothing spreads that a person did not cause. The cause is a selection —

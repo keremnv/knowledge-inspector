@@ -60,10 +60,10 @@ for (const width of [1440, 1000, 900]) for (const theme of ['light', 'dark'] as 
           delete sh.padding; delete wh.padding; expect(sh).toEqual(wh);
           expect(await recipe(sr.locator('.world-reader__content'))).toEqual(await recipe(wr.locator('.world-reader__content')));
           expect(await recipe(sr.locator('.panel__close'))).toEqual(await recipe(wr.locator('.panel__close')));
-          expect(await recipe(sr.locator('[data-placement="show"]'))).toEqual(await recipe(wr.locator('.world-reader__actions button').first()));
+          expect(await recipe(sr.locator('.world-reader__actions button').first())).toEqual(await recipe(wr.locator('.world-reader__actions button').first()));
           // Synthetic disabled-state probe on the actual shared action nodes;
           // loading/cancellation semantics are exercised by the FK fixtures.
-          const actions = [wr.locator('.world-reader__actions button').first(), sr.locator('[data-placement="show"]')];
+          const actions = [wr.locator('.world-reader__actions button').first(), sr.locator('.world-reader__actions button').first()];
           for (const action of actions) await action.evaluate(el => { (el as HTMLButtonElement).disabled = true; });
           expect(await recipe(actions[0])).toEqual(await recipe(actions[1]));
           for (const action of actions) await expect(action).toBeDisabled();

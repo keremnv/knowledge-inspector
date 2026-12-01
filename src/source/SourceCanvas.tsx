@@ -123,6 +123,7 @@ export function SourceCanvas({ field, members, arrangeToken = 0, mode, selected,
   const drawnRef = useRef(0);
   const drawnFieldIds = useRef(new Set<string>());
   const pendingFrameRef = useRef<FieldFrame | null>(null);
+  const pendingResizeRef = useRef<{ width: number; height: number } | null>(null);
   const authoredRef = useRef<CanvasData | null>(null);
   const labelStrengthsRef = useRef(new Map<string, { strength: number; base: number }>());
   const visibilitySubjectsRef = useRef<{ hover: string | null; selection: string | null }>({ hover: null, selection: null });
@@ -298,6 +299,7 @@ export function SourceCanvas({ field, members, arrangeToken = 0, mode, selected,
     graph: graphRef,
     holds: () => draggingRef.current || contactHoldsLane(contactRef.current.phase),
     pending: pendingFrameRef,
+    pendingResize: pendingResizeRef,
     authored: authoredRef,
     drawnIds: drawnFieldIds,
     drawnCount: drawnRef,
@@ -421,9 +423,10 @@ export function SourceCanvas({ field, members, arrangeToken = 0, mode, selected,
     graph.on("edge:pointerleave", () => { host.title = ""; });
     let spreadContainer: HTMLElement | null = null;
     void graph.render().then(() => {
+      if (graphRef.current !== graph || graph.destroyed) return;
       spreadContainer = graph.getCanvas().getContainer();
       spreadContainer?.addEventListener(SPREAD_FRAME_EVENT, pointer.scheduleLabels);
-      if (graphRef.current === graph) setReady(true);
+      setReady(true);
     }).catch((problem: unknown) => {
       if (graphRef.current === graph) console.error(problem);
     });
@@ -439,6 +442,7 @@ export function SourceCanvas({ field, members, arrangeToken = 0, mode, selected,
       spreadRef.current?.dispose(); spreadRef.current = null;
       contactBody.dispose();
       pendingFrameRef.current = null;
+      pendingResizeRef.current = null;
       authoredRef.current = null;
       graphRef.current = null;
       setReady(false);
@@ -505,14 +509,16 @@ export function SourceCanvas({ field, members, arrangeToken = 0, mode, selected,
   }, [field.references, openedGroup]);
 
   // Resizing is not new matter: the renderer follows the host, the camera stays.
+  // Queued onto the draw lane so a resize never races an animated transition.
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     return observeHostSize(host, (width, height) => {
-      graphRef.current?.resize(width, height);
+      pendingResizeRef.current = { width, height };
+      queueCanvasDraw();
       setStageSize((current) => current.width === width && current.height === height ? current : { width, height });
     });
-  }, []);
+  }, [queueCanvasDraw]);
 
   const fieldFraming = useMemo<FieldFraming>(() => ({
     // A record is drawn with nothing else: no participants to bring with it.
