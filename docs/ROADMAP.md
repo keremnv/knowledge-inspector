@@ -65,3 +65,6 @@ canvas's visual states (12); then the agent side (7) or what deserves a node (9)
 13. **Canvas presentation and layouts** (second priority after the ontology layer, decision of 2026-12-01): research
    and design for how information is arranged and located on the canvas (layouts, grouping, overlap handling, and
    revisiting `separate` and `reveal`, which are removed from the Source UI until then).
+14. **Canvas layering and overlaps** (added 2026-12-01): review how layers and overlaps are rendered and ordered —
+   when a line crosses an unrelated node (strokes vs pass-through segments), when nodes overlap each other (stacking
+   order, readability, hit-testing), and how labels and selection rings sit over crowded marks.
