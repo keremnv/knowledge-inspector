@@ -1,0 +1,218 @@
+# Format test, 2026-12-07: CTM's finding → evidence → span path in Apache Ossie
+# (ontology document). Written as if CTM generated it from ctm/ontology.py; the
+# claims follow CTM's docs/ONTOLOGY.md and the store's CHECK constraints.
+# Exercises: kinds selected by a value (records.kind), an owned part (finding),
+# an ordered list (evidence: holder + position), a reference to one of eight
+# kinds, and a text selector bound to one field of one source version.
+
+version: "0.3.0.dev0"
+name: ctm_reading
+description: >
+  The citation path of a CTM store: a judgment's findings, each finding's
+  ordered evidence, and the spans of source text that evidence selects.
+prefixes:
+  oa: http://www.w3.org/ns/oa#
+annotations:
+  ki:origin:
+    kind: producer
+    note: Test stand-in for a reading CTM would generate from ctm/ontology.py.
+
+ontology:
+
+  # ---- Value types ----------------------------------------------------------
+
+  - {concept: RecordId, type: ValueType, extends: [String]}
+  - {concept: PartRef, type: ValueType, extends: [String], description: "A part's address, <record id>#<part name>."}
+  - {concept: FieldName, type: ValueType, extends: [String]}
+  - {concept: Position, type: ValueType, extends: [Integer], requires: ["Position >= 0"]}
+  - concept: Offset
+    type: ValueType
+    extends: [Integer]
+    description: A character position counted in Unicode code points from 0.
+    requires: ["Offset >= 0"]
+  - concept: Outcome
+    type: ValueType
+    extends: [String]
+    requires: ["Outcome == 'met' OR Outcome == 'not_met' OR Outcome == 'undetermined' OR Outcome == 'not_applicable'"]
+
+  # ---- Records: one table, three kinds selected by records.kind ---------------
+
+  - concept: Record
+    type: EntityType
+    description: A canonical, immutable, attributed record; its JSON body is the truth.
+    identify_by: [id]
+    relationships:
+      - name: id
+        roles: [{concept: RecordId}]
+        multiplicity: OneToOne
+        verbalizes: ["{Record} is identified by {RecordId}"]
+
+  # Anything a piece of evidence may cite (CTM's eight evidence target kinds).
+  - concept: Citable
+    type: EntityType
+    description: Anything a finding's evidence may cite.
+
+  - concept: Source
+    type: EntityType
+    extends: [Record, Citable]
+    description: A source record, such as a patient note or a trial version; selected by records.kind = 'source'.
+
+  - concept: Interpretation
+    type: EntityType
+    extends: [Record, Citable]
+    description: An interpretation record; selected by records.kind = 'interpretation'.
+
+  - concept: Judgment
+    type: EntityType
+    extends: [Record, Citable]
+    description: A judgment record; selected by records.kind = 'judgment'.
+    relationships:
+      - name: outcome
+        roles: [{concept: Outcome}]
+        multiplicity: ManyToOne
+        verbalizes: ["{Judgment} has outcome {Outcome}"]
+      - name: about
+        roles: [{concept: Source}]
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Judgment} is about {Source}"
+          - "{Source} is judged in {Judgment}"
+
+  # ---- Parts ----------------------------------------------------------------
+
+  # An owned part: identified by its address, which embeds the owner. Format
+  # gap: Ossie has no "part of" construct; ownership is a KI annotation.
+  - concept: Finding
+    type: EntityType
+    extends: [Citable]
+    identify_by: [ref]
+    annotations:
+      ki:part_of: of_judgment
+    relationships:
+      - name: ref
+        roles: [{concept: PartRef}]
+        multiplicity: OneToOne
+        verbalizes: ["{Finding} is addressed as {PartRef}"]
+      - name: of_judgment
+        roles: [{concept: Judgment}]
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Finding} is part of {Judgment}"
+          - "{Judgment} has {Finding}"
+      - name: outcome
+        roles: [{concept: Outcome}]
+        multiplicity: ManyToOne
+        verbalizes: ["{Finding} has outcome {Outcome}"]
+
+  - concept: SourceField
+    type: EntityType
+    description: One named text field of one source version.
+    identify_by: [of_source, name]
+    relationships:
+      - name: of_source
+        roles: [{concept: Source}]
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{SourceField} is a field of {Source}"
+          - "{Source} has field {SourceField}"
+      - name: name
+        roles: [{concept: FieldName}]
+        multiplicity: ManyToOne
+        verbalizes: ["{SourceField} is named {FieldName}"]
+      - name: text
+        roles: [{concept: String}]
+        multiplicity: ManyToOne
+        verbalizes: ["{SourceField} has text {String}"]
+
+  # A text selector: W3C Web Annotation TextPositionSelector semantics, tied by
+  # IRI; the unit and the field it applies to are KI annotations.
+  - concept: Span
+    type: EntityType
+    extends: [Citable]
+    iri: oa:TextPositionSelector
+    identify_by: [ref]
+    annotations:
+      ki:part_of: of_source
+      ki:text_selector:
+        field: in_field
+        text: SourceField.text
+        start: start
+        end: end
+        unit: unicode_code_point
+        end_exclusive: true
+    relationships:
+      - name: ref
+        roles: [{concept: PartRef}]
+        multiplicity: OneToOne
+        verbalizes: ["{Span} is addressed as {PartRef}"]
+      - name: of_source
+        roles: [{concept: Source}]
+        multiplicity: ManyToOne
+        verbalizes: ["{Span} is part of {Source}", "{Source} has {Span}"]
+      - name: in_field
+        roles: [{concept: SourceField}]
+        multiplicity: ManyToOne
+        verbalizes: ["{Span} selects text in {SourceField}", "{SourceField} has selected {Span}"]
+      - name: start
+        iri: oa:start
+        roles: [{concept: Offset}]
+        multiplicity: ManyToOne
+        verbalizes: ["{Span} starts at {Offset}"]
+      - name: end
+        iri: oa:end
+        roles: [{concept: Offset}]
+        multiplicity: ManyToOne
+        verbalizes: ["{Span} ends before {Offset}"]
+    requires:
+      - "Span.start <= Span.end"
+
+  - concept: Pair
+    type: EntityType
+    extends: [Citable]
+    identify_by: [ref]
+    relationships:
+      - {name: ref, roles: [{concept: PartRef}], multiplicity: OneToOne, verbalizes: ["{Pair} is addressed as {PartRef}"]}
+
+  - concept: Clause
+    type: EntityType
+    extends: [Citable]
+    identify_by: [ref]
+    relationships:
+      - {name: ref, roles: [{concept: PartRef}], multiplicity: OneToOne, verbalizes: ["{Clause} is addressed as {PartRef}"]}
+
+  - concept: Fact
+    type: EntityType
+    extends: [Citable]
+    identify_by: [ref]
+    relationships:
+      - {name: ref, roles: [{concept: PartRef}], multiplicity: OneToOne, verbalizes: ["{Fact} is addressed as {PartRef}"]}
+
+  # ---- The ordered list ---------------------------------------------------------
+
+  # Key shape 2: item n of a finding's evidence, identified by holder and
+  # position. Exactly one target: mandatory and ManyToOne.
+  - concept: Citation
+    type: EntityType
+    description: Item n of a finding's evidence list.
+    identify_by: [holder, position]
+    annotations:
+      ki:ordered_list: {owner: holder, position: position}
+    requires:
+      - "Citation.cites"
+    relationships:
+      - name: holder
+        roles: [{concept: Finding}]
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Citation} is evidence of {Finding}"
+          - "{Finding} rests on {Citation}"
+      - name: position
+        roles: [{concept: Position}]
+        multiplicity: ManyToOne
+        verbalizes: ["{Citation} is at position {Position}"]
+      - name: cites
+        roles: [{concept: Citable}]
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Citation} cites {Citable}"
+          - "{Citable} is cited by {Citation}"

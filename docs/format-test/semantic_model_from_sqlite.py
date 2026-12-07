@@ -25,10 +25,15 @@ def main(db: str, name: str, tables: list[str]) -> None:
     for table in tables:
         cols = con.execute(f"PRAGMA table_info([{table}])").fetchall()
         pk = [c[1] for c in sorted((c for c in cols if c[5]), key=lambda c: c[5])]
+        unique = []
+        for index in con.execute(f"PRAGMA index_list([{table}])").fetchall():
+            if index[2] and index[3] == "u":  # unique, created by a UNIQUE constraint
+                unique.append([r[2] for r in con.execute(f"PRAGMA index_info([{index[1]}])").fetchall()])
         datasets.append({
             "name": table,
             "source": table,
             "primary_key": pk,
+            **({"unique_keys": unique} if unique else {}),
             "fields": [
                 {"name": c[1], "expression": {"sql": c[1]},
                  "datatype": ossie_type(c[2])}

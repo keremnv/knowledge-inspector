@@ -40,4 +40,40 @@ The claims of [examples/chinook/declaration.json](../../examples/chinook/declara
 
 ## Case 2: CTM finding → evidence → span
 
-Next.
+The citation path of the worked example in the draft, over the local store `local-runs/ctm-current/store.sqlite` (written 2026-12-01): records (kinds selected by `records.kind`), judgments, findings (owned parts), evidence (an ordered list whose items cite one of eight kinds, one nullable column per kind, exactly one set), spans (text selectors) and source fields (key `(source, name)`, referenced by span's composite foreign key). Written as if CTM generated it; nothing in the CTM checkout was changed, and no store data is copied here.
+
+| | Ossie | LinkML |
+| --- | --- | --- |
+| Physical side | [ctm.semantic_model.yaml](ctm/ossie/ctm.semantic_model.yaml), generated (the generator now also reads UNIQUE constraints) | [ctm_source.linkml.yaml](ctm/linkml/ctm_source.linkml.yaml), drafted by schemauto, trimmed to eleven tables |
+| Things | [ctm.ontology.yaml](ctm/ossie/ctm.ontology.yaml) | [ctm_reading.linkml.yaml](ctm/linkml/ctm_reading.linkml.yaml) |
+| Bridge | [ctm.mapping.yaml](ctm/ossie/ctm.mapping.yaml) | [ctm_map.transform.yaml](ctm/linkml/ctm_map.transform.yaml) |
+
+Both bridges were run. LinkML's with `linkml-map map-data --strict`; Ossie's with [ossie_eval.py](ossie_eval.py), a 150-line test evaluator written here because no Ossie tool evaluates mappings yet. Both produce the same populations: 384 sources, 1,074 interpretations, 4,199 judgments, 12,006 findings, 1,916 source fields, 7,037 spans, 15,973 citations (1,453 span, 2,615 source, 4,995 finding, 2,587 interpretation, 3,306 clause, 1,017 fact; matching SQL), and both reproduce the worked example: citation 0 of `…inclusion#inc.0` cites span `note:trec-2022-1@trec2022#s0`, [0, 62) in field `text`. The Ossie evaluator also traces each link to its row: that citation to evidence rowid 1295, the span's field to span rowid 1, resolved to the source field identified by (`note:trec-2022-1@trec2022`, `text`).
+
+### Scores
+
+| Need | Ossie | LinkML |
+| --- | --- | --- |
+| Physical side drafted from the store | **Native.** Generated; validates. | **Native, wrong in places.** schemauto makes `records.seq` the identifier and points every `record` column at it, although they hold `records.id` (a UNIQUE column); drops the composite keys of `evidence` and `source_field`; turns `span.field`, half of a composite foreign key, into a reference to `source_field`. `map-data --strict` warns on every span and carries on. |
+| Kinds selected by a value (`records.kind`) | **Native.** `records.id WHERE ( records.kind == 'judgment' )` in the mapping, onto subtypes of `Record`. | **Native.** `filter_rows: "{kind} == 'judgment'"`. |
+| Owned part (finding of a judgment) | **By annotation.** Identified by its address; `of_judgment` is a mandatory relationship; that it is a part is `ki:part_of`. A compound `identify_by` would express a dependent identity, but the store's key is the address. | **By annotation.** LinkML's own construct (an inlined slot on the owner) cannot be filled by linkml-map from the finding table, as in case 1. |
+| Key shape 2, ordered list (evidence) | **Native identity, annotated order.** Entity identified by (holder, position), the spec's own `OrderLineItem` pattern; that position orders a list is `ki:ordered_list`. | **Same.** Class with `unique_keys` (holder, position) and an annotation; `list_elements_ordered` applies only to an inlined list on the holder, which linkml-map cannot fill. |
+| Reference to one of several kinds | **Native.** Role played by `Citable`, which the eight kinds extend; eight filtered link mappings, one per column; each link carries the kind it points at. Exactly one target: `requires: ["Citation.cites"]` with ManyToOne. | **Partly by expression.** Range `Citable` with one identifier slot shared by all eight kinds; the value is a bare string, so the kind is a second slot computed by an eight-way conditional in the bridge. |
+| Reference by composite key (span → source field) | **Native.** Nested referent mappings resolve `(span.source, span.field)` to the source field identified by (source, name). | **Not expressible.** References resolve through a single identifier; a range class with only `unique_keys` becomes an embedded object (`$ref` to the whole `SourceField` in the generated JSON Schema). The reference becomes two slots and an annotation. |
+| Text selector | **Native structure, tied by IRI, unit annotated.** `iri: oa:TextPositionSelector`, `oa:start`, `oa:end`; the field is a real reference; code points and the exclusive end are `ki:text_selector`. | **Same, weaker field binding.** `class_uri` and `slot_uri` to the same W3C terms; the field is two slots (above); unit annotated. |
+| Value constraints | **Native.** `requires` on value types (`Offset >= 0`, outcome values), shown as definitions. | **Native.** `minimum_value`, an enum. |
+| Checking | **Partial.** Field, relationship and role names are checked across documents; **an object of the wrong concept passes** (a `Pair` mapped into a role played by `Judgment` validated), and fields inside filtered expressions are not checked. KI must check role types itself. | **Partial.** Spec names are checked; data conformance was not tested. |
+| Running the bridge | **By a small evaluator.** Plain, optionally filtered field references translate to one SQL query per mapping path; links keep their rowids. | **Runs.** About 5 s for 52,239 records. |
+
+## Result
+
+On the deciding rows:
+
+- **Key shapes.** Both express facets, ordered lists and things; Ossie expresses connections natively, LinkML only by reification, and LinkML's obvious alternative drops rows silently. Neither expresses shape 5 (no key); untested here.
+- **Roles.** Ossie: role names, n roles and both-end names are its constructs. LinkML: slot names, `inverse`, reification.
+- **Binding to tables.** Ossie: built in, every link traceable to its row, composite keys and several target kinds native. LinkML: runs today, but lookups that drop rows, no references by composite key, and target kinds computed.
+- **Text selectors.** Equal on semantics (both tie to W3C terms and annotate the unit); Ossie binds the field as a real reference.
+
+**Ossie scores higher on all four.** LinkML's advantages here are an existing executor and stricter value types; neither is a deciding row. Annotations both need: ownership (`part_of`), list order (`ordered_list`), text-selector unit and binding, origin, label. Gaps to carry into the reading contract: role-type checking and filtered-field checking (KI's validator, not Ossie's), shape 5, and an evaluator, which this test shows is small for plain field references.
+
+Not yet tested: sql_orient (kinds in `g_edges.relation`, duplicate edges), a Cairn store, an Auto Ontology export, key shape 5.
