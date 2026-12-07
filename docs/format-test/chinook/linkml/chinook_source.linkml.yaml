@@ -1,0 +1,166 @@
+# Drafted by `schemauto import-sql` (schema-automator) from Chinook_Sqlite.sqlite, 2026-12-07; only the name, id and prefix were edited.
+name: chinook_source
+id: https://example.org/ki/chinook-source
+default_prefix: https://example.org/ki/chinook-source/
+classes:
+  Artist:
+    attributes:
+      ArtistId:
+        identifier: true
+        range: integer
+      Name:
+        range: string
+  Employee:
+    attributes:
+      EmployeeId:
+        identifier: true
+        range: integer
+      LastName:
+        range: string
+      FirstName:
+        range: string
+      Title:
+        range: string
+      ReportsTo:
+        range: Employee
+      BirthDate:
+        range: string
+      HireDate:
+        range: string
+      Address:
+        range: string
+      City:
+        range: string
+      State:
+        range: string
+      Country:
+        range: string
+      PostalCode:
+        range: string
+      Phone:
+        range: string
+      Fax:
+        range: string
+      Email:
+        range: string
+  Genre:
+    attributes:
+      GenreId:
+        identifier: true
+        range: integer
+      Name:
+        range: string
+  MediaType:
+    attributes:
+      MediaTypeId:
+        identifier: true
+        range: integer
+      Name:
+        range: string
+  Playlist:
+    attributes:
+      PlaylistId:
+        identifier: true
+        range: integer
+      Name:
+        range: string
+  Album:
+    attributes:
+      AlbumId:
+        identifier: true
+        range: integer
+      Title:
+        range: string
+      ArtistId:
+        range: Artist
+  Customer:
+    attributes:
+      CustomerId:
+        identifier: true
+        range: integer
+      FirstName:
+        range: string
+      LastName:
+        range: string
+      Company:
+        range: string
+      Address:
+        range: string
+      City:
+        range: string
+      State:
+        range: string
+      Country:
+        range: string
+      PostalCode:
+        range: string
+      Phone:
+        range: string
+      Fax:
+        range: string
+      Email:
+        range: string
+      SupportRepId:
+        range: Employee
+  Invoice:
+    attributes:
+      InvoiceId:
+        identifier: true
+        range: integer
+      CustomerId:
+        range: Customer
+      InvoiceDate:
+        range: string
+      BillingAddress:
+        range: string
+      BillingCity:
+        range: string
+      BillingState:
+        range: string
+      BillingCountry:
+        range: string
+      BillingPostalCode:
+        range: string
+      Total:
+        range: string
+  Track:
+    attributes:
+      TrackId:
+        identifier: true
+        range: integer
+      Name:
+        range: string
+      AlbumId:
+        range: Album
+      MediaTypeId:
+        range: MediaType
+      GenreId:
+        range: Genre
+      Composer:
+        range: string
+      Milliseconds:
+        range: integer
+      Bytes:
+        range: integer
+      UnitPrice:
+        range: string
+  InvoiceLine:
+    attributes:
+      InvoiceLineId:
+        identifier: true
+        range: integer
+      InvoiceId:
+        range: Invoice
+      TrackId:
+        range: Track
+      UnitPrice:
+        range: string
+      Quantity:
+        range: integer
+  PlaylistTrack:
+    attributes:
+      PlaylistId:
+        range: Playlist
+      TrackId:
+        range: Track
+prefixes: {}

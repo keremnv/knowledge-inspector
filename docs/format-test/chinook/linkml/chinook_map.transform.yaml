@@ -1,0 +1,64 @@
+# Format test, 2026-12-07: the bridge from chinook_source.linkml.yaml (the
+# tables, drafted by schemauto) to chinook_reading.linkml.yaml, in linkml-map.
+
+id: https://example.org/ki/chinook-reading-map
+title: Chinook tables to the Chinook reading
+source_schema: {name: chinook_source, source_file: chinook_source.linkml.yaml}
+target_schema: {name: chinook_reading, source_file: chinook_reading.linkml.yaml}
+
+class_derivations:
+  - Artist:
+      populated_from: Artist
+      slot_derivations:
+        id: {populated_from: ArtistId}
+        name: {populated_from: Name}
+
+  - Album:
+      populated_from: Album
+      slot_derivations:
+        id: {populated_from: AlbumId}
+        title: {populated_from: Title}
+        listed_under: {populated_from: ArtistId}
+
+  - Track:
+      populated_from: Track
+      slot_derivations:
+        id: {populated_from: TrackId}
+        name: {populated_from: Name}
+        on_album: {populated_from: AlbumId}
+        composer_text: {populated_from: Composer}
+        milliseconds: {populated_from: Milliseconds}
+        unit_price: {populated_from: UnitPrice}
+
+  - Playlist:
+      populated_from: Playlist
+      slot_derivations:
+        id: {populated_from: PlaylistId}
+        name: {populated_from: Name}
+
+  - PlaylistInclusion:
+      populated_from: PlaylistTrack
+      slot_derivations:
+        playlist: {populated_from: PlaylistId}
+        track: {populated_from: TrackId}
+
+  - Invoice:
+      populated_from: Invoice
+      slot_derivations:
+        id: {populated_from: InvoiceId}
+
+  - InvoiceLine:
+      populated_from: InvoiceLine
+      slot_derivations:
+        id: {populated_from: InvoiceLineId}
+        of_invoice: {populated_from: InvoiceId}
+        lists_track: {populated_from: TrackId}
+        unit_price: {populated_from: UnitPrice}
+        quantity: {populated_from: Quantity}
+
+  - Employee:
+      populated_from: Employee
+      slot_derivations:
+        id: {populated_from: EmployeeId}
+        last_name: {populated_from: LastName}
+        reports_to: {populated_from: ReportsTo}
