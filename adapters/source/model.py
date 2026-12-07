@@ -244,6 +244,8 @@ class SourceReader:
         self.objects: dict[str, dict] | None = None
         self.columns_cache: dict[str, list[dict]] = {}
         self.identities: dict[str, dict] = {}
+        # Declared UNIQUE constraints, verified like primary keys when first used.
+        self.unique_identities: dict[tuple[str, tuple[str, ...]], dict] = {}
         self.records: dict[str, tuple[str, tuple, bytes]] = {}
         self.fks: dict[str, list[dict]] = {}
         self._registered_bytes = 0
@@ -384,34 +386,97 @@ class SourceReader:
                                          "verified_rows": None, "reason": None}
             state = self.identities[name]
             if verify and state["status"] == "not_started":
-                started = time.monotonic()
-                state["status"] = "checking"
-                # A budget window of its own: what the request read before
-                # cannot cut the verification short and pass for its verdict.
-                self.reset_budget(db)
-                try:
-                    self._verify(db, name, state)
-                except (SourceError, sqlite3.Error, UnicodeError) as failure:
-                    if isinstance(failure, sqlite3.Error) and (getattr(failure, "sqlite_errorcode", 0) & 0xff) in {
-                            sqlite3.SQLITE_IOERR, sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB}:
-                        raise
-                    code = failure.code if isinstance(failure, SourceError) else str(failure)
-                    interrupted = getattr(failure, "sqlite_errorcode", 0) & 0xff == sqlite3.SQLITE_INTERRUPT
-                    cap = self._cap
-                    if interrupted and cap is not None and (cap["steps"] <= 0 or time.monotonic() >= cap["deadline"]):
-                        # Cut short by a request-wide cap (a find, an outgoing
-                        # references page), not by the table's own budget:
-                        # nothing was recorded, so the table goes back to
-                        # unchecked and a later read retries under its own
-                        # budget. This answer still says it is not verified.
-                        state.update(status="not_started", reason=None)
-                        return {**state, "status": "interrupted", "reason": "verification_interrupted_by_request_budget"}
-                    state.update(status="budget_exceeded" if interrupted or "budget" in code else "unsupported", reason=code)
-                finally:
-                    self.metrics[f"key_verification:{name}:s"] = time.monotonic() - started
-                    # The request goes on in a fresh window of its own.
-                    self.reset_budget(db)
+                interrupted = self._run_verification(db, name, state, kind="primary")
+                if interrupted:
+                    return interrupted
             return dict(state)
+
+    def unique_keys(self, db, name):
+        """The table's declared UNIQUE constraints, each as its ordered columns.
+
+        Only constraints written as UNIQUE in the table's definition count
+        (`index_list` origin `u`), with every component a named column; not
+        CREATE UNIQUE INDEX, partial or expression indexes, and not a UNIQUE
+        constraint on exactly the primary key's columns. A component whose
+        index collation differs from the column's declared collation is listed
+        but unsupported: an exact lookup could not be proved.
+        """
+        obj = self.object(name)
+        if obj["kind"] != "table":
+            return []
+        pk = self.pk(db, name)
+        columns = [c["name"] for c in self.columns(db, name)]
+        collations = declared_collations(obj["sql"] or "", columns)
+        found = []
+        for index in db.execute(f"PRAGMA index_list({quote(name)})"):
+            if index["origin"] != "u" or not index["unique"] or index["partial"]:
+                continue
+            components = [r for r in db.execute(f"PRAGMA index_xinfo({quote(index['name'])})") if r["key"]]
+            if any(r["name"] is None for r in components):
+                continue
+            keys = [r["name"] for r in components]
+            if keys == pk:
+                continue
+            same_collation = all(identifier_fold(r["coll"] or "BINARY") == identifier_fold(collations[r["name"]])
+                                 for r in components)
+            found.append({"key_columns": keys, "collation_matches": same_collation})
+        found.sort(key=lambda k: k["key_columns"])
+        return found
+
+    def unique_identity(self, db, name, key_columns, *, verify=False):
+        """One declared unique key's identity state; verified on first use."""
+        with self._lock:
+            key = (name, tuple(key_columns))
+            if key not in self.unique_identities:
+                declared = next((k for k in self.unique_keys(db, name) if k["key_columns"] == list(key_columns)), None)
+                if declared is None:
+                    raise SourceError("source_unique_key_not_found", 404)
+                self.unique_identities[key] = {
+                    "status": "not_started" if declared["collation_matches"] else "unsupported",
+                    "key_columns": list(key_columns), "verified_rows": None,
+                    "reason": None if declared["collation_matches"] else "unique_key_collation_differs_from_column"}
+            state = self.unique_identities[key]
+            if verify and state["status"] == "not_started":
+                interrupted = self._run_verification(db, name, state, kind="unique")
+                if interrupted:
+                    return interrupted
+            return dict(state)
+
+    def _run_verification(self, db, name, state, *, kind):
+        """Verify one key of `name` in a budget window of its own.
+
+        Returns None once a verdict is recorded in `state`, or the answer for a
+        verification cut short by a request-wide cap, which records nothing.
+        """
+        started = time.monotonic()
+        state["status"] = "checking"
+        # A budget window of its own: what the request read before
+        # cannot cut the verification short and pass for its verdict.
+        self.reset_budget(db)
+        try:
+            self._verify(db, name, state, kind=kind)
+        except (SourceError, sqlite3.Error, UnicodeError) as failure:
+            if isinstance(failure, sqlite3.Error) and (getattr(failure, "sqlite_errorcode", 0) & 0xff) in {
+                    sqlite3.SQLITE_IOERR, sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB}:
+                raise
+            code = failure.code if isinstance(failure, SourceError) else str(failure)
+            interrupted = getattr(failure, "sqlite_errorcode", 0) & 0xff == sqlite3.SQLITE_INTERRUPT
+            cap = self._cap
+            if interrupted and cap is not None and (cap["steps"] <= 0 or time.monotonic() >= cap["deadline"]):
+                # Cut short by a request-wide cap (a find, an outgoing
+                # references page), not by the table's own budget:
+                # nothing was recorded, so the key goes back to
+                # unchecked and a later read retries under its own
+                # budget. This answer still says it is not verified.
+                state.update(status="not_started", reason=None)
+                return {**state, "status": "interrupted", "reason": "verification_interrupted_by_request_budget"}
+            state.update(status="budget_exceeded" if interrupted or "budget" in code else "unsupported", reason=code)
+        finally:
+            label = "key_verification" if kind == "primary" else "unique_key_verification:" + ",".join(state["key_columns"])
+            self.metrics[f"{label}:{name}:s"] = time.monotonic() - started
+            # The request goes on in a fresh window of its own.
+            self.reset_budget(db)
+        return None
 
     def _where(self, keys, values):
         where, params = [], []
@@ -424,15 +489,24 @@ class SourceReader:
         return framed(["ki.source.record.v1", self.capture.source_namespace,
                        self.capture.digest, "main", table, keys, values])
 
-    def _verify(self, db, name, state):
+    def _verify(self, db, name, state, *, kind="primary"):
+        """Check every row of one key: no NULL component, no repeated typed
+        key, supported and bounded components, and an exact indexed lookup.
+
+        `kind` is `primary` (the declared primary key, whose handles are
+        checked against the session's registry) or `unique` (a declared UNIQUE
+        constraint, which mints no handles). SQL allows several NULLs under a
+        UNIQUE constraint; a row with a NULL component has no identity by that
+        key, so here, as for a primary key, one NULL makes the key invalid.
+        """
         keys = state["key_columns"]
         fields = ",".join(map(quote, keys))
         nulls = " OR ".join(f"{quote(k)} IS NULL" for k in keys)
         if db.execute(f"SELECT 1 FROM {quote(name)} WHERE {nulls} LIMIT 1").fetchone():
-            state.update(status="invalid", reason="null_primary_key_component")
+            state.update(status="invalid", reason=f"null_{kind}_key_component")
             return
         if db.execute(f"SELECT 1 FROM {quote(name)} GROUP BY {fields} HAVING count(*)>1 LIMIT 1").fetchone():
-            state.update(status="invalid", reason="duplicate_primary_key")
+            state.update(status="invalid", reason=f"duplicate_{kind}_key")
             return
         unsupported = " OR ".join(f"typeof({quote(k)}) NOT IN ('integer','real','text')" for k in keys)
         if db.execute(f"SELECT 1 FROM {quote(name)} WHERE {unsupported} LIMIT 1").fetchone():
@@ -449,16 +523,20 @@ class SourceReader:
             if time.monotonic() - started > self.query_seconds:
                 raise SourceError("identity_verification_budget_exceeded", 422)
             values = tuple(row)
-            preimage = self._preimage(name, keys, values)
-            handle = "sr1:" + hashlib.sha256(preimage).hexdigest()
-            issued = self.records.get(handle)
-            if issued is not None and issued[2] != preimage:
-                raise SourceError("identity_hash_collision", 422)
+            if kind == "primary":
+                preimage = self._preimage(name, keys, values)
+                handle = "sr1:" + hashlib.sha256(preimage).hexdigest()
+                issued = self.records.get(handle)
+                if issued is not None and issued[2] != preimage:
+                    raise SourceError("identity_hash_collision", 422)
+                digest = bytes.fromhex(handle[4:])
+            else:
+                digest = hashlib.sha256(framed(["ki.source.unique_key.v1", self.capture.source_namespace,
+                                                self.capture.digest, "main", name, keys, values])).digest()
             where, params = self._where(keys, values)
-            # Base table PK indexes make exact probes bounded; refuse a scan
+            # Base table key indexes make exact probes bounded; refuse a scan
             # instead of turning full-table verification into quadratic work.
             sql = f"SELECT {fields} FROM {quote(name)} WHERE {where} LIMIT 2"
-            digest = bytes.fromhex(handle[4:])
             if digest in seen:
                 # The same typed key twice, or two keys with one digest.
                 if len(db.execute(sql, params).fetchall()) > 1:
@@ -647,6 +725,7 @@ class SourceReader:
         predicates, params = [], []
         integer = real = None
         parent = declaration = None
+        unique = None
         if mode == "reference":
             # Rows whose declared FK resolves to one verified parent record:
             # the same matching as outgoing, never a cell filter.
@@ -686,10 +765,17 @@ class SourceReader:
             where = " AND ".join(clause[0] for clause in clauses)
             params = [value for clause in clauses for value in clause[1]]
             searched = list(dict.fromkeys([c["column"] for c in conditions]))
-        elif mode == "primary_key":
+        elif mode in {"primary_key", "unique_key"}:
             if text is not None or column is not None:
                 raise SourceError("invalid_search_parameters")
-            searched = self.pk(db, name)
+            if mode == "primary_key":
+                searched = self.pk(db, name)
+            else:
+                # The key's components name the columns of one declared
+                # UNIQUE constraint, in its declared order.
+                if type(key) is not list or not key or any(type(c) is not dict or type(c.get("column")) is not str for c in key):
+                    raise SourceError("invalid_search_key")
+                searched = [c["column"] for c in key]
             if obj["kind"] != "table" or not searched:
                 raise SourceError("unsupported_search_key", 422)
             if type(key) is not list or len(key) != len(searched):
@@ -717,6 +803,10 @@ class SourceReader:
                     params.append(value)
         else:
             raise SourceError("unsupported_search_mode", 422)
+        if mode == "unique_key":
+            # Verified under a budget window of its own, before the table's
+            # primary key, which still gives the rows their handles.
+            unique = self.unique_identity(db, name, searched, verify=True)
         state = self.identity(db, name, verify=True)
         # Same separate identity-verification/read budgets as ordinary rows.
         self.reset_budget(db)
@@ -752,7 +842,7 @@ class SourceReader:
             # Where the text was found. In filter mode the conditions are named by the
             # request itself; marking their columns would mark every row.
             texted = [] if text is None else names if mode == "filter" else searched
-            encoded["matched_columns"] = searched if mode in {"primary_key", "reference"} else list(dict.fromkeys([
+            encoded["matched_columns"] = searched if mode in {"primary_key", "unique_key", "reference"} else list(dict.fromkeys([
                 field for field in texted if
                 (row[field][1] == "text" and (text.casefold() in row[field][0].casefold() if case == "ignore" else text in row[field][0])) or
                 (row[field][1] == "integer" and integer is not None and row[field][0] == integer) or
@@ -782,6 +872,8 @@ class SourceReader:
             result["filter"] = filtered
             # NULL and BLOB are excluded from the text anywhere; conditions say what they compare.
             result["excluded_storage_classes"] = ["null", "blob"] if text is not None else []
+        if mode == "unique_key":
+            result["unique_identity"] = unique
         if mode == "reference":
             result["search"].update(record=record, fk=fk)
             result["excluded_storage_classes"] = ["null"]
@@ -1351,6 +1443,8 @@ class SourceReader:
                 if schema:
                     entry.update(columns=self.columns(db, name),
                                  primary_key=self.pk(db, name),
+                                 unique_keys=[self.unique_identity(db, name, k["key_columns"])
+                                              for k in self.unique_keys(db, name)],
                                  foreign_keys=self.declarations(db, name),
                                  view_sql=obj["sql"] if obj["kind"] == "view" else None,
                                  lineage="not_recorded" if obj["kind"] == "view" else None)

@@ -212,7 +212,7 @@ def dispatch(manager, path, query):
                     data = reader.record_window(db, parameter(query, "table"), limit=limit, offset=offset, order_by=order_by, desc=desc)
                     return {"context": context, "data": data}
                 mode = parameter(query, "mode", "literal")
-                if ((mode == "literal" and "key" in query) or (mode == "primary_key" and ({"text", "column"} & set(query)))
+                if ((mode == "literal" and "key" in query) or (mode in {"primary_key", "unique_key"} and ({"text", "column"} & set(query)))
                         or (mode == "reference" and ({"text", "column", "key"} & set(query)))
                         or (mode != "reference" and ({"record", "fk"} & set(query)))
                         or (mode == "filter" and ({"column", "key"} & set(query)))

@@ -108,7 +108,7 @@ export function sourceClient(context: SourceContext) {
   const searchParameters = (request: SourceSearchRequest): Record<string, string> => request.mode === "literal"
     ? { mode: request.mode, text: request.text, ...(request.column !== undefined ? { column: request.column } : {}),
         ...(request.case ? { case: request.case } : {}) }
-    : request.mode === "primary_key" ? { mode: request.mode, key: JSON.stringify(request.key) }
+    : request.mode === "primary_key" || request.mode === "unique_key" ? { mode: request.mode, key: JSON.stringify(request.key) }
     : request.mode === "filter" ? { mode: request.mode, conditions: JSON.stringify(request.conditions),
         ...(request.text !== undefined ? { text: request.text } : {}), ...(request.case ? { case: request.case } : {}) }
     : { mode: request.mode, record: request.record, fk: request.fk };
@@ -133,8 +133,9 @@ export function sourceClient(context: SourceContext) {
               actual.conditions.some((condition, i) => condition.column !== request.conditions[i].column || condition.op !== request.conditions[i].op ||
                 condition.values.length !== request.conditions[i].values.length || condition.values.some((value, j) => value !== request.conditions[i].values[j])) ||
               result.filter?.not_compared.length !== request.conditions.length
-            : request.mode === "primary_key"
-            ? actual.text !== null || actual.column !== null || !Array.isArray(actual.key) ||
+            : request.mode === "primary_key" || request.mode === "unique_key"
+            ? (request.mode === "unique_key" && result.unique_identity?.key_columns.join("\u0000") !== request.key.map((part) => part.column).join("\u0000")) ||
+              actual.text !== null || actual.column !== null || !Array.isArray(actual.key) ||
               actual.key.length !== request.key.length || actual.key.some((part, i) =>
                 part.column !== request.key[i].column || part.storage_class !== request.key[i].storage_class || part.exact !== request.key[i].exact)
             // The rows must be this declaration's children of this record, each
