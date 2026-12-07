@@ -70,7 +70,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
         await expectCanvasCounts(page, 2, 1);
         await reader(page).getByRole('button', { name: /, the record this references$/ }).press('Enter');
         await expect(reader(page).locator('h2')).toHaveAccessibleName(/^Album\s*, AlbumId=1$/);
-        await expect(reader(page).getByRole('button', { name: 'reveal', exact: true })).toBeVisible();
+        await expect(reader(page).getByRole('button', { name: 'remove', exact: true })).toBeVisible();
         await reader(page).getByRole('button', { name: 'Back', exact: true }).press('Enter');
         await reader(page).getByRole('button', { name: 'hide connection' }).press('Enter');
         await expectCanvasCounts(page, 2, 0);

@@ -395,3 +395,13 @@ canvas draws. **Supersedes** O8.11 (global find in the UI), O9 (hidden keyboard-
 server find in the UI).
 
 **Status.** Decided and applied.
+
+## 2026-12-01 · Remove reveal and separate from Source UI
+
+**The question.** In Source mode, once a record or connection was on the canvas, the Reader still offered a `reveal` / `reveal connection` button beside `remove` / `hide connection`, and the canvas toolbar offered `separate` (and `undo separate`). Canvas find (`find…`) already reveals any placed mark, and ad-hoc overlap pushing is not a real layout system.
+
+**The rule.**
+- **No `reveal` / `reveal connection` button in the Source Reader.** An unplaced verified record offers `show on canvas`; once placed, only `remove` is shown. An undrawn addressable reference offers `show connection`; once drawn, only `hide connection` is shown. Automatic framing on placement, follow and canvas find stays.
+- **No `separate` / `undo separate` in the Source toolbar.** Removed for now. Layouts, camera framing and visual presentation of information on the canvas will be tackled as a dedicated research and design section later (second priority after the ontology layer). World's own canvas controls are untouched.
+
+**Status.** Decided and applied.

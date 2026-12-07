@@ -998,7 +998,7 @@ export function SchemaCanvas({
     if (!host) return;
     return observeHostSize(host, (width, height) => {
       const graph = graphRef.current;
-      if (!graph) return;
+      if (!graph || graph.destroyed) return;
       graph.resize(width, height);
       void fit(graph);
     });

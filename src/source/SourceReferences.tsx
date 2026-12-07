@@ -198,7 +198,7 @@ export function ReferenceActions({ observation, visible, pending, childReady, on
 }) {
   return (
     <ReaderActions className="world-reader__actions source-reference-actions">
-    {addressableReference(observation) && <ReaderAction data-reference-show disabled={pending || !childReady} onClick={onShow}>{visible ? "reveal connection" : "show connection"}</ReaderAction>}
+    {!visible && addressableReference(observation) && <ReaderAction data-reference-show disabled={pending || !childReady} onClick={onShow}>show connection</ReaderAction>}
     {visible && <ReaderAction data-reference-hide onClick={onHide}>hide connection</ReaderAction>}
     {pending && <ReaderAction onClick={onCancel}>cancel placement</ReaderAction>}
     </ReaderActions>

@@ -276,13 +276,22 @@ export function reducedMotion(): boolean {
  * directly, the same renderer boundary a drag already reaches through to
  * restation a plate.
  */
+type LiveAnimation = {
+  cancel: () => void;
+  finished?: Promise<unknown>;
+  playState?: string;
+};
+
 type LiveShape = {
   nodeName?: string;
+  destroyed?: boolean;
   style?: Record<string, unknown>;
+  attributes?: Record<string, unknown>;
+  getAnimations?: () => LiveAnimation[];
   animate: (
     keyframes: Record<string, unknown>[],
     options: Record<string, unknown>,
-  ) => { cancel: () => void } | null;
+  ) => LiveAnimation | null;
 };
 
 type LiveElement = {
@@ -292,6 +301,8 @@ type LiveElement = {
    * when the label is not built, so the caller falls back to `update`.
    */
   commitLabelFill: (to: number) => boolean;
+  /** The label composite shape itself (animated by G6 edge updates). */
+  labelShape: () => LiveShape | null;
   /** The label's own drawn parts: its text, and the plate behind it. */
   labelParts: () => LiveShape[];
   /** The mark itself, for the one presence the restyle lane owns. */
@@ -353,6 +364,10 @@ function liveElement(graph: Graph, id: string): LiveElement | null {
       text.style.fillOpacity = to;
       return true;
     },
+    labelShape: () => {
+      const shape = shapeOf("label") as LiveShape | null;
+      return shape && typeof shape === "object" ? shape : null;
+    },
     labelParts: () => {
       // A label G6 has not built yet — an element whose name has never been
       // shown — is not an error, it is a shape that does not exist to fade.
@@ -398,7 +413,7 @@ function liveElement(graph: Graph, id: string): LiveElement | null {
  * the shapes are distinct objects, so a name and a rule never cancel each
  * other.
  */
-const fadingShapes = new WeakMap<object, { cancel: () => void }>();
+const fadingShapes = new WeakMap<object, LiveAnimation>();
 
 function fadeShape(shape: LiveShape, from: number, to: number, plan: MotionPlan) {
   fadingShapes.get(shape)?.cancel();
@@ -409,7 +424,21 @@ function fadeShape(shape: LiveShape, from: number, to: number, plan: MotionPlan)
       [{ opacity: from }, { opacity: to }],
       g6KeyframeMotion(plan),
     );
-    if (running) fadingShapes.set(shape, running);
+    if (running) {
+      fadingShapes.set(shape, running);
+      // G keeps `fill: "both"` animations on the target's `activeAnimations`
+      // forever after they finish; cancelling on finish removes them and
+      // re-commits `to` so G's cancel reset cannot snap back to `from`.
+      running.finished
+        ?.then(() => {
+          if (fadingShapes.get(shape) !== running) return;
+          fadingShapes.delete(shape);
+          if (shape.destroyed) return;
+          running.cancel();
+          if (shape.style) shape.style.opacity = to;
+        })
+        .catch(() => undefined);
+    }
   } catch {
     // The nucleation race the stations and contact both hit: a shape whose
     // layout has not happened cannot be animated. `update` has already written
@@ -582,16 +611,22 @@ export function restyleCanvasData(
   // whole field of animations set up to express no change at all.
   if (!paint.length) return true;
 
+  // Every changed mark must already exist in the renderer to be repainted
+  // directly. Falling back when any element is unbuilt lets the draw lane
+  // build and paint it rather than skipping paint while advancing `authored`.
+  const targets = paint.map((entry) => ({
+    ...entry,
+    element: liveElement(graph, entry.id),
+  }));
+  if (targets.some((target) => !target.element)) return false;
+
   // The store is written so later draws start from this frame; the paint below
   // is what the eye gets — so no redraw is queued for it (`writeWithoutRedraw`).
-  writeWithoutRedraw(graph, paint.map((entry) => entry.id), () => {
+  writeWithoutRedraw(graph, targets.map((entry) => entry.id), () => {
     if (nodePatches.length) graph.updateNodeData(nodePatches as never);
     if (edgePatches.length) graph.updateEdgeData(edgePatches as never);
   });
-  for (const { id, kind, delta, labelWas, opacityWas } of paint) {
-    const element = liveElement(graph, id);
-    // The store is already correct; an element G6 has not built yet will be
-    // built from it. Nothing to repaint, nothing to fall back for.
+  for (const { kind, delta, labelWas, opacityWas, element } of targets) {
     if (!element) continue;
     const plan = options.labelPlan;
     const fading =
@@ -686,12 +721,50 @@ export function convergeStrandedToFrame(graph: Graph, frame: CanvasData): boolea
   for (const node of frame.nodes) {
     const at = nodes.get(node.id);
     if (!at) continue;
+    const style = node.style;
     if (
-      !Object.is(at.opacity, node.style?.opacity) ||
-      JSON.stringify(at.size) !== JSON.stringify(node.style?.size)
+      !Object.is(at.opacity, style?.opacity) ||
+      JSON.stringify(at.size) !== JSON.stringify(style?.size) ||
+      !Object.is(at.fill, style?.fill) ||
+      !Object.is(at.fillOpacity, style?.fillOpacity) ||
+      !Object.is(at.labelFill, style?.labelFill)
     ) {
       nodePatches.push(node);
+      continue;
     }
+    // Also check the live painted shapes when idle: an interrupted draw or
+    // skipped restyle can leave a disc's painted fill (e.g. solid vs hollow
+    // selection) disagreeing with the settled model and authored frame.
+    const element = liveElement(graph, node.id);
+    if (!element || !style) continue;
+    const key = element.keyShape();
+    const label = element.labelShape();
+    const keyRunning =
+      key?.getAnimations?.().some((animation) => animation.playState === "running") ?? false;
+    const labelRunning =
+      label?.getAnimations?.().some((animation) => animation.playState === "running") ?? false;
+    const livePatch: Record<string, unknown> = {};
+    if (!keyRunning && key?.attributes) {
+      if (typeof style.fill === "string" && key.attributes.fill !== style.fill) {
+        livePatch.fill = style.fill;
+      }
+      if (
+        typeof style.fillOpacity === "number" &&
+        Math.abs(Number(key.attributes.fillOpacity ?? 1) - style.fillOpacity) > 1e-4
+      ) {
+        livePatch.fillOpacity = style.fillOpacity;
+      }
+    }
+    if (
+      !labelRunning &&
+      label?.attributes &&
+      "fill" in label.attributes &&
+      typeof style.labelFill === "string" &&
+      label.attributes.fill !== style.labelFill
+    ) {
+      livePatch.labelFill = style.labelFill;
+    }
+    if (Object.keys(livePatch).length) element.update(livePatch);
   }
   const edges = new Map(
     graph
@@ -729,7 +802,7 @@ function liveOpacity(shape: LiveShape, standing: unknown): number {
  * two attributes compose on the text, so the two animations compose on the
  * timeline.
  */
-const fadingFills = new WeakMap<object, { cancel: () => void }>();
+const fadingFills = new WeakMap<object, LiveAnimation>();
 
 function fadeFill(shape: LiveShape, from: number, to: number, plan: MotionPlan) {
   fadingFills.get(shape)?.cancel();
@@ -740,7 +813,18 @@ function fadeFill(shape: LiveShape, from: number, to: number, plan: MotionPlan) 
       [{ fillOpacity: from }, { fillOpacity: to }],
       g6KeyframeMotion(plan),
     );
-    if (running) fadingFills.set(shape, running);
+    if (running) {
+      fadingFills.set(shape, running);
+      running.finished
+        ?.then(() => {
+          if (fadingFills.get(shape) !== running) return;
+          fadingFills.delete(shape);
+          if (shape.destroyed) return;
+          running.cancel();
+          if (shape.style) shape.style.fillOpacity = to;
+        })
+        .catch(() => undefined);
+    }
   } catch {
     // The nucleation race `fadeShape` names: `update` below has already
     // written the destination, so the honest failure is to be there without
@@ -806,12 +890,24 @@ export function paintLabelStrength(
       fadeFill(text, from, patch.to, plan);
     } else if (text && interrupted) {
       // G can reapply a cancelled effect on its next animation frame. Commit
-      // the snap on that same timeline so it cannot restore the old strength.
+      // the snap on that same timeline so it cannot restore the old strength,
+      // then clear the 0ms animation once the timeline has settled.
       try {
         const committed = text.animate([
           { fillOpacity: patch.to }, { fillOpacity: patch.to },
         ], { duration: 0, fill: "both" });
-        if (committed) fadingFills.set(text, committed);
+        if (committed) {
+          fadingFills.set(text, committed);
+          committed.finished
+            ?.then(() => {
+              if (fadingFills.get(text) !== committed) return;
+              fadingFills.delete(text);
+              if (text.destroyed) return;
+              committed.cancel();
+              if (text.style) text.style.fillOpacity = patch.to;
+            })
+            .catch(() => undefined);
+        }
       } catch {
         // The destination is already written if the shape cannot animate.
       }
@@ -822,6 +918,32 @@ export function paintLabelStrength(
 /** Whether this frame changes whether a name is showing at all. */
 function naming(delta: Record<string, unknown>): boolean {
   return "labelOpacity" in delta || "labelBackgroundOpacity" in delta;
+}
+
+/**
+ * G6 5.1.1's `executor.js:84` filters `subResults` with `result !== result`
+ * (always empty), so `graph.draw()` never awaits edge `key` or `label`
+ * sub-animations when they outlive the main result. Wait for any still-running
+ * animations on edge shapes so stages and waves settle before the next mutation.
+ */
+async function awaitRunningEdgeAnimations(
+  graph: Graph,
+  gone: () => boolean,
+): Promise<void> {
+  if (gone()) return;
+  const running: Promise<unknown>[] = [];
+  for (const edge of graph.getEdgeData()) {
+    const element = liveElement(graph, String(edge.id));
+    if (!element) continue;
+    for (const shape of [element.keyShape(), element.labelShape(), ...element.labelParts()]) {
+      for (const animation of shape?.getAnimations?.() ?? []) {
+        if (animation.playState === "running" && animation.finished) {
+          running.push(animation.finished.catch(() => undefined));
+        }
+      }
+    }
+  }
+  if (running.length) await Promise.all(running);
 }
 
 /**
@@ -912,6 +1034,27 @@ export async function transitionCanvasData(
   const gone = () => cancelled() || graph.destroyed;
   if (gone()) return { bornNodes, bornEdges, diedNodeIds, diedEdgeIds };
 
+  // Standing positions at the start of this transition. If a person drags a
+  // standing mark during a multi-stage withdrawal (Stage 1 edge release or
+  // Stage 2 collapse), subsequent `setData` calls preserve the live dragged
+  // position rather than snapping the mark back to its pre-drag snapshot.
+  const startPositions = new Map<string, [number, number]>();
+  for (const id of previousNodes) {
+    const position = graph.getElementPosition(id);
+    if (position && Number.isFinite(position[0]) && Number.isFinite(position[1])) {
+      startPositions.set(id, [position[0], position[1]]);
+    }
+  }
+  const preserveDraggedPositions = (nodes: CanvasDatum[]): CanvasDatum[] =>
+    nodes.map((node) => {
+      const started = startPositions.get(node.id);
+      if (!started) return node;
+      const live = graph.getElementPosition(node.id);
+      if (!live || !Number.isFinite(live[0]) || !Number.isFinite(live[1])) return node;
+      if (Math.hypot(live[0] - started[0], live[1] - started[1]) <= 0.5) return node;
+      return { ...node, style: { ...node.style, x: live[0], y: live[1] } };
+    });
+
   /**
    * Withdrawal has an order because a constraint cannot remain visibly bound
    * to matter that has already ceased to occupy the field. Release the
@@ -932,6 +1075,7 @@ export async function transitionCanvasData(
       edges: [...entering.edges, ...dyingEdges],
     } as never);
     await graph.draw();
+    await awaitRunningEdgeAnimations(graph, gone);
     if (gone()) return { bornNodes, bornEdges, diedNodeIds, diedEdgeIds };
     graph.setOptions({ animation: false });
   }
@@ -950,7 +1094,7 @@ export async function transitionCanvasData(
       node: nodeUpdateAnimation(collapsePlan),
     });
     graph.setData({
-      nodes: [...entering.nodes, ...collapsedNodes],
+      nodes: [...preserveDraggedPositions(entering.nodes), ...collapsedNodes],
       edges: entering.edges,
     } as never);
     await graph.draw();
@@ -985,8 +1129,12 @@ export async function transitionCanvasData(
       edge: edgeUpdateAnimation(appearancePlan, labelPlan),
     });
   }
-  graph.setData(entering as never);
+  graph.setData({
+    nodes: preserveDraggedPositions(entering.nodes),
+    edges: entering.edges,
+  } as never);
   await graph.draw();
+  if (settling) await awaitRunningEdgeAnimations(graph, gone);
   if (settling && !graph.destroyed) graph.setOptions({ animation: false });
   if (gone()) return { bornNodes, bornEdges, diedNodeIds, diedEdgeIds };
 
@@ -1005,6 +1153,7 @@ export async function transitionCanvasData(
       graph.updateEdgeData(returningEdges.map(shown) as never);
     }
     await graph.draw();
+    await awaitRunningEdgeAnimations(graph, gone);
     if (!graph.destroyed) graph.setOptions({ animation: false });
     if (gone()) return { bornNodes, bornEdges, diedNodeIds, diedEdgeIds };
   }
@@ -1089,6 +1238,7 @@ export async function transitionCanvasData(
       if (nodeWave.length || edgeWave.length) drawn.push(graph.draw());
     }
     await Promise.all(drawn);
+    await awaitRunningEdgeAnimations(graph, gone);
     if (!graph.destroyed) graph.setOptions({ animation: false });
   }
 

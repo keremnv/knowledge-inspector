@@ -99,7 +99,7 @@ test("a busy incoming read leaves the record and its other sections, and tries a
   await placeParent(page);
   await expect(incoming(page).getByRole("alert")).toContainText("source_reader_busy");
   await expect(reader(page).locator(".source-outgoing")).toBeAttached();
-  await expect(reader(page).getByRole("button", { name: "reveal", exact: true })).toBeVisible();
+  await expect(reader(page).getByRole("button", { name: "remove", exact: true })).toBeVisible();
   await incoming(page).getByRole("button", { name: "try again", exact: true }).press("Enter");
   await expect(incoming(page).locator(".gm__list li button")).toHaveCount(3);
   await expect(reader(page).locator("h2")).toBeFocused(); // the vanished button hands focus to the subject

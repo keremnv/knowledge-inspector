@@ -64,7 +64,8 @@ for (const motion of ["reduce", "no-preference"] as const) {
       expect(await readCanvasRecordLabels(page)).toEqual(["Track 10", "Album 1"]);
       await shot(page, `track-album-${motion}.png`);
       const baseline = (await drawn(page)).nodes;
-      await reader(page).getByRole("button", { name: /^(show|reveal) connection$/ }).click();
+      await expect(reader(page).getByRole("button", { name: "hide connection", exact: true })).toBeVisible();
+      await expect(reader(page).getByRole("button", { name: /^(show|reveal) connection$/ })).toHaveCount(0);
       await settle(page, 2, 1);
       // Both further references remain selective, never a recursive neighborhood.
       for (const parent of ["Genre", "MediaType"]) {
@@ -191,8 +192,8 @@ test(`J2-D real HTTP shared parent and parallel observations hide independently,
     await settle(page, 3, 2);
     await shot(page, `shared-parent-standing-${motion}.png`);
     await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "Parent 10" }));
-    await expect(reader(page).locator('[data-placement="show"]')).toHaveText("reveal");
-    await reader(page).locator('[data-placement="show"]').click();
+    await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
+    await expect(reader(page).locator('[data-placement="show"]')).toHaveCount(0);
     for (let i = 0; i < 2; i++) {
       await pickCanvasMark(page, (list) => list.locator("[data-field-reference]").first());
       await reader(page).getByRole("button", { name: "hide connection" }).click();
