@@ -523,9 +523,9 @@ From the [evaluation walkthrough](EVALUATION_WALKTHROUGH.md), which walked CTM's
 
 Answers to the walkthrough's open questions:
 
-- **Declared unique keys are verified like primary keys.** Source extends verification to declared UNIQUE constraints (same checks, budgets and states), so a reading may identify by a natural key and a reference to a unique column resolves (CTM's `record` columns reference `records(id)`). A Source extension, expected; until it lands, readings identify by the primary key.
+- **Declared unique keys are verified like primary keys.** Source extends verification to declared UNIQUE constraints (same checks, budgets and states), so a reading may identify by a natural key and a reference to a unique column resolves (CTM's `record` columns reference `records(id)`). A Source extension: applied 2026-12-07 (`/search` `mode=unique_key`, `unique_keys` in `/schema`; [API_CONTRACT.md](../API_CONTRACT.md), "Declared unique keys"). Handles stay the primary key's.
 - **A link backed by several rows is one link.** Ossie relationships are sets: the link is shown once with "recorded n times", and the Reader lists every backing row. A reading that wants each row counted on its own models it as a thing.
 - **No comparison between captures for now.** Rules 3 and 6 keep identities stable across captures, so a comparison can be added later without changing the contract.
 
-**Status.** Decided; not applied.
+**Status.** Decided. Unique-key verification applied in Source; the rest waits for the reading backend (item 15).
 

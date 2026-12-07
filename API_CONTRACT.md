@@ -298,9 +298,9 @@ detail?: string}` and do not substitute an empty successful result.
 | Implemented GET | Additional parameters | `data` |
 | --- | --- | --- |
 | `/source/v1/overview` | `limit`, `offset` | SourceCatalogue: paged relation summaries, total object count, table/view/unsupported counts and identity/read states |
-| `/source/v1/schema` | `limit`, `offset` | SourceCatalogue with visible column metadata, ordered `primary_key`, grouped `foreign_keys`, recorded view SQL and lineage qualification where accessible |
+| `/source/v1/schema` | `limit`, `offset` | SourceCatalogue with visible column metadata, ordered `primary_key`, declared `unique_keys` with their identity states, grouped `foreign_keys`, recorded view SQL and lineage qualification where accessible |
 | `/source/v1/rows` | required `table` (exact recorded name); optional `order` (one column) and `desc=1`; `limit`, `offset` | SourceRows: typed row window, optional verified handles, complete column metadata, identity state, returned count, has_more/next_offset and ordering qualification |
-| `/source/v1/search` | required `table`; `mode=literal` with `text` and optional `column`, `mode=primary_key` with typed `key`, `mode=reference` with `record` and `fk`, or `mode=filter` with `conditions` and/or `text`; optional `order` and `desc=1`; `limit`, `offset` | SourceSearch: typed row window with matched columns and explicit completion; see table-scoped discovery and incoming references below |
+| `/source/v1/search` | required `table`; `mode=literal` with `text` and optional `column`, `mode=primary_key` or `mode=unique_key` with typed `key`, `mode=reference` with `record` and `fk`, or `mode=filter` with `conditions` and/or `text`; optional `order` and `desc=1`; `limit`, `offset` | SourceSearch: typed row window with matched columns and explicit completion; see table-scoped discovery and incoming references below |
 | `/source/v1/record` | required `id` | SourceRecord: exact registered handle/key/cells, columns, generation-scoped stored-row grounding and supported reference actions |
 | `/source/v1/references` | required `record`; `direction=outgoing` (default) or `incoming`; `limit`, `offset` | Outgoing: SourceReferences, observations of this record's declared outgoing constraints; total is number of constraints, not number of possible relationships. Incoming: SourceIncomingReferences, one group per declaration naming this record's table, each with its own count (see incoming references below) |
 | `/source/v1/reference` | required `record` and `fk` (declaration ID) | One recomputed SourceFKObservation, whether or not it has ever been drawn |
@@ -409,7 +409,21 @@ successful first-page sample can establish identity. States:
 `not_started`, `checking`, `verified`, `no_declared_key`, `view_table_only`,
 `invalid`, `unsupported`, `budget_exceeded`; each carries `key_columns`,
 `verified_rows` (null until verified) and nullable `reason`. Validation failure
-leaves rows table-only. There is no retry/eviction of a table's own failure in
+leaves rows table-only.
+
+**Declared unique keys** (decision of 2026-12-07) are verified the same way,
+each on its first use (`/search` `mode=unique_key`) under a budget window of
+its own, with the same states, budgets and checks; reasons name the key kind
+(`null_unique_key_component`, `duplicate_unique_key`). Only constraints written
+`UNIQUE` in the table's definition count (`index_list` origin `u`), with named
+columns only; `CREATE UNIQUE INDEX`, partial and expression indexes do not, nor
+does a UNIQUE constraint on exactly the primary key's columns. SQL allows many
+NULLs under UNIQUE; here one NULL component makes the key `invalid`, since that
+row has no identity by it. A component whose index collation differs from the
+column's declared collation is `unsupported`
+(`unique_key_collation_differs_from_column`). A unique key mints no handles:
+`sr1:` stays the primary key's. `/schema` lists each declared unique key with
+its current state (`not_started` until used). There is no retry/eviction of a table's own failure in
 this v1 session (its own budget: `interrupted` from SQLite's step or time
 limit, `identity_verification_budget_exceeded` for the 5-second scan or the
 200,000-key limit below; `invalid`, `unsupported`); a fresh session/capture is
@@ -899,6 +913,13 @@ Four operations are accepted:
   `422 unsupported_search_key_type`; views/keyless tables return
   `422 unsupported_search_key`. This lookup does not independently authorize a
   source record: only a verified table's row can be handed a handle.
+- `mode=unique_key`, required `key`: the same entries, naming the columns of one
+  declared UNIQUE constraint in its declared order (any other column list is
+  `404 source_unique_key_not_found`). The first such lookup verifies that key
+  over the whole table (see declared unique keys below); the answer carries its
+  state as `unique_identity`. Rows found keep the primary key's handles: a table
+  without a verified primary key returns rows without handles even when its
+  unique key is verified.
 - `mode=reference`, required `record` and `fk`: rows of `table` whose declared FK
   `fk` resolves to the verified record `record`. See incoming references above.
   It is not a literal filter and accepts no `text`, `column` or `key`.

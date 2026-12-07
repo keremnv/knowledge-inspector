@@ -28,7 +28,7 @@ list of what comes next.
    stays in the server API; schema-ring find is deferred.
 7. **The agent side** (decision of 2026-11-28): an agent's answer opens in KI as a set ("from a query · 12
    rows"), verified row by row, with the query under details; and a description of the store an agent can read.
-8. **The ontology layer** ([research and design draft](ONTOLOGY_FOUNDATION.md)): compatibility with declared ontologies; a way into a store by what its tables mean
+8. **The ontology layer** (design merged 2026-12-07: [research and design](ONTOLOGY_FOUNDATION.md), [evaluation walkthrough](EVALUATION_WALKTHROUGH.md), [reading contract](READING_CONTRACT.md)): compatibility with declared ontologies; a way into a store by what its tables mean
    ("51 tables, how do I understand them?", "what is a node?"); a span's offsets selecting the text they point to.
 9. **What deserves a node on the canvas, and in what shape.**
 10. **Architecture, without changing behaviour,** once behaviour is solid: logic out of React components into
@@ -71,5 +71,11 @@ list of what comes next.
    specification from the 2026-12-07 decisions ([draft](READING_CONTRACT.md)), evaluated over Source's capture (`prepare_world_from_capture`), then a
    reading level inside the Source workspace replacing the World page and `/world/*` adapter. The shared canvas and
    Reader engine in `src/world` is kept (moved under 10).
-   Needs a Source extension: verification of declared unique keys, with the same checks, budgets and states as
-   primary keys (decision of 2026-12-07). Not now: comparing two captures under one reading (identities allow it later).
+   In three steps:
+   1. **Source verifies declared unique keys** with the same checks, budgets and states as primary keys (decision of
+      2026-12-07; done: `/search` `mode=unique_key`, `unique_keys` in `/schema`).
+   2. **The reading backend:** load Ossie readings, evaluate them over the capture, serve `/reading/v1/*`, pass the
+      contract's conformance items.
+   3. **The reading level in the Source workspace,** replacing the World page and `/world/*`; its design can start
+      alongside step 2.
+   Not now: comparing two captures under one reading (identities allow it later).

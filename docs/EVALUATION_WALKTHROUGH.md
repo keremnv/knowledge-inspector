@@ -55,11 +55,11 @@ Observations:
 
 With whole tuples as identities, the two moves read as one link gone and another come. The reading already says these relationships are many-to-one, so the first roles identify the link and the last one is its value; that is what makes “changed” possible.
 
-**A table whose identity is not verified** was not run: Source already refuses handles for such tables (`no_declared_key`, `budget_exceeded`, `invalid`). One case surfaced instead: the CTM test reading identifies `Record` by `records.id`, which is UNIQUE but not the primary key (`seq`). Source verifies only primary keys.
+**A table whose identity is not verified** was not run: Source already refuses handles for such tables (`no_declared_key`, `budget_exceeded`, `invalid`). One case surfaced instead: the CTM test reading identifies `Record` by `records.id`, which is UNIQUE but not the primary key (`seq`). Source then verified only primary keys; it has verified declared unique keys too since 2026-12-07.
 
 ## Rules for the reading contract (decided 2026-12-07)
 
-1. **Things.** A thing is a concept and its identifier values. Its identifier must map to a key Source has verified in this capture (the primary key, or a declared unique key once Source verifies those); otherwise the thing is not created and the reason is the table's identity verdict.
+1. **Things.** A thing is a concept and its identifier values. Its identifier must map to a key Source has verified in this capture (the primary key, or a declared unique key); otherwise the thing is not created and the reason is the table's identity verdict.
 2. **Backing.** Every thing and link carries what backs it: table, verified key and columns read, in this generation. Two readings that back a link with the same record and columns read one recorded fact; names stay per reading.
 3. **Link identity follows the reading's multiplicity.** A ManyToOne or OneToOne link is identified by all roles but the last, and the last is its value; any other link by its whole tuple. A facet is therefore identified by its entity (key shape 1) and a connection by its pair (key shape 3).
 4. **Resolution, per entity role**: *resolved* (a thing with that identity exists in this capture), *unresolved* (none; the recorded value is shown and the link kept), or *unknown* (the target table's identity is not verified, or a budget ran out). Never dropped, never matched by label.
@@ -70,6 +70,6 @@ With whole tuples as identities, the two moves read as one link gone and another
 
 ## Open questions, answered 2026-12-07
 
-- **Identity by a unique key that is not the primary key** (CTM `records.id`): Source will verify declared unique keys as it verifies primary keys.
+- **Identity by a unique key that is not the primary key** (CTM `records.id`): Source verifies declared unique keys as it verifies primary keys (applied 2026-12-07).
 - **Duplicates under set semantics:** one link, “recorded n times”, every backing row listed.
 - **Comparing captures:** not now; the identities allow it later.

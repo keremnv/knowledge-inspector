@@ -128,7 +128,9 @@ export type SourceCatalogue = {
   relations: { name: string; kind: "table" | "view" | "virtual" | "shadow";
     identity: SourceIdentity; read_status: "available" | "unsupported";
     reason: string | null; row_count: null; row_count_status: "not_computed";
-    columns?: SourceColumn[]; primary_key?: string[]; foreign_keys?: SourceFKDeclaration[];
+    columns?: SourceColumn[]; primary_key?: string[];
+    /** Declared UNIQUE constraints, each with its identity state (verified on first `unique_key` lookup). */
+    unique_keys?: SourceIdentity[]; foreign_keys?: SourceFKDeclaration[];
     view_sql?: string | null; lineage?: "not_recorded" | null }[];
   total: number;
   offset: number;
@@ -202,6 +204,8 @@ export type SourceSearchRequest =
   /** `case: "match"` keeps the exact rule; the default ignores case (O11, casefold_v1). */
   | { mode: "literal"; text: string; column?: string; case?: "match" }
   | { mode: "primary_key"; key: SourceSearchKey[] }
+  /** A declared UNIQUE constraint's columns, in declared order; rows keep the primary key's handles. */
+  | { mode: "unique_key"; key: SourceSearchKey[] }
   /** Child rows referencing one parent record through one declaration. */
   | { mode: "reference"; record: string; fk: string }
   /** Column filtering: conditions that must all hold, and the text anywhere (decision of 2026-11-28). */
@@ -215,10 +219,12 @@ export type SourceCount = { status: "exact" | "at_least" | "unavailable" | "not_
 export type SourceSearch = SourceRows & {
   /** `observation_id` is present in reference mode, null without a child handle. */
   rows: (SourceRow & { matched_columns: string[]; observation_id?: string | null })[];
-  search: { mode: "literal" | "primary_key" | "reference" | "filter"; text: string | null; column: string | null;
+  search: { mode: "literal" | "primary_key" | "unique_key" | "reference" | "filter"; text: string | null; column: string | null;
     key: SourceSearchKey[] | null; record?: string; fk?: string; case?: "ignore" | "match"; conditions?: SourceCondition[] };
   /** Filter mode: how many rows match, and per condition how many it could not compare (null: it compares every cell). */
   filter?: { count: SourceCount | null; not_compared: (SourceCount | null)[] };
+  /** Unique-key mode: the state of the declared unique key looked up. */
+  unique_identity?: SourceIdentity;
   /** Literal mode: the text rule applied, versioned (O11). */
   text_comparison?: SourceTextComparison;
   completion: "complete" | "window";
