@@ -1,0 +1,283 @@
+version: 0.3.0.dev0
+name: chinook_store
+description: 'Generated from the SQLite schema of Chinook_Sqlite.sqlite: tables, primary keys and declared foreign keys only.'
+datasets:
+- name: Artist
+  source: Artist
+  primary_key:
+  - ArtistId
+  fields:
+  - name: ArtistId
+    expression:
+      sql: ArtistId
+    datatype: Integer
+  - name: Name
+    expression:
+      sql: Name
+    datatype: String
+- name: Album
+  source: Album
+  primary_key:
+  - AlbumId
+  fields:
+  - name: AlbumId
+    expression:
+      sql: AlbumId
+    datatype: Integer
+  - name: Title
+    expression:
+      sql: Title
+    datatype: String
+  - name: ArtistId
+    expression:
+      sql: ArtistId
+    datatype: Integer
+- name: Track
+  source: Track
+  primary_key:
+  - TrackId
+  fields:
+  - name: TrackId
+    expression:
+      sql: TrackId
+    datatype: Integer
+  - name: Name
+    expression:
+      sql: Name
+    datatype: String
+  - name: AlbumId
+    expression:
+      sql: AlbumId
+    datatype: Integer
+  - name: MediaTypeId
+    expression:
+      sql: MediaTypeId
+    datatype: Integer
+  - name: GenreId
+    expression:
+      sql: GenreId
+    datatype: Integer
+  - name: Composer
+    expression:
+      sql: Composer
+    datatype: String
+  - name: Milliseconds
+    expression:
+      sql: Milliseconds
+    datatype: Integer
+  - name: Bytes
+    expression:
+      sql: Bytes
+    datatype: Integer
+  - name: UnitPrice
+    expression:
+      sql: UnitPrice
+    datatype: Decimal
+- name: Playlist
+  source: Playlist
+  primary_key:
+  - PlaylistId
+  fields:
+  - name: PlaylistId
+    expression:
+      sql: PlaylistId
+    datatype: Integer
+  - name: Name
+    expression:
+      sql: Name
+    datatype: String
+- name: PlaylistTrack
+  source: PlaylistTrack
+  primary_key:
+  - PlaylistId
+  - TrackId
+  fields:
+  - name: PlaylistId
+    expression:
+      sql: PlaylistId
+    datatype: Integer
+  - name: TrackId
+    expression:
+      sql: TrackId
+    datatype: Integer
+- name: Invoice
+  source: Invoice
+  primary_key:
+  - InvoiceId
+  fields:
+  - name: InvoiceId
+    expression:
+      sql: InvoiceId
+    datatype: Integer
+  - name: CustomerId
+    expression:
+      sql: CustomerId
+    datatype: Integer
+  - name: InvoiceDate
+    expression:
+      sql: InvoiceDate
+    datatype: DateTime
+  - name: BillingAddress
+    expression:
+      sql: BillingAddress
+    datatype: String
+  - name: BillingCity
+    expression:
+      sql: BillingCity
+    datatype: String
+  - name: BillingState
+    expression:
+      sql: BillingState
+    datatype: String
+  - name: BillingCountry
+    expression:
+      sql: BillingCountry
+    datatype: String
+  - name: BillingPostalCode
+    expression:
+      sql: BillingPostalCode
+    datatype: String
+  - name: Total
+    expression:
+      sql: Total
+    datatype: Decimal
+- name: InvoiceLine
+  source: InvoiceLine
+  primary_key:
+  - InvoiceLineId
+  fields:
+  - name: InvoiceLineId
+    expression:
+      sql: InvoiceLineId
+    datatype: Integer
+  - name: InvoiceId
+    expression:
+      sql: InvoiceId
+    datatype: Integer
+  - name: TrackId
+    expression:
+      sql: TrackId
+    datatype: Integer
+  - name: UnitPrice
+    expression:
+      sql: UnitPrice
+    datatype: Decimal
+  - name: Quantity
+    expression:
+      sql: Quantity
+    datatype: Integer
+- name: Employee
+  source: Employee
+  primary_key:
+  - EmployeeId
+  fields:
+  - name: EmployeeId
+    expression:
+      sql: EmployeeId
+    datatype: Integer
+  - name: LastName
+    expression:
+      sql: LastName
+    datatype: String
+  - name: FirstName
+    expression:
+      sql: FirstName
+    datatype: String
+  - name: Title
+    expression:
+      sql: Title
+    datatype: String
+  - name: ReportsTo
+    expression:
+      sql: ReportsTo
+    datatype: Integer
+  - name: BirthDate
+    expression:
+      sql: BirthDate
+    datatype: DateTime
+  - name: HireDate
+    expression:
+      sql: HireDate
+    datatype: DateTime
+  - name: Address
+    expression:
+      sql: Address
+    datatype: String
+  - name: City
+    expression:
+      sql: City
+    datatype: String
+  - name: State
+    expression:
+      sql: State
+    datatype: String
+  - name: Country
+    expression:
+      sql: Country
+    datatype: String
+  - name: PostalCode
+    expression:
+      sql: PostalCode
+    datatype: String
+  - name: Phone
+    expression:
+      sql: Phone
+    datatype: String
+  - name: Fax
+    expression:
+      sql: Fax
+    datatype: String
+  - name: Email
+    expression:
+      sql: Email
+    datatype: String
+relationships:
+- name: Album_ArtistId_to_Artist
+  from: Album
+  to: Artist
+  from_columns:
+  - ArtistId
+  to_columns:
+  - ArtistId
+- name: Track_AlbumId_to_Album
+  from: Track
+  to: Album
+  from_columns:
+  - AlbumId
+  to_columns:
+  - AlbumId
+- name: PlaylistTrack_TrackId_to_Track
+  from: PlaylistTrack
+  to: Track
+  from_columns:
+  - TrackId
+  to_columns:
+  - TrackId
+- name: PlaylistTrack_PlaylistId_to_Playlist
+  from: PlaylistTrack
+  to: Playlist
+  from_columns:
+  - PlaylistId
+  to_columns:
+  - PlaylistId
+- name: InvoiceLine_TrackId_to_Track
+  from: InvoiceLine
+  to: Track
+  from_columns:
+  - TrackId
+  to_columns:
+  - TrackId
+- name: InvoiceLine_InvoiceId_to_Invoice
+  from: InvoiceLine
+  to: Invoice
+  from_columns:
+  - InvoiceId
+  to_columns:
+  - InvoiceId
+- name: Employee_ReportsTo_to_Employee
+  from: Employee
+  to: Employee
+  from_columns:
+  - ReportsTo
+  to_columns:
+  - EmployeeId

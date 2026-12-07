@@ -3,16 +3,15 @@
 What is planned after the open pull requests, in rough order. Decisions are in `DECISIONS.md`; this is only the
 list of what comes next.
 
-**Order agreed 2026-11-29:** merge the open stack (#11–#16, then canvas stability) before new work; then finish the
-canvas's visual states (12); then the agent side (7) or what deserves a node (9); architecture (10) only after 9 and 11.
+**Order agreed 2026-12-01, amended 2026-12-07:** ontology research and design (8) first, then the reading layer that replaces World (15), then canvas presentation, layouts and overlaps (13–14). Architecture (10) still depends on 9 and 11.
 
 1. **Column filtering** (decision of 2026-11-28): server mode, the chip row and "+ filter", the column menu and one
-   footer (all built; in review).
-2. **Reader** (built; in review): a follow read its record twice (fixed). The hidden keyboard-only list of what is on
+   footer (merged).
+2. **Reader** (merged): a follow read its record twice (fixed). The hidden keyboard-only list of what is on
    the canvas is retired into the canvas's find (6).
-3. **Prose cleanup** (first pass built; in review): the copy table is approved (`src/ui/copyTable.ts`,
+3. **Prose cleanup** (first pass merged): the copy table is approved (`src/ui/copyTable.ts`,
    `/controls#copy`, kept as the record) and applied; deferred rows wait for keep all (11) and precise lookup.
-4. **Documentation cleanup** (built; in review): `README.md`, `API_CONTRACT.md` and `docs/` brought in line with the
+4. **Documentation cleanup** (merged): `README.md`, `API_CONTRACT.md` and `docs/` brought in line with the
    interface as it now is; what was said twice now points to one place; the whole Python tree runs in one
    `python3 -m pytest` (root `conftest.py`).
 5. **Filters that come from relationships** (skipped for now): each a set taken from something already in
@@ -23,13 +22,13 @@ canvas's visual states (12); then the agent side (7) or what deserves a node (9)
    - the same value as one in the Reader ("outcome is not_met");
    - whether a relationship is present ("findings cited by another finding", "spans no evidence cites");
    - what connects records selected on the canvas (the rows that reference both).
-6. **The canvas's find** (decision of 2026-11-29; built; in review): scoped to what is on the record canvas, in
+6. **The canvas's find** (decision of 2026-11-29; merged): scoped to what is on the record canvas, in
    memory (matching display name, table, key and loaded cell values, plus drawn connections under their own divider),
    opening the full canvas list on focus and retiring the hidden keyboard-only `SourceFieldList`. `/source/v1/find`
    stays in the server API; schema-ring find is deferred.
 7. **The agent side** (decision of 2026-11-28): an agent's answer opens in KI as a set ("from a query · 12
    rows"), verified row by row, with the query under details; and a description of the store an agent can read.
-8. **The ontology layer:** compatibility with declared ontologies; a way into a store by what its tables mean
+8. **The ontology layer** ([research and design draft](ONTOLOGY_FOUNDATION.md)): compatibility with declared ontologies; a way into a store by what its tables mean
    ("51 tables, how do I understand them?", "what is a node?"); a span's offsets selecting the text they point to.
 9. **What deserves a node on the canvas, and in what shape.**
 10. **Architecture, without changing behaviour,** once behaviour is solid: logic out of React components into
@@ -68,3 +67,9 @@ canvas's visual states (12); then the agent side (7) or what deserves a node (9)
 14. **Canvas layering and overlaps** (added 2026-12-01): review how layers and overlaps are rendered and ordered —
    when a line crosses an unrelated node (strokes vs pass-through segments), when nodes overlap each other (stacking
    order, readability, hit-testing), and how labels and selection rings sit over crowded marks.
+15. **The reading layer, replacing World** (decision of 2026-12-07): once 8's design is done, a reading contract written as a
+   specification from the 2026-12-07 decisions ([draft](READING_CONTRACT.md)), evaluated over Source's capture (`prepare_world_from_capture`), then a
+   reading level inside the Source workspace replacing the World page and `/world/*` adapter. The shared canvas and
+   Reader engine in `src/world` is kept (moved under 10).
+   Needs a Source extension: verification of declared unique keys, with the same checks, budgets and states as
+   primary keys (decision of 2026-12-07). Not now: comparing two captures under one reading (identities allow it later).

@@ -1,0 +1,126 @@
+# Format test, 2026-12-07: the Chinook reading in LinkML (target schema).
+# Same claims as ../ossie/chinook.ontology.yaml. The physical side is
+# chinook_source.linkml.yaml (drafted by schemauto import-sql); the bridge is
+# chinook_map.transform.yaml (linkml-map).
+
+id: https://example.org/ki/chinook-reading
+name: chinook_reading
+description: >-
+  Experimental reader-authored reading of the Chinook sample database
+  (lerocha/chinook-database v1.4.5, Chinook_Sqlite.sqlite). Written for the
+  Knowledge Inspector format test, not by the database's author.
+annotations:
+  ki_origin_kind: reader
+  ki_origin_note: Written by hand for the format test; not endorsed by the database's author.
+prefixes:
+  linkml: https://w3id.org/linkml/
+default_prefix: https://example.org/ki/chinook-reading/
+default_range: string
+imports:
+  - linkml:types
+
+classes:
+  Artist:
+    annotations: {ki_label: name}
+    attributes:
+      id: {identifier: true, range: integer}
+      name: {}
+      albums:
+        description: Names the other end of Album.listed_under.
+        range: Album
+        multivalued: true
+        inverse: listed_under
+
+  Album:
+    annotations: {ki_label: title}
+    attributes:
+      id: {identifier: true, range: integer}
+      title: {}
+      # Key shape 1 (a facet): a slot on Album, filled from the Album row.
+      listed_under:
+        description: >-
+          Each Album row stores an ArtistId: the sample catalogue lists the album
+          under that artist. The row records the listing only; it does not say who
+          performed, composed, produced or owns the recording.
+        range: Artist
+        inverse: albums
+      tracks:
+        description: Names the other end of Track.on_album.
+        range: Track
+        multivalued: true
+        inverse: on_album
+
+  Track:
+    annotations: {ki_label: name}
+    attributes:
+      id: {identifier: true, range: integer}
+      name: {}
+      on_album:
+        description: Each Track row stores an AlbumId; null where the row has none.
+        range: Album
+        inverse: tracks
+      composer_text:
+        description: Composer is free text as stored, not resolved to any artist.
+      milliseconds: {range: integer}
+      unit_price: {range: decimal}
+
+  Playlist:
+    annotations: {ki_label: name}
+    attributes:
+      id: {identifier: true, range: integer}
+      name: {}
+
+  # Key shape 3 (a connection). A many-to-many slot Playlist.includes cannot be
+  # filled from rows of another table by linkml-map, so the connection is a
+  # class of its own, identified by its pair (unique_keys; LinkML identifiers are
+  # single slots).
+  PlaylistInclusion:
+    represents_relationship: true
+    description: A playlist includes a track; one PlaylistTrack row.
+    attributes:
+      playlist:
+        range: Playlist
+        required: true
+        relational_role: SUBJECT
+      track:
+        range: Track
+        required: true
+        relational_role: OBJECT
+    unique_keys:
+      pair:
+        unique_key_slots: [playlist, track]
+    annotations:
+      ki_verbalize_forward: "{playlist} includes {track}"
+      ki_verbalize_inverse: "{track} is included in {playlist}"
+
+  Invoice:
+    attributes:
+      id: {identifier: true, range: integer}
+
+  # Key shape 4 (a thing): its own key and data besides its endpoints.
+  InvoiceLine:
+    description: >-
+      One line of a sample sales invoice: the track the line lists, with the unit
+      price and quantity as stored. It records what the invoice lists; it is not
+      evidence of payment, delivery, ownership or any customer's endorsement.
+    attributes:
+      id: {identifier: true, range: integer}
+      of_invoice: {range: Invoice, required: true}
+      lists_track: {range: Track, required: true}
+      unit_price: {range: decimal}
+      quantity: {range: integer}
+
+  # A relation from a kind to itself: the two ends are told apart by slot names,
+  # since a plain slot has no role names.
+  Employee:
+    annotations: {ki_label: last_name}
+    attributes:
+      id: {identifier: true, range: integer}
+      last_name: {}
+      reports_to:
+        range: Employee
+        inverse: manages
+      manages:
+        range: Employee
+        multivalued: true
+        inverse: reports_to

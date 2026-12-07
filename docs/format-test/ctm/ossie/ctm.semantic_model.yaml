@@ -1,0 +1,630 @@
+version: 0.3.0.dev0
+name: ctm_store
+description: 'Generated from the SQLite schema of CTM''s store (local-runs/ctm-current, written 2026-12-01): tables, primary
+  and unique keys, and declared foreign keys only.'
+datasets:
+- name: records
+  source: records
+  primary_key:
+  - seq
+  unique_keys:
+  - - id
+  fields:
+  - name: seq
+    expression:
+      sql: seq
+    datatype: Integer
+  - name: id
+    expression:
+      sql: id
+    datatype: String
+  - name: kind
+    expression:
+      sql: kind
+    datatype: String
+  - name: body
+    expression:
+      sql: body
+    datatype: String
+  - name: digest
+    expression:
+      sql: digest
+    datatype: String
+  - name: format_version
+    expression:
+      sql: format_version
+    datatype: Integer
+- name: source
+  source: source
+  primary_key:
+  - id
+  fields:
+  - name: id
+    expression:
+      sql: id
+    datatype: String
+  - name: record
+    expression:
+      sql: record
+    datatype: String
+  - name: author
+    expression:
+      sql: author
+    datatype: String
+  - name: issuer
+    expression:
+      sql: issuer
+    datatype: String
+  - name: segmentation
+    expression:
+      sql: segmentation
+    datatype: String
+- name: source_field
+  source: source_field
+  primary_key:
+  - source
+  - name
+  fields:
+  - name: source
+    expression:
+      sql: source
+    datatype: String
+  - name: record
+    expression:
+      sql: record
+    datatype: String
+  - name: name
+    expression:
+      sql: name
+    datatype: String
+  - name: text
+    expression:
+      sql: text
+    datatype: String
+- name: span
+  source: span
+  primary_key:
+  - ref
+  fields:
+  - name: ref
+    expression:
+      sql: ref
+    datatype: String
+  - name: record
+    expression:
+      sql: record
+    datatype: String
+  - name: source
+    expression:
+      sql: source
+    datatype: String
+  - name: name
+    expression:
+      sql: name
+    datatype: String
+  - name: field
+    expression:
+      sql: field
+    datatype: String
+  - name: start_offset
+    expression:
+      sql: start_offset
+    datatype: Integer
+  - name: end_offset
+    expression:
+      sql: end_offset
+    datatype: Integer
+- name: judgment
+  source: judgment
+  primary_key:
+  - id
+  fields:
+  - name: id
+    expression:
+      sql: id
+    datatype: String
+  - name: record
+    expression:
+      sql: record
+    datatype: String
+  - name: author
+    expression:
+      sql: author
+    datatype: String
+  - name: subject
+    expression:
+      sql: subject
+    datatype: String
+  - name: requirement
+    expression:
+      sql: requirement
+    datatype: String
+  - name: outcome
+    expression:
+      sql: outcome
+    datatype: String
+  - name: rationale
+    expression:
+      sql: rationale
+    datatype: String
+  - name: reassesses_judgment
+    expression:
+      sql: reassesses_judgment
+    datatype: String
+  - name: reassesses_finding
+    expression:
+      sql: reassesses_finding
+    datatype: String
+- name: finding
+  source: finding
+  primary_key:
+  - ref
+  fields:
+  - name: ref
+    expression:
+      sql: ref
+    datatype: String
+  - name: record
+    expression:
+      sql: record
+    datatype: String
+  - name: judgment
+    expression:
+      sql: judgment
+    datatype: String
+  - name: name
+    expression:
+      sql: name
+    datatype: String
+  - name: assesses
+    expression:
+      sql: assesses
+    datatype: String
+  - name: outcome
+    expression:
+      sql: outcome
+    datatype: String
+  - name: rationale
+    expression:
+      sql: rationale
+    datatype: String
+  - name: is_root
+    expression:
+      sql: is_root
+    datatype: Integer
+- name: evidence
+  source: evidence
+  primary_key:
+  - holder
+  - position
+  fields:
+  - name: holder
+    expression:
+      sql: holder
+    datatype: String
+  - name: record
+    expression:
+      sql: record
+    datatype: String
+  - name: position
+    expression:
+      sql: position
+    datatype: Integer
+  - name: span
+    expression:
+      sql: span
+    datatype: String
+  - name: source
+    expression:
+      sql: source
+    datatype: String
+  - name: finding
+    expression:
+      sql: finding
+    datatype: String
+  - name: judgment
+    expression:
+      sql: judgment
+    datatype: String
+  - name: pair
+    expression:
+      sql: pair
+    datatype: String
+  - name: interpretation
+    expression:
+      sql: interpretation
+    datatype: String
+  - name: clause
+    expression:
+      sql: clause
+    datatype: String
+  - name: fact
+    expression:
+      sql: fact
+    datatype: String
+- name: pair
+  source: pair
+  primary_key:
+  - ref
+  fields:
+  - name: ref
+    expression:
+      sql: ref
+    datatype: String
+  - name: record
+    expression:
+      sql: record
+    datatype: String
+  - name: correspondence
+    expression:
+      sql: correspondence
+    datatype: String
+  - name: name
+    expression:
+      sql: name
+    datatype: String
+  - name: relation
+    expression:
+      sql: relation
+    datatype: String
+  - name: role
+    expression:
+      sql: role
+    datatype: String
+  - name: old_span
+    expression:
+      sql: old_span
+    datatype: String
+  - name: old_convention
+    expression:
+      sql: old_convention
+    datatype: String
+  - name: old_interpretation
+    expression:
+      sql: old_interpretation
+    datatype: String
+  - name: old_requirement
+    expression:
+      sql: old_requirement
+    datatype: String
+  - name: new_span
+    expression:
+      sql: new_span
+    datatype: String
+  - name: new_convention
+    expression:
+      sql: new_convention
+    datatype: String
+  - name: new_interpretation
+    expression:
+      sql: new_interpretation
+    datatype: String
+  - name: new_requirement
+    expression:
+      sql: new_requirement
+    datatype: String
+- name: interpretation
+  source: interpretation
+  primary_key:
+  - id
+  fields:
+  - name: id
+    expression:
+      sql: id
+    datatype: String
+  - name: record
+    expression:
+      sql: record
+    datatype: String
+  - name: author
+    expression:
+      sql: author
+    datatype: String
+  - name: use
+    expression:
+      sql: use
+    datatype: String
+  - name: implicit
+    expression:
+      sql: implicit
+    datatype: Integer
+- name: clause
+  source: clause
+  primary_key:
+  - ref
+  fields:
+  - name: ref
+    expression:
+      sql: ref
+    datatype: String
+  - name: record
+    expression:
+      sql: record
+    datatype: String
+  - name: formalisation
+    expression:
+      sql: formalisation
+    datatype: String
+  - name: name
+    expression:
+      sql: name
+    datatype: String
+  - name: requirement
+    expression:
+      sql: requirement
+    datatype: String
+  - name: text
+    expression:
+      sql: text
+    datatype: String
+- name: fact
+  source: fact
+  primary_key:
+  - ref
+  fields:
+  - name: ref
+    expression:
+      sql: ref
+    datatype: String
+  - name: record
+    expression:
+      sql: record
+    datatype: String
+  - name: facts
+    expression:
+      sql: facts
+    datatype: String
+  - name: name
+    expression:
+      sql: name
+    datatype: String
+  - name: code
+    expression:
+      sql: code
+    datatype: String
+  - name: value
+    expression:
+      sql: value
+    datatype: String
+  - name: unit
+    expression:
+      sql: unit
+    datatype: String
+  - name: rationale
+    expression:
+      sql: rationale
+    datatype: String
+relationships:
+- name: source_record_to_records
+  from: source
+  to: records
+  from_columns:
+  - record
+  to_columns:
+  - id
+- name: source_field_record_to_records
+  from: source_field
+  to: records
+  from_columns:
+  - record
+  to_columns:
+  - id
+- name: source_field_source_to_source
+  from: source_field
+  to: source
+  from_columns:
+  - source
+  to_columns:
+  - id
+- name: span_source_field_to_source_field
+  from: span
+  to: source_field
+  from_columns:
+  - source
+  - field
+  to_columns:
+  - source
+  - name
+- name: span_source_to_source
+  from: span
+  to: source
+  from_columns:
+  - source
+  to_columns:
+  - id
+- name: span_record_to_records
+  from: span
+  to: records
+  from_columns:
+  - record
+  to_columns:
+  - id
+- name: judgment_reassesses_finding_to_finding
+  from: judgment
+  to: finding
+  from_columns:
+  - reassesses_finding
+  to_columns:
+  - ref
+- name: judgment_reassesses_judgment_to_judgment
+  from: judgment
+  to: judgment
+  from_columns:
+  - reassesses_judgment
+  to_columns:
+  - id
+- name: judgment_subject_to_source
+  from: judgment
+  to: source
+  from_columns:
+  - subject
+  to_columns:
+  - id
+- name: judgment_record_to_records
+  from: judgment
+  to: records
+  from_columns:
+  - record
+  to_columns:
+  - id
+- name: finding_judgment_to_judgment
+  from: finding
+  to: judgment
+  from_columns:
+  - judgment
+  to_columns:
+  - id
+- name: finding_record_to_records
+  from: finding
+  to: records
+  from_columns:
+  - record
+  to_columns:
+  - id
+- name: evidence_fact_to_fact
+  from: evidence
+  to: fact
+  from_columns:
+  - fact
+  to_columns:
+  - ref
+- name: evidence_clause_to_clause
+  from: evidence
+  to: clause
+  from_columns:
+  - clause
+  to_columns:
+  - ref
+- name: evidence_interpretation_to_interpretation
+  from: evidence
+  to: interpretation
+  from_columns:
+  - interpretation
+  to_columns:
+  - id
+- name: evidence_pair_to_pair
+  from: evidence
+  to: pair
+  from_columns:
+  - pair
+  to_columns:
+  - ref
+- name: evidence_judgment_to_judgment
+  from: evidence
+  to: judgment
+  from_columns:
+  - judgment
+  to_columns:
+  - id
+- name: evidence_finding_to_finding
+  from: evidence
+  to: finding
+  from_columns:
+  - finding
+  to_columns:
+  - ref
+- name: evidence_source_to_source
+  from: evidence
+  to: source
+  from_columns:
+  - source
+  to_columns:
+  - id
+- name: evidence_span_to_span
+  from: evidence
+  to: span
+  from_columns:
+  - span
+  to_columns:
+  - ref
+- name: evidence_record_to_records
+  from: evidence
+  to: records
+  from_columns:
+  - record
+  to_columns:
+  - id
+- name: evidence_holder_to_finding
+  from: evidence
+  to: finding
+  from_columns:
+  - holder
+  to_columns:
+  - ref
+- name: pair_new_interpretation_to_interpretation
+  from: pair
+  to: interpretation
+  from_columns:
+  - new_interpretation
+  to_columns:
+  - id
+- name: pair_new_span_to_span
+  from: pair
+  to: span
+  from_columns:
+  - new_span
+  to_columns:
+  - ref
+- name: pair_old_interpretation_to_interpretation
+  from: pair
+  to: interpretation
+  from_columns:
+  - old_interpretation
+  to_columns:
+  - id
+- name: pair_old_span_to_span
+  from: pair
+  to: span
+  from_columns:
+  - old_span
+  to_columns:
+  - ref
+- name: pair_correspondence_to_interpretation
+  from: pair
+  to: interpretation
+  from_columns:
+  - correspondence
+  to_columns:
+  - id
+- name: pair_record_to_records
+  from: pair
+  to: records
+  from_columns:
+  - record
+  to_columns:
+  - id
+- name: interpretation_record_to_records
+  from: interpretation
+  to: records
+  from_columns:
+  - record
+  to_columns:
+  - id
+- name: clause_formalisation_to_interpretation
+  from: clause
+  to: interpretation
+  from_columns:
+  - formalisation
+  to_columns:
+  - id
+- name: clause_record_to_records
+  from: clause
+  to: records
+  from_columns:
+  - record
+  to_columns:
+  - id
+- name: fact_facts_to_interpretation
+  from: fact
+  to: interpretation
+  from_columns:
+  - facts
+  to_columns:
+  - id
+- name: fact_record_to_records
+  from: fact
+  to: records
+  from_columns:
+  - record
+  to_columns:
+  - id

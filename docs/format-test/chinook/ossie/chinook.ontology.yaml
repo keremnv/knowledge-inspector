@@ -1,0 +1,194 @@
+# Format test, 2026-12-07: the Chinook reading in Apache Ossie (ontology document).
+# Same claims as examples/chinook/declaration.json, extended with a playlist
+# connection (key shape 3) and the employee reporting line (a self-relation)
+# so every key shape Chinook has is exercised. Asserts nothing beyond what the
+# rows store.
+
+version: "0.3.0.dev0"
+name: chinook_reading
+description: >
+  Experimental reader-authored reading of the Chinook sample database
+  (lerocha/chinook-database v1.4.5, Chinook_Sqlite.sqlite). Written for the
+  Knowledge Inspector format test, not by the database's author.
+annotations:
+  ki:origin:
+    kind: reader
+    note: Written by hand for the format test; not endorsed by the database's author.
+
+ontology:
+
+  # ---- Identifier value types --------------------------------------------
+
+  - {concept: ArtistId, type: ValueType, extends: [Integer]}
+  - {concept: AlbumId, type: ValueType, extends: [Integer]}
+  - {concept: TrackId, type: ValueType, extends: [Integer]}
+  - {concept: PlaylistId, type: ValueType, extends: [Integer]}
+  - {concept: InvoiceId, type: ValueType, extends: [Integer]}
+  - {concept: InvoiceLineId, type: ValueType, extends: [Integer]}
+  - {concept: EmployeeId, type: ValueType, extends: [Integer]}
+
+  # ---- Entities -------------------------------------------------------------
+
+  - concept: Artist
+    type: EntityType
+    identify_by: [id]
+    annotations: {ki:label: name}
+    relationships:
+      - name: id
+        roles: [{concept: ArtistId}]
+        multiplicity: OneToOne
+        verbalizes: ["{Artist} is identified by {ArtistId}"]
+      - name: name
+        roles: [{concept: String}]
+        multiplicity: ManyToOne
+        verbalizes: ["{Artist} is named {String}"]
+
+  - concept: Album
+    type: EntityType
+    identify_by: [id]
+    annotations: {ki:label: title}
+    relationships:
+      - name: id
+        roles: [{concept: AlbumId}]
+        multiplicity: OneToOne
+        verbalizes: ["{Album} is identified by {AlbumId}"]
+      - name: title
+        roles: [{concept: String}]
+        multiplicity: ManyToOne
+        verbalizes: ["{Album} is titled {String}"]
+      # Key shape 1 (a facet): recorded on the Album row, keyed by AlbumId.
+      - name: listed_under
+        description: >
+          Each Album row stores an ArtistId: the sample catalogue lists the album
+          under that artist. The row records the listing only; it does not say who
+          performed, composed, produced or owns the recording.
+        roles: [{concept: Artist}]
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Album} is listed under {Artist}"
+          - "{Artist} has {Album} listed under it"
+
+  - concept: Track
+    type: EntityType
+    identify_by: [id]
+    annotations: {ki:label: name}
+    relationships:
+      - name: id
+        roles: [{concept: TrackId}]
+        multiplicity: OneToOne
+        verbalizes: ["{Track} is identified by {TrackId}"]
+      - name: name
+        roles: [{concept: String}]
+        multiplicity: ManyToOne
+        verbalizes: ["{Track} is named {String}"]
+      # Key shape 1 (a facet). The declaration's track_on_album was one n-ary
+      # relation with composer, milliseconds and unit price; here each is its own
+      # binary fact on Track, all sharing the Track row's identity.
+      - name: on_album
+        description: >
+          Each Track row stores an AlbumId: the catalogue lists the track on that
+          album. Null where the row has none.
+        roles: [{concept: Album}]
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Track} is listed on {Album}"
+          - "{Album} lists {Track}"
+      - name: composer_text
+        description: Composer is free text as stored, not resolved to any artist.
+        roles: [{concept: String}]
+        multiplicity: ManyToOne
+        verbalizes: ["{Track} has composer text {String}"]
+      - name: milliseconds
+        roles: [{concept: Integer}]
+        multiplicity: ManyToOne
+        verbalizes: ["{Track} lasts {Integer} milliseconds"]
+      - name: unit_price
+        roles: [{concept: Decimal}]
+        multiplicity: ManyToOne
+        verbalizes: ["{Track} has unit price {Decimal}"]
+
+  - concept: Playlist
+    type: EntityType
+    identify_by: [id]
+    annotations: {ki:label: name}
+    relationships:
+      - name: id
+        roles: [{concept: PlaylistId}]
+        multiplicity: OneToOne
+        verbalizes: ["{Playlist} is identified by {PlaylistId}"]
+      - name: name
+        roles: [{concept: String}]
+        multiplicity: ManyToOne
+        verbalizes: ["{Playlist} is named {String}"]
+      # Key shape 3 (a connection): no multiplicity, so many-to-many; each link
+      # is identified by its (Playlist, Track) pair, the PlaylistTrack key.
+      - name: includes
+        roles: [{concept: Track}]
+        verbalizes:
+          - "{Playlist} includes {Track}"
+          - "{Track} is included in {Playlist}"
+
+  - concept: Invoice
+    type: EntityType
+    identify_by: [id]
+    relationships:
+      - name: id
+        roles: [{concept: InvoiceId}]
+        multiplicity: OneToOne
+        verbalizes: ["{Invoice} is identified by {InvoiceId}"]
+
+  # Key shape 4 (a thing): InvoiceLine has a key of its own and data besides its
+  # endpoints, so it is an entity, not a relationship between Invoice and Track.
+  - concept: InvoiceLine
+    type: EntityType
+    description: >
+      One line of a sample sales invoice: the track the line lists, with the unit
+      price and quantity as stored. It records what the invoice lists; it is not
+      evidence of payment, delivery, ownership or any customer's endorsement.
+    identify_by: [id]
+    relationships:
+      - name: id
+        roles: [{concept: InvoiceLineId}]
+        multiplicity: OneToOne
+        verbalizes: ["{InvoiceLine} is identified by {InvoiceLineId}"]
+      - name: of_invoice
+        roles: [{concept: Invoice}]
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{InvoiceLine} is a line of {Invoice}"
+          - "{Invoice} has line {InvoiceLine}"
+      - name: lists_track
+        roles: [{concept: Track}]
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{InvoiceLine} lists {Track}"
+          - "{Track} is listed on {InvoiceLine}"
+      - name: unit_price
+        roles: [{concept: Decimal}]
+        multiplicity: ManyToOne
+        verbalizes: ["{InvoiceLine} has unit price {Decimal}"]
+      - name: quantity
+        roles: [{concept: Integer}]
+        multiplicity: ManyToOne
+        verbalizes: ["{InvoiceLine} has quantity {Integer}"]
+
+  # A relation from a kind to itself, told apart by a role name.
+  - concept: Employee
+    type: EntityType
+    identify_by: [id]
+    annotations: {ki:label: last_name}
+    relationships:
+      - name: id
+        roles: [{concept: EmployeeId}]
+        multiplicity: OneToOne
+        verbalizes: ["{Employee} is identified by {EmployeeId}"]
+      - name: last_name
+        roles: [{concept: String}]
+        multiplicity: ManyToOne
+        verbalizes: ["{Employee} has last name {String}"]
+      - name: reports_to
+        roles: [{concept: Employee, name: manager}]
+        multiplicity: ManyToOne
+        verbalizes:
+          - "{Employee} reports to {Employee:manager}"
+          - "{Employee:manager} manages {Employee}"

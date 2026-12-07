@@ -405,3 +405,127 @@ server find in the UI).
 - **No `separate` / `undo separate` in the Source toolbar.** Removed for now. Layouts, camera framing and visual presentation of information on the canvas will be tackled as a dedicated research and design section later (second priority after the ontology layer). World's own canvas controls are untouched.
 
 **Status.** Decided and applied.
+
+## 2026-12-01 · Ontology research precedes canvas presentation
+
+Start item 8 with Palantir’s Ontology, CTM’s adaptation and a walkthrough against the captured-source contract. Use the research to decide how a person can enter a store through declared meanings and inspect their grounding. Canvas layouts and overlaps follow as items 13–14. The [foundation draft](ONTOLOGY_FOUNDATION.md) proposes a first design review. Its mappings, interface and declaration extensions are open for discussion.
+
+## 2026-12-07 · Two things only if there are two identities
+
+A row is presented as two things (an entity and a relation occurrence) only when the data gives it two identities. If a declared relation has the same source table and key columns as a declared entity, its occurrence is a **facet of that entity**: the entity's link and values, one mark, with each value still grounded in its row and column and the occurrence's assertion id kept underneath. An occurrence with a key of its own (Chinook `InvoiceLine`, sql_orient `g_edges`, CTM parts) is a **thing**. Chinook: `track_on_album` and `album_listed_under_artist` become facets of track and album; `invoice_line_track` stays an occurrence. (Corrected the same day: CTM `evidence` is an ordered list of its holder, not a thing; see the next entry.) This matches Palantir (foreign-key link against object-backed link) and LinkML (slot against `represents_relationship` class).
+
+This departs from the World contract's "no ownership is inferred": ownership is inferred from equal keys, which is structural and checkable from the declaration, never from names. World mode's lineage predates the public history and is treated as one input, not as an authority. A table declared as the source of two entity kinds is treated as a declaration error until a real store needs it. Presentation and contract only; no code changed yet.
+
+**Status.** Decided; not applied.
+
+## 2026-12-07 · What a relation's key says it is
+
+Extends the previous entry. The shape of an occurrence's key, read from the declaration and the table's real primary key, decides what it is; KI never guesses from names.
+
+1. **The same key as an entity of the same table:** a facet of that entity (Chinook `track_on_album`). Addressed as the entity.
+2. **The owner's key plus a position:** an ordered list belonging to the owner (CTM `evidence`, `reads`, `shown`, `requirement_child`). Addressed as owner and item n. CTM gives these rows no address of its own (its `address` table lists records and parts only) and its mapping rule 6 calls them a list as a child table, so a citation is item n of its holder's evidence, not a thing. This corrects the 2026-12-01 draft's emphasis on the citation's composite key.
+3. **Exactly its endpoint columns and nothing else:** a connection whose identity is the pair (Chinook `PlaylistTrack`). Addressed by the pair.
+4. **A key of its own, or data besides its endpoints:** a thing, an occurrence (Chinook `InvoiceLine`, sql_orient `g_edges`). Addressed by its own key.
+5. **No key:** readable and counted, duplicates kept as separate rows, never addressed, linked, restored or given an identity (extends "a keyless row can still be read").
+
+Matches Palantir (1 and 3 link types, 4 object-backed links) and LinkML (1 slot, 2 multivalued ordered slot, 4 `represents_relationship` class). Whether something is a thing is separate from how it is drawn: arity and data decide node or edge (roadmap item 9); a thing may be drawn as an edge with data.
+
+**Status.** Decided; not applied.
+
+## 2026-12-07 · Which way a relation reads
+
+Three directions are kept apart: where a relation is **recorded** (the side holding the reference), what it **means** (A cites B), and where the reader **stands**. For readings, generalising what Source already does:
+
+1. Every relation can be followed from every role, with the same occurrence identity from either end.
+2. Where it is recorded is always said. Outgoing is what the holder records (complete for that record; unchanging in CTM). Incoming is what this capture contains, shown as a set with a count over the current bytes.
+3. A meaning direction is shown only when the reading declares one (LinkML `SUBJECT`/`OBJECT`, Ossie verbalisations for each reading, names for both ends, CTM's holder to target). Ossie's filing of a relationship under its first role's concept is not a direction. An n-ary relation has no direction, only labelled roles.
+4. Names come from the reading, per end. Otherwise the fallback is the relation's name and the role the reader stands in (`album_listed_under_artist · as artist → albums`). KI never generates an English inverse.
+5. Arrows have one meaning per level: in Source, where the reference is recorded (as now, `sourceField.ts`); in a reading, the declared direction, or no arrowhead when none is declared. When a declared meaning runs against storage, the Reader says where it is recorded.
+6. A relation from a kind to itself is told apart by role names (manager and report, parent and child, later and earlier judgment), not by arrows.
+
+**Status.** Decided; not applied.
+
+## 2026-12-07 · World is replaced by a reading layer over Source
+
+"World" here is three things, treated differently:
+
+- **The shared canvas and Reader engine** in `src/world` (marks, field painting, Reader and table chrome, working set, schema ring), which Source already uses: kept, and moved to a neutral place under roadmap item 10.
+- **The `/world/*` read contract and `adapters/world/server.py`:** to be replaced by a reading contract designed from the 2026-12-07 decisions. It was built for a reasoning producer (base and derived relations, derivation, governance, demands and obligations, warrants) whose lineage predates the public history, and its stance (bare referents, every value on an occurrence, no ownership inferred, no key shapes, lists or parts) conflicts with those decisions. Carried over: `prepare_world_from_capture` (a reading evaluated over Source's captured bytes), reading attribution with its digest, "a count of zero in this reading", one identity per occurrence, grounding per value, disclosure of incomplete previews. Chinook's declaration and Expedition are re-expressed as test cases.
+- **World as a separate page:** replaced by a reading level inside the Source workspace, so both levels and the bridge between them stay visible (the goal of item 8).
+
+World compatibility is not a design constraint. Order: finish the design, write the reading contract as a specification, then replace the page and adapter. No external producer of `/world/*` is known; one found later needs a deprecation step.
+
+**Status.** Decided; not applied.
+
+## 2026-12-07 · KI chooses among recorded rows by meaning; it never adds them
+
+Stated by layer (see [the draft](ONTOLOGY_FOUNDATION.md#scope-four-layers)):
+
+- **Reading.** A reading's semantic annotations (CTM's link categories, Graphify's confidence, Cairn's edge types, transitive or symmetric flags, a hierarchy of relations) are descriptive data. The format carries them; it need not express rules KI executes.
+- **Evaluation.** Evaluating a reading yields only occurrences backed by recorded rows. Selecting among them by annotation is allowed. Deriving occurrences or verdicts from meaning (transitive closure, mirrored symmetric edges, computed statuses such as CTM's current outcome or Cairn's "settled") is not. Multi-hop answers with producer rules, such as CTM's `trace_impact`, come from the producer as sets that KI verifies row by row (item 7); a generic closure in KI would give a second, slightly different answer.
+- **Presentation (consequence).** Annotations may filter, group, order and colour recorded occurrences.
+
+A reading's own rules (Ossie `derived_by` and `requires`, LinkML rules) are shown as definitions and not executed; whether KI checks constraints against rows is open.
+
+Test for any feature: is every mark and line backed by a recorded row? Consistent with the README ("does not automate interpretation"; long paths are for SQL or an agent).
+
+The earlier 2026-12-07 entries mention marks and arrows; those are presentation consequences of decisions whose core is the reading and its evaluation, as the draft now states.
+
+**Status.** Decided; not applied.
+
+## 2026-12-07 · One reading format, chosen between LinkML and Ossie by test
+
+KI reads one format. Any description is still accepted at the source, but it arrives through a converter into that format, which keeps its origin: Chinook's declaration, a CTM export from `ctm/ontology.py` (CTM need not rebuild around either format), a schemauto draft, an Auto Ontology or dbt export, a Palantir export, or an agent's graph vocabulary. A need the chosen format cannot express is carried as a KI annotation, not by adding a second format.
+
+The two candidates:
+
+- **LinkML with linkml-map.** Mature, with generators and validators, and the closest match to how CTM declares itself. The binding to existing tables is an add-on (linkml-map, experimental SQL backend).
+- **Apache Ossie, ontology plus mapping documents.** Has KI's two levels and the bridge as separate documents (semantic model, ontology, mapping); relationships with n roles, role names, reading-supplied verbalisations and compound identifiers. Auto Ontology, dbt and many BI tools exchange through it, and a Palantir importer exists. Young (spec `0.3.0.dev0`); parser support for standalone mapping documents is not yet available; relationships have set semantics.
+
+The Ossie↔LinkML converters drop Ossie's mappings and `derived_by`, so converting one into the other loses the bridge; the losing format is converted in at the reading level only.
+
+The LinkML test becomes a format test: Chinook and CTM's finding → evidence → span path written in both, each need scored as native, by an agreed annotation, or not expressible. The better score on key shapes, roles, the binding to tables and text selectors decides. Maturity is not a criterion: both formats will change while KI matures.
+
+Reason: readings will mostly be generated by a producer or drafted by a tool, rarely written by hand; one format keeps evaluation single.
+
+Amended the same day: first recorded as "LinkML is the reading format", before Ossie's ontology and mapping specification was read.
+
+**Status.** Decided; not applied.
+
+## 2026-12-07 · Ossie is the reading format
+
+Outcome of the format test ([results](format-test/README.md)). Chinook and CTM's finding → evidence → span path were written in both candidates and both bridges were run over the stores, with identical populations. Ossie (semantic model, ontology, mapping documents) scores higher on all four deciding rows: key shapes (connections native; LinkML's obvious many-to-many dropped rows silently), roles (role names, n roles, a verbalisation per direction), the binding to tables (every link traced to its row; composite-key references and several target kinds native, which LinkML cannot express or must compute) and text selectors (the field is a real reference).
+
+What KI adds on top of Ossie, carried into the reading contract (item 15):
+
+- **Annotations** in a `ki:` namespace: `ki:origin`, `ki:label`, `ki:part_of`, `ki:ordered_list`, `ki:text_selector` (unit, end exclusive, field binding).
+- **Checks Ossie's validator does not make:** the concept of a mapped object against the role it fills; fields inside filtered expressions.
+- **The evaluator:** plain, optionally filtered field references only, each link keeping the rows that back it. Computed expressions, metrics, `derived_by` and `requires` are shown as definitions, not evaluated.
+- **The semantic model is KI's to write** from the capture (tables, primary and unique keys, declared foreign keys), so a reading supplies the ontology and the mapping; a supplied semantic model is checked against the capture.
+- **Key shape 5** (no key) stays a Source fact; Ossie relationships are sets.
+
+LinkML readings, and CTM if it adopts LinkML for its own declaration, come in through the Ossie converters at the reading level. The decision is reopened if sql_orient or a Cairn store cannot be expressed, or if Ossie's ontology layer changes incompatibly.
+
+**Status.** Decided; not applied.
+
+## 2026-12-07 · How a reading is evaluated over a capture
+
+From the [evaluation walkthrough](EVALUATION_WALKTHROUGH.md), which walked CTM's citation path both ways and four hard cases over the Ossie test readings.
+
+1. **Things.** A thing is a concept and its identifier values. Its identifier maps to a key Source has verified in this capture: the primary key, or a declared unique key (below). Otherwise the thing is not created, and the reason is the table's identity verdict.
+2. **Backing.** Every thing and link carries what backs it: table, verified key and the columns read, in this generation. Two readings that back a link with the same record and columns read one recorded fact; names stay per reading.
+3. **Link identity follows the reading's multiplicity.** A ManyToOne or OneToOne link is identified by all roles but the last, which is its value; any other link by its whole tuple. A facet is identified by its entity (key shape 1), a connection by its pair (key shape 3), and a changed value is the same link changed.
+4. **Resolution, per entity role:** *resolved* (a thing with that identity exists in this capture), *unresolved* (none; the recorded value is shown and the link kept) or *unknown* (the target table's identity is not verified, or a budget ran out). Never dropped, never matched by label.
+5. **Direction.** Outgoing is what the backing row records. Incoming is a count over this capture, labelled as such.
+6. **Generations.** A result belongs to one reading digest and one capture context. A new capture is evaluated afresh; things and links are matched across captures only by identity. Handles and groundings are never carried over.
+7. **Parts and lists.** A part (`ki:part_of`) is a thing with a mandatory owner facet. A list item is a thing identified by owner and position (`ki:ordered_list`); its order and count are this capture's.
+8. **Text selection** as in the draft: the field's identity, the bounds in code points and the full value are checked before offsets are converted for the browser; otherwise KI says why selection is unavailable.
+
+Answers to the walkthrough's open questions:
+
+- **Declared unique keys are verified like primary keys.** Source extends verification to declared UNIQUE constraints (same checks, budgets and states), so a reading may identify by a natural key and a reference to a unique column resolves (CTM's `record` columns reference `records(id)`). A Source extension, expected; until it lands, readings identify by the primary key.
+- **A link backed by several rows is one link.** Ossie relationships are sets: the link is shown once with "recorded n times", and the Reader lists every backing row. A reading that wants each row counted on its own models it as a thing.
+- **No comparison between captures for now.** Rules 3 and 6 keep identities stable across captures, so a comparison can be added later without changing the contract.
+
+**Status.** Decided; not applied.
+

@@ -1,0 +1,109 @@
+# Format test, 2026-12-07: CTM's finding → evidence → span path in LinkML
+# (target schema). Same claims as ../ossie/ctm.ontology.yaml.
+
+id: https://example.org/ki/ctm-reading
+name: ctm_reading
+description: >-
+  The citation path of a CTM store: a judgment's findings, each finding's
+  ordered evidence, and the spans of source text that evidence selects.
+annotations:
+  ki_origin_kind: producer
+  ki_origin_note: Test stand-in for a reading CTM would generate from ctm/ontology.py.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  oa: http://www.w3.org/ns/oa#
+default_prefix: https://example.org/ki/ctm-reading/
+default_range: string
+imports:
+  - linkml:types
+
+enums:
+  Outcome:
+    permissible_values: {met: {}, not_met: {}, undetermined: {}, not_applicable: {}}
+
+classes:
+  # Anything a finding's evidence may cite. One identifier slot for all eight
+  # kinds, because a reference resolves through the range class's identifier.
+  Citable:
+    abstract: true
+    attributes:
+      ref: {identifier: true}
+
+  Record:
+    abstract: true
+    description: A canonical, immutable, attributed record; its JSON body is the truth.
+    is_a: Citable
+
+  # Kinds selected by records.kind (filter_rows in the transformation).
+  Source:
+    is_a: Record
+    description: A source record; records.kind = 'source'.
+  Interpretation:
+    is_a: Record
+    description: An interpretation record; records.kind = 'interpretation'.
+  Judgment:
+    is_a: Record
+    description: A judgment record; records.kind = 'judgment'.
+    attributes:
+      outcome: {range: Outcome}
+      about: {range: Source}
+
+  # An owned part. LinkML's own construct for ownership is an inlined slot on
+  # the owner (Judgment.findings); linkml-map cannot fill it from the finding
+  # table (joins are lookups, see the Chinook case), so ownership is annotated.
+  Finding:
+    is_a: Citable
+    annotations: {ki_part_of: of_judgment}
+    attributes:
+      of_judgment: {range: Judgment, required: true}
+      outcome: {range: Outcome}
+
+  # One field of one source version. Its key is (source, name); LinkML
+  # identifiers are single slots, so nothing can reference it by that key.
+  SourceField:
+    unique_keys:
+      key: {unique_key_slots: [of_source, name]}
+    attributes:
+      of_source: {range: Source, required: true}
+      name: {required: true}
+
+  # A text selector, tied to W3C Web Annotation by URI. The field it selects
+  # in cannot be a reference to SourceField (composite key), so it is two slots
+  # plus an annotation that says they form one reference.
+  Span:
+    is_a: Citable
+    class_uri: oa:TextPositionSelector
+    annotations:
+      ki_part_of: of_source
+      ki_text_selector: "field=(of_source, field_name) -> SourceField(of_source, name); start=start; end=end; unit=unicode_code_point; end_exclusive=true"
+    attributes:
+      of_source: {range: Source, required: true}
+      field_name: {required: true}
+      start: {range: integer, slot_uri: oa:start, minimum_value: 0}
+      end: {range: integer, slot_uri: oa:end, minimum_value: 0}
+
+  Pair:
+    is_a: Citable
+  Clause:
+    is_a: Citable
+  Fact:
+    is_a: Citable
+
+  # Key shape 2: item n of a finding's evidence. Ordering is annotated; LinkML's
+  # list_elements_ordered applies to an inlined list on the holder, which
+  # linkml-map cannot fill from the evidence table.
+  Citation:
+    description: Item n of a finding's evidence list.
+    annotations:
+      ki_ordered_list: "owner=holder; position=position"
+    unique_keys:
+      key: {unique_key_slots: [holder, position]}
+    attributes:
+      holder: {range: Finding, required: true}
+      position: {range: integer, required: true, minimum_value: 0}
+      cites:
+        range: Citable
+        required: true
+      cites_kind:
+        description: The kind of the cited thing; references carry no type.
+        required: true

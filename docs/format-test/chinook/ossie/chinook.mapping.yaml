@@ -1,0 +1,136 @@
+# Format test, 2026-12-07: the bridge between chinook.semantic_model.yaml
+# (generated from the SQLite schema) and chinook.ontology.yaml. Every expression
+# is a plain field reference, optionally filtered, so each object and link
+# traces to the row that backs it.
+
+version: "0.3.0.dev0"
+name: chinook_reading_mapping
+ontology_ref:
+  name: chinook_reading
+  iri: ./chinook.ontology.yaml
+semantic_model_ref:
+  name: chinook_store
+  iri: ./chinook.semantic_model.yaml
+concept_mappings:
+
+  - concept: Artist
+    object_mappings:
+      - referent_mappings: [{relationship: id, expression: "Artist.ArtistId"}]
+    link_mappings:
+      - object_mapping:
+          referent_mappings: [{relationship: id, expression: "Artist.ArtistId"}]
+        children:
+          - relationship: name
+            object_mapping: {concept: String, expression: "Artist.Name"}
+
+  - concept: Album
+    object_mappings:
+      - referent_mappings: [{relationship: id, expression: "Album.AlbumId"}]
+    link_mappings:
+      - object_mapping:
+          referent_mappings: [{relationship: id, expression: "Album.AlbumId"}]
+        children:
+          - relationship: title
+            object_mapping: {concept: String, expression: "Album.Title"}
+          - relationship: listed_under
+            object_mapping:
+              concept: Artist
+              referent_mappings: [{relationship: Artist.id, expression: "Album.ArtistId"}]
+
+  - concept: Track
+    object_mappings:
+      - referent_mappings: [{relationship: id, expression: "Track.TrackId"}]
+    link_mappings:
+      - object_mapping:
+          referent_mappings: [{relationship: id, expression: "Track.TrackId"}]
+        children:
+          - relationship: name
+            object_mapping: {concept: String, expression: "Track.Name"}
+          - relationship: milliseconds
+            object_mapping: {concept: Integer, expression: "Track.Milliseconds"}
+          - relationship: unit_price
+            object_mapping: {concept: Decimal, expression: "Track.UnitPrice"}
+      # Nullable columns: links exist only for rows that store a value.
+      - object_mapping:
+          referent_mappings:
+            - relationship: id
+              expression: "Track.TrackId WHERE ( Track.AlbumId IS NOT NULL )"
+        children:
+          - relationship: on_album
+            object_mapping:
+              concept: Album
+              referent_mappings:
+                - relationship: Album.id
+                  expression: "Track.AlbumId WHERE ( Track.AlbumId IS NOT NULL )"
+      - object_mapping:
+          referent_mappings:
+            - relationship: id
+              expression: "Track.TrackId WHERE ( Track.Composer IS NOT NULL )"
+        children:
+          - relationship: composer_text
+            object_mapping:
+              concept: String
+              expression: "Track.Composer WHERE ( Track.Composer IS NOT NULL )"
+
+  - concept: Playlist
+    object_mappings:
+      - referent_mappings: [{relationship: id, expression: "Playlist.PlaylistId"}]
+    link_mappings:
+      - object_mapping:
+          referent_mappings: [{relationship: id, expression: "Playlist.PlaylistId"}]
+        children:
+          - relationship: name
+            object_mapping: {concept: String, expression: "Playlist.Name"}
+      # The connection comes from the join table, not from Playlist.
+      - object_mapping:
+          referent_mappings: [{relationship: id, expression: "PlaylistTrack.PlaylistId"}]
+        children:
+          - relationship: includes
+            object_mapping:
+              concept: Track
+              referent_mappings: [{relationship: Track.id, expression: "PlaylistTrack.TrackId"}]
+
+  - concept: Invoice
+    object_mappings:
+      - referent_mappings: [{relationship: id, expression: "Invoice.InvoiceId"}]
+
+  - concept: InvoiceLine
+    object_mappings:
+      - referent_mappings: [{relationship: id, expression: "InvoiceLine.InvoiceLineId"}]
+    link_mappings:
+      - object_mapping:
+          referent_mappings: [{relationship: id, expression: "InvoiceLine.InvoiceLineId"}]
+        children:
+          - relationship: of_invoice
+            object_mapping:
+              concept: Invoice
+              referent_mappings: [{relationship: Invoice.id, expression: "InvoiceLine.InvoiceId"}]
+          - relationship: lists_track
+            object_mapping:
+              concept: Track
+              referent_mappings: [{relationship: Track.id, expression: "InvoiceLine.TrackId"}]
+          - relationship: unit_price
+            object_mapping: {concept: Decimal, expression: "InvoiceLine.UnitPrice"}
+          - relationship: quantity
+            object_mapping: {concept: Integer, expression: "InvoiceLine.Quantity"}
+
+  - concept: Employee
+    object_mappings:
+      - referent_mappings: [{relationship: id, expression: "Employee.EmployeeId"}]
+    link_mappings:
+      - object_mapping:
+          referent_mappings: [{relationship: id, expression: "Employee.EmployeeId"}]
+        children:
+          - relationship: last_name
+            object_mapping: {concept: String, expression: "Employee.LastName"}
+      - object_mapping:
+          referent_mappings:
+            - relationship: id
+              expression: "Employee.EmployeeId WHERE ( Employee.ReportsTo IS NOT NULL )"
+        children:
+          - relationship: reports_to
+            object_mapping:
+              concept: Employee
+              referent_mappings:
+                - relationship: id
+                  expression: "Employee.ReportsTo WHERE ( Employee.ReportsTo IS NOT NULL )"

@@ -1,0 +1,204 @@
+# Drafted by `schemauto import-sql` (schema-automator) from CTM's store.sqlite (local-runs/ctm-current), 2026-12-07;
+# trimmed to the eleven tables on the citation path; name, id and prefix edited. Nothing else changed.
+name: ctm_source
+id: https://example.org/ki/ctm-source
+default_prefix: https://example.org/ki/ctm-source/
+classes:
+  records:
+    attributes:
+      seq:
+        identifier: true
+        range: integer
+      id:
+        range: string
+      kind:
+        range: string
+      body:
+        range: string
+      digest:
+        range: string
+      format_version:
+        range: integer
+  source:
+    attributes:
+      id:
+        identifier: true
+        range: string
+      record:
+        range: records
+      author:
+        range: string
+      issuer:
+        range: string
+      segmentation:
+        range: string
+  source_field:
+    attributes:
+      source:
+        range: source
+      record:
+        range: records
+      name:
+        range: string
+      text:
+        range: string
+  span:
+    attributes:
+      ref:
+        identifier: true
+        range: string
+      record:
+        range: records
+      source:
+        range: source
+      name:
+        range: string
+      field:
+        range: source_field
+      start_offset:
+        range: integer
+      end_offset:
+        range: integer
+  judgment:
+    attributes:
+      id:
+        identifier: true
+        range: string
+      record:
+        range: records
+      author:
+        range: string
+      subject:
+        range: source
+      requirement:
+        range: requirement
+      outcome:
+        range: string
+      rationale:
+        range: string
+      reassesses_judgment:
+        range: judgment
+      reassesses_finding:
+        range: finding
+  finding:
+    attributes:
+      ref:
+        identifier: true
+        range: string
+      record:
+        range: records
+      judgment:
+        range: judgment
+      name:
+        range: string
+      assesses:
+        range: requirement
+      outcome:
+        range: string
+      rationale:
+        range: string
+      is_root:
+        range: integer
+  evidence:
+    attributes:
+      holder:
+        range: finding
+      record:
+        range: records
+      position:
+        range: integer
+      span:
+        range: span
+      source:
+        range: source
+      finding:
+        range: finding
+      judgment:
+        range: judgment
+      pair:
+        range: pair
+      interpretation:
+        range: interpretation
+      clause:
+        range: clause
+      fact:
+        range: fact
+  pair:
+    attributes:
+      ref:
+        identifier: true
+        range: string
+      record:
+        range: records
+      correspondence:
+        range: interpretation
+      name:
+        range: string
+      relation:
+        range: string
+      role:
+        range: string
+      old_span:
+        range: span
+      old_convention:
+        range: convention
+      old_interpretation:
+        range: interpretation
+      old_requirement:
+        range: requirement
+      new_span:
+        range: span
+      new_convention:
+        range: convention
+      new_interpretation:
+        range: interpretation
+      new_requirement:
+        range: requirement
+  interpretation:
+    attributes:
+      id:
+        identifier: true
+        range: string
+      record:
+        range: records
+      author:
+        range: string
+      use:
+        range: string
+      implicit:
+        range: integer
+  clause:
+    attributes:
+      ref:
+        identifier: true
+        range: string
+      record:
+        range: records
+      formalisation:
+        range: interpretation
+      name:
+        range: string
+      requirement:
+        range: requirement
+      text:
+        range: string
+  fact:
+    attributes:
+      ref:
+        identifier: true
+        range: string
+      record:
+        range: records
+      facts:
+        range: interpretation
+      name:
+        range: string
+      code:
+        range: string
+      value:
+        range: string
+      unit:
+        range: string
+      rationale:
+        range: string
+prefixes: {}

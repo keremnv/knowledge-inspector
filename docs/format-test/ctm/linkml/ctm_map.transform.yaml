@@ -1,0 +1,77 @@
+# Format test, 2026-12-07: the bridge from ctm_source.linkml.yaml (drafted by
+# schemauto) to ctm_reading.linkml.yaml, in linkml-map.
+
+id: https://example.org/ki/ctm-reading-map
+title: CTM tables to the CTM citation-path reading
+source_schema: {name: ctm_source, source_file: ctm_source.linkml.yaml}
+target_schema: {name: ctm_reading, source_file: ctm_reading.linkml.yaml}
+
+class_derivations:
+  # Kinds selected by a value.
+  - Source:
+      populated_from: records
+      filter_rows: "{kind} == 'source'"
+      slot_derivations:
+        ref: {populated_from: id}
+  - Interpretation:
+      populated_from: records
+      filter_rows: "{kind} == 'interpretation'"
+      slot_derivations:
+        ref: {populated_from: id}
+  - Judgment:
+      populated_from: judgment
+      slot_derivations:
+        ref: {populated_from: id}
+        outcome: {populated_from: outcome}
+        about: {populated_from: subject}
+
+  - Finding:
+      populated_from: finding
+      slot_derivations:
+        ref: {populated_from: ref}
+        of_judgment: {populated_from: judgment}
+        outcome: {populated_from: outcome}
+
+  - SourceField:
+      populated_from: source_field
+      slot_derivations:
+        of_source: {populated_from: source}
+        name: {populated_from: name}
+
+  - Span:
+      populated_from: span
+      slot_derivations:
+        ref: {populated_from: ref}
+        of_source: {populated_from: source}
+        field_name: {populated_from: field}
+        start: {populated_from: start_offset}
+        end: {populated_from: end_offset}
+
+  - Pair:
+      populated_from: pair
+      slot_derivations:
+        ref: {populated_from: ref}
+  - Clause:
+      populated_from: clause
+      slot_derivations:
+        ref: {populated_from: ref}
+  - Fact:
+      populated_from: fact
+      slot_derivations:
+        ref: {populated_from: ref}
+
+  # Eight nullable target columns, exactly one set, become one reference plus
+  # the kind it points at.
+  - Citation:
+      populated_from: evidence
+      slot_derivations:
+        holder: {populated_from: holder}
+        position: {populated_from: position}
+        cites:
+          expr: "{span} or {source} or {finding} or {judgment} or {pair} or {interpretation} or {clause} or {fact}"
+        cites_kind:
+          expr: >-
+            'Span' if {span} else 'Source' if {source} else 'Finding' if {finding}
+            else 'Judgment' if {judgment} else 'Pair' if {pair}
+            else 'Interpretation' if {interpretation} else 'Clause' if {clause}
+            else 'Fact' if {fact} else None
