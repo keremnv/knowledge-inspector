@@ -456,3 +456,17 @@ Three directions are kept apart: where a relation is **recorded** (the side hold
 World compatibility is not a design constraint. Order: finish the design, write the reading contract as a specification, then replace the page and adapter. No external producer of `/world/*` is known; one found later needs a deprecation step.
 
 **Status.** Decided; not applied.
+
+## 2026-12-07 · KI chooses among recorded rows by meaning; it never adds them
+
+Stated by layer (see [the draft](ONTOLOGY_FOUNDATION.md#scope-four-layers)):
+
+- **Reading.** A reading's semantic annotations (CTM's link categories, Graphify's confidence, Cairn's edge types, transitive or symmetric flags, a hierarchy of relations) are descriptive data. The format carries them; it need not express rules KI executes.
+- **Evaluation.** Evaluating a reading yields only occurrences backed by recorded rows. Selecting among them by annotation is allowed. Deriving occurrences or verdicts from meaning (transitive closure, mirrored symmetric edges, computed statuses such as CTM's current outcome or Cairn's "settled") is not. Multi-hop answers with producer rules, such as CTM's `trace_impact`, come from the producer as sets that KI verifies row by row (item 7); a generic closure in KI would give a second, slightly different answer.
+- **Presentation (consequence).** Annotations may filter, group, order and colour recorded occurrences.
+
+Test for any feature: is every mark and line backed by a recorded row? Consistent with the README ("does not automate interpretation"; long paths are for SQL or an agent).
+
+The earlier 2026-12-07 entries mention marks and arrows; those are presentation consequences of decisions whose core is the reading and its evaluation, as the draft now states.
+
+**Status.** Decided; not applied.
