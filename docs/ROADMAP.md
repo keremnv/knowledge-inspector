@@ -68,7 +68,7 @@ list of what comes next.
    when a line crosses an unrelated node (strokes vs pass-through segments), when nodes overlap each other (stacking
    order, readability, hit-testing), and how labels and selection rings sit over crowded marks.
 15. **The reading layer, replacing World** (decision of 2026-12-07): once 8's design is done, a reading contract written as a
-   specification from the 2026-12-07 decisions, evaluated over Source's capture (`prepare_world_from_capture`), then a
+   specification from the 2026-12-07 decisions ([draft](READING_CONTRACT.md)), evaluated over Source's capture (`prepare_world_from_capture`), then a
    reading level inside the Source workspace replacing the World page and `/world/*` adapter. The shared canvas and
    Reader engine in `src/world` is kept (moved under 10).
    Needs a Source extension: verification of declared unique keys, with the same checks, budgets and states as
