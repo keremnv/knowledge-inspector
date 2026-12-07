@@ -28,6 +28,9 @@ if str(_ROOT) not in sys.path:
 from adapters.capture import Capture, CaptureError, SnapshotUnavailable
 from adapters.sqlite.server import request_allowed
 from adapters.source.model import SourceReader, SourceError, MAX_PAGE, MAX_RESPONSE_BYTES, PROJECTION_VERSION
+from adapters.reading import api as reading_api
+from adapters.reading.evaluator import Evaluator
+from adapters.reading.reading import ReadingLoadError, load as load_reading
 
 CAPABILITIES = {"schema": True, "row_windows": True, "verified_pk_records": True,
                 "outgoing_fk_observations": True, "incoming_fk_observations": True,
@@ -48,12 +51,15 @@ class SessionManager:
     """
     def __init__(self, producer: Path, *, ttl_s: float | None = 3600.0, max_sessions=2,
                  capture_deadline_s=120.0, max_capture_bytes=2*1024**3,
-                 reader_options=None):
+                 reader_options=None, readings=()):
         if (ttl_s is not None and (not math.isfinite(ttl_s) or ttl_s <= 0)) or max_sessions not in (1, 2):
             raise ValueError("positive finite TTL or None, and 1 or 2 sessions required")
         self.producer, self.ttl_s, self.max_sessions = producer, ttl_s, max_sessions
         self.capture_deadline_s, self.max_capture_bytes = capture_deadline_s, max_capture_bytes
         self.reader_options = reader_options or {}
+        # Readings given at startup (reading contract v1 §1.2); each session
+        # evaluates them over its own capture.
+        self.readings = list(readings)
         self.namespace = "src1_" + secrets.token_urlsafe(24)
         self.sessions = {}
         self._captures = []
@@ -77,7 +83,11 @@ class SessionManager:
             try:
                 reader = SourceReader(capture, **self.reader_options)
                 token = "ses1_" + secrets.token_urlsafe(24)
-                self.sessions[token] = {"capture": capture, "reader": reader,
+                evaluators = {}
+                for reading in self.readings:
+                    evaluator = Evaluator(reading, reader, self.namespace)
+                    evaluators[evaluator.reading_id] = evaluator
+                self.sessions[token] = {"capture": capture, "reader": reader, "evaluators": evaluators,
                                         "last_used": time.monotonic()}
                 self._captures.append(capture)
                 return token
@@ -110,6 +120,13 @@ class SessionManager:
             return {**session["capture"].metadata(), "session": token,
                     "projection_version": PROJECTION_VERSION,
                     "capabilities": dict(CAPABILITIES), "idle_ttl_seconds": self.ttl_s}
+
+    def evaluators(self, token):
+        with self._lock:
+            session = self.sessions.get(token)
+            if session is None:
+                raise CaptureError("source_session_missing_or_expired", 410)
+            return session["evaluators"]
 
     @contextmanager
     def lease(self, token, generation):
@@ -164,6 +181,8 @@ def window(query):
 
 
 def dispatch(manager, path, query):
+    if path.startswith("/reading/v1/"):
+        return reading_api.dispatch(manager, path, query)
     if path == "/source/v1/session":
         if query:
             raise SourceError("unknown_parameter")
@@ -356,7 +375,13 @@ def main():
     parser.add_argument("--port", type=int, default=8159)
     parser.add_argument("--session-ttl", type=float, default=3600)
     parser.add_argument("--capture-deadline", type=float, default=120)
+    parser.add_argument("--reading", type=Path, action="append", default=[],
+                        help="an Ossie reading: a mapping document, or a directory holding one (repeatable)")
     args = parser.parse_args()
+    try:
+        readings = [load_reading(path) for path in args.reading]
+    except ReadingLoadError as failure:
+        raise SystemExit(f"cannot load reading: {failure}")
     manager = server = reaper = None
     stop = threading.Event()
     def terminate(signum, frame):
@@ -365,7 +390,8 @@ def main():
     # startup read also unwinds the capture owner's error cleanup.
     signal.signal(signal.SIGTERM, terminate)
     try:
-        manager = SessionManager(args.db, ttl_s=args.session_ttl, capture_deadline_s=args.capture_deadline)
+        manager = SessionManager(args.db, ttl_s=args.session_ttl, capture_deadline_s=args.capture_deadline,
+                                 readings=readings)
         def reap():
             while not stop.wait(0.5):
                 manager.expire()

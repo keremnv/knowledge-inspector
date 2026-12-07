@@ -307,6 +307,8 @@ detail?: string}` and do not substitute an empty successful result.
 | `/source/v1/records` | required `table`; no `mode` for the plain table window, or the parameters of `/search` in any mode; optional `order` and `desc=1`; `limit`, `offset` | SourceRecordWindow: the same window as `/rows` or `/search`, each row with a verified handle returned as the full SourceRecord (and, in reference mode, its exact SourceFKObservation); see sorting, record windows and find below |
 | `/source/v1/find` | required `text`; optional `cursor`; `limit` 1–50 (no `offset`) | SourceGlobalFind: the literal search of every table and view under one request-wide cap; see sorting, record windows and find below |
 
+**Readings** (`/reading/v1/*`, served beside `/source/v1/*` when the service is started with `--reading`): specified in [docs/READING_CONTRACT.md](docs/READING_CONTRACT.md), which moves here when the reading level replaces World.
+
 All collection limits default to 50; accepted range 1–100 (not silently
 clamped), offset 0–1,000,000. Duplicate, unknown, missing/empty or invalid
 parameters are 400. Record/reference reads also accept the common pagination

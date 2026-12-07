@@ -74,8 +74,8 @@ list of what comes next.
    In three steps:
    1. **Source verifies declared unique keys** with the same checks, budgets and states as primary keys (decision of
       2026-12-07; done: `/search` `mode=unique_key`, `unique_keys` in `/schema`).
-   2. **The reading backend:** load Ossie readings, evaluate them over the capture, serve `/reading/v1/*`, pass the
-      contract's conformance items.
+   2. **The reading backend** (done 2026-12-07, `adapters/reading/`): loads Ossie readings (`--reading`), evaluates
+      them over the capture, serves `/reading/v1/*`; all seven conformance items pass.
    3. **The reading level in the Source workspace,** replacing the World page and `/world/*`; its design can start
       alongside step 2.
    Not now: comparing two captures under one reading (identities allow it later).

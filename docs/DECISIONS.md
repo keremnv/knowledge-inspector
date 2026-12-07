@@ -529,3 +529,17 @@ Answers to the walkthrough's open questions:
 
 **Status.** Decided. Unique-key verification applied in Source; the rest waits for the reading backend (item 15).
 
+## 2026-12-07 · Reading backend: choices made in implementation
+
+Roadmap item 15, step 2 (`adapters/reading/`). The reading contract left these open; each is listed in [READING_CONTRACT.md §8](READING_CONTRACT.md#8-choices-made-in-implementation-2026-12-07).
+
+- **A concept and its supertypes share one identity**, that of the topmost concept declaring `identify_by`. A row read as `Record` and as `Source` is one thing with both concepts, not two.
+- **Identifying relationships are links** (`Citation.holder`): a finding's citations are its incoming `Citation.holder` links, read from each citation's row.
+- **Values match typed and byte-exact**, as Source matches keys.
+- **The catalogue counts a relationship's links and its unresolved links**, so a reading's coverage can be seen without opening every thing.
+- **YAML readings need PyYAML; JSON readings need nothing.** The installed application keeps no dependencies.
+- **Readings are given as a mapping document**, or a directory holding one, and the ontology is found through the mapping's reference.
+
+Open for the reading level's design (step 3): a link recorded on a connection table's row (`PlaylistTrack`) is recorded on neither end's row, so by rule 5 it is incoming for both. That is what the rule says; whether a person should see it called incoming is a presentation question.
+
+**Status.** Applied.

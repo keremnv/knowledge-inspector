@@ -35,6 +35,8 @@ MODULES = {
     "knowledge_inspector/__init__.py", "knowledge_inspector/__main__.py", "knowledge_inspector/cli.py",
     "adapters/capture.py", "adapters/sqlite/server.py",
     "adapters/source/app.py", "adapters/source/model.py", "adapters/source/server.py",
+    "adapters/reading/__init__.py", "adapters/reading/api.py", "adapters/reading/evaluator.py",
+    "adapters/reading/reading.py",
 }
 
 

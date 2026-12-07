@@ -26,7 +26,7 @@ ki = "knowledge_inspector.cli:main"
 [tool.setuptools]
 # Only the Source application's modules; setup.py drops tests, benchmarks
 # and fixtures from these packages. World's adapters are not shipped.
-packages = ["knowledge_inspector", "adapters", "adapters.sqlite", "adapters.source"]
+packages = ["knowledge_inspector", "adapters", "adapters.sqlite", "adapters.source", "adapters.reading"]
 
 [tool.setuptools.dynamic]
 version = { attr = "knowledge_inspector.__version__" }
