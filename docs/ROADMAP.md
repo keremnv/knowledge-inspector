@@ -71,3 +71,5 @@ list of what comes next.
    specification from the 2026-12-07 decisions, evaluated over Source's capture (`prepare_world_from_capture`), then a
    reading level inside the Source workspace replacing the World page and `/world/*` adapter. The shared canvas and
    Reader engine in `src/world` is kept (moved under 10).
+   Needs a Source extension: verification of declared unique keys, with the same checks, budgets and states as
+   primary keys (decision of 2026-12-07). Not now: comparing two captures under one reading (identities allow it later).

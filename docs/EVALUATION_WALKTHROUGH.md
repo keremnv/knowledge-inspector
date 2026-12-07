@@ -1,6 +1,6 @@
 # Evaluation walkthrough
 
-Step 2 of [the ontology draft's Next](ONTOLOGY_FOUNDATION.md#next), 2026-12-07: what KI computes from a reading and a capture (layer 3), walked step by step on the CTM citation and on four hard cases. The rules it suggests are **proposed** below for the reading contract (item 15); none is recorded as a decision yet.
+Step 2 of [the ontology draft's Next](ONTOLOGY_FOUNDATION.md#next), 2026-12-07: what KI computes from a reading and a capture (layer 3), walked step by step on the CTM citation and on four hard cases. The rules it suggests were decided the same day ([DECISIONS.md](DECISIONS.md), “How a reading is evaluated over a capture”), with rule 1 widened to declared unique keys.
 
 Everything here was run: [format-test/walkthrough.py](format-test/walkthrough.py) over the Ossie test readings ([Chinook](format-test/chinook/ossie/), [CTM](format-test/ctm/ossie/)) with the test evaluator [format-test/ossie_eval.py](format-test/ossie_eval.py), against the local CTM store and scratch copies of Chinook. The script prints identities, keys and lengths, never source text.
 
@@ -57,9 +57,9 @@ With whole tuples as identities, the two moves read as one link gone and another
 
 **A table whose identity is not verified** was not run: Source already refuses handles for such tables (`no_declared_key`, `budget_exceeded`, `invalid`). One case surfaced instead: the CTM test reading identifies `Record` by `records.id`, which is UNIQUE but not the primary key (`seq`). Source verifies only primary keys.
 
-## Proposed rules for the reading contract
+## Rules for the reading contract (decided 2026-12-07)
 
-1. **Things.** A thing is a concept and its identifier values. Its identifier must map to the table's verified primary key in this capture; otherwise the thing is not created and the reason is the table's identity verdict.
+1. **Things.** A thing is a concept and its identifier values. Its identifier must map to a key Source has verified in this capture (the primary key, or a declared unique key once Source verifies those); otherwise the thing is not created and the reason is the table's identity verdict.
 2. **Backing.** Every thing and link carries what backs it: table, verified key and columns read, in this generation. Two readings that back a link with the same record and columns read one recorded fact; names stay per reading.
 3. **Link identity follows the reading's multiplicity.** A ManyToOne or OneToOne link is identified by all roles but the last, and the last is its value; any other link by its whole tuple. A facet is therefore identified by its entity (key shape 1) and a connection by its pair (key shape 3).
 4. **Resolution, per entity role**: *resolved* (a thing with that identity exists in this capture), *unresolved* (none; the recorded value is shown and the link kept), or *unknown* (the target table's identity is not verified, or a budget ran out). Never dropped, never matched by label.
@@ -68,8 +68,8 @@ With whole tuples as identities, the two moves read as one link gone and another
 7. **Parts and lists.** A part (`ki:part_of`) is a thing with a mandatory owner facet. A list item is a thing identified by owner and position (`ki:ordered_list`); order and count are this capture's.
 8. **Text selection** as in the draft: check the field's identity, the bounds in code points and the full value, then convert to browser offsets; otherwise say why selection is unavailable.
 
-## Open
+## Open questions, answered 2026-12-07
 
-- **Identity by a unique key that is not the primary key** (CTM `records.id`). Either Source verifies declared unique keys as it verifies primary keys, or a reading must identify by the primary key.
-- **Duplicates under set semantics.** Neither store produced a link backed by two rows; a keyless or duplicated source is where it would occur (sql_orient's `g_edges` keeps duplicates). Rule 2 allows a link several backings; whether they are shown as one link or several is item 15's.
-- **Comparing captures** is shown here to be cheap, but Source v1 has no refresh (`browser_refresh: false`); whether KI offers a comparison is a product question.
+- **Identity by a unique key that is not the primary key** (CTM `records.id`): Source will verify declared unique keys as it verifies primary keys.
+- **Duplicates under set semantics:** one link, “recorded n times”, every backing row listed.
+- **Comparing captures:** not now; the identities allow it later.

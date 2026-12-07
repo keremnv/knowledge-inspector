@@ -507,3 +507,25 @@ What KI adds on top of Ossie, carried into the reading contract (item 15):
 LinkML readings, and CTM if it adopts LinkML for its own declaration, come in through the Ossie converters at the reading level. The decision is reopened if sql_orient or a Cairn store cannot be expressed, or if Ossie's ontology layer changes incompatibly.
 
 **Status.** Decided; not applied.
+
+## 2026-12-07 · How a reading is evaluated over a capture
+
+From the [evaluation walkthrough](EVALUATION_WALKTHROUGH.md), which walked CTM's citation path both ways and four hard cases over the Ossie test readings.
+
+1. **Things.** A thing is a concept and its identifier values. Its identifier maps to a key Source has verified in this capture: the primary key, or a declared unique key (below). Otherwise the thing is not created, and the reason is the table's identity verdict.
+2. **Backing.** Every thing and link carries what backs it: table, verified key and the columns read, in this generation. Two readings that back a link with the same record and columns read one recorded fact; names stay per reading.
+3. **Link identity follows the reading's multiplicity.** A ManyToOne or OneToOne link is identified by all roles but the last, which is its value; any other link by its whole tuple. A facet is identified by its entity (key shape 1), a connection by its pair (key shape 3), and a changed value is the same link changed.
+4. **Resolution, per entity role:** *resolved* (a thing with that identity exists in this capture), *unresolved* (none; the recorded value is shown and the link kept) or *unknown* (the target table's identity is not verified, or a budget ran out). Never dropped, never matched by label.
+5. **Direction.** Outgoing is what the backing row records. Incoming is a count over this capture, labelled as such.
+6. **Generations.** A result belongs to one reading digest and one capture context. A new capture is evaluated afresh; things and links are matched across captures only by identity. Handles and groundings are never carried over.
+7. **Parts and lists.** A part (`ki:part_of`) is a thing with a mandatory owner facet. A list item is a thing identified by owner and position (`ki:ordered_list`); its order and count are this capture's.
+8. **Text selection** as in the draft: the field's identity, the bounds in code points and the full value are checked before offsets are converted for the browser; otherwise KI says why selection is unavailable.
+
+Answers to the walkthrough's open questions:
+
+- **Declared unique keys are verified like primary keys.** Source extends verification to declared UNIQUE constraints (same checks, budgets and states), so a reading may identify by a natural key and a reference to a unique column resolves (CTM's `record` columns reference `records(id)`). A Source extension, expected; until it lands, readings identify by the primary key.
+- **A link backed by several rows is one link.** Ossie relationships are sets: the link is shown once with "recorded n times", and the Reader lists every backing row. A reading that wants each row counted on its own models it as a thing.
+- **No comparison between captures for now.** Rules 3 and 6 keep identities stable across captures, so a comparison can be added later without changing the contract.
+
+**Status.** Decided; not applied.
+
