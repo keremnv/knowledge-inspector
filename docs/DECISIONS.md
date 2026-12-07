@@ -405,3 +405,54 @@ server find in the UI).
 - **No `separate` / `undo separate` in the Source toolbar.** Removed for now. Layouts, camera framing and visual presentation of information on the canvas will be tackled as a dedicated research and design section later (second priority after the ontology layer). World's own canvas controls are untouched.
 
 **Status.** Decided and applied.
+
+## 2026-12-01 · Ontology research precedes canvas presentation
+
+Start item 8 with Palantir’s Ontology, CTM’s adaptation and a walkthrough against the captured-source contract. Use the research to decide how a person can enter a store through declared meanings and inspect their grounding. Canvas layouts and overlaps follow as items 13–14. The [foundation draft](ONTOLOGY_FOUNDATION.md) proposes a first design review. Its mappings, interface and declaration extensions are open for discussion.
+
+## 2026-12-07 · Two things only if there are two identities
+
+A row is presented as two things (an entity and a relation occurrence) only when the data gives it two identities. If a declared relation has the same source table and key columns as a declared entity, its occurrence is a **facet of that entity**: the entity's link and values, one mark, with each value still grounded in its row and column and the occurrence's assertion id kept underneath. An occurrence with a key of its own (Chinook `InvoiceLine`, sql_orient `g_edges`, CTM parts) is a **thing**. Chinook: `track_on_album` and `album_listed_under_artist` become facets of track and album; `invoice_line_track` stays an occurrence. (Corrected the same day: CTM `evidence` is an ordered list of its holder, not a thing; see the next entry.) This matches Palantir (foreign-key link against object-backed link) and LinkML (slot against `represents_relationship` class).
+
+This departs from the World contract's "no ownership is inferred": ownership is inferred from equal keys, which is structural and checkable from the declaration, never from names. World mode's lineage predates the public history and is treated as one input, not as an authority. A table declared as the source of two entity kinds is treated as a declaration error until a real store needs it. Presentation and contract only; no code changed yet.
+
+**Status.** Decided; not applied.
+
+## 2026-12-07 · What a relation's key says it is
+
+Extends the previous entry. The shape of an occurrence's key, read from the declaration and the table's real primary key, decides what it is; KI never guesses from names.
+
+1. **The same key as an entity of the same table:** a facet of that entity (Chinook `track_on_album`). Addressed as the entity.
+2. **The owner's key plus a position:** an ordered list belonging to the owner (CTM `evidence`, `reads`, `shown`, `requirement_child`). Addressed as owner and item n. CTM gives these rows no address of its own (its `address` table lists records and parts only) and its mapping rule 6 calls them a list as a child table, so a citation is item n of its holder's evidence, not a thing. This corrects the 2026-12-01 draft's emphasis on the citation's composite key.
+3. **Exactly its endpoint columns and nothing else:** a connection whose identity is the pair (Chinook `PlaylistTrack`). Addressed by the pair.
+4. **A key of its own, or data besides its endpoints:** a thing, an occurrence (Chinook `InvoiceLine`, sql_orient `g_edges`). Addressed by its own key.
+5. **No key:** readable and counted, duplicates kept as separate rows, never addressed, linked, restored or given an identity (extends "a keyless row can still be read").
+
+Matches Palantir (1 and 3 link types, 4 object-backed links) and LinkML (1 slot, 2 multivalued ordered slot, 4 `represents_relationship` class). Whether something is a thing is separate from how it is drawn: arity and data decide node or edge (roadmap item 9); a thing may be drawn as an edge with data.
+
+**Status.** Decided; not applied.
+
+## 2026-12-07 · Which way a relation reads
+
+Three directions are kept apart: where a relation is **recorded** (the side holding the reference), what it **means** (A cites B), and where the reader **stands**. For readings, generalising what Source already does:
+
+1. Every relation can be followed from every role, with the same occurrence identity from either end.
+2. Where it is recorded is always said. Outgoing is what the holder records (complete for that record; unchanging in CTM). Incoming is what this capture contains, shown as a set with a count over the current bytes.
+3. A meaning direction is shown only when the reading declares one (LinkML `SUBJECT`/`OBJECT`, names for both ends, CTM's holder to target). An n-ary relation has no direction, only labelled roles.
+4. Names come from the reading, per end. Otherwise the fallback is the relation's name and the role the reader stands in (`album_listed_under_artist · as artist → albums`). KI never generates an English inverse.
+5. Arrows have one meaning per level: in Source, where the reference is recorded (as now, `sourceField.ts`); in a reading, the declared direction, or no arrowhead when none is declared. When a declared meaning runs against storage, the Reader says where it is recorded.
+6. A relation from a kind to itself is told apart by role names (manager and report, parent and child, later and earlier judgment), not by arrows.
+
+**Status.** Decided; not applied.
+
+## 2026-12-07 · World is replaced by a reading layer over Source
+
+"World" here is three things, treated differently:
+
+- **The shared canvas and Reader engine** in `src/world` (marks, field painting, Reader and table chrome, working set, schema ring), which Source already uses: kept, and moved to a neutral place under roadmap item 10.
+- **The `/world/*` read contract and `adapters/world/server.py`:** to be replaced by a reading contract designed from the 2026-12-07 decisions. It was built for a reasoning producer (base and derived relations, derivation, governance, demands and obligations, warrants) whose lineage predates the public history, and its stance (bare referents, every value on an occurrence, no ownership inferred, no key shapes, lists or parts) conflicts with those decisions. Carried over: `prepare_world_from_capture` (a reading evaluated over Source's captured bytes), reading attribution with its digest, "a count of zero in this reading", one identity per occurrence, grounding per value, disclosure of incomplete previews. Chinook's declaration and Expedition are re-expressed as test cases.
+- **World as a separate page:** replaced by a reading level inside the Source workspace, so both levels and the bridge between them stay visible (the goal of item 8).
+
+World compatibility is not a design constraint. Order: finish the design, write the reading contract as a specification, then replace the page and adapter. No external producer of `/world/*` is known; one found later needs a deprecation step.
+
+**Status.** Decided; not applied.
