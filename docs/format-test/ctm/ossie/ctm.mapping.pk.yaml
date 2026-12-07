@@ -1,0 +1,270 @@
+# Variant of ctm.mapping.yaml for the reading contract's conformance check:
+# Source, Interpretation and Judgment are populated from their own tables'
+# primary keys (source.id, interpretation.id, judgment.id) instead of from
+# records.id filtered by records.kind, because records.id is a UNIQUE key, not
+# the primary key, and things identified by it are unavailable until Source
+# verifies declared unique keys. Record itself stays mapped from records.id.
+
+version: 0.3.0.dev0
+name: ctm_reading_mapping_pk
+ontology_ref:
+  name: ctm_reading
+  iri: ./ctm.ontology.yaml
+semantic_model_ref:
+  name: ctm_store
+  iri: ./ctm.semantic_model.yaml
+concept_mappings:
+- concept: Record
+  object_mappings:
+  - referent_mappings:
+    - relationship: id
+      expression: records.id
+- concept: Source
+  object_mappings:
+  - referent_mappings:
+    - relationship: id
+      expression: source.id
+- concept: Interpretation
+  object_mappings:
+  - referent_mappings:
+    - relationship: id
+      expression: interpretation.id
+- concept: Judgment
+  object_mappings:
+  - referent_mappings:
+    - relationship: id
+      expression: judgment.id
+  link_mappings:
+  - object_mapping:
+      referent_mappings:
+      - relationship: id
+        expression: judgment.id
+    children:
+    - relationship: outcome
+      object_mapping:
+        concept: Outcome
+        expression: judgment.outcome
+    - relationship: about
+      object_mapping:
+        concept: Source
+        referent_mappings:
+        - relationship: id
+          expression: judgment.subject
+- concept: Finding
+  object_mappings:
+  - referent_mappings:
+    - relationship: ref
+      expression: finding.ref
+  link_mappings:
+  - object_mapping:
+      referent_mappings:
+      - relationship: ref
+        expression: finding.ref
+    children:
+    - relationship: of_judgment
+      object_mapping:
+        concept: Judgment
+        referent_mappings:
+        - relationship: id
+          expression: finding.judgment
+    - relationship: outcome
+      object_mapping:
+        concept: Outcome
+        expression: finding.outcome
+- concept: SourceField
+  object_mappings:
+  - referent_mappings: &id001
+    - relationship: of_source
+      referent_mappings:
+      - relationship: id
+        expression: source_field.source
+    - relationship: name
+      expression: source_field.name
+  link_mappings:
+  - object_mapping:
+      referent_mappings: *id001
+    children:
+    - relationship: text
+      object_mapping:
+        concept: String
+        expression: source_field.text
+- concept: Span
+  object_mappings:
+  - referent_mappings:
+    - relationship: ref
+      expression: span.ref
+  link_mappings:
+  - object_mapping:
+      referent_mappings:
+      - relationship: ref
+        expression: span.ref
+    children:
+    - relationship: of_source
+      object_mapping:
+        concept: Source
+        referent_mappings:
+        - relationship: id
+          expression: span.source
+    - relationship: in_field
+      object_mapping:
+        concept: SourceField
+        referent_mappings:
+        - relationship: of_source
+          referent_mappings:
+          - relationship: id
+            expression: span.source
+        - relationship: name
+          expression: span.field
+    - relationship: start
+      object_mapping:
+        concept: Offset
+        expression: span.start_offset
+    - relationship: end
+      object_mapping:
+        concept: Offset
+        expression: span.end_offset
+- concept: Pair
+  object_mappings:
+  - referent_mappings:
+    - relationship: ref
+      expression: pair.ref
+- concept: Clause
+  object_mappings:
+  - referent_mappings:
+    - relationship: ref
+      expression: clause.ref
+- concept: Fact
+  object_mappings:
+  - referent_mappings:
+    - relationship: ref
+      expression: fact.ref
+- concept: Citation
+  object_mappings:
+  - referent_mappings:
+    - relationship: holder
+      referent_mappings:
+      - relationship: ref
+        expression: evidence.holder
+    - relationship: position
+      expression: evidence.position
+  link_mappings:
+  - object_mapping:
+      referent_mappings:
+      - relationship: holder
+        referent_mappings:
+        - relationship: ref
+          expression: evidence.holder WHERE ( evidence.span IS NOT NULL )
+      - relationship: position
+        expression: evidence.position WHERE ( evidence.span IS NOT NULL )
+    children:
+    - relationship: cites
+      object_mapping:
+        concept: Span
+        referent_mappings:
+        - relationship: ref
+          expression: evidence.span WHERE ( evidence.span IS NOT NULL )
+  - object_mapping:
+      referent_mappings:
+      - relationship: holder
+        referent_mappings:
+        - relationship: ref
+          expression: evidence.holder WHERE ( evidence.source IS NOT NULL )
+      - relationship: position
+        expression: evidence.position WHERE ( evidence.source IS NOT NULL )
+    children:
+    - relationship: cites
+      object_mapping:
+        concept: Source
+        referent_mappings:
+        - relationship: id
+          expression: evidence.source WHERE ( evidence.source IS NOT NULL )
+  - object_mapping:
+      referent_mappings:
+      - relationship: holder
+        referent_mappings:
+        - relationship: ref
+          expression: evidence.holder WHERE ( evidence.finding IS NOT NULL )
+      - relationship: position
+        expression: evidence.position WHERE ( evidence.finding IS NOT NULL )
+    children:
+    - relationship: cites
+      object_mapping:
+        concept: Finding
+        referent_mappings:
+        - relationship: ref
+          expression: evidence.finding WHERE ( evidence.finding IS NOT NULL )
+  - object_mapping:
+      referent_mappings:
+      - relationship: holder
+        referent_mappings:
+        - relationship: ref
+          expression: evidence.holder WHERE ( evidence.judgment IS NOT NULL )
+      - relationship: position
+        expression: evidence.position WHERE ( evidence.judgment IS NOT NULL )
+    children:
+    - relationship: cites
+      object_mapping:
+        concept: Judgment
+        referent_mappings:
+        - relationship: id
+          expression: evidence.judgment WHERE ( evidence.judgment IS NOT NULL )
+  - object_mapping:
+      referent_mappings:
+      - relationship: holder
+        referent_mappings:
+        - relationship: ref
+          expression: evidence.holder WHERE ( evidence.pair IS NOT NULL )
+      - relationship: position
+        expression: evidence.position WHERE ( evidence.pair IS NOT NULL )
+    children:
+    - relationship: cites
+      object_mapping:
+        concept: Pair
+        referent_mappings:
+        - relationship: ref
+          expression: evidence.pair WHERE ( evidence.pair IS NOT NULL )
+  - object_mapping:
+      referent_mappings:
+      - relationship: holder
+        referent_mappings:
+        - relationship: ref
+          expression: evidence.holder WHERE ( evidence.interpretation IS NOT NULL )
+      - relationship: position
+        expression: evidence.position WHERE ( evidence.interpretation IS NOT NULL )
+    children:
+    - relationship: cites
+      object_mapping:
+        concept: Interpretation
+        referent_mappings:
+        - relationship: id
+          expression: evidence.interpretation WHERE ( evidence.interpretation IS NOT NULL )
+  - object_mapping:
+      referent_mappings:
+      - relationship: holder
+        referent_mappings:
+        - relationship: ref
+          expression: evidence.holder WHERE ( evidence.clause IS NOT NULL )
+      - relationship: position
+        expression: evidence.position WHERE ( evidence.clause IS NOT NULL )
+    children:
+    - relationship: cites
+      object_mapping:
+        concept: Clause
+        referent_mappings:
+        - relationship: ref
+          expression: evidence.clause WHERE ( evidence.clause IS NOT NULL )
+  - object_mapping:
+      referent_mappings:
+      - relationship: holder
+        referent_mappings:
+        - relationship: ref
+          expression: evidence.holder WHERE ( evidence.fact IS NOT NULL )
+      - relationship: position
+        expression: evidence.position WHERE ( evidence.fact IS NOT NULL )
+    children:
+    - relationship: cites
+      object_mapping:
+        concept: Fact
+        referent_mappings:
+        - relationship: ref
+          expression: evidence.fact WHERE ( evidence.fact IS NOT NULL )
