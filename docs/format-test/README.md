@@ -48,7 +48,7 @@ The citation path of the worked example in the draft, over the local store `loca
 | Things | [ctm.ontology.yaml](ctm/ossie/ctm.ontology.yaml) | [ctm_reading.linkml.yaml](ctm/linkml/ctm_reading.linkml.yaml) |
 | Bridge | [ctm.mapping.yaml](ctm/ossie/ctm.mapping.yaml) | [ctm_map.transform.yaml](ctm/linkml/ctm_map.transform.yaml) |
 
-Both bridges were run. LinkML's with `linkml-map map-data --strict`; Ossie's with [ossie_eval.py](ossie_eval.py), a 120-line test evaluator written here because no Ossie tool evaluates mappings yet. Both produce the same populations: 384 sources, 1,074 interpretations, 4,199 judgments, 12,006 findings, 1,916 source fields, 7,037 spans, 15,973 citations (1,453 span, 2,615 source, 4,995 finding, 2,587 interpretation, 3,306 clause, 1,017 fact; matching SQL), and both reproduce the worked example: citation 0 of `…inclusion#inc.0` cites span `note:trec-2022-1@trec2022#s0`, [0, 62) in field `text`. The Ossie evaluator also traces each link to its row: that citation to evidence rowid 1295, the span's field to span rowid 1, resolved to the source field identified by (`note:trec-2022-1@trec2022`, `text`).
+Both bridges were run. LinkML's with `linkml-map map-data --strict`; Ossie's with [ossie_eval.py](ossie_eval.py), a small test evaluator written here because no Ossie tool evaluates mappings yet. Both produce the same populations: 384 sources, 1,074 interpretations, 4,199 judgments, 12,006 findings, 1,916 source fields, 7,037 spans, 15,973 citations (1,453 span, 2,615 source, 4,995 finding, 2,587 interpretation, 3,306 clause, 1,017 fact; matching SQL), and both reproduce the worked example: citation 0 of `…inclusion#inc.0` cites span `note:trec-2022-1@trec2022#s0`, [0, 62) in field `text`. The Ossie evaluator also traces each link to its row by primary key, as Source identifies rows: that citation to the `evidence` row (`…inc.0`, 0), the span's field to the `span` row `…#s0`, resolved to the source field identified by (`note:trec-2022-1@trec2022`, `text`). (A first version traced by rowid; replaced, since Source never identifies rows that way.)
 
 ### Scores
 
@@ -63,7 +63,7 @@ Both bridges were run. LinkML's with `linkml-map map-data --strict`; Ossie's wit
 | Text selector | **Native structure, tied by IRI, unit annotated.** `iri: oa:TextPositionSelector`, `oa:start`, `oa:end`; the field is a real reference; code points and the exclusive end are `ki:text_selector`. | **Same, weaker field binding.** `class_uri` and `slot_uri` to the same W3C terms; the field is two slots (above); unit annotated. |
 | Value constraints | **Native.** `requires` on value types (`Offset >= 0`, outcome values), shown as definitions. | **Native.** `minimum_value`, an enum. |
 | Checking | **Partial.** Field, relationship and role names are checked across documents; **an object of the wrong concept passes** (a `Pair` mapped into a role played by `Judgment` validated), and fields inside filtered expressions are not checked. KI must check role types itself. | **Partial.** Spec names are checked; data conformance was not tested. |
-| Running the bridge | **By a small evaluator.** Plain, optionally filtered field references translate to one SQL query per mapping path; links keep their rowids. | **Runs.** About 5 s for 52,239 records. |
+| Running the bridge | **By a small evaluator.** Plain, optionally filtered field references translate to one SQL query per mapping path; links keep the primary keys of the rows that back them. | **Runs.** About 5 s for 52,239 records. |
 
 ## Result
 
