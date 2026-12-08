@@ -5,7 +5,7 @@
  * that back it. Nothing here is inferred: each sentence is the reading's own
  * verbalisation, filled with recorded values.
  */
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   isThingRef, type ReadingBacking, type ReadingCatalogue, type ReadingCell, type ReadingClient, type ReadingConcept,
   type ReadingCount, type ReadingLink, type ReadingRelationship, type ReadingSummary, type ReadingValue, type Thing, type ThingRef,
@@ -216,14 +216,18 @@ function Sentence({ parts, self, values, onOpen }: {
 
 // ---- The Reader: one thing --------------------------------------------------------
 
-export function ThingDetails({ client, reading, subject, concepts, relationships, onOpen, onOpenRow, readRecord }: {
+export function ThingDetails({ client, reading, subject, concepts, relationships, onOpen, onOpenRow, readRecord, onLoaded }: {
   client: ReadingClient; reading: ReadingSummary; subject: ThingSubject;
   concepts: Map<string, ReadingConcept> | undefined; relationships: Map<string, ReadingRelationship> | undefined;
   onOpen: (subject: ThingSubject) => void; onOpenRow: (backing: ReadingBacking) => void;
   readRecord: (recordId: string, signal: AbortSignal) => Promise<SourceRecord>;
+  /** The thing as read, or null while it is not: the Reader's actions place its rows. */
+  onLoaded: (thing: Thing | null) => void;
 }) {
   const load = useCallback((signal: AbortSignal) => client.thing(reading.reading_id, subject.id, signal), [client, reading.reading_id, subject.id]);
   const result = useSourceRead(load);
+  const loaded = result?.data ?? null;
+  useEffect(() => { onLoaded(loaded); return () => onLoaded(null); }, [loaded, onLoaded]);
   if (result?.error) return <Problem error={result.error} onRetry={result.retry} />;
   const thing = result?.data;
   if (!thing || !relationships) return <Loading />;
