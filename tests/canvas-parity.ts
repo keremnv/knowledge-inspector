@@ -3,13 +3,13 @@
 import { expect, type Page } from '@playwright/test';
 import { chooseSourceTable, pickCanvasMark } from './source-navigation';
 import { nameBy } from './menu';
-export type CanvasContext = 'source' | 'world' | 'schema';
+export type CanvasContext = 'source' | 'schema';
 export const sourceReader = (page: Page) => page.locator('#source-reader > .motion-swap > .motion-swap__is');
 export const sourceTable = (page: Page) => page.locator('#source-tables .source-table-slot > .motion-swap > .motion-swap__is');
 
 export async function canvasState(page: Page, context: CanvasContext = 'source') {
   return page.evaluate((context) => {
-    const g = (window as any)[({ source: '__sourceFieldGraph', world: '__worldFieldGraph', schema: '__sourceSchemaGraph' } as Record<string, string>)[context]];
+    const g = (window as any)[({ source: '__sourceFieldGraph', schema: '__sourceSchemaGraph' } as Record<string, string>)[context]];
     if (!g) return { nodes: [], edges: [], zoom: 1, camera: [], contact: null };
     const path = (id: string) => g.context.element.getElement(id)?.getShape('key')?.attributes?.d;
     return {
@@ -32,7 +32,7 @@ export async function canvasRest(page: Page, context: CanvasContext = 'source', 
     let last = '', still = 0;
     const start = performance.now();
     const tick = () => {
-      const g = (window as any)[({ source: '__sourceFieldGraph', world: '__worldFieldGraph', schema: '__sourceSchemaGraph' } as Record<string, string>)[context]];
+      const g = (window as any)[({ source: '__sourceFieldGraph', schema: '__sourceSchemaGraph' } as Record<string, string>)[context]];
       const snapshot = JSON.stringify([g?.getZoom(), g?.getCanvas().getCamera().getPosition(),
         g?.getNodeData().map((n: any) => [n.id, n.style.x, n.style.y, n.style.size, n.style.opacity]),
         g?.getEdgeData().map((e: any) => [e.id, e.style.labelOpacity, e.style.labelOffsetX, e.style.labelOffsetY,
@@ -49,7 +49,7 @@ export async function canvasRest(page: Page, context: CanvasContext = 'source', 
 }
 export async function canvasPoint(page: Page, id: string, label = false, context: CanvasContext = 'source') {
   return page.evaluate(({ id, label, context }) => {
-    const g = (window as any)[({ source: '__sourceFieldGraph', world: '__worldFieldGraph', schema: '__sourceSchemaGraph' } as Record<string, string>)[context]];
+    const g = (window as any)[({ source: '__sourceFieldGraph', schema: '__sourceSchemaGraph' } as Record<string, string>)[context]];
     let at = g.getElementPosition(id);
     if (label) {
       const box = g.context.element.getElement(id).getShape('label').getRenderBounds();
@@ -61,7 +61,7 @@ export async function canvasPoint(page: Page, id: string, label = false, context
 }
 export async function closeCanvasDocks(page: Page, context: CanvasContext = 'source') {
   for (const panel of ['reader', 'tables']) {
-    const overlay = page.locator(`[data-overlay="${context === 'world' ? 'world' : 'source'}-${panel}"]`);
+    const overlay = page.locator(`[data-overlay="source-${panel}"]`);
     if (await overlay.evaluate((el) => el.classList.contains('is-open'))) {
       await overlay.locator('.motion-swap__is').getByRole('button', { name: 'close', exact: true }).first().click();
     }
@@ -112,28 +112,6 @@ export class SourceCanvasDriver {
   }
   async selectRecord() { await pickCanvasMark(this.page, (list) => list.locator('[data-field-record]').filter({ hasText: 'Evil Walks' }).first()); }
   async hideConnection() { await this.reader().getByRole('button', { name: 'hide connection', exact: true }).click(); }
-}
-export class ReadingCanvasDriver {
-  readonly context = 'world' as const;
-  readonly recordId = 'track:10';
-  constructor(readonly page: Page, readonly origin: string) {}
-  reader() { return this.page.locator('#world-reader .motion-swap__is'); }
-  async place() {
-    await this.page.goto(`${this.origin}/world`);
-    const finder = this.page.getByRole('combobox', { name: 'Find a referent or field occurrence' });
-    await finder.fill(this.recordId);
-    await expect(this.page.getByRole('option').first()).toBeVisible(); await finder.press('Enter');
-    await canvasRest(this.page, this.context, 1);
-  }
-  async connect() {
-    await this.reader().locator('.gm__list button').filter({ hasText: 'track_on_album' }).first().click();
-    await canvasRest(this.page, this.context, 2);
-  }
-  async selectRecord() {
-    const finder = this.page.getByRole('combobox', { name: 'Find a referent or field occurrence' });
-    await finder.fill(this.recordId);
-    await expect(this.page.getByRole('option').first()).toBeVisible(); await finder.press('Enter');
-  }
 }
 /**
  * The Reader's declared references wait behind a closed disclosure (the owner

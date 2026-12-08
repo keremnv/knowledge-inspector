@@ -1,15 +1,10 @@
-# Chinook: what the database stores, and one reader's interpretation of it
+# Chinook: what the database stores, and one reader's reading of it
 
-Two demonstrations over the same real, independently published SQLite file:
+The pinned sample for Knowledge Inspector, a real, independently published SQLite file:
 
-| | Structural room — `/sqlite` | Conceptual room — `/` |
-|---|---|---|
-| Adapter | `adapters/sqlite/server.py` | `adapters/world/server.py` + `declaration.json` |
-| Shows | Tables, views, columns, declared keys, foreign keys and paged rows, exactly as stored | Three relations a **reader** chose to name, over records the file already holds |
-| Reads the file | By reference, opened read-only on every request | Once, at startup, into a private read-only snapshot |
-| Meaning | None added: no entity, relation or status is inferred | The reader's declaration, attributed as such in the UI and API |
-
-The database's author wrote neither declaration in this directory. Serving one does not make it true; it makes a reading inspectable against the rows it reads.
+- **Source** (`ki open`): the tables, records, keys and references exactly as stored, from a private read-only capture.
+- **A reading** (`ki open … --reading docs/format-test/chinook/ossie`): an Apache Ossie ontology and mapping, written for this repository, that names Chinook's artists, albums, tracks, playlists and invoices and says how each is made from rows. The database's author did not write it. Serving it does not make it true; it makes it inspectable against the rows it reads ([reading contract](../../docs/READING_CONTRACT.md)).
+- **The structural page** (`/sqlite`, development only): `adapters/sqlite/server.py` reads the file by reference on every request.
 
 ## Dataset and licence
 
@@ -82,99 +77,28 @@ python3 examples/chinook/prepare.py --verify        # any time: hash, size, mtim
 ## Run
 
 ```bash
-python3 examples/chinook/run.py            # upstream file: both rooms
-python3 examples/chinook/run.py --view     # the view copy and its reading (after --view-copy)
+ki open examples/chinook/data/Chinook_Sqlite.sqlite
+ki open examples/chinook/data/Chinook_Sqlite.sqlite --reading docs/format-test/chinook/ossie   # with the reading (needs PyYAML)
 ```
 
-This starts three processes, and Ctrl-C stops all of them:
-- the structural adapter on `127.0.0.1:8149`;
-- the conceptual adapter on `127.0.0.1:8139`;
-- Vite on `127.0.0.1:5173`, with `/sqlite/*` proxied to 8149 and `/world/*` to 8139.
+From a checkout without the wheel, `python3 bin/ki open …` does the same once the frontend is built (see [Build and develop](../../docs/BUILD_AND_DEVELOPMENT.md)).
 
-If a port is already taken, choose others with `--structural-port` and `--world-port`.
+With the reading, switch the tables dock to `chinook_reading`: 275 artists, 347 albums, 3,503 tracks, 18 playlists, 412 invoices, 2,240 invoice lines and 8 employees. Open Album 1: "this is titled For Those About To Rock We Salute You", "this is listed under AC/DC"; AC/DC has two albums listed under it, each read from its `Album` row, and the `Artist` row says it is AC/DC in the reading.
 
-Then open:
-- **Structure:** <http://127.0.0.1:5173/sqlite>
-- **Reading:** <http://127.0.0.1:5173/>
-
-The same, by hand, in three terminals:
+## The structural page
 
 ```bash
-python3 adapters/sqlite/server.py --db examples/chinook/data/Chinook_Sqlite.sqlite --port 8149
-python3 adapters/world/server.py --db examples/chinook/data/Chinook_Sqlite.sqlite \
-  --declaration examples/chinook/declaration.json --port 8139
-VITE_SQLITE_TARGET=http://127.0.0.1:8149 VITE_WORLD_TARGET=http://127.0.0.1:8139 npm run dev
+python3 adapters/sqlite/server.py --db examples/chinook/data/Chinook_Sqlite.sqlite
+VITE_SQLITE_TARGET=http://127.0.0.1:8139 npm run dev     # then open http://127.0.0.1:5173/sqlite
 ```
 
-**The two adapters read the file differently, on purpose.**
-- **Structural adapter.** It opens the file read-only for every request, so it always shows the file as it is now. The SHA-256 in its header was taken once, at startup.
-- **Conceptual adapter.** It copies the file once at startup, using SQLite's online backup from a read-only connection, into a private temporary snapshot, then validates and serves only that snapshot. Its World id, `chinook:<snapshot-fingerprint>+<declaration-digest>`, names that snapshot and that declaration. The first half is a fingerprint of the snapshot, so it is **not** the file's SHA-256 prefix (see `docs/SNAPSHOT_CONSISTENCY.md`). Restarting re-reads the file.
-
-## Demo A — the structural room
-
-Open `/sqlite`. Expected:
+The structural adapter opens the file read-only for every request, so it always shows the file as it is now. The SHA-256 in its header was taken once, at startup. Expected:
 
 1. **Header:** `Chinook_Sqlite.sqlite`, `SHA-256 bdf635be6985…`, `11 tables · 0 views`. Album opens first: primary key `AlbumId`, foreign key `ArtistId → Artist (ArtistId)`, and "Record keys verified for structural navigation. Row order: declared key."
 2. **Track:** three foreign keys (`MediaTypeId`, `GenreId`, `AlbumId`). Row 2, *Balls to the Wall*, shows `Composer` as `NULL`, and `UnitPrice` `0.99`, as stored.
 3. **PlaylistTrack** (the joining table): primary key `PlaylistId + TrackId`, verified, so its rows page in key order: `1–50 of 8715`.
 4. **InvoiceLine:** two foreign keys. **Next** shows `51–100 of 2240`.
 5. **A foreign-key link,** such as `TrackId → Track (TrackId)`, opens the **table** at its first row. Its tooltip says so: "table-level; does not follow to the referenced record".
-
-Column types (`NVARCHAR(160)`, `NUMERIC(10,2)`, …) are served by `GET /sqlite/schema` but not displayed on the structural page. The reading's relation reader prints each scalar role's declared type with SQLite's affinity for it, for example `declared NUMERIC(10,2) · numeric affinity`; neither says what a given row holds (prices here are stored as REAL). To see the structural types:
-
-```bash
-curl -s http://127.0.0.1:5173/sqlite/schema | python3 -m json.tool | less
-curl -s "http://127.0.0.1:5173/sqlite/rows?table=Track&limit=2&offset=1"
-```
-
-## Demo B — the reader's interpretation
-
-`declaration.json` is a version-1 external declaration, validated by the unchanged generic adapter.
-
-**Four entity kinds,** each keyed by its table's verified primary key:
-
-| Kind | Source | Key | Label column |
-|---|---|---|---|
-| `artist` | `Artist` | `ArtistId` | `Name`, declared by the reader |
-| `album` | `Album` | `AlbumId` | `Title`, declared by the reader |
-| `track` | `Track` | `TrackId` | `Name`, declared by the reader |
-| `invoice` | `Invoice` | `InvoiceId` | none declared: the adapter's default (the first key column) stands in. The reading descriptor says so (`label_column_source: "adapter_default"`) |
-
-**Three relations,** each over a foreign key the file declares:
-
-| Relation | Source (key) | Roles |
-|---|---|---|
-| `album_listed_under_artist` | `Album` (`AlbumId`) | `album`, `artist` |
-| `track_on_album` | `Track` (`TrackId`) | `track`, `album`, plus scalars `composer`, `milliseconds`, `unit_price` |
-| `invoice_line_track` | `InvoiceLine` (`InvoiceLineId`) | `invoice`, `track`, plus scalars `unit_price`, `quantity` |
-
-Each description says what the rows support and what they do not. In particular, an invoice line is not described as payment, delivery, ownership or endorsement. **No origin, occurrence state, completeness or governance is declared,** and none is shown.
-
-Open `/`:
-
-1. **Header:** `chinook:c5dd7d78cbcc+06e00058e119`, with no revision: revision 1 is the generic adapter's default, which this verified reading does not print as if the database had recorded it (the API still reports it, and the "Adapter compatibility values" note says so). The vocabulary graph shows the four kinds and three relations.
-2. **Expand "Reading attribution"** in the table dock. It shows:
-   - "This World is a reading through an external reader declaration";
-   - the declaration digest `06e00058e119869b92667a6c8526b00ed2daaec3cae5a605062f88d7c3a7d4f5`;
-   - the reader's note, verbatim;
-   - "Structural checks establish source addressability, not semantic correctness, human authorship or producer endorsement".
-3. **Open `track_on_album`** (3,503 rows) and click the row whose first cell is `10`. The reader shows:
-   - roles: track *Evil Walks*, album *For Those About To Rock We Salute You*, composer *Angus Young, Malcolm Young, Brian Johnson*, milliseconds `263497`, unit_price `0.99`;
-   - **grounded by** SQLite, `row TrackId=10 in Track`;
-   - `origins · unstated`, and no status chip.
-   The catalogue dock says "Reading attribution · reader-declared interpretation" before anything is opened, and each reader panel repeats "Reader-declared interpretation" once. It says only what the descriptor establishes.
-4. **Expand "Relation reading attribution"** in the reader. It shows each declared role mapped to its source column, the reader's description, "No construction origin declared.", "No occurrence state declared." and the digest.
-5. **Click the album** to travel to `album:1`. The album's own source row is `row AlbumId=1 in Album`. Under "occurrences mentioning this referent", `track_on_album` lists ten occurrences (`track_on_album:1`, `:6` … `:14`), each with its own composer, milliseconds and unit_price. Those values are stated by each occurrence, not recorded as properties of the album, and each id opens its occurrence. Under "expand through", `track_on_album 10` places the ten tracks on the field; `invoice_line_track` is not offered, because no recorded occurrence in this reading mentions the album.
-
-Under "Source metadata", SOURCE grounding names the stored row (`Track:TrackId=10`, key `{"TrackId": 10}`) and the raw reference values with their SQLite storage class. It cites the SQLite record; the declaration is not a source.
-
-The same through the API:
-
-```bash
-curl -s http://127.0.0.1:5173/world/overview | python3 -m json.tool          # .reading
-curl -s "http://127.0.0.1:5173/world/assertion?id=track_on_album:10" | python3 -m json.tool
-sqlite3 -readonly examples/chinook/data/Chinook_Sqlite.sqlite "SELECT * FROM Track WHERE TrackId = 10"
-```
 
 ## Optional — a SQL view, in a copy
 
@@ -183,34 +107,25 @@ sqlite3 -readonly examples/chinook/data/Chinook_Sqlite.sqlite "SELECT * FROM Tra
 - **What it doesn't do:** no filtering, no aggregation, no computed values.
 - **Disclosure:** the statement itself carries "NOT part of upstream Chinook", so SQLite stores that disclosure with the view.
 
-`prepare.py --view-copy` applies it to `data/Chinook_Sqlite.with-view.sqlite`, a separate file with its own SHA-256 (`58997c8b6c08…` with SQLite 3.51.1; measured, not guaranteed across SQLite versions). It then re-checks that the upstream file is unchanged. **The copy is not the upstream artifact,** and its World id differs.
+`prepare.py --view-copy` applies it to `data/Chinook_Sqlite.with-view.sqlite`, a separate file with its own SHA-256 (`58997c8b6c08…` with SQLite 3.51.1; measured, not guaranteed across SQLite versions). It then re-checks that the upstream file is unchanged. **The copy is not the upstream artifact,** and its capture digest differs.
 
-`declaration-view.json` reads the view as `invoice_line_with_recorded_customer`:
-- **Roles:** invoice, customer, track, unit_price, quantity.
-- **Key:** `InvoiceLineId`, unique in the view's 2,240 rows.
-- **Validation:** the unchanged adapter validated the key and every reference.
-
-With `run.py --view`:
-- **Structural room:** 11 tables and 1 view. The view is "SQL VIEW … Table-only records: no durable per-row identity is inferred". Views get no row identity there.
-- **Conceptual room:** for line 1, grounding reads "output of view InvoiceLineCustomer for InvoiceLineId=1 — defined, not stored". "Source metadata" shows the full SQL definition, including the disclosure, and "lineage (source-reported): not recorded". The adapter cites the definition; it does not claim a certified lineage to the joined rows.
+Opened with `ki open`, the view `InvoiceLineCustomer` is listed with the tables and its rows can be read, but it is table-only: a view has no stored key, so its rows are not records and nothing links to them.
 
 ## Tests
 
 ```bash
-python3 examples/chinook/test_chinook.py                      # 19 backend checks, real adapters
-PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome \
-  npx playwright test tests/chinook-live.spec.ts              # both rooms, real browser
+python3 examples/chinook/test_chinook.py      # the pinned file, the view copy and the structural adapter
+python3 -m unittest adapters.reading.test_reading -v   # includes the reading's conformance items over Chinook
 ```
 
-- Both suites skip unless `prepare.py --view-copy` has run.
-- Both check that the prepared files' SHA-256, modification time and sidecar set are unchanged after the adapters have read them.
-- `KI_CHINOOK_SHOTS=<dir>` makes the browser spec save its walkthrough screenshots.
+- Both skip what needs the prepared files until `prepare.py --view-copy` has run.
+- They check that the prepared files' SHA-256, modification time and sidecar set are unchanged after being read.
+- The Source browser suite (`npx playwright test -c playwright.source.config.ts`) uses the same files.
 
 ## Files
 
 - `prepare.py`: pinned download or local verification, `--verify`, `--view-copy`.
-- `run.py`: both adapters and Vite, with one Ctrl-C.
-- `declaration.json`: the reader's reading of the upstream file.
-- `declaration-view.json` and `views/invoice_line_customer.sql`: the view variant.
-- `test_chinook.py`: backend checks.
+- `views/invoice_line_customer.sql`: the view variant.
+- `test_chinook.py`: checks of the files and the structural adapter.
 - `data/`: prepared files (gitignored).
+- The reading lives with the format test: `docs/format-test/chinook/ossie/`.

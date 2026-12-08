@@ -557,3 +557,15 @@ Roadmap item 15, step 3, first part: the reading level in the Source workspace (
 Second part, next: removing the World page and the `/world/*` adapter.
 
 **Status.** Applied.
+
+## 2026-12-08 · World removed
+
+Roadmap item 15, step 3, second part. With readings served over Source's capture and shown in the Source workspace, the World page and its `/world/*` adapter had no remaining use, and no producer of `/world/*` was known (reading contract §5).
+
+- **Removed:** the World page and the frontend modules only it used; `adapters/world`; the `expedition` and `knowledge-flow` examples and Chinook's World declarations and launcher; the World browser tests (none ran in CI) and the World half of the canvas parity test; the `/world/` development proxy and `VITE_INSPECTOR_ENTRY`.
+- **Every path but the development pages (`/sqlite`, `/controls`, `/icon-preview`) opens the Source workspace,** in development as in the installed application.
+- **Kept:** the shared canvas and Reader engine in `src/world`, with its World names, until the architecture item (10) moves and renames it; the structural `/sqlite` page and its adapter.
+- **World's stylesheets stay, loaded first, as before.** The World page was imported on every page, so Source came to rely on rules in `WorldPage.css`, `WorldCanvas.css` and `ProblemNotice.css` and on their place in the cascade (removing them ran "Album" and "table" together in the catalogue's accessible names). `src/world/worldStyles.ts` loads them in the World page's order; computed styles of the catalogue, a table and a record match `main` element for element. Sorting the rules Source uses into its own sheets is part of item 10.
+- **History stays in git.** Earlier entries here, the traversal review and the performance notes describe World as it was.
+
+**Status.** Applied.

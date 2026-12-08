@@ -1,273 +1,28 @@
-# Read-plane API contract
+# API contract
 
-The Knowledge Inspector is a read-only UI. A compatible backend serves JSON
-over HTTP on the same origin (in development, Vite proxies `/world/*` to
-`VITE_WORLD_TARGET`, default `http://127.0.0.1:8139`). There are no writes:
-no route to write to, and the UI issues only `GET` requests.
+Knowledge Inspector is read-only: every route below is a `GET`, and nothing
+writes to the store or to the service. `ki open` serves two contracts from one
+local service, on the same origin as the interface:
 
-The executable shape reference is `src/api/world.ts`. Where this document
-and that file disagree, that file wins.
+- **Source** (`/source/v1/*`, below): a private capture of one SQLite database,
+  its tables, records, keys and references, exactly as stored.
+- **Readings** (`/reading/v1/*`, [docs/READING_CONTRACT.md](docs/READING_CONTRACT.md)):
+  what the tables mean, under an Apache Ossie reading given with `--reading`,
+  evaluated over the same capture.
 
-## Auth
+The `/sqlite/*` routes of `adapters/sqlite/server.py` serve only the `/sqlite`
+development page. The World contract (`/world/*`) and its adapter were removed
+on 2026-12-08, replaced by readings (roadmap item 15); they remain in the git
+history.
 
-- Requests carry `Authorization: Bearer <token>` when a token is available.
-- The token is read from the URL: the query of `#/world?apiToken=...`, or
-  the page query `?apiToken=...`.
-- Dev builds default to `devtoken` on localhost hostnames only; nothing is
-  ever invented for non-local origins.
-
-## Errors
-
-Failures return an object with an `error` string. The UI maps status codes
-to user-facing notices: 401 refresh-the-link, 403 access denied, 404 gone,
-429 back off, 5xx retry-or-check-terminal. A non-JSON body is still a
-failure worth reporting.
-
-One 503 is contractual: the generic conceptual adapter serves a private
-startup snapshot (KI-003); if that snapshot becomes unavailable it answers
-every `/world/*` read with `503 {"error": "world_snapshot_lost"}`. It never
-falls back to the live producer file, never recreates a snapshot under the
-same World identity, and never substitutes an empty World.
-
-## Conventions
-
-- Collections paginate with `limit` / `offset` and report `total`.
-- Identifiers are opaque strings; labels are human-readable or null.
-- `origin` is a scalar compatibility summary; `origins` carries every
-  support-path origin. Prefer `origins` where present. The generic SQLite
-  world sends `origin: "UNSTATED"` (with `origins` omitted or empty) when
-  the reader declared no construction origin — a documented placeholder
-  that claims nothing, never a recorded value.
-- A missing completeness receipt is `null`, distinct from a recorded
-  `UNKNOWN` status.
-
-The generic SQLite adapter projects reference roles using the verified
-target's canonical directory ID. `/world/referent`, `/world/expand` and
-`/world/rows?subject=` require an exact ID from `/world/referents`; a
-noncanonical alias returns 404 with an explicit canonical-ID diagnostic.
-`/world/labels` returns null for such an alias. This policy does not change
-the identifier codec or impose alias behavior on other backends.
-Assertion SOURCE grounding additionally discloses original participant
-values and SQLite storage classes in `detail.reference_participants`.
-See the generic reference contract.
-
-## Endpoints
-
-- `GET /world/overview` — snapshot identity and counts: `world_id`,
-  `revision`, optional `contract` / `governance` / authority identities,
-  `relations` / `referents` / `assertions` counts, `origins` histogram,
-  `stale[]`, `incomplete[]`, `demand` (`purpose.statement`, `obligations`,
-  `demanded`) or null, `governed_obligations` counts or null.
-- `GET /world/schema` — `{ relations[] }`. Each relation: `name`,
-  `description|null`, `mode` (`BASE` | `DERIVED`), `arity`,
-  `referent_arity`, `roles[]` (`name`, `type`, `type_basis?`, `declared_type?`,
-  `column?`, `referent`, `kinds?`), `count`, `stale`, `origins[]`, `scope`
-  (`WORLD` | `PURPOSE` | null), `completeness|null`
-  (`status`, `universe`, `current`, `known_gaps`), optional `derivation`
-  (`state?`, `inputs[]`).
-  For a scalar role the generic SQLite adapter sets `type_basis:
-  "sqlite_affinity"`: `type` is the column's SQLite type affinity (`INTEGER`,
-  `REAL`, `TEXT`, `NUMERIC`, `BLOB`, by SQLite's own rules) and
-  `declared_type` is the column type as declared (`NUMERIC(10,2)`; `""` when
-  none). Neither says what a given row holds: a NUMERIC column can store an
-  INTEGER, REAL, TEXT or BLOB, and `DATETIME` is only a declaration (affinity
-  NUMERIC), usually holding text. No temporal or decimal type is ever
-  reported, and values are never converted. The per-row storage class is in
-  the assertion's source grounding (`detail.scalar_storage`, keyed by source
-  column). Without `type_basis`, `type` keeps the producer's own meaning.
-- `GET /world/referents` — the entity directory:
-  `{ referents[{id, label|null}], total, truncated }`. When `truncated` is
-  true the UI must ask the plane instead of filtering locally.
-- `GET /world/labels?ids=a,b` — `{ labels: { id: label|null } }`. A lookup
-  for ids the directory did not carry, not a search. The generic adapter
-  retains this legacy comma-list form for IDs without raw commas. It also
-  accepts separately URL-encoded repeated parameters, `?id=a&id=b`, where
-  each decoded `id` is one complete opaque identifier, including namespace
-  commas. Do not combine `id` and `ids` (400). Legacy `ids` splits after URL
-  decoding, so encoding a namespace comma does not disambiguate that form.
-  The frontend keeps legacy `ids` for comma-free batches and uses repeated
-  `id` for the whole batch if any ID contains a raw comma. Key components
-  already escaped by the identifier codec remain opaque; apply ordinary
-  URL transport encoding once to the complete ID, without decoding it first.
-  Requested IDs retain spelling and order; unknown or noncanonical IDs map
-  to null under their complete original keys. No identity is normalized.
-- `GET /world/search?q=&limit=` — `{ results[{kind, id, label|null}] }`.
-  `kind` is the result category: referent candidates use `"referent"`, not
-  the source entity namespace. The generic adapter preserves IDs and labels
-  and supplies that category, with the source namespace as optional
-  `entity_kind` detail. Existing producers using `"referent"` remain
-  compatible; the finder continues to exclude other result categories.
-  Substring candidates are not a claim about which was meant.
-- `GET /world/referent?id=` — one entity: `id`, `label`, `grounding[]`,
-  `fields[]` (`relation`, `role`, `value`, `assertion_id`, `origin`,
-  `origins?`, `occurrence_state?`), `relations[]` (`name`, `arity`, `mode`, `stale`, `count`).
-  The per-relation counts answer "what would this expansion cost" before it
-  is drawn. A relation with `count: 0` is a count of zero matching occurrences
-  *in this reading*, not a statement that none could exist; the reader lists
-  it as such and offers no expansion for it.
-
-  **`fields[]` are occurrences' scalars, not referent properties.** Each entry
-  belongs to the occurrence named by its `assertion_id` and carries that
-  occurrence's relation, named role, recorded value (including null, zero and
-  empty string), `origin`/`origins` and supplied `occurrence_state`. An
-  occurrence can mention several referents and still has one identity; its
-  scalar values are not attributes of any of them, and no ownership is
-  inferred from a relation's or role's name. Optional `referent_roles[]`
-  names the role(s) of that occurrence this referent fills, in declared order
-  (more than one for a self-relation). Absent means the producer did not say:
-  never derive it from an id. Referent-level data is only `id`, `label` and
-  `grounding[]` (the referent's own source row).
-
-  The generic adapter samples up to 100 occurrences per relation; one
-  occurrence may supply several scalar fields. The reader groups fields by
-  relation, then occurrence, then role, compares distinct field assertion IDs
-  with the relation's full count and discloses an incomplete preview without
-  inventing a completeness receipt. Full expansion remains available.
-- `GET /world/expand?id=&relation=&limit=` — tuples of one relation
-  mentioning one entity: `{ relation, arity, roles, tuples[] }`.
-- `GET /world/rows?relation=&limit=&offset=&search=&order=&desc=&subject=` —
-  a window of one relation's extension:
-  `{ relation, mode, stale, total, offset, roles, rows[] }`. Ordering is the
-  database's: the UI never client-sorts a windowed table. `subject` narrows
-  the extension to one entity's tuples. Each row: `assertion_id`, `origin`,
-  `origins?`, optional `occurrence_state` (present only where the source
-  supplied one; never substituted from `assertion_state`), `values` keyed
-  by role name. Pagination: `limit` defaults to 200 and is clamped to a
-  1000-row ceiling; `offset` defaults to 0. A present `limit` below 1, a
-  negative `offset`, or a non-integer value for either is a 400, and
-  `offset` reports the effective offset used.
-- `GET /world/assertion?id=` — one fact: the row plus `relation`, `mode`,
-  `arity`, `roles`, `assertion_state`, optional `occurrence_state`,
-  `created_revision`,
-  `relation_stale`, `completeness`, `grounding[]`, `warrant`
-  (`commitment_id`, origins, `created_revision`, `bases[]`),
-  `commitment_id`, `candidate_for[]`, `governing_obligations[]`,
-  `candidate_assessments[]`, optional `derivation.inputs[]`. The generic adapter
-  adds `detail.scalar_storage` (source column → SQLite storage class of this
-  row's value) beside `detail.reference_participants` in its SOURCE grounding.
-- `GET /world/derivation?relation=` — the computation around one relation:
-  `relation`, `mode`, `rests_on` and `supports` adjacency over the whole
-  closure, `nodes{}`, and `run|null` (`sql`, `state`,
-  `definition_revision`, `last_run_world_revision`,
-  `output_cardinality`, `last_error`, per-input
-  `relation` / `declared` / `version_at_run` / `count_at_run` /
-  `version_now` / `count_now` / `moved`). Adjacency, not a nested tree: a
-  relation can sit at more than one place in the closure.
-- `GET /world/support?id=` — tuple-level drill-down for a derived fact:
-  `assertion_id`, `relation`, `derived`, `referents[]`, and per-input
-  `relation` / `mode` / `stale` / `count` / `matched` / `roles` / `tuples[]`
-  with `mentions`. Candidates (input tuples mentioning the same entities),
-  never recorded row lineage: derivation is recorded per relation.
-- `GET /world/demand` — `{ demand|null }`: the legacy purpose frontier.
-  `purpose.statement`, `rule|null`, `demanded`, tuple-level `obligations[]`
-  (`relation`, `values`, `demanded_by`, `state`, `assertion_id`,
-  `record_id?`, `reason?`, `grounding_ref?`), and relation-level
-  `requirements[]` (`name`, `kind`, `relation|null`, `note`, `failures`).
-- `GET /world/obligations` — durable governed questions:
-  `{ contract, governance, obligations[] }` with per-obligation
-  `obligation_id`, `question`, `state`, contract identity, candidate links,
-  and optional `resolution`.
-- `GET /world/obligation?obligation_id=` — one governed question inspected:
-  full candidates with commitments, warrants, grounding and assessments,
-  adjudications, and contract/governance/authority context. Null where the
-  backend has no such obligation.
-
-## Grounding shape
-
-Each grounding: `kind`, `reference`, and optional `native_handle`,
-`native_location`, `provider`, `source_revision`, `construction_method`,
-`construction_origin`, `detail`, `detail_text`. The assertion reader shows
-`SOURCE` handles and locations, with an expandable disclosure of supplied
-source metadata, including SQL definitions and source-reported lineage
-qualifications. Missing fields remain absent; `WORLD` groundings contribute methods.
-
-## Compatibility guidance
-
-- A backend may omit `demand`, `obligations`, scope, or authority
-  documents; the UI treats absence as absence, never as a negative claim.
-- A backend must not invent `WORLD` scope where no admission document was
-  recorded: report `null`.
-- Keep `MAX_ROWS`-style ceilings server-side; the UI pages and never wants
-  a whole extension in one response.
-
-## Optional reading attribution
-
-`/world/overview` may add `reading: WorldReading` (see `src/api/world.ts`).
-Its initial `interpretation_source: "external_reader_declaration"` identifies a
-known external input channel, not a human author or producer endorsement.
-`declaration_digest` is the existing full semantic SHA-256, computed from the
-actual declaration, excluding `world.*`. `reader_note` is nullable declaration
-wording. Filtered `entities` and `relations` identify declared namespaces, label
-selection, keys, conceptual names, descriptions, role/column/target mappings and
-SQLite source name/type. An entity's `label_column_source` is `"declared"` when
-the declaration names `label_column` and `"adapter_default"` when it names none
-and the first key column stands in; absent from older adapters, which say
-nothing either way. It is disclosure only: the digest, identities and labels
-do not change. Nullable relation `origin` and `occurrence_state` mean
-no value declared; supplied values remain unchanged. Source existence is checked
-against SQLite, but successful validation does not establish semantic correctness.
-
-`adapter: "generic_sqlite_v1"` identifies the existing compatibility defaults:
-revision/created_revision 1, BASE, stale false, assertion_state UNKNOWN,
-commitment IDs echoing assertion IDs, empty warrant bases/candidate collections,
-and absent scope/completeness/governance/demand. These do not establish evidence
-or negative decisions. Source grounding remains separate from warrants.
-
-The API reports these values exactly as before. A consumer decides how to
-display them: the reference UI does not print revision 1 or BASE mode (in the
-World header, catalogue, table bars and readers) when, and only when, this
-descriptor is verified, because there they are the adapter's and not
-something the producer recorded. A different revision or mode is printed, and a
-World without the verified descriptor prints its revision and mode as recorded;
-neither an id prefix, a revision number nor the word BASE is evidence of the
-bridge. The "Adapter compatibility values" disclosure says this in the UI.
-
-Scalar values are served exactly as the World supplies them: JSON `null` is a
-null value, `""` is the empty string, `0` is zero, and a key absent from
-`values` was not sent. Whether a null is a SQLite NULL, or a value was ever
-stored, is not said by the value; a World that is a verified generic SQLite
-reading says it in its source grounding (`scalar_storage`), and the
-reference UI makes no storage claim from a value, an id prefix or a revision.
-It marks the first two, whitespace-only text and an unsent value so that none
-can be read as another (`NULL`, `""`, a quoted whitespace string, `not
-supplied`), names each marker for assistive technology ("null value supplied
-by the World", "empty string value", "whitespace-only text, N characters",
-"value not supplied by the API"), and prints every other value as sent. Text
-that would read as a marker (`null`, `NULL`, `not supplied`, `—`) or that
-starts or ends with a quote character is printed quoted (`"NULL"`, `"—"`,
-`"\"\""`) in cells, readers and one-line summaries alike, so the characters
-alone tell a marker from the text that imitates it; the value itself is
-unchanged. Numeric-looking and boolean-looking text is not quoted. Referent
-roles are never null: the adapter refuses a tuple with a null participant.
-
-The UI shows a persistent "Reader-declared interpretation" qualifier whenever,
-and only when, this descriptor is present and verified. It states that the
-names, roles and labels are an interpretation supplied by an external reader
-declaration; it does not name an author, assert that a person wrote it, or
-imply that the interpretation is correct or endorsed by the database's
-producer.
-
-The generic CLI opts in because it receives `--declaration`; Model dictionaries
-and snapshot preparation without an explicit external source omit the descriptor.
-Expedition's embedded `ki_*` reading and legacy authoritative metadata acquire
-no external attribution. Missing `reading` establishes no ownership fact and
-older backends continue working. No absolute declaration path or raw declaration
-is served. See the candidate architecture
-for the future core/extension boundary; this PR does not migrate that contract.
-
-## Captured structural source v1 (additive backend foundation)
+## Captured structural source v1
 
 Implemented by `adapters/source/server.py`; DTOs are in `src/api/source.ts`.
 Supported runtime: Python 3.11+ and SQLite 3.37+; validation below records the
 actual tested versions.
-This is a separate service/contract from both the unchanged live `/sqlite/*`
-plane and conceptual `/world/*` plane. The `/source` workspace uses this
-contract through `src/api/sourceClient.ts`; source-first startup is an explicit
-frontend configuration (see README). No
-source row is emitted as a World referent/assertion. No endpoint accepts SQL,
-producer paths, declaration JSON, source writes or browser session mutation.
-The legacy Chinook launcher still starts its original two adapters; it does
-not yet unify their generations.
+The Source workspace uses this contract through `src/api/sourceClient.ts`. No
+endpoint accepts SQL, producer paths, source writes or browser session
+mutation.
 
 Start without a declaration:
 
@@ -307,7 +62,7 @@ detail?: string}` and do not substitute an empty successful result.
 | `/source/v1/records` | required `table`; no `mode` for the plain table window, or the parameters of `/search` in any mode; optional `order` and `desc=1`; `limit`, `offset` | SourceRecordWindow: the same window as `/rows` or `/search`, each row with a verified handle returned as the full SourceRecord (and, in reference mode, its exact SourceFKObservation); see sorting, record windows and find below |
 | `/source/v1/find` | required `text`; optional `cursor`; `limit` 1–50 (no `offset`) | SourceGlobalFind: the literal search of every table and view under one request-wide cap; see sorting, record windows and find below |
 
-**Readings** (`/reading/v1/*`, served beside `/source/v1/*` when the service is started with `--reading`): specified in [docs/READING_CONTRACT.md](docs/READING_CONTRACT.md), which moves here when the reading level replaces World.
+**Readings** (`/reading/v1/*`, served beside `/source/v1/*` when the service is started with `--reading`): specified in [docs/READING_CONTRACT.md](docs/READING_CONTRACT.md).
 
 All collection limits default to 50; accepted range 1–100 (not silently
 clamped), offset 0–1,000,000. Duplicate, unknown, missing/empty or invalid
@@ -322,8 +77,7 @@ and honest `has_more`, without an expensive unconditional total count.
 
 ### Sorting, record windows and find (owner decision O8)
 
-Additive to captured source v1, for the World features adopted in Source
-(the documented working-set rules).
+Additive to captured source v1 (the documented working-set rules).
 
 **Sorting** (`/rows`, `/search`, `/records`). `order` names exactly one recorded
 column of the table; any other value, or `desc` without `order`, or `desc` other
@@ -519,8 +273,7 @@ by a disposable SQLite oracle test; supporting it needs a separate matching
 proof. Ordinary declared-column BINARY/NOCASE/RTRIM keys remain supported.
 
 Resolution uses **bare parent column = bound child value** for every pair,
-so parent affinity/collation governs comparison. It does not reuse World's
-ordinary two-column join resolver. BINARY/NOCASE/RTRIM, mixed affinities,
+so parent affinity/collation governs comparison. BINARY/NOCASE/RTRIM, mixed affinities,
 composites, null components, implicit keys and invalid declarations are
 covered by differential disposable SQLite checks. Any null component means
 `null_reference`; independent invalid metadata remains visible. Missing
@@ -538,8 +291,7 @@ in schema reads. SQL text is not certified underlying row lineage. Source
 view evaluation permits built-in deterministic functions and a small stable
 aggregate/window set; known volatile/time functions, unknown functions,
 extensions and virtual/shadow sources are refused. This is a conservative
-supported domain, not a complete SQL determinism theorem. Existing World
-view/declaration behavior is unchanged.
+supported domain, not a complete SQL determinism theorem.
 
 ### Source UI record links
 
@@ -883,14 +635,8 @@ removes exact owned artifacts; SIGKILL can leave an orphan requiring operator
 cleanup. No automatic cross-process temp scavenging is implemented.
 
 `adapters/capture.py` owns acquisition/lifetime independently of Model.
-Legacy `prepare_world` retains its signature, captured bytes, World ID codec,
-declaration digest and CLI. Additive
-`prepare_world_from_capture(capture, declaration, ...)` validates exactly
-that artifact, holding a consumer reference until reading cleanup; it never
-backs up the producer again. Future session-specific reading routes must
-lease that capture and key caches by full source+reading context; this PR
-implements neither reading routes nor declaration POSTs. The existing
-World-only field/camera slots and UI remain untouched.
+Reading routes lease the same capture as Source and key their caches by the
+full source and reading context; a reading never backs up the producer again.
 
 ### Table-scoped discovery: `GET /source/v1/search`
 
@@ -985,7 +731,7 @@ only, so an oversized next match does not poison the current page. Continuation
 reexecutes the predicate and may hit the work/offset limit; LIMIT alone is never
 the execution budget. Existing PK indexes remain eligible for exact probes.
 No producer or capture index is created, no FTS virtual table is used, and no
-source refresh or World-generation coupling is introduced.
+source refresh is introduced.
 
 See record discovery decision
 for the product authority and future indexing reconsideration criteria.
