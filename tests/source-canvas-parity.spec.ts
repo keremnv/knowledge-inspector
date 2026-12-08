@@ -1,10 +1,11 @@
-/** The same UI contract runs over each real information context. Renderer
- * observations are read-only; no graph emit, placement or translation shortcut. */
+/** The shared canvas's UI and geometry contract over real Source records. It
+ * once ran over World too (removed, roadmap item 15). Renderer observations
+ * are read-only; no graph emit, placement or translation shortcut. */
 import { test, expect } from '@playwright/test';
-import { UPSTREAM, prepared, serve } from './chinook-serve';
+import { UPSTREAM, prepared } from './chinook-serve';
 import { serveSource } from './source-serve';
 import { canvasState, canvasRest, canvasPoint, closeCanvasDocks,
-  SourceCanvasDriver, ReadingCanvasDriver } from './canvas-parity';
+  SourceCanvasDriver } from './canvas-parity';
 
 const glyphKeys = ['size', 'lineWidth', 'labelPlacement', 'labelTextAlign', 'labelTextBaseline', 'labelOffsetY',
   'labelFontFamily', 'labelFontSize', 'labelFontWeight', 'labelLineHeight', 'labelMaxLines', 'labelWordWrapWidth', 'labelTransform', 'labelTransformOrigin'];
@@ -13,13 +14,12 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     test(`shared canvas UI/geometry contract: ${width}, ${colorScheme}, ${reducedMotion}`, async ({ browser }) => {
       test.skip(!prepared(), 'Prepare pinned Chinook');
       await serveSource(UPSTREAM, async ({ origin }) => {
-        await serve(UPSTREAM, 'examples/chinook/declaration.json', async (readingOrigin) => {
+        {
           const glyphs: unknown[] = [];
-          for (const Driver of [SourceCanvasDriver, ReadingCanvasDriver]) {
+          for (const Driver of [SourceCanvasDriver]) {
             const page = await browser.newPage({ viewport: { width, height: 1000 }, colorScheme, reducedMotion });
-            const driver = new Driver(page, Driver === SourceCanvasDriver ? origin : readingOrigin);
-            const errors: string[] = [], worldReads: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
-            page.on('request', (request) => { if (new URL(request.url()).pathname.startsWith('/world/')) worldReads.push(request.url()); });
+            const driver = new Driver(page, origin);
+            const errors: string[] = []; page.on('pageerror', (error) => errors.push(error.message));
             try {
               await driver.place();
               const initial = await canvasState(page, driver.context);
@@ -32,12 +32,12 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
                 const marksPath = '/src/world/marks.ts', dnaPath = '/src/styles/graphDna.ts';
                 const { discNode, MARK_DEFAULTS, paintOf } = await import(marksPath);
                 const { GRAPH_DNA_THEME } = await import(dnaPath);
-                const graph = (window as any)[context === 'source' ? '__sourceFieldGraph' : '__worldFieldGraph'];
+                const graph = (window as any).__sourceFieldGraph;
                 const n = graph.getNodeData(id), dark = document.querySelector('.product-shell')!.classList.contains('is-dark');
                 const expected = discNode(id, n.style.x, n.style.y, n.style.labelText, paintOf(GRAPH_DNA_THEME[dark ? 'dark' : 'light'], dark), MARK_DEFAULTS, true);
                 return keys.filter((key: string) => JSON.stringify(n.style[key]) !== JSON.stringify(expected.style[key]));
               }, { id: driver.recordId, keys: glyphKeys, context: driver.context })).toEqual([]);
-              const handle = await page.evaluateHandle((context) => (window as any)[context === 'source' ? '__sourceFieldGraph' : '__worldFieldGraph'], driver.context);
+              const handle = await page.evaluateHandle((context) => (window as any).__sourceFieldGraph, driver.context);
               await driver.connect();
               const connected = await canvasState(page, driver.context);
               expect(connected.nodes.find((n: any) => n.id === driver.recordId).at).toEqual(node.at);
@@ -87,22 +87,20 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
                 await driver.reader().getByRole('button', { name: 'Back', exact: true }).press('Enter');
                 await expect(driver.reader().locator('h2')).toHaveText('Evil Walks');
               }
-              expect(await handle.evaluate((graph, context) => graph === (window as any)[context === 'source' ? '__sourceFieldGraph' : '__worldFieldGraph'], driver.context)).toBe(true);
+              expect(await handle.evaluate((graph, context) => graph === (window as any).__sourceFieldGraph, driver.context)).toBe(true);
               await handle.dispose(); expect(errors).toEqual([]);
-              if (driver.context === 'source') expect(worldReads).toEqual([]);
             } finally { await page.close(); }
           }
-          expect(glyphs[0]).toEqual(glyphs[1]);
-        }, Number(process.env.KI_SOURCE_VITE_PORT ?? 8143));
+        }
       });
     });
   }
 }
 
 /** The selection box against the plate it is on, in viewport pixels. */
-async function plateAndAnts(page: import('@playwright/test').Page, context: 'source' | 'world', id: string) {
+async function plateAndAnts(page: import('@playwright/test').Page, context: 'source', id: string) {
   return page.evaluate(({ id, context }) => {
-    const graph = (window as any)[context === 'source' ? '__sourceFieldGraph' : '__worldFieldGraph'];
+    const graph = (window as any).__sourceFieldGraph;
     const host = graph.getCanvas().getContainer().getBoundingClientRect();
     const box = graph.context.element.getElement(id).getShape('label').getShape('background').getBounds();
     const a = graph.getViewportByCanvas(box.min), b = graph.getViewportByCanvas(box.max);
@@ -114,9 +112,9 @@ async function plateAndAnts(page: import('@playwright/test').Page, context: 'sou
 
 /** Each shown plate against its name: the plate at its station, the name lowered
  * by the capital centring this page measures, one line whatever the edge. */
-async function plateNames(page: import('@playwright/test').Page, context: 'source' | 'world') {
+async function plateNames(page: import('@playwright/test').Page, context: 'source') {
   return page.evaluate(async ({ context }) => {
-    const graph = (window as any)[context === 'source' ? '__sourceFieldGraph' : '__worldFieldGraph'];
+    const graph = (window as any).__sourceFieldGraph;
     const measure = document.createElement('canvas').getContext('2d')!;
     const centre = (box: any) => (box.min[1] + box.max[1]) / 2;
     return graph.getEdgeData().filter((e: any) => e.style.labelOpacity === 1 && e.style.labelText && e.style.labelBackground).map((e: any) => {
@@ -138,10 +136,10 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   test(`a selected plate's box follows its name when hover moves it, and names sit centred: ${reducedMotion}`, async ({ browser }) => {
     test.skip(!prepared(), 'Prepare pinned Chinook');
     await serveSource(UPSTREAM, async ({ origin }) => {
-      await serve(UPSTREAM, 'examples/chinook/declaration.json', async (readingOrigin) => {
-        for (const Driver of [SourceCanvasDriver, ReadingCanvasDriver]) {
+      {
+        for (const Driver of [SourceCanvasDriver]) {
           const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion });
-          const driver = new Driver(page, Driver === SourceCanvasDriver ? origin : readingOrigin);
+          const driver = new Driver(page, origin);
           try {
             await driver.place(); await driver.connect();
             await closeCanvasDocks(page, driver.context);
@@ -183,7 +181,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
             for (let i = 0; i < 4; i++) expect(Math.abs(after.ants![i] - after.plate[i]), `${driver.context} box edge ${i}`).toBeLessThan(1);
           } finally { await page.close(); }
         }
-      }, Number(process.env.KI_SOURCE_VITE_PORT ?? 8143));
+      }
     });
   });
 }

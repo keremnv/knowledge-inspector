@@ -33,7 +33,9 @@ list of what comes next.
 9. **What deserves a node on the canvas, and in what shape.**
 10. **Architecture, without changing behaviour,** once behaviour is solid: logic out of React components into
    plain modules; the graph library behind a small interface of our own; the largest components
-   (`WorldCanvas.tsx`, `SourceWorkspace.tsx`) split.
+   (`SourceWorkspace.tsx`) split; the shared canvas and Reader engine moved out of `src/world` and its World names
+   (`WorldRelation`, `worldOverlayChrome` and the like) renamed; the World stylesheets that `src/world/worldStyles.ts`
+   still loads first sorted into Source's own sheets, keeping only the rules in use.
 11. **Keep all, reworked from the start.** Hidden for now (turned on with the local flag `ki.source.keepAll`; its
    tests turn it on). To decide again, from what it is for: where it lives (it no longer has a footer of its own),
    how a run in progress and its stop are shown, how its outcome is said ("stopped · kept 498 · 2 already on the
@@ -57,8 +59,8 @@ list of what comes next.
      edge `key`/`label` sub-animations dropped by G6 5.1.1 `executor.js:84`; `resize` is serialized onto the draw
      lane; `source-canvas-parity.spec.ts:138` Linux FreeType `capitalCentring` threshold fixed (0.31px vs macOS
      0.81px).
-   - Open: a held disc's name and the parallel-connection counts flaking under motion (`inspector.spec.ts:785`,
-     `source-canvas-parallel.spec.ts:17`); a compact panel's focus after travel and Back flaking with motion on
+   - Open: a held disc's name and the parallel-connection counts flaking under motion (`source-canvas-parallel.spec.ts:17`;
+     the World `inspector.spec.ts` case went with World); a compact panel's focus after travel and Back flaking with motion on
      (`source-ux-live.spec.ts:164`); a coarse pointer's self plate flaking with motion on in CI
      (`source-canvas-motion.spec.ts:74`, failed on #9, #10 and #15, passed on re-run).
 13. **Canvas presentation and layouts** (second priority after the ontology layer, decision of 2026-12-01): research
@@ -76,8 +78,8 @@ list of what comes next.
       2026-12-07; done: `/search` `mode=unique_key`, `unique_keys` in `/schema`).
    2. **The reading backend** (done 2026-12-07, `adapters/reading/`): loads Ossie readings (`--reading`), evaluates
       them over the capture, serves `/reading/v1/*`; all seven conformance items pass.
-   3. **The reading level in the Source workspace,** replacing the World page and `/world/*`. First part done
-      2026-12-08: the level switch, things in the dock, a thing in the Reader, rows and things leading to each other
-      ([§9](READING_CONTRACT.md#9-the-reading-level-in-the-source-workspace-2026-12-08)). Second part: remove the World
-      page and `/world/*`. Later: things on the canvas, thing search.
+   3. **The reading level in the Source workspace,** replacing the World page and `/world/*` (done 2026-12-08): the
+      level switch, things in the dock, a thing in the Reader, rows and things leading to each other
+      ([§9](READING_CONTRACT.md#9-the-reading-level-in-the-source-workspace-2026-12-08)); the World page, its adapter
+      (`adapters/world`), its examples and its browser tests removed. Later: things on the canvas, thing search.
    Not now: comparing two captures under one reading (identities allow it later).

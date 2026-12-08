@@ -186,23 +186,19 @@ test("catalogue paging uses schema pages and leaves unknown row counts unknown",
   await expect(tables(page)).toContainText("1–50 of 51");
 });
 
-test("explicit source startup opens the main URL without any World requests", async ({ page }) => {
-  test.skip(process.env.KI_SOURCE_ENTRY !== "1", "Use playwright.source.config.ts to configure source startup");
+test("the main URL opens the Source workspace", async ({ page }) => {
   await mock(page);
-  let worldReads = 0;
-  await page.route("**/world/**", (route) => { if (new URL(route.request().url()).pathname.startsWith("/world/")) { worldReads++; return route.abort(); } return route.continue(); });
   await page.goto("/");
   await expect(tables(page).getByRole("button", { name: "Alpha table", exact: true })).toBeVisible();
-  expect(worldReads).toBe(0);
 });
 
-test("entry choices preserve World-only and original routes", async ({ page }) => {
+test("development pages keep their own paths; every other path is the Source workspace", async ({ page }) => {
   await page.goto("/icon-preview");
   const choices = await page.evaluate(async () => {
     const { inspectorEntry } = await import(/* @vite-ignore */ "/src/entry.ts");
-    return [inspectorEntry("/"), inspectorEntry("/", "source"), inspectorEntry("/world", "source"), inspectorEntry("/sqlite", "source"), inspectorEntry("/icon-preview", "source"), inspectorEntry("/source"), inspectorEntry("/", "typo")];
+    return ["/", "/source", "/world", "/sqlite", "/icon-preview", "/controls"].map((path) => inspectorEntry(path));
   });
-  expect(choices).toEqual(["world", "source", "world", "sqlite", "icons", "source", "invalid"]);
+  expect(choices).toEqual(["source", "source", "source", "sqlite", "icons", "controls"]);
 });
 
 test("an oversized window can be reduced without changing source context", async ({ page }) => {
@@ -226,17 +222,6 @@ test("an oversized window can be reduced without changing source context", async
     expect(url.searchParams.get("session")).toBe(context.session);
     expect(url.searchParams.get("generation")).toBe(context.generation);
   }
-});
-
-test("the explicit World route does not probe source capability", async ({ page }) => {
-  const sourceReads: string[] = [];
-  await page.route("**/source/v1/**", (route) => { sourceReads.push(route.request().url()); return route.abort(); });
-  await page.route("**/world/**", (route) => new URL(route.request().url()).pathname.startsWith("/world/")
-    ? route.fulfill({ status: 503, json: { error: "intentionally_unavailable_world_fixture" } }) : route.continue());
-  await page.goto(process.env.KI_SOURCE_ENTRY === "1" ? "/world" : "/");
-  await expect(page.locator("main.product-shell.world")).toBeVisible();
-  await expect(page.locator(".source-workspace")).toHaveCount(0);
-  expect(sourceReads).toEqual([]);
 });
 
 test("unsupported catalogue metadata remains unavailable rather than an invented negative", async ({ page }) => {

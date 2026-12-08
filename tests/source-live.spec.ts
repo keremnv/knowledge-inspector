@@ -27,7 +27,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
     await serveSource(UPSTREAM, async ({ origin, requests }) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
-      await page.goto(`${origin}${process.env.KI_SOURCE_ENTRY === "1" ? "/" : "/source"}?placement=explicit`);
+      await page.goto(`${origin}/?placement=explicit`);
       await expect(tables(page).getByText("11 tables · 0 views")).toBeVisible();
       // The empty canvas shows the schema, as World's default screen shows its vocabulary (O12).
       await expect(page.locator(".source-schema")).toHaveAttribute("data-schema-tables", "11");

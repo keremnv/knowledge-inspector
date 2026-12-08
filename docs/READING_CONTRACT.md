@@ -1,6 +1,6 @@
 # Reading contract v1 (specification)
 
-**Status: backend implemented 2026-12-07** (`adapters/reading/`; roadmap item 15, step 2), with the choices listed in §8; the reading level in the Source workspace 2026-12-08 (step 3, §9). Written 2026-12-07 from the decisions of 2026-12-07 in [DECISIONS.md](DECISIONS.md), the [ontology draft](ONTOLOGY_FOUNDATION.md), the [format test](format-test/README.md) and the [evaluation walkthrough](EVALUATION_WALKTHROUGH.md). When implemented it moves into [API_CONTRACT.md](../API_CONTRACT.md) and replaces the `/world/*` contract and `adapters/world/server.py`. Where this page and a decision disagree, the decision wins and this page is corrected.
+**Status: backend implemented 2026-12-07** (`adapters/reading/`; roadmap item 15, step 2), with the choices listed in §8; the reading level in the Source workspace 2026-12-08 (step 3, §9). Written 2026-12-07 from the decisions of 2026-12-07 in [DECISIONS.md](DECISIONS.md), the [ontology draft](ONTOLOGY_FOUNDATION.md), the [format test](format-test/README.md) and the [evaluation walkthrough](EVALUATION_WALKTHROUGH.md). It replaced the `/world/*` contract and `adapters/world/server.py`, removed 2026-12-08; [API_CONTRACT.md](../API_CONTRACT.md) points here. Where this page and a decision disagree, the decision wins and this page is corrected.
 
 A **reading** says what a store's tables mean: the things it is about, how they relate, and how each is made from rows. KI evaluates a reading over a Source capture and serves the result read-only, so a person can open the store through those things and trace each back to the rows that back it. The reading is never trusted for what the rows contain: every thing and link is backed by recorded rows in this capture, or reported as unresolved or unknown.
 
@@ -126,9 +126,9 @@ A **thing reference** is `{id, concept, identifier[], label, resolution}`; for `
 
 ## 5. What carries over from World, and what does not
 
-Carried over: an evaluation over Source's captured bytes, never a second acquisition (`prepare_world_from_capture`); reading attribution with a digest; “a count of zero in this reading”; one identity per occurrence; grounding per value; disclosure of incomplete previews.
+Carried over: an evaluation over Source's captured bytes, never a second acquisition; reading attribution with a digest; “a count of zero in this reading”; one identity per occurrence; grounding per value; disclosure of incomplete previews.
 
-Not carried over: World's bare referents, every value on an assertion, revision/BASE/stale and the other generic adapter compatibility values, governance, demands, obligations, warrants and candidate collections. No producer of `/world/*` is known; one found later needs a deprecation step.
+Not carried over: World's bare referents, every value on an assertion, revision/BASE/stale and the other generic adapter compatibility values, governance, demands, obligations, warrants and candidate collections. No producer of `/world/*` was known, so World was removed without a deprecation step (2026-12-08).
 
 ## 6. Not in v1
 

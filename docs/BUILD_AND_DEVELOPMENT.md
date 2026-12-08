@@ -30,7 +30,7 @@ python3 -m pytest -q adapters/source      # the Source read API only
 Browser tests, with Playwright and a local Chromium:
 
 ```bash
-npx playwright test                                   # everything (Source, World, controls)
+npx playwright test                                   # everything (Source and the development pages)
 npx playwright test -c playwright.source.config.ts    # Source only
 npx playwright test -c playwright.app.config.ts       # the installed application
 KI_TEST_WORKERS=2 npx playwright test                 # fewer parallel browsers, when memory is short

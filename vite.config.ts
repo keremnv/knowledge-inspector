@@ -16,24 +16,13 @@ export default defineConfig({
         target: process.env.VITE_SOURCE_TARGET ?? "http://127.0.0.1:8159",
         changeOrigin: true,
       },
-      // The explicit /world page stays on Vite, including source-first builds.
-      "/world/": {
-        target: process.env.VITE_WORLD_TARGET ?? "http://127.0.0.1:8139",
-        changeOrigin: true,
-      },
       // API reads only: the /sqlite page itself must serve index.html.
       "/sqlite/schema": {
-        target:
-          process.env.VITE_SQLITE_TARGET ??
-          process.env.VITE_WORLD_TARGET ??
-          "http://127.0.0.1:8139",
+        target: process.env.VITE_SQLITE_TARGET ?? "http://127.0.0.1:8139",
         changeOrigin: true,
       },
       "/sqlite/rows": {
-        target:
-          process.env.VITE_SQLITE_TARGET ??
-          process.env.VITE_WORLD_TARGET ??
-          "http://127.0.0.1:8139",
+        target: process.env.VITE_SQLITE_TARGET ?? "http://127.0.0.1:8139",
         changeOrigin: true,
       },
     },

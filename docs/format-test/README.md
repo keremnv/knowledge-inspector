@@ -6,7 +6,7 @@ Run 2026-12-07 with LinkML 1.12.1, linkml-map 0.6.2, schema-automator (current P
 
 ## Case 1: Chinook
 
-The claims of [examples/chinook/declaration.json](../../examples/chinook/declaration.json), plus a playlist connection and the employee reporting line, so that key shapes 1, 3 and 4 and a self-relation are all exercised.
+The claims of Chinook's World declaration (`examples/chinook/declaration.json`, removed with World on 2026-12-08), plus a playlist connection and the employee reporting line, so that key shapes 1, 3 and 4 and a self-relation are all exercised.
 
 | | Ossie | LinkML |
 | --- | --- | --- |

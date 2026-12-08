@@ -29,7 +29,6 @@ if str(ROOT) not in sys.path:
 from adapters.capture import Capture, CaptureError, SnapshotUnavailable
 from adapters.source.model import SourceError, SourceReader, framed, declared_collations
 from adapters.source.server import SessionManager, SourceHTTPServer, dispatch
-from adapters.world import server as world
 
 
 class Fixture(unittest.TestCase):
@@ -462,27 +461,6 @@ class TestGenerationLifecycle(Fixture):
         self.build(f'''PRAGMA journal_mode={journal};CREATE TABLE entity(id INTEGER PRIMARY KEY,label);
           INSERT INTO entity VALUES(1,'old');CREATE TABLE event(id INTEGER PRIMARY KEY,p REFERENCES entity(id));
           INSERT INTO event VALUES(1,1);''')
-
-    def test_structural_reader_and_world_share_exact_capture_no_second_backup(self):
-        self.simple();m=self.manager();s=m.sessions[m.initial_session];c=s['capture']
-        writer=sqlite3.connect(self.path);writer.execute("UPDATE entity SET label='new'");writer.commit();writer.close()
-        declaration=world.validate_declaration({'version':1,'world':{'id_prefix':'shared'},
-          'entities':[{'kind':'entity','source':'entity','key_columns':['id'],'label_column':'label'}],
-          'relations':[{'name':'event','source':'event','key_columns':['id'],
-                        'roles':[{'role':'p','column_name':'p','target_kind':'entity'}]}]})
-        with patch('adapters.capture.acquire_snapshot',side_effect=AssertionError('second capture forbidden')):
-            reading=world.prepare_world_from_capture(c,declaration)
-        try:
-            self.assertEqual(reading.snapshot_path,c.snapshot_path)
-            self.assertEqual(reading.fingerprint,c.digest)
-            row=self.query(m,'rows',table='entity')['rows'][0]
-            self.assertEqual(row['cells'][1]['exact'],'old')
-            with c.lease() as db:
-                self.assertEqual(world.referent(db,reading.model,'entity:1')['label'],'old')
-            m.retire(m.initial_session)
-            self.assertTrue(c.snapshot_path.exists())
-        finally:reading.cleanup()
-        self.assertFalse(c.snapshot_path.exists())
 
     def test_source_modification_replacement_and_explicit_capture(self):
         self.simple();m=self.manager();first=m.initial_session

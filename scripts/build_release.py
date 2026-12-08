@@ -3,8 +3,8 @@
 
     python3 scripts/build_release.py [--skip-npm-ci] [--out release]
 
-1. `npm ci`, then `npm run build` with VITE_INSPECTOR_ENTRY=source, and check
-   the bundle calls the Source API (a Source-capable build, not World-only).
+1. `npm ci`, then `npm run build`, and check
+   the bundle calls the Source API.
 2. Stage dist/ into knowledge_inspector/frontend/ with ki-frontend.json:
    every file's SHA-256, checked again by setup.py and by `ki` at startup.
 3. `pip wheel` the project (no dependencies) into --out.
@@ -18,7 +18,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -60,7 +59,7 @@ def build_frontend(skip_ci: bool) -> None:
         step("installing Node dependencies")
         run("npm", "ci")
     step("building the Source frontend")
-    run("npm", "run", "build", env={**os.environ, "VITE_INSPECTOR_ENTRY": "source"})
+    run("npm", "run", "build")
     if not any("/source/v1/" in path.read_text("utf-8", "replace") for path in (DIST / "assets").glob("*.js")):
         fail(f"{DIST} does not call the Source API: not a Source-capable build")
 

@@ -1,7 +1,7 @@
 """Let the whole tree's Python tests be collected and run in one run.
 
-Several folders each have their own top-level helper modules (adapters/sqlite,
-adapters/world and examples/expedition each have a `server.py`), and each test
+Several folders each have their own top-level helper modules (adapters/sqlite
+and examples/chinook have `server.py`/`prepare.py` and similar), and each test
 puts its own folder first on `sys.path` and imports them by bare name
 (`from server import ...`), some again inside a test (`import server as plane`).
 Python caches a module by name, so the first test collected decided what

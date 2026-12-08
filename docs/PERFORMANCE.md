@@ -236,7 +236,7 @@ benchmarks/run_all.sh /tmp/ki-wheel/knowledge_inspector-0.1.0-py3-none-any.whl
 `run_all.sh` creates its own virtual environment and generated fixtures under `/tmp`, deletes them on exit, and writes results into `benchmarks/results/`. It takes about 15 minutes. Close other applications first. For the CPU attribution, build an unminified frontend and launch it directly:
 
 ```bash
-VITE_INSPECTOR_ENTRY=source npx vite build --outDir /tmp/ki-map --sourcemap --minify false
+npx vite build --outDir /tmp/ki-map --sourcemap --minify false
 node benchmarks/profile_expand.mjs --ki YOUR_LAUNCHER --db hub-500.sqlite --children 500 --out profile.json
 node benchmarks/analyze_profile.mjs profile.json /tmp/ki-map/assets/index-*.js.map
 ```
