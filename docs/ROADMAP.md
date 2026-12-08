@@ -91,3 +91,18 @@ list of what comes next.
       ([§9](READING_CONTRACT.md#9-the-reading-level-in-the-source-workspace-2026-12-08)); the World page, its adapter
       (`adapters/world`), its examples and its browser tests removed. Later: things on the canvas, thing search.
    Not now: comparing two captures under one reading (identities allow it later).
+   **The reading level's UI is a draft** (owner, 2026-12-08): its vocabulary (thing, kind of thing, facet, backed
+   by, on its own row / elsewhere) and its layout follow the API's shapes rather than a decided purpose. To be
+   redesigned with the owner, starting from what the level is for (browsing the store as things, or checking a
+   reading against the rows) and what things are called. The backend and its contract stay.
+16. **Keep a native port possible** (owner, 2026-12-08; DECISIONS.md "GPUI: a long-shot native port"). Nothing
+   is being ported; these keep the frontend's logic translatable:
+   - **Remove `d3-force`.** Its only live use is `relax.ts`, called by Source with no links, so it only separates
+     equal discs; `ringSlot` has already chosen a clear slot by then (64 probes). Measured 2026-12-08 over 716
+     placements (a 66-mark expansion walk, 500 rows kept in one batch, 150 follows from random marks), the settle
+     moved nothing; it matters only when all 64 probes are blocked. Replace it with a small deterministic overlap check of our own, or drop it if a
+     placement with no clear slot is handled where it is chosen. The link-driven settles in `workingSet.ts`
+     (`arrange`, World's placement) and `separateSourceRecords` have no caller in Source.
+   - **Fold into architecture (10):** logic out of React components, G6 behind our own interface, World's dead
+     working-set code removed.
+   - **The development pages** (`/sqlite`, `/controls`, `/icon-preview`) would not be ported.
