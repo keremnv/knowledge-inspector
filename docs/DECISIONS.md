@@ -578,3 +578,15 @@ Roadmap item 15, step 3, second part. With readings served over Source's capture
 - **Open:** whether a thing read from several rows, or a link recorded on a connection row (`PlaylistTrack`), should one day be drawn as one mark; shapes per kind of row; naming placed records by their thing's name under a reading.
 
 **Status.** Applied.
+
+## 2026-12-08 · GPUI: a long-shot native port
+
+Discussed 2026-11-27 (a session held from the CTM folder, not recorded here until now) and again 2026-12-08. Not planned; recorded so the option stays cheap.
+
+- **Only a full port.** GPUI panels with the G6 canvas in an embedded web view (the "middle route") is ruled out: desktop only, weakest on Linux (Wayland embedding, WebKitGTK on NVIDIA). A desktop app that keeps the web frontend would be Tauri instead.
+- **Size, estimated from the 2026-12-08 counts** (frontend about 28,900 lines after World's removal): roughly 25,000–32,000 lines of Rust. Canvas-engine logic translates close to 1:1 (8,000–10,000); G6 and AntV G are replaced by our own painting, camera and hit testing (2,000–4,000); views 7,000–9,000; CSS folds into views and a theme (2,000–3,000); the design laws (motion, light, type, graph colours) about 1,800; API types under 1,000; text editing, scrolling, the virtualised table and menus from gpui-component (1,000–3,000). The Playwright tests (8,153 lines) are rewritten for GPUI's harness; the Python service and its tests stay, and the app talks to it over localhost. The development pages are not ported.
+- **The design language carries easily.** It is held in code (tokens in `styles/`, enforced by `scripts/check_field_laws.py`): greys, Jost and DM Mono, a five-step type scale in rem, one control height, four motion durations with cubic-bezier curves; flex layout, few shadows, no blur. The costs are in machinery, not looks: CSS transitions (71) and presence become explicit animations; focus rings (42 `:focus-visible` rules) and reduced motion are ours to draw and read; text rasterises differently, so the glyph-centring tests are retuned.
+- **To check before any start:** whether upstream GPUI exposes elements to screen readers (forks wire AccessKit; KI's design rests on accessible names, focus and announcements, so this decides it); GPUI's grid layout (70 grid rules); antialiased curved and dashed strokes (filaments, selection ants).
+- **What keeps it possible now:** roadmap item 16 (remove `d3-force`) and the architecture item (10): logic out of React components, G6 behind an interface of our own.
+
+**Status.** Long shot; nothing scheduled beyond item 16.
