@@ -1,0 +1,53 @@
+/** The reading level (roadmap 15, step 3) over pinned Chinook, the format-test
+ * Chinook reading and the actual SourceHTTPServer, no route mocks: kinds of
+ * thing, a thing read as the reading's own sentences, the way back to the row
+ * that backs it, and from that row to the thing again. */
+import { test, expect } from "@playwright/test";
+import { serveSource } from "./source-serve";
+import { UPSTREAM, prepared } from "./chinook-serve";
+import { sourceReader as reader, sourceTable as tables } from "./canvas-parity";
+
+const READING = "docs/format-test/chinook/ossie";
+
+test("a reading's things lead to their rows and back", async ({ page }) => {
+  test.skip(!prepared(), "Prepare pinned Chinook");
+  const errors: string[] = []; page.on("pageerror", (error) => errors.push(error.message));
+  await serveSource(UPSTREAM, async ({ origin }) => {
+    await page.goto(`${origin}/source`);
+    const levels = page.getByRole("navigation", { name: "level" });
+    await levels.getByRole("button", { name: "chinook_reading" }).click();
+    const kinds = tables(page).locator('[aria-label="kinds of thing"]');
+    await expect(kinds.locator('[data-concept="Album"]')).toContainText("347");
+    await kinds.locator('[data-concept="Album"]').click();
+    await expect(tables(page).locator(".table__pager")).toContainText("1–50 of 347");
+    await tables(page).locator("[data-thing]").first().click();
+
+    // Album 1, in the reading's own sentences.
+    const album = reader(page).locator('.reading-thing[data-thing="Album"]');
+    await expect(album.locator('[data-facet="Album.title"]')).toHaveText("this is titled For Those About To Rock We Salute You");
+    const listed = album.locator('[data-facet="Album.listed_under"]');
+    await expect(listed).toHaveText("this is listed under AC/DC");
+    await listed.getByRole("button", { name: "AC/DC" }).click();
+
+    // The artist: two albums are listed under it, recorded on the albums' rows.
+    const artist = reader(page).locator('.reading-thing[data-thing="Artist"]');
+    const role = artist.locator('.reading-role[data-relationship="Album.listed_under"][data-role="1"]');
+    await expect(role.locator(".reading-role__toggle")).toContainText("2");
+    await role.locator(".reading-role__toggle").click();
+    await expect(role.locator(".reading-links li")).toHaveCount(2);
+    await expect(role.locator(".reading-links li").first()).toContainText("has For Those About To Rock We Salute You listed under it");
+
+    // Read from: the Artist row at the Source level, which says what it is in the reading.
+    await artist.locator('[data-backing="Artist"]').click();
+    const backed = reader(page).locator("[data-backed]");
+    await expect(backed).toContainText("in chinook_reading");
+    await expect(backed.getByRole("button", { name: "AC/DC" })).toBeVisible();
+    await reader(page).getByRole("button", { name: "Back", exact: true }).click();
+    await expect(reader(page).locator('.reading-thing[data-thing="Artist"]')).toBeVisible();
+
+    // The tables level is one step away and unchanged.
+    await levels.getByRole("button", { name: "tables" }).click();
+    await expect(tables(page).getByLabel("table catalogue")).toContainText("Album");
+  }, { readings: [READING] });
+  expect(errors).toEqual([]);
+});

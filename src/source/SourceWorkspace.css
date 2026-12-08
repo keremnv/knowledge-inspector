@@ -277,3 +277,40 @@
 .source-legend > div { display: grid; gap: 1px; }
 .source-legend dt { color: var(--ink); }
 .source-legend dd { margin: 0; }
+
+/* The reading level (docs/READING_CONTRACT.md §9): a level switch above the dock,
+   things in the dock, one thing in the Reader. Ink and rule only: a reading's
+   sentences are text, and values that lead somewhere are dotted, as elsewhere. */
+.source-levels { display: flex; gap: 2px; padding: 6px 10px 0; border-bottom: 1px solid var(--rule); }
+.source-levels button { border: 0; border-bottom: 2px solid transparent; background: none; padding: 4px 8px 6px; font: inherit;
+  font-size: var(--type-label); color: var(--ink-muted); cursor: pointer; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-levels button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.source-levels button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.source-dock:has(.source-levels) { display: flex; flex-direction: column; }
+.source-dock:has(.source-levels) > .source-table-slot { flex: 1; min-height: 0; }
+.reading-description { margin: 0 0 .6rem; }
+.reading-diagnostics { padding-left: 1rem; font-size: var(--type-label); }
+.reading-diagnostics small { display: block; color: var(--ink-muted); }
+.reading-heading { margin: 1.1rem 0 .35rem; font-size: var(--type-label); font-weight: var(--weight-regular); color: var(--ink-muted); }
+.reading-sentences, .reading-links, .reading-backings ul { list-style: none; margin: .5rem 0 0; padding: 0; }
+.reading-sentences > li, .reading-links > li, .reading-backings li { padding: .4rem 0; border-top: 1px solid var(--rule); }
+.reading-sentence { overflow-wrap: anywhere; }
+.reading-sentence .source-reach, .reading-backing .source-reach, .reading-backed .source-reach, .reading-link__row .source-reach { display: inline; width: auto; }
+.reading-self { font-weight: var(--weight-emphasis); }
+.reading-unresolved { color: var(--ink-muted); }
+.reading-unresolved small, .reading-backing small { display: inline; color: var(--ink-muted); }
+.reading-role { border-top: 1px solid var(--rule); }
+.reading-role__toggle { display: flex; justify-content: space-between; gap: .75rem; width: 100%; padding: .45rem 0; border: 0; background: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.reading-role__toggle::before { content: "▸"; color: var(--ink-muted); margin-right: .35rem; }
+.reading-role__toggle[aria-expanded="true"]::before { content: "▾"; }
+.reading-role__toggle:disabled { cursor: default; color: var(--ink-muted); }
+.reading-role__toggle:disabled::before { visibility: hidden; }
+.reading-role__toggle > span:first-child { flex: 1; }
+.reading-role__toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.reading-links { margin: 0 0 .5rem 1rem; }
+.reading-links__pager { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; margin: 0 0 .6rem 1rem; font-size: var(--type-label); }
+.reading-selection { margin: .2rem 0 1rem; }
+.reading-excerpt { margin: 0; padding: .6rem .75rem; border-left: 2px solid var(--rule); white-space: pre-wrap; overflow-wrap: anywhere; }
+.reading-excerpt mark { background: color-mix(in srgb, var(--ink) 14%, transparent); color: inherit; padding: 0 1px; }
+.reading-backed { margin-top: .75rem; }

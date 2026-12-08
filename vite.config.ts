@@ -11,6 +11,11 @@ export default defineConfig({
         target: process.env.VITE_SOURCE_TARGET ?? "http://127.0.0.1:8159",
         changeOrigin: true,
       },
+      // Readings are served by the same Source service (reading contract v1).
+      "/reading/v1": {
+        target: process.env.VITE_SOURCE_TARGET ?? "http://127.0.0.1:8159",
+        changeOrigin: true,
+      },
       // The explicit /world page stays on Vite, including source-first builds.
       "/world/": {
         target: process.env.VITE_WORLD_TARGET ?? "http://127.0.0.1:8139",

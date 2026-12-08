@@ -76,6 +76,8 @@ list of what comes next.
       2026-12-07; done: `/search` `mode=unique_key`, `unique_keys` in `/schema`).
    2. **The reading backend** (done 2026-12-07, `adapters/reading/`): loads Ossie readings (`--reading`), evaluates
       them over the capture, serves `/reading/v1/*`; all seven conformance items pass.
-   3. **The reading level in the Source workspace,** replacing the World page and `/world/*`; its design can start
-      alongside step 2.
+   3. **The reading level in the Source workspace,** replacing the World page and `/world/*`. First part done
+      2026-12-08: the level switch, things in the dock, a thing in the Reader, rows and things leading to each other
+      ([§9](READING_CONTRACT.md#9-the-reading-level-in-the-source-workspace-2026-12-08)). Second part: remove the World
+      page and `/world/*`. Later: things on the canvas, thing search.
    Not now: comparing two captures under one reading (identities allow it later).

@@ -543,3 +543,17 @@ Roadmap item 15, step 2 (`adapters/reading/`). The reading contract left these o
 Open for the reading level's design (step 3): a link recorded on a connection table's row (`PlaylistTrack`) is recorded on neither end's row, so by rule 5 it is incoming for both. That is what the rule says; whether a person should see it called incoming is a presentation question.
 
 **Status.** Applied.
+
+## 2026-12-08 · Reading level: choices made in the workspace
+
+Roadmap item 15, step 3, first part: the reading level in the Source workspace ([READING_CONTRACT.md §9](READING_CONTRACT.md#9-the-reading-level-in-the-source-workspace-2026-12-08)). Made without review, as asked; each is small to change.
+
+- **One workspace, two levels.** Readings appear as a switch above the tables dock; a thing opens in the same Reader, with the same Back history, as a record.
+- **The reading speaks in its own sentences.** Facets and links are shown through the reading's verbalisations; where none parses, the relationship's name, never an invented sentence.
+- **"Incoming" is not shown.** A role's links are counted together, split into "on its own row" and "elsewhere" only when both occur. This answers the question left open by the reading backend entry: a connection table's row is elsewhere for both ends.
+- **A thing leads to its rows, and a row to its things**, each at its own level.
+- **Deferred:** things on the canvas, thing search, label choice.
+
+Second part, next: removing the World page and the `/world/*` adapter.
+
+**Status.** Applied.
