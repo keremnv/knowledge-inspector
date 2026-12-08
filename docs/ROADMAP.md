@@ -69,9 +69,14 @@ list of what comes next.
 13. **Canvas presentation and layouts** (second priority after the ontology layer, decision of 2026-12-01): research
    and design for how information is arranged and located on the canvas (layouts, grouping, overlap handling, and
    revisiting `separate` and `reveal`, which are removed from the Source UI until then).
+   Research done 2026-12-08 ([CANVAS_PRESENTATION.md](CANVAS_PRESENTATION.md)): measured sprawl and crossings, one
+   experiment, three directions; recommended A (World's `gather` and `separate` back, links on expansion), then B
+   (regions by table). Waiting for the owner's choice.
 14. **Canvas layering and overlaps** (added 2026-12-01): review how layers and overlaps are rendered and ordered —
    when a line crosses an unrelated node (strokes vs pass-through segments), when nodes overlap each other (stacking
    order, readability, hit-testing), and how labels and selection rings sit over crowded marks.
+   Reviewed 2026-12-08 (CANVAS_PRESENTATION.md §5): layers and crossings already have designed answers; what is left
+   is a crowded-field check, folded into 12.
 15. **The reading layer, replacing World** (decision of 2026-12-07): once 8's design is done, a reading contract written as a
    specification from the 2026-12-07 decisions ([draft](READING_CONTRACT.md)), evaluated over Source's capture (`prepare_world_from_capture`), then a
    reading level inside the Source workspace replacing the World page and `/world/*` adapter. The shared canvas and
