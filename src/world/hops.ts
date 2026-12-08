@@ -20,52 +20,12 @@
  * the light of the chip it hangs off, which `WorldCanvas` resolves by name.
  */
 
-import type { WorkingSet } from "./workingSet";
-
-function link(graph: Map<string, Set<string>>, a: string, b: string): void {
-  if (a === b) return;
-  let from = graph.get(a);
-  if (!from) graph.set(a, (from = new Set()));
-  from.add(b);
-  let to = graph.get(b);
-  if (!to) graph.set(b, (to = new Set()));
-  to.add(a);
-}
-
-/** Adjacency over everything on the field, marks and connections alike. */
-export function fieldGraph(set: WorkingSet): Map<string, Set<string>> {
-  const graph = new Map<string, Set<string>>();
-  for (const id of set.referents.keys()) if (!graph.has(id)) graph.set(id, new Set());
-
-  for (const assertion of set.assertions.values()) {
-    for (const spoke of assertion.spokes) {
-      link(graph, assertion.assertion_id, spoke.id);
-    }
-  }
-  for (const demand of set.demands.values()) {
-    for (const spoke of demand.spokes) link(graph, demand.key, spoke.id);
-  }
-  for (const bond of set.bonds) {
-    link(graph, bond.source, bond.target);
-    link(graph, bond.assertion_id, bond.source);
-    link(graph, bond.assertion_id, bond.target);
-  }
-  return graph;
-}
-
 /**
- * Hops from one mark to every mark it can reach.
+ * Hops from one mark to every mark it can reach, over a field's adjacency.
  *
- * Breadth-first, which is exact for unit edges. The field is capped at a few
- * dozen marks, so this is cheaper than remembering the answer would be.
- * Marks in another component are simply absent — `luminance` reads that
- * absence as ambient, because nothing that happened here reaches them.
+ * Breadth-first, which is exact for unit edges. Marks in another component
+ * are absent, and the light law reads that absence as no lift.
  */
-export function hopsFrom(set: WorkingSet, source: string): Map<string, number> {
-  return hopsFromGraph(fieldGraph(set), source);
-}
-
-/** Same walk for a field's own adjacency; no translation of subject meaning. */
 export function hopsFromGraph(graph: ReadonlyMap<string, ReadonlySet<string>>, source: string): Map<string, number> {
   const distance = new Map<string, number>([[source, 0]]);
   let frontier = [source];

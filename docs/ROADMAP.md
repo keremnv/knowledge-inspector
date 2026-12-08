@@ -38,7 +38,9 @@ list of what comes next.
    plain modules; the graph library behind a small interface of our own; the largest components
    (`SourceWorkspace.tsx`) split; the shared canvas and Reader engine moved out of `src/world` and its World names
    (`WorldRelation`, `worldOverlayChrome` and the like) renamed; the World stylesheets that `src/world/worldStyles.ts`
-   still loads first sorted into Source's own sheets, keeping only the rules in use.
+   still loads first sorted into Source's own sheets, keeping only the rules in use; the field-laws check that
+   `styles/type.ts` long claimed (`scripts/check_field_laws.py`, never written) written, so sizes, weights and
+   durations come only from the tokens (2026-12-08: 20 literal font sizes, 6 weights, 7 durations remain).
 11. **Keep all, reworked from the start.** Hidden for now (turned on with the local flag `ki.source.keepAll`; its
    tests turn it on). To decide again, from what it is for: where it lives (it no longer has a footer of its own),
    how a run in progress and its stop are shown, how its outcome is said ("stopped · kept 498 · 2 already on the
@@ -97,12 +99,11 @@ list of what comes next.
    reading against the rows) and what things are called. The backend and its contract stay.
 16. **Keep a native port possible** (owner, 2026-12-08; DECISIONS.md "GPUI: a long-shot native port"). Nothing
    is being ported; these keep the frontend's logic translatable:
-   - **Remove `d3-force`.** Its only live use is `relax.ts`, called by Source with no links, so it only separates
-     equal discs; `ringSlot` has already chosen a clear slot by then (64 probes). Measured 2026-12-08 over 716
-     placements (a 66-mark expansion walk, 500 rows kept in one batch, 150 follows from random marks), the settle
-     moved nothing; it matters only when all 64 probes are blocked. Replace it with a small deterministic overlap check of our own, or drop it if a
-     placement with no clear slot is handled where it is chosen. The link-driven settles in `workingSet.ts`
-     (`arrange`, World's placement) and `separateSourceRecords` have no caller in Source.
-   - **Fold into architecture (10):** logic out of React components, G6 behind our own interface, World's dead
-     working-set code removed.
+   - **`d3-force` removed** (done 2026-12-08). Its only live use was `relax.ts`, a collision-only settle after each
+     placement; `ringSlot` had already chosen a clear slot (64 probes), and over 716 measured placements (a 66-mark
+     expansion walk, 500 rows kept in one batch, 150 follows from random marks) it moved nothing. `ringSlot` now
+     walks outward until a slot is clear, which always ends. Removed with it: `relax.ts`, World's working set
+     (`workingSet.ts`, 1,072 lines, reached only for two types) and the uncalled `separateSourceRecords`. G6 and
+     AntV G still bundle `d3-force` themselves; our code no longer imports it.
+   - **Fold into architecture (10):** logic out of React components, G6 behind our own interface.
    - **The development pages** (`/sqlite`, `/controls`, `/icon-preview`) would not be ported.

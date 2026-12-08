@@ -12,7 +12,7 @@
  * vocabulary rather than from dragged positions for marks that may be gone.
  */
 
-import type { Point } from "./workingSet";
+import type { Point } from "./fieldPlacement";
 
 const STORAGE_PREFIX = "worldir.schema";
 

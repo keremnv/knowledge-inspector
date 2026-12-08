@@ -27,7 +27,7 @@
  *
  * **The scale is the only place a size exists.** A stylesheet writes
  * `var(--type-label)`, never `0.62rem` — same rule as the motion spine, for
- * the same reason, and `scripts/check_field_laws.py` enforces both.
+ * the same reason. No check enforces either yet (roadmap item 10).
  */
 
 export type TypeStep = "caption" | "label" | "body" | "subject" | "display";
@@ -119,7 +119,7 @@ export function nearestStep(rem: number): TypeStep {
  * ```
  *
  * Same rule as the size scale: a stylesheet writes `var(--weight-emphasis)`,
- * never `500`. `scripts/check_field_laws.py` enforces both.
+ * never `500`. No check enforces it yet (roadmap item 10).
  */
 export type WeightStep = "regular" | "emphasis" | "strong";
 
