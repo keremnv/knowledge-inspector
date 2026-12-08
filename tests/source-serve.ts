@@ -17,7 +17,7 @@ export async function fingerprint(path: string) {
   };
 }
 
-export async function serveSource(db: string, use: (server: { origin: string; commands: (command: string) => Promise<void>; captureFingerprint: () => Promise<{ sha256: string; mtime_ns: string; sidecars: string[] }>; requests: URL[] }) => Promise<void>, readerOptions = {}) {
+export async function serveSource(db: string, use: (server: { origin: string; commands: (command: string) => Promise<void>; captureFingerprint: () => Promise<{ sha256: string; mtime_ns: string; sidecars: string[] }>; requests: URL[] }) => Promise<void>, readerOptions: Record<string, unknown> = {}) {
   const before = await fingerprint(db);
   const child = spawn("python3", ["-u", "tests/source_fixture.py", db, JSON.stringify(readerOptions)]);
   const lines = createInterface({ input: child.stdout });
@@ -38,7 +38,8 @@ export async function serveSource(db: string, use: (server: { origin: string; co
     if (!port) throw new Error(`Invalid adapter port: ${errors}`);
     proxy = createServer((incoming, outgoing) => {
       const path = incoming.url ?? "/";
-      const target = new URL(path, path.startsWith("/source/v1/") ? `http://127.0.0.1:${port}` : `http://127.0.0.1:${process.env.KI_SOURCE_VITE_PORT ?? "8143"}`);
+      const api = path.startsWith("/source/v1/") || path.startsWith("/reading/v1/");
+      const target = new URL(path, api ? `http://127.0.0.1:${port}` : `http://127.0.0.1:${process.env.KI_SOURCE_VITE_PORT ?? "8143"}`);
       if (path.startsWith("/source/v1/")) requests.push(target);
       const upstream = request(target, { method: incoming.method, headers: { ...incoming.headers, host: target.host } }, (response) => {
         outgoing.writeHead(response.statusCode ?? 502, response.headers);

@@ -10,9 +10,13 @@ import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from adapters.reading.reading import load as load_reading
 from adapters.source.server import SessionManager, SourceHTTPServer
 
-manager = SessionManager(Path(sys.argv[1]), reader_options=json.loads(sys.argv[2]))
+options = json.loads(sys.argv[2])
+# Readings to serve beside the source (paths), as `--reading` gives them.
+readings = [load_reading(Path(path)) for path in options.pop("readings", [])]
+manager = SessionManager(Path(sys.argv[1]), reader_options=options, readings=readings)
 server = SourceHTTPServer(("127.0.0.1", 0), manager)
 thread = threading.Thread(target=server.serve_forever)
 thread.start()

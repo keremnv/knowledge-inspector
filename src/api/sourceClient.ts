@@ -29,7 +29,7 @@ export class SourceReadError extends Error {
   get stopsContext() { return !this.busy && ([409, 410, 503].includes(this.status) || this.code === "source_context_mismatch"); }
 }
 
-async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
+export async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
   let response: Response;
   try {
     response = await fetch(path, { signal, cache: "no-store" });
@@ -51,7 +51,7 @@ async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
 
 // Compare the complete established context, including full digest and versions.
 // Identical labels, handles or bytes in a different session do not authorize it.
-const CONTEXT_FIELDS = ["session", "generation", "source_namespace", "capture_digest",
+export const CONTEXT_FIELDS = ["session", "generation", "source_namespace", "capture_digest",
   "capture_version", "projection_version", "captured_at", "time_basis", "sqlite_version"] as const;
 
 /** Content and motion buffers belong to the same complete context as reads. */

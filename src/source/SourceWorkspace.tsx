@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { SourceCell, SourceSearch, SourceSearchRequest, SourceCatalogue, SourceContext, SourceIdentity, SourceOrder, SourceRecordWindow, SourceRecord, SourceRow, SourceFKObservation,
   SourceFKDeclaration, SourceIncomingCount, SourceIncomingGroup } from "../api/source";
 import { sourceClient, sourceContextKey, sourceSession, sourceGrounded, SourceReadError } from "../api/sourceClient";
+import { readingClient, type ReadingBacking } from "../api/reading";
+import { BackedBy, ReadingDock, ThingDetails, useReadingCatalogue, type ThingSubject } from "./SourceReading";
 import { Swap } from "../styles/Swap";
 import { OverlayPanel } from "../world/WorldOverlay";
 import { PanelBack } from "../world/panelChrome";
@@ -74,7 +76,9 @@ type IncomingSubject = { parent: RecordSubject; declaration: SourceFKDeclaration
  */
 type WorkspaceStep = { browse: BrowseState; draft: SourceFindDraft; search: SourceSearchRequest | null | undefined; sort: SourceOrder | null;
   searchPage: { offset: number; limit: number }; incoming: IncomingSubject | null; catalogueVisible: boolean;
-  row: SourceRow | null; placed: RecordSubject | null; observation: ObservationSubject | null; readerOpen: boolean; primary: SourceDock };
+  row: SourceRow | null; placed: RecordSubject | null; observation: ObservationSubject | null; readerOpen: boolean; primary: SourceDock;
+  /** The reading level (roadmap 15): the thing open in the Reader, and whether the dock shows the reading. */
+  thing: ThingSubject | null; level: "tables" | "reading" };
 /** Steps kept for Back. */
 const HISTORY = 50;
 
@@ -157,6 +161,23 @@ function Workspace({ context }: { context: SourceContext }) {
   const api = useMemo(() => sourceClient(context), [context]);
   const [fatal, setFatal] = useState<SourceReadError | null>(null);
   const onFailure = useCallback((error: SourceReadError) => { if (error.stopsContext) setFatal(error); }, []);
+  // The readings given at startup (docs/READING_CONTRACT.md §9): the dock's second
+  // level, and the things the Reader can open. One is shown at a time.
+  const readingApi = useMemo(() => readingClient(context), [context]);
+  const readingsLoad = useCallback((signal: AbortSignal) => readingApi.readings(signal), [readingApi]);
+  // Asked once the workspace's first Source reads have answered: the service
+  // refuses requests beyond its concurrent slots, and a page load already
+  // fills several. A failed readings read never stops the workspace: Source's
+  // own reads say when the context has gone.
+  const [readingsReady, setReadingsReady] = useState(false);
+  const readings = useSourceRead(readingsLoad, undefined, readingsReady);
+  const [readingId, setReadingId] = useState<string | null>(null);
+  const reading = readings?.data?.find((item) => item.reading_id === readingId)
+    ?? readings?.data?.find((item) => item.state === "accepted") ?? readings?.data?.[0] ?? null;
+  const readingCatalogue = useReadingCatalogue(readingApi, reading?.state === "accepted" ? reading.reading_id : null);
+  const [level, setLevel] = useState<"tables" | "reading">("tables");
+  const [thingSubject, setThingSubject] = useState<ThingSubject | null>(null);
+  const readRecord = useCallback((recordId: string, signal: AbortSignal) => api.record(recordId, signal), [api]);
   const [catalogueOffset, setCatalogueOffset] = useState(0);
   const loadOverview = useCallback((signal: AbortSignal) => api.overview(1, 0, signal), [api]);
   const overview = useSourceRead(loadOverview, onFailure, !fatal);
@@ -192,6 +213,9 @@ function Workspace({ context }: { context: SourceContext }) {
   const declarationNote = useMemo(() => declaredStructureNote(schemaRead?.data), [schemaRead?.data]);
   const [schemaField, setSchemaField] = useState<SourceField | null>(null);
   useEffect(() => { if (schemaRead?.data) setSchemaField(sourceSchemaField(contextKey, schemaRead.data)); }, [schemaRead?.data, contextKey]);
+  useEffect(() => {
+    if (!readingsReady && overview && catalogue && schemaRead) setReadingsReady(true);
+  }, [readingsReady, overview, catalogue, schemaRead]);
   const schemaLabels = useMemo(() => new Map((schemaRead?.data ?? []).map((item) => [schemaElement(item.name), item.name])), [schemaRead?.data]);
   // A window sequence is local UI ownership, never a source record identity.
   const [browse, setBrowse] = useState<BrowseState>({ relation: null, offset: 0, limit: PAGE, window: 0 });
@@ -230,7 +254,7 @@ function Workspace({ context }: { context: SourceContext }) {
     setPlacementRead(null);
   };
   /** Leaving the Reader subject: an observation open in it closes, and a placement on its way stops. */
-  const leaveSubject = () => { setObservationSubject(null); cancelPlacement(); };
+  const leaveSubject = () => { setObservationSubject(null); setThingSubject(null); cancelPlacement(); };
   const [reveal, setReveal] = useState<{ id: string; token: number } | null>(null);
   // Selectors tried in order: the first present control takes focus.
   const [focusRequest, setFocusRequest] = useState<string[] | null>(null);
@@ -357,7 +381,7 @@ function Workspace({ context }: { context: SourceContext }) {
   useDismissableLayer(layout.reader.open && !fatal, OVERLAY_RANK.reader, dismissReader);
   useDismissableLayer(layout.tables.open && !fatal, OVERLAY_RANK.drawer, () => setTablesOpen(false));
   const tableSubject = JSON.stringify([contextKey, catalogueVisible ? ["catalogue"] : ["table", relation?.name ?? null]]);
-  const readerSubject = JSON.stringify([contextKey, observationSubject?.observationId ?? null, readerTable, readerRecordSubject ? handle ?? ["window", browse.window, row ? windowRows?.rows.indexOf(row) : null] : "schema"]);
+  const readerSubject = JSON.stringify([contextKey, thingSubject?.id ?? null, observationSubject?.observationId ?? null, readerTable, readerRecordSubject ? handle ?? ["window", browse.window, row ? windowRows?.rows.indexOf(row) : null] : "schema"]);
   const currentSubjectRef = useRef(readerSubject);
   currentSubjectRef.current = readerSubject;
   useEffect(() => {
@@ -419,7 +443,7 @@ function Workspace({ context }: { context: SourceContext }) {
   // The catalogue is a step like any other: Back after choosing a table in it
   // returns to the catalogue, and Back from there to the table behind it.
   const snapshot = (): WorkspaceStep => ({ browse, draft: findDraft, search, sort, searchPage, incoming, catalogueVisible: catalogueVisible || !relation,
-    row, placed: placedSubject, observation: observationSubject, readerOpen, primary });
+    row, placed: placedSubject, observation: observationSubject, readerOpen, primary, thing: thingSubject, level });
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
   /** Record the workspace a move is about to leave (decision 4). */
@@ -435,6 +459,7 @@ function Workspace({ context }: { context: SourceContext }) {
     setRow(previous.row?.record_id ? previous.row : null);
     setPlacedSubject(previous.placed); setObservationSubject(previous.observation);
     setReaderOpen(previous.readerOpen); setPrimary(previous.primary);
+    setThingSubject(previous.thing); setLevel(previous.level);
     setHistory((steps) => steps.slice(0, -1));
     if (keyboard) setFocusRequest([previous.readerOpen ? FOCUS_TARGETS.reader : FOCUS_TARGETS.table]);
   };
@@ -506,6 +531,16 @@ function Workspace({ context }: { context: SourceContext }) {
     if (presentation.placement !== "direct" || !next.record_id) return;
     if (referencing) void drawFromSet(next.record_id, referencing);
     else setDirectRow(next.record_id);
+  };
+  // A thing opens in the Reader, as a record does; Back returns to what was open.
+  const openThing = (subject: ThingSubject) => {
+    remember(); leaveSubject(); setRow(null); setPlacedSubject(null); setThingSubject(subject); openReader();
+  };
+  // A backing row opens at the Source level: the record itself, exactly as a record link opens it.
+  const openBacking = (backing: ReadingBacking) => {
+    if (!backing.record_id) return;
+    remember(); leaveSubject(); setRow(null);
+    setPlacedSubject({ recordId: backing.record_id, table: backing.table, key: backing.key as SourceCell[] }); openReader();
   };
   const shownPlaced = placedRecord(field, handle);
   // What the table panel marks as on the canvas, as World's did: each placed
@@ -1087,15 +1122,15 @@ function Workspace({ context }: { context: SourceContext }) {
   // window, or the group it is narrowed to (whichever control started it).
   const dockOutcome = setKey ? outcomes.get(setKey) : undefined;
   const setShown = !!setKey && expansionShown(field, setKey);
-  const readerTitle = observationSubject ? "reference" : readerTable ?? "reader";
+  const readerTitle = thingSubject ? thingSubject.concept : observationSubject ? "reference" : readerTable ?? "reader";
   const readerKey = placedSubject?.key ?? row?.key;
   // A table's or a row's cause is said beside it, in the one label it has everywhere (copy table I2, I14, I16).
   const readerCause = tableCause(readerRelation?.kind, windowRows?.identity ?? readerRelation?.identity)?.short;
-  const readerCaption = observationSubject ? observation ? referenceName(observation) : "loading…"
+  const readerCaption = thingSubject ? thingSubject.name : observationSubject ? observation ? referenceName(observation) : "loading…"
     : !readerRecordSubject ? [readerRelation?.kind, readerCause !== readerRelation?.kind ? readerCause : null].filter(Boolean).join(" · ") || undefined
     : handle && readerKey ? sourceKeyText(readerKey)
     : `row ${offset + (row ? windowRows?.rows.indexOf(row) ?? 0 : 0) + 1}${readerCause ? ` · ${readerCause}` : ""}`;
-  const readerActions = observationSubject ? observationResult?.error ? null
+  const readerActions = thingSubject ? null : observationSubject ? observationResult?.error ? null
     : observation && <ReferenceActions observation={observation} childReady={!!record} visible={!!shownReference} pending={!!activePlacement?.pending}
       onCancel={() => {
         cancelPlacement(); setFocusRequest(['#source-reader .motion-swap__is .source-reference-actions [data-reference-show]', FOCUS_TARGETS.reader]);
@@ -1106,7 +1141,9 @@ function Workspace({ context }: { context: SourceContext }) {
       }} />
 
     : record && readerRecordSubject ? <SourcePlacement placed={shownPlaced} onShow={showOnCanvas} onRemove={() => shownPlaced && removeMark(shownPlaced.elementId, '#source-reader .motion-swap__is [data-placement="show"]')} /> : null;
-  const readerBody = observationSubject ? observationResult?.error ? <Problem error={observationResult.error} onRetry={observationResult.retry} />
+  const readerBody = thingSubject && reading ? <ThingDetails client={readingApi} reading={reading} subject={thingSubject} concepts={readingCatalogue?.data?.concepts}
+      relationships={readingCatalogue?.data?.relationships} onOpen={openThing} onOpenRow={openBacking} readRecord={readRecord} />
+    : observationSubject ? observationResult?.error ? <Problem error={observationResult.error} onRetry={observationResult.retry} />
     : observation ? <ReferenceDetails observation={observation} childReady={!!record} childError={recordResult?.error} onRetryChild={recordResult?.retry} pending={!!activePlacement?.pending} error={activePlacement?.error}
       onRetryPlacement={() => void showReference()}
       drawn={!!shownReference} ends={observation.parent?.record_id ? {
@@ -1120,6 +1157,7 @@ function Workspace({ context }: { context: SourceContext }) {
     : record ? <>{activePlacement?.error && <div className="source-placement-problem" data-placement-problem>
       <Problem error={activePlacement.error} onRetry={() => lastPlacement.current?.()} /></div>}
     <RecordDetails row={record} record={record} relation={readerRelation} reach={reach} onReach={(observation) => void reachReference(observation)} nameOf={nameOf}>
+      {reading?.state === "accepted" && <BackedBy client={readingApi} reading={reading} record={record.record_id} onOpen={openThing} />}
       {record.actions.incoming_references && <IncomingReferences groups={incomingDiscovery?.total !== null ? incomingDiscovery?.items : undefined} done={!!incomingDiscovery?.done}
         capped={incomingDiscovery?.capped} error={incomingDiscovery?.error} onRetry={incomingDiscovery?.retry} following={following}
         open={!catalogueVisible && incoming?.parent.recordId === record.record_id && relation?.name === incoming.declaration.child_table ? incoming.declaration.declaration_id : null}
@@ -1215,7 +1253,19 @@ function Workspace({ context }: { context: SourceContext }) {
       </section>
       {fatal ? <div className="source-fatal"><h2 tabIndex={-1} data-focus-subject>reads stopped</h2><Problem error={fatal} /><p data-stopped-recovery>Nothing was read from another capture or the original file, and the canvas was cleared. {stoppedRecovery(fatal)}</p></div> : <>
         <OverlayPanel id="source-tables" title="tables" open={layout.tables.open} onToggle={(open) => open ? openTables() : setTablesOpen(false)} handleWhen="closed" width={layout.tables.width} onWidthChange={(size) => { setTablesWidth(size); setPrimary("tables"); storePanelSize("ki.source.tables.width", size); }} minWidth={SOURCE_DOCK_MIN} maxWidth={layout.tables.maxWidth} reserve={layout.right} flush surface="panel">
-          <div className="table source-dock"><div className="source-table-slot"><Swap id={tableSubject} className="motion-swap--fill">
+          <div className="table source-dock">
+          {reading && <nav className="source-levels" aria-label="level">
+            <button type="button" aria-pressed={level === "tables"} data-level="tables" onClick={() => setLevel("tables")}>tables</button>
+            {readings!.data!.length > 1 ? readings!.data!.map((item) => <button type="button" key={item.reading_id} data-level="reading"
+              aria-pressed={level === "reading" && item.reading_id === reading.reading_id} title={item.description ?? item.name}
+              onClick={() => { setReadingId(item.reading_id); setLevel("reading"); }}>{item.name}</button>)
+              : <button type="button" aria-pressed={level === "reading"} data-level="reading" title={reading.description ?? reading.name} onClick={() => setLevel("reading")}>{reading.name}</button>}
+          </nav>}
+          {level === "reading" && reading ? <div className="source-table-slot"><Swap id={JSON.stringify([contextKey, "reading", reading.reading_id])} className="motion-swap--fill">
+            <ReadingDock key={reading.reading_id} client={readingApi} reading={reading} catalogue={readingCatalogue} selected={thingSubject?.id ?? null}
+              onOpen={openThing} onClose={() => setTablesOpen(false)} />
+          </Swap></div> :
+          <div className="source-table-slot"><Swap id={tableSubject} className="motion-swap--fill">
             {catalogueVisible ? <div className="source-table-view">
               <TableHeader className="source-catalogue-heading" title="tables" heading onClose={() => setTablesOpen(false)}
                 meta={counts ? `${counts.tables} tables · ${counts.views} views${counts.unsupported_virtual_or_shadow ? ` · ${counts.unsupported_virtual_or_shadow} unsupported objects` : ""}${declarationNote ? ` · ${declarationNote.label}` : ""}` : undefined}
@@ -1293,7 +1343,7 @@ function Workspace({ context }: { context: SourceContext }) {
                 {!(bulk?.key === setKey) && dockOutcome && <BulkOutcomeNote outcome={dockOutcome} />}
               </div>}
             </div> : <div />}
-          </Swap></div></div>
+          </Swap></div>}</div>
         </OverlayPanel>
         <OverlayPanel id="source-reader" title="reader" side="right" open={layout.reader.open} onToggle={(open) => open ? openReader() : dismissReader()} handleWhen="closed" width={layout.reader.width} onWidthChange={(size) => { setReaderWidth(size); setPrimary("reader"); storePanelSize("ki.source.reader.width", size); }} minWidth={SOURCE_DOCK_MIN} maxWidth={layout.reader.maxWidth} reserve={layout.left} flush>
           <Swap id={readerSubject} className="motion-swap--fill">

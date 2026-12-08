@@ -78,6 +78,12 @@ python3 examples/chinook/prepare.py
 ki open examples/chinook/data/Chinook_Sqlite.sqlite
 ```
 
+To open it through a reading, a description of what its tables mean (an [Apache Ossie](docs/READING_CONTRACT.md) mapping and ontology), add `--reading`. The workspace then gains a reading level: its kinds of thing, each thing in the reading's own sentences, and the rows it is read from. YAML readings need PyYAML; JSON readings need nothing.
+
+```bash
+ki open examples/chinook/data/Chinook_Sqlite.sqlite --reading docs/format-test/chinook/ossie
+```
+
 The preparer downloads and verifies the sample. Dataset provenance and licensing are recorded in the [Chinook documentation](examples/chinook/README.md). Detailed packaging, checkout and development instructions are in [Build and develop Source](docs/BUILD_AND_DEVELOPMENT.md).
 
 ## Technical architecture and engineering
