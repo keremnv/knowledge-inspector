@@ -569,3 +569,12 @@ Roadmap item 15, step 3, second part. With readings served over Source's capture
 - **History stays in git.** Earlier entries here, the traversal review and the performance notes describe World as it was.
 
 **Status.** Applied.
+
+## 2026-12-08 · What a node is (roadmap item 9, first answer)
+
+- **A node on the canvas is a recorded row with a verified identity,** at both levels. The canvas, its memory across captures, connections and canvas find stay as they are.
+- **A reading's thing is placed as the rows it is read from.** Its Reader offers "show on canvas" (and "remove") for those rows; a thing read from one row is one mark. A reading adds no marks of its own, so nothing is drawn that a row does not back.
+- **Why:** a reading says what rows mean; it is not a second store. Marks of their own would need their own identity across captures, placement memory and connections, which the canvas keeps for records already.
+- **Open:** whether a thing read from several rows, or a link recorded on a connection row (`PlaylistTrack`), should one day be drawn as one mark; shapes per kind of row; naming placed records by their thing's name under a reading.
+
+**Status.** Applied.

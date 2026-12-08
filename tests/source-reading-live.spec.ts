@@ -6,6 +6,7 @@ import { test, expect } from "@playwright/test";
 import { serveSource } from "./source-serve";
 import { UPSTREAM, prepared } from "./chinook-serve";
 import { sourceReader as reader, sourceTable as tables } from "./canvas-parity";
+import { expectCanvasCounts, readCanvasRecords } from "./source-navigation";
 
 const READING = "docs/format-test/chinook/ossie";
 
@@ -25,6 +26,15 @@ test("a reading's things lead to their rows and back", async ({ page }) => {
     // Album 1, in the reading's own sentences.
     const album = reader(page).locator('.reading-thing[data-thing="Album"]');
     await expect(album.locator('[data-facet="Album.title"]')).toHaveText("this is titled For Those About To Rock We Salute You");
+    // On the canvas, a thing is the row it is read from: one Album record.
+    await reader(page).getByRole("button", { name: "show on canvas", exact: true }).click();
+    await expectCanvasCounts(page, 1);
+    expect((await readCanvasRecords(page)).map(([, label]) => label)).toEqual(["Album 1"]);
+    await reader(page).getByRole("button", { name: "remove", exact: true }).click();
+    await expectCanvasCounts(page, 0);
+    await expect(reader(page).getByRole("button", { name: "show on canvas", exact: true })).toBeFocused();
+    await reader(page).getByRole("button", { name: "show on canvas", exact: true }).click();
+    await expectCanvasCounts(page, 1);
     const listed = album.locator('[data-facet="Album.listed_under"]');
     await expect(listed).toHaveText("this is listed under AC/DC");
     await listed.getByRole("button", { name: "AC/DC" }).click();

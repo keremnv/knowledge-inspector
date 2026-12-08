@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { SourceCell, SourceSearch, SourceSearchRequest, SourceCatalogue, SourceContext, SourceIdentity, SourceOrder, SourceRecordWindow, SourceRecord, SourceRow, SourceFKObservation,
   SourceFKDeclaration, SourceIncomingCount, SourceIncomingGroup } from "../api/source";
 import { sourceClient, sourceContextKey, sourceSession, sourceGrounded, SourceReadError } from "../api/sourceClient";
-import { readingClient, type ReadingBacking } from "../api/reading";
+import { readingClient, type ReadingBacking, type Thing } from "../api/reading";
 import { BackedBy, ReadingDock, ThingDetails, useReadingCatalogue, type ThingSubject } from "./SourceReading";
 import { Swap } from "../styles/Swap";
 import { OverlayPanel } from "../world/WorldOverlay";
@@ -177,6 +177,8 @@ function Workspace({ context }: { context: SourceContext }) {
   const readingCatalogue = useReadingCatalogue(readingApi, reading?.state === "accepted" ? reading.reading_id : null);
   const [level, setLevel] = useState<"tables" | "reading">("tables");
   const [thingSubject, setThingSubject] = useState<ThingSubject | null>(null);
+  // The thing open in the Reader, once read: its rows are what "show on canvas" places.
+  const [thingRead, setThingRead] = useState<Thing | null>(null);
   const readRecord = useCallback((recordId: string, signal: AbortSignal) => api.record(recordId, signal), [api]);
   const [catalogueOffset, setCatalogueOffset] = useState(0);
   const loadOverview = useCallback((signal: AbortSignal) => api.overview(1, 0, signal), [api]);
@@ -543,6 +545,46 @@ function Workspace({ context }: { context: SourceContext }) {
     setPlacedSubject({ recordId: backing.record_id, table: backing.table, key: backing.key as SourceCell[] }); openReader();
   };
   const shownPlaced = placedRecord(field, handle);
+  // A thing on the canvas is the rows it is read from (roadmap item 9): the
+  // canvas draws recorded rows, and a reading adds no marks of its own.
+  const thingRows = [...new Set((thingRead?.id === thingSubject?.id ? thingRead?.backings ?? [] : [])
+    .map((backing) => backing.record_id).filter((id): id is string => !!id))];
+  const thingMarks = thingRows.map((id) => placedRecord(field, id)).filter((mark): mark is PlacedRecord => !!mark);
+  const showThing = async () => {
+    if (fatal || !thingRows.length) return;
+    cancelPlacement();
+    const controller = new AbortController();
+    placementOwner.current.controller = controller;
+    const sequence = placementOwner.current.sequence;
+    const subject = readerSubject;
+    const owns = () => !controller.signal.aborted && sequence === placementOwner.current.sequence && currentSubjectRef.current === subject;
+    setPlacementRead({ subject, pending: true });
+    try {
+      const records = await Promise.all(thingRows.map((id) => api.record(id, controller.signal)));
+      if (!owns()) return;
+      let placed: ReturnType<typeof placeSourceRecords>;
+      try { placed = placeSourceRecords(field, contextKey, records, grounded); }
+      catch { throw new SourceReadError("source_record_unplaceable", 409); }
+      for (const record of records) { rememberDisplay(record); learnRows(record.name, record.identity); }
+      setField(adoptSourceRecords(placed.field, placed.elementIds));
+      setCanvasMounted(true);
+      const tables = new Set(records.map((record) => record.name));
+      if (show.hiddenTables.some((table) => tables.has(table))) setShow((current) => ({ ...current, hiddenTables: current.hiddenTables.filter((table) => !tables.has(table)) }));
+      setSchemaView(false);
+      setReveal((current) => ({ id: placed.elementIds[0], token: (current?.token ?? 0) + 1 }));
+      setPlacementRead(null);
+    } catch (error) {
+      if (!owns()) return;
+      const failure = error instanceof Error ? error : new Error(String(error));
+      setPlacementRead({ subject, pending: false, error: failure });
+      if (failure instanceof SourceReadError) onFailure(failure);
+    }
+  };
+  const removeThing = () => {
+    cancelPlacement();
+    setField((current) => thingMarks.reduce((next, mark) => removeSourceRecord(next, mark.elementId), current));
+    setFocusRequest(['#source-reader .motion-swap__is [data-placement="show"]', FOCUS_TARGETS.reader]);
+  };
   // What the table panel marks as on the canvas, as World's did: each placed
   // record's row, and each table whose every row is placed. A table's size is
   // the exact count its verified key read reported; no other count is claimed.
@@ -1130,7 +1172,9 @@ function Workspace({ context }: { context: SourceContext }) {
     : !readerRecordSubject ? [readerRelation?.kind, readerCause !== readerRelation?.kind ? readerCause : null].filter(Boolean).join(" · ") || undefined
     : handle && readerKey ? sourceKeyText(readerKey)
     : `row ${offset + (row ? windowRows?.rows.indexOf(row) ?? 0 : 0) + 1}${readerCause ? ` · ${readerCause}` : ""}`;
-  const readerActions = thingSubject ? null : observationSubject ? observationResult?.error ? null
+  const readerActions = thingSubject ? thingRows.length > 0 && <SourcePlacement
+      placed={thingMarks.length === thingRows.length ? thingMarks[0] : null} onShow={() => void showThing()} onRemove={removeThing} />
+    : observationSubject ? observationResult?.error ? null
     : observation && <ReferenceActions observation={observation} childReady={!!record} visible={!!shownReference} pending={!!activePlacement?.pending}
       onCancel={() => {
         cancelPlacement(); setFocusRequest(['#source-reader .motion-swap__is .source-reference-actions [data-reference-show]', FOCUS_TARGETS.reader]);
@@ -1141,8 +1185,10 @@ function Workspace({ context }: { context: SourceContext }) {
       }} />
 
     : record && readerRecordSubject ? <SourcePlacement placed={shownPlaced} onShow={showOnCanvas} onRemove={() => shownPlaced && removeMark(shownPlaced.elementId, '#source-reader .motion-swap__is [data-placement="show"]')} /> : null;
-  const readerBody = thingSubject && reading ? <ThingDetails client={readingApi} reading={reading} subject={thingSubject} concepts={readingCatalogue?.data?.concepts}
-      relationships={readingCatalogue?.data?.relationships} onOpen={openThing} onOpenRow={openBacking} readRecord={readRecord} />
+  const readerBody = thingSubject && reading ? <>{activePlacement?.error && <div className="source-placement-problem" data-placement-problem>
+      <Problem error={activePlacement.error} onRetry={() => void showThing()} /></div>}
+      <ThingDetails client={readingApi} reading={reading} subject={thingSubject} concepts={readingCatalogue?.data?.concepts}
+        relationships={readingCatalogue?.data?.relationships} onOpen={openThing} onOpenRow={openBacking} readRecord={readRecord} onLoaded={setThingRead} /></>
     : observationSubject ? observationResult?.error ? <Problem error={observationResult.error} onRetry={observationResult.retry} />
     : observation ? <ReferenceDetails observation={observation} childReady={!!record} childError={recordResult?.error} onRetryChild={recordResult?.retry} pending={!!activePlacement?.pending} error={activePlacement?.error}
       onRetryPlacement={() => void showReference()}

@@ -30,7 +30,10 @@ list of what comes next.
    rows"), verified row by row, with the query under details; and a description of the store an agent can read.
 8. **The ontology layer** (design merged 2026-12-07: [research and design](ONTOLOGY_FOUNDATION.md), [evaluation walkthrough](EVALUATION_WALKTHROUGH.md), [reading contract](READING_CONTRACT.md)): compatibility with declared ontologies; a way into a store by what its tables mean
    ("51 tables, how do I understand them?", "what is a node?"); a span's offsets selecting the text they point to.
-9. **What deserves a node on the canvas, and in what shape.**
+9. **What deserves a node on the canvas, and in what shape.** First answer (2026-12-08, DECISIONS.md "What a node
+   is"): a recorded row with a verified identity. A reading's thing is shown by placing the rows it is read from
+   ("show on canvas" in its Reader); a reading adds no marks of its own. Open: whether a thing read from several rows,
+   or a link recorded on a connection row, should one day be one mark; shapes per kind of row.
 10. **Architecture, without changing behaviour,** once behaviour is solid: logic out of React components into
    plain modules; the graph library behind a small interface of our own; the largest components
    (`SourceWorkspace.tsx`) split; the shared canvas and Reader engine moved out of `src/world` and its World names
