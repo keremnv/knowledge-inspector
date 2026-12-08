@@ -1,6 +1,6 @@
 # Reading contract v1 (specification)
 
-**Status: specification, not implemented** (roadmap item 15). Written 2026-12-07 from the decisions of 2026-12-07 in [DECISIONS.md](DECISIONS.md), the [ontology draft](ONTOLOGY_FOUNDATION.md), the [format test](format-test/README.md) and the [evaluation walkthrough](EVALUATION_WALKTHROUGH.md). When implemented it moves into [API_CONTRACT.md](../API_CONTRACT.md) and replaces the `/world/*` contract and `adapters/world/server.py`. Where this page and a decision disagree, the decision wins and this page is corrected.
+**Status: backend implemented 2026-12-07** (`adapters/reading/`; roadmap item 15, step 2), with the choices listed in §8; no UI yet (step 3). Written 2026-12-07 from the decisions of 2026-12-07 in [DECISIONS.md](DECISIONS.md), the [ontology draft](ONTOLOGY_FOUNDATION.md), the [format test](format-test/README.md) and the [evaluation walkthrough](EVALUATION_WALKTHROUGH.md). When implemented it moves into [API_CONTRACT.md](../API_CONTRACT.md) and replaces the `/world/*` contract and `adapters/world/server.py`. Where this page and a decision disagree, the decision wins and this page is corrected.
 
 A **reading** says what a store's tables mean: the things it is about, how they relate, and how each is made from rows. KI evaluates a reading over a Source capture and serves the result read-only, so a person can open the store through those things and trace each back to the rows that back it. The reading is never trusted for what the rows contain: every thing and link is backed by recorded rows in this capture, or reported as unresolved or unknown.
 
@@ -21,7 +21,7 @@ Other formats (LinkML, Palantir, dbt, an Auto Ontology export, CTM's own declara
 
 ### 1.2 Supplying readings
 
-Readings are given at startup (`ki open STORE --reading DIR` for each reading; a directory holds one ontology and one mapping). No endpoint accepts a reading, a path or SQL, as with Source. A session may hold several readings over one capture.
+Readings are given at startup (`ki open STORE --reading PATH`, or `adapters/source/server.py --reading PATH`, once per reading). `PATH` is a mapping document, or a directory holding exactly one `*.mapping.{json,yaml,yml}`; the ontology and any semantic model are found through the mapping's `ontology_ref` and `semantic_model_ref`, beside it. JSON is always read; YAML needs PyYAML, which the installed application does not depend on. No endpoint accepts a reading, a path or SQL, as with Source. A session may hold several readings over one capture.
 
 ### 1.3 Identity and origin
 
@@ -141,6 +141,9 @@ Not carried over: World's bare referents, every value on an assertion, revision/
 
 ## 7. Conformance
 
+All seven items pass (`python3 -m unittest adapters.reading.test_reading -v`): 1 and 4–7 over Chinook in CI; 2 and 3 locally, with `KI_CTM_STORE` set to the CTM store.
+
+
 A backend conforms when, over the test readings in [format-test/](format-test/) and the stores named there:
 
 1. **Chinook:** 275 artists, 347 albums, 3,503 tracks, 18 playlists, 412 invoices, 2,240 invoice lines, 8 employees; 8,715 `Playlist.includes` links; 2,525 `Track.composer_text` facets (978 null composers yield none); 7 `Employee.reports_to` links; 0 unresolved.
@@ -150,3 +153,17 @@ A backend conforms when, over the test readings in [format-test/](format-test/) 
 5. **Unresolved:** an invoice line with `TrackId` 999999 is a thing; its `lists_track` link is served `unresolved` with the recorded value.
 6. **Refreshed capture:** after the walkthrough's four changes, track 1 has the same thing ID in both captures and its `on_album` facet has a new value.
 7. **Rejection:** a mapping that puts a `Pair` into a role played by `Judgment` is rejected (§1.4, 2); a reading whose identifier is not a declared key is rejected (§1.4, 4).
+
+## 8. Choices made in implementation (2026-12-07)
+
+Where the specification above was silent or loose, the backend chose as follows (recorded in DECISIONS.md, “Reading backend”).
+
+- **One identity across a concept and its supertypes.** A thing's identity is its *root* (the topmost concept, itself or a supertype, that declares `identify_by`) and the identifier values; thing IDs hash the root. A `records` row read as `Record` and as `Source` is one thing with `concepts: ["Record", "Source"]` and `concept` the most specific of them. `/things?concept=` includes subtypes without counting a thing twice.
+- **Identifying relationships are links.** Each thing's identifier yields links of its identifying relationships (`Citation.holder`, `Record.id`), read from the same row, so a finding's citations are its incoming `Citation.holder` links. They are not repeated as facets: the identifier shows them.
+- **Values match typed and byte-exact**, as Source matches keys: integer `5` and text `'5'` are different identities, and text compares by its bytes, never by a column's collation or affinity.
+- **Things in a window carry their facets and references resolved**, each reference with `resolution` and, when not resolved, `reason`: `no_thing`, `other_concept` (a thing with that identity exists but not as the role's concept) or `identity_not_verified`.
+- **Catalogue additions:** a relationship's `count` (its links) and `unresolved` (links with a role that does not resolve), with Source's count states; `evaluation` is also `not_mapped` (in the ontology, no mapping) or `not_applicable` (a value type). `/things` adds `identity` (the key state of each source table) and `incomplete` (a source table's key is not verified, so some things may be missing).
+- **Links are grouped per mapping path.** Rows of one link-mapping path that yield the same tuple are one link (`recorded_times`, at most 20 backings listed); the same tuple from two different paths is listed twice. No test reading has that case.
+- **Direction is per row.** A link recorded on a connection table's row (`Playlist.includes` from `PlaylistTrack`) is recorded on no role, so it is incoming for both ends, as §2 says. The presentation may want to call these something other than incoming.
+- **Budgets.** Each answer runs under one request cap of Source's per-operation budget (5 s, 10 million VM steps); every count is cut to what is left and is `unavailable` or `not_checked` when it runs out. Keys are verified before the cap, each in its own window, on first use.
+- **Out of the evaluated subset, not yet served as definitions:** concept `requires` are served on the catalogue entry as written; metrics and computed fields of a supplied semantic model are ignored (a field whose expression is not one of the table's columns is skipped).

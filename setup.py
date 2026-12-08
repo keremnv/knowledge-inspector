@@ -16,6 +16,7 @@ SHIPPED = {
     "adapters": {"capture"},
     "adapters.sqlite": {"server"},
     "adapters.source": {"app", "model", "server"},
+    "adapters.reading": {"__init__", "api", "evaluator", "reading"},
 }
 
 

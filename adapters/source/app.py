@@ -34,6 +34,7 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 from adapters.capture import CaptureError, SnapshotUnavailable
 from adapters.sqlite.server import request_allowed
+from adapters.reading.reading import ReadingLoadError, load as load_reading
 from adapters.source.server import Handler, SessionManager, SourceHTTPServer
 
 SQLITE_HEADER = b"SQLite format 3\x00"
@@ -73,7 +74,7 @@ class AppHandler(Handler):
 
     def do_GET(self):
         path = urlparse(self.path).path
-        if path.startswith("/source/v1/"):
+        if path.startswith(("/source/v1/", "/reading/v1/")):
             super().do_GET()
             return
         # The same gates the API applies, before anything else.
@@ -167,6 +168,10 @@ def run(args: argparse.Namespace) -> int:
     frontend = check_frontend(args.frontend, getattr(args, "frontend_hint", CHECKOUT_HINT),
                               getattr(args, "require_manifest", False))
     database = check_database(args.database)
+    try:
+        readings = [load_reading(path) for path in getattr(args, "reading", [])]
+    except ReadingLoadError as failure:
+        raise LaunchError(f"cannot load reading: {failure}") from failure
     manager = server = None
 
     def terminate(signum, frame):
@@ -180,7 +185,8 @@ def run(args: argparse.Namespace) -> int:
     try:
         print(f"capturing {database} …", flush=True)
         try:
-            manager = SessionManager(database, ttl_s=None, capture_deadline_s=args.capture_deadline)
+            manager = SessionManager(database, ttl_s=None, capture_deadline_s=args.capture_deadline,
+                                     readings=readings)
         except (SnapshotUnavailable, CaptureError, sqlite3.Error) as failure:
             raise LaunchError(f"cannot capture {database}: {getattr(failure, 'code', None) or failure}") from failure
         except ValueError as failure:
@@ -222,6 +228,8 @@ def main(argv: list[str] | None = None, *, frontend: Path | None = None, fronten
     open_.add_argument("--no-browser", action="store_true", help="print the address instead of opening a browser")
     open_.add_argument("--frontend", type=Path, default=frontend or _ROOT / "dist", help=argparse.SUPPRESS)
     open_.add_argument("--capture-deadline", type=float, default=120, help=argparse.SUPPRESS)
+    open_.add_argument("--reading", type=Path, action="append", default=[], metavar="PATH",
+                       help="an Ossie reading of the database: a mapping document, or a directory holding one (repeatable)")
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
         parser.error("--port must be between 0 and 65535")
