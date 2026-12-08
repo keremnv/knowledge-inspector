@@ -28,7 +28,7 @@ import { ensureWorldFilamentRegistered } from "../world/filaments";
 import { FOCUS_THEME } from "../world/SchemaCanvas";
 import { discLabelTruncated, MARK_DEFAULTS, paintOf } from "../world/marks";
 import { stampLabelStrength, visibilityKindOf } from "../world/visibility";
-import type { Point } from "../world/workingSet";
+import type { Point } from "../world/fieldPlacement";
 import { sourceConnectionName, sourceKeyLabel, type SourceField } from "./sourceField";
 import { bindLabelPicking } from "../world/labelPick";
 import { createSpreadField, SPREAD_FRAME_EVENT, spreadOwnerForSelection, spreadYieldsToHold, type SpreadField } from "../world/spread";

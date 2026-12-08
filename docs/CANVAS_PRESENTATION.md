@@ -8,9 +8,11 @@ anything is built: it decides when marks move, which the canvas has so far promi
 The Source canvas grows by placement. Nothing is laid out as a whole.
 
 - **Arrival.** A placed record takes the next free slot on a deterministic ring round what it came from
-  (`fieldPlacement.ts`, `RING_RADIUS` 190), then one settling pass runs with every standing mark pinned (`relax.ts`).
-  Standing marks never move unless a person drags them.
-- **Collisions.** The settle separates discs, so marks do not overlap: 0 overlapping pairs in every measurement below.
+  (`fieldPlacement.ts`, `RING_RADIUS` 190), and standing marks never move unless a person drags
+  them. (A collision-only settle, `relax.ts`, ran after each placement until 2026-12-08; it moved nothing and was
+  removed with `d3-force`, roadmap item 16.)
+- **Collisions.** A slot is taken only when it is clear, so marks do not overlap: 0 overlapping pairs in every
+  measurement below.
 - **Layers (item 14).** Strokes paint under marks, and marks paint under names, with stated `zIndex` (`fieldLayers.ts`).
   A dragged mark comes to the front and keeps that place (`fieldDepth.ts`).
 - **Crossings (item 14).** A stroke that passes under an unrelated disc is redrawn across it, faint, in the disc's label
@@ -64,7 +66,8 @@ reading problem for another, and it is a choice for the layout direction below, 
 **A. Keep growth by placement; add named re-arrangements.** Bring back World's two actions on the Source canvas, as
 named and undoable as they were: `gather` (re-settle one mark's neighbours round it, with links) and `separate`
 (collision only). Add links to arrival only for expansions (the experiment above). This is the smallest change, keeps
-the promise that marks move only when asked, and fixes problem 1 on request rather than automatically.
+the promise that marks move only when asked, and fixes problem 1 on request rather than automatically. Since `d3-force` was
+removed (item 16), `gather`, `separate` and links on arrival need a small solver of our own.
 
 **B. Group by table.** Each table gets a region (a sector or a band), and new records land in their table's region
 near what they connect to. Problem 2 goes away (a kept table has somewhere to go). Strokes between tables become
@@ -77,7 +80,7 @@ for trees and the most disruptive: everything moves, so it needs undo and must n
 
 **Recommendation: A now, B next, C only if A and B leave trees unreadable.** A is a few days and restores what World
 had. B answers problems 2 and 3 and fits a reading level too (a reading's kinds of thing could be the regions). C is a
-second layout model, which the canvas has avoided so far (`relax.ts`: "not a layout engine").
+second layout model, which the canvas has avoided so far.
 
 ## 5. Item 14, what is left
 

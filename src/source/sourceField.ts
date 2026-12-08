@@ -1,8 +1,6 @@
 import type { SourceCell, SourceRecord, SourceFKObservation } from "../api/source";
 import { restackDepths } from "../world/fieldDepth";
-import { DISC_BODY, ringSlot } from "../world/fieldPlacement";
-import { relax } from "../world/relax";
-import type { Point } from "../world/workingSet";
+import { DISC_BODY, ringSlot, type Point } from "../world/fieldPlacement";
 import { sourceValueText } from "./sourceValueText";
 
 /** One verified source record on the field. It stands on its own: no displayed
@@ -97,11 +95,6 @@ export function placeSourceRecord(
     ? ringSlot(positions, () => DISC_BODY, anchor ?? { x: 0, y: 0 }, field.records.length, 0)
     : { x: 0, y: 0 };
   positions.set(elementId, at);
-  const settled = relax(
-    [...positions].map(([id, point]) => ({ id, ...point, pinned: id !== elementId, radius: DISC_BODY })),
-    [],
-  );
-  for (const [id, point] of settled) positions.set(id, point);
   return {
     elementId,
     field: {
@@ -157,10 +150,6 @@ export function placeSourceRecords(
     fresh.push(elementId); elementIds.push(elementId);
   }
   if (!fresh.length) return { field, elementIds, placed: [] };
-  const free = new Set(fresh);
-  for (const [id, point] of relax([...positions].map(([id, point]) => ({ id, ...point, pinned: !free.has(id), radius: DISC_BODY })), [])) {
-    positions.set(id, point);
-  }
   return { field: { ...field, records: placedRecords, positions, sequence }, elementIds, placed: fresh };
 }
 
@@ -365,31 +354,6 @@ export function removeSourceRecord(field: SourceField, elementId: string): Sourc
   return { ...field, records: field.records.filter((record) => record.elementId !== elementId),
     references: field.references.filter((reference) => reference.child !== elementId && reference.parent !== elementId),
     positions, depth };
-}
-
-/**
- * Push apart only the marks that sit on one another: World's `separate`.
- *
- * The placement solver with every link taken away, run from where everything
- * already stands, so a mark that overlaps nothing feels nothing and does not
- * move. A deliberate, named action: it is the one way besides a drag that a
- * standing mark moves, and the caller keeps what it displaced for undo.
- * Returns the same field when nothing overlapped.
- */
-export function separateSourceRecords(field: SourceField): SourceField {
-  const moved = relax(
-    [...field.positions].map(([id, point]) => ({ id, ...point, pinned: false, radius: DISC_BODY })),
-    [],
-  );
-  const positions = new Map(field.positions);
-  let disturbed = false;
-  for (const [id, point] of moved) {
-    const was = positions.get(id);
-    if (!was || (was.x === point.x && was.y === point.y)) continue;
-    positions.set(id, point);
-    disturbed = true;
-  }
-  return disturbed ? { ...field, positions } : field;
 }
 
 /** Take every record and connection off. Element ids keep counting: none is reused. */

@@ -107,7 +107,7 @@ flowchart TB
 
 **React and TypeScript** coordinate table browsing, record inspection, relationship navigation and the canvas. The application owns typed state for independently placed records, followed references, positions and expansion groups. Source record identities are separate from visual element IDs and display labels.
 
-**AntV G6** provides the graphical renderer, picking, drag, zoom and camera primitives. Application code integrates these with record placement and selection, custom record/relationship presentation, Reader synchronization and keyboard navigation; `d3-force` supports placement and settling. This is not a custom rendering or physics engine. [Canvas implementation](src/source/SourceCanvas.tsx) · [Field model](src/source/sourceField.ts)
+**AntV G6** provides the graphical renderer, picking, drag, zoom and camera primitives. Application code integrates these with record placement and selection, custom record/relationship presentation, Reader synchronization and keyboard navigation; placement is a deterministic ring of free slots of its own. This is not a custom rendering or physics engine. [Canvas implementation](src/source/SourceCanvas.tsx) · [Field model](src/source/sourceField.ts)
 
 **Interaction coordination** includes cancellation-aware reads, rejection of stale responses, and a pointer-aware draw queue for pending canvas updates. Refresh can restore a session's working set only after rereading its records and references. [Read ownership](src/source/useSourceRead.ts) · [Session and recovery evidence](docs/ENGINEERING_EVIDENCE.md)
 

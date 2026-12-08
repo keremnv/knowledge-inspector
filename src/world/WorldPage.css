@@ -1256,7 +1256,7 @@
 
 /* The row is what opens, so the SQL does not claim its height a frame before
    it is visible. `0fr -> 1fr` needs no measured height and no invented max, and
-   the duration and curve are the spine's — see `check_field_laws.py`. */
+   the duration and curve are the spine's (`styles/motion.ts`). */
 .deriv__disclosure {
   display: grid;
   grid-template-rows: 0fr;

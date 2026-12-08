@@ -9,7 +9,7 @@ import { BOND_LABEL_ALONG_PX, bondFilament, bondLabelLayout, chipWidth, discNode
   type MarkParams, type Paint } from '../world/marks';
 import { groupParallel, parallelLabelPlan } from '../world/parallelLabels';
 import { bondStation, type StationMemory, type StationSubjects, type Station } from '../world/stations';
-import type { Point } from '../world/workingSet';
+import type { Point } from '../world/fieldPlacement';
 import type { PlacedReference, SourceField } from './sourceField';
 import type { SourcePresentation } from './sourcePresentation';
 

@@ -2,11 +2,9 @@
  * The depth stack: which placed mark paints in front of which.
  *
  * Display state, like positions, and indifferent to what a mark stands for.
- * World keeps it on its working set and the captured-source field keeps it on
- * its own record field; both canvases stamp, predict and record drops through
- * these same calls, so a dropped mark comes to the front the same way on
- * either. Moved out of `workingSet` unchanged when the source field became the
- * second consumer.
+ * The captured-source field keeps it on its record field and stamps, predicts
+ * and records drops through these calls, so a dropped mark comes to the front
+ * and keeps that place.
  */
 
 import {
