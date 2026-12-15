@@ -18,7 +18,7 @@ import { chromeClass, OverlayChromeProvider, OVERLAY_RANK, useDismissableLayer, 
 import { CaptureDetails, Cause, Loading, Problem, RecordDetails, TableDetails } from "./SourceDetails";
 import { ReaderDisclosure } from "../world/ReaderDisclosure";
 import { SourceReaderPanel, useSourceScroll, type SourceScrollPosition } from "./SourcePanel";
-import { SourceFind, emptySourceFind, keepAllShown, type SourceFindDraft } from "./SourceFind";
+import { SourceFind, emptySourceFind, keepAllShown, readingLevelShown, type SourceFindDraft } from "./SourceFind";
 import { SourceRowsView } from "./SourceRowsView";
 import { BulkOutcomeNote, type BulkOutcome } from "./SourceOutcome";
 import { identityBlocksPlacement, identityExplanation, readFailure, stoppedRecovery, tableCause } from "./sourceExplain";
@@ -216,7 +216,7 @@ function Workspace({ context }: { context: SourceContext }) {
   const [schemaField, setSchemaField] = useState<SourceField | null>(null);
   useEffect(() => { if (schemaRead?.data) setSchemaField(sourceSchemaField(contextKey, schemaRead.data)); }, [schemaRead?.data, contextKey]);
   useEffect(() => {
-    if (!readingsReady && overview && catalogue && schemaRead) setReadingsReady(true);
+    if (!readingsReady && overview && catalogue && schemaRead && readingLevelShown()) setReadingsReady(true);
   }, [readingsReady, overview, catalogue, schemaRead]);
   const schemaLabels = useMemo(() => new Map((schemaRead?.data ?? []).map((item) => [schemaElement(item.name), item.name])), [schemaRead?.data]);
   // A window sequence is local UI ownership, never a source record identity.

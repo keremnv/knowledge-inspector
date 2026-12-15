@@ -10,6 +10,9 @@ import { expectCanvasCounts, readCanvasRecords } from "./source-navigation";
 
 const READING = "docs/format-test/chinook/ossie";
 
+// The reading level is hidden for now; its test turns it on.
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem("ki.source.readingLevel", "on")));
+
 test("a reading's things lead to their rows and back", async ({ page }) => {
   test.skip(!prepared(), "Prepare pinned Chinook");
   const errors: string[] = []; page.on("pageerror", (error) => errors.push(error.message));
@@ -60,4 +63,22 @@ test("a reading's things lead to their rows and back", async ({ page }) => {
     await expect(tables(page).getByLabel("table catalogue")).toContainText("Album");
   }, { readings: [READING] });
   expect(errors).toEqual([]);
+});
+
+test("hidden by default: a reading given at startup shows nothing of itself and is never asked for", async ({ page }) => {
+  test.skip(!prepared(), "Prepare pinned Chinook");
+  await page.addInitScript(() => localStorage.removeItem("ki.source.readingLevel"));
+  const asked: string[] = [];
+  page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/reading/v1/")) asked.push(request.url()); });
+  await serveSource(UPSTREAM, async ({ origin }) => {
+    await page.goto(`${origin}/source`);
+    await expect(tables(page).getByLabel("table catalogue")).toContainText("Album");
+    await tables(page).getByLabel("table catalogue").getByText("Album", { exact: true }).first().click();
+    await tables(page).locator("tbody tr").first().click();
+    // The record is open in the Reader, and nothing of the reading is beside it.
+    await expect(reader(page)).toContainText("For Those About To Rock We Salute You");
+    await expect(reader(page).locator("[data-backed]")).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "level" })).toHaveCount(0);
+  }, { readings: [READING] });
+  expect(asked).toEqual([]);
 });
