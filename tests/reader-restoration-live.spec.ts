@@ -6,7 +6,7 @@ import { prepared, UPSTREAM } from "./chinook-serve";
 import { chooseSourceTable, settleSourceDocks } from "./source-navigation";
 import { serveSource } from "./source-serve";
 
-const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is");
+const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is.is-in");
 const body = (page: Page) => reader(page).locator(".source-reader-body");
 const details = (page: Page, label: string) => reader(page).locator("details").filter({ has: page.locator("summary", { hasText: new RegExp(`^${label}$`) }) });
 const back = (page: Page) => reader(page).getByRole("button", { name: "Back", exact: true });
@@ -27,7 +27,7 @@ async function holdNext(page: Page, endpoint: string) {
 async function track(page: Page, origin: string) {
   await page.goto(`${origin}/source?placement=explicit`);
   await chooseSourceTable(page, "Track");
-  await page.locator('#source-tables .motion-swap__is').locator('[data-row-position="10"]').press("Enter");
+  await page.locator('#source-tables .motion-swap__is.is-in').locator('[data-row-position="10"]').press("Enter");
   await expect(reader(page).locator(".source-outgoing")).toContainText("→ Album");
   await expect(page.locator(".motion-swap__was")).toHaveCount(0);
   await settleSourceDocks(page);
@@ -93,7 +93,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
           expect(saved.top).toBeGreaterThan(0);
           // Table info leaves the row handle, so Back must read it again. A
           // reference-to-child return can legitimately reuse its current read.
-          await page.locator('#source-tables .motion-swap__is [data-table-info]').click();
+          await page.locator('#source-tables .motion-swap__is.is-in [data-table-info]').click();
           await expect(reader(page).locator(".source-columns")).toContainText("TrackId");
           await expect(page.locator(".motion-swap__was")).toHaveCount(0);
 

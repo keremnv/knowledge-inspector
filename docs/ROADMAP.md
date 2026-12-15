@@ -64,10 +64,15 @@ list of what comes next.
      edge `key`/`label` sub-animations dropped by G6 5.1.1 `executor.js:84`; `resize` is serialized onto the draw
      lane; `source-canvas-parity.spec.ts:138` Linux FreeType `capitalCentring` threshold fixed (0.31px vs macOS
      0.81px).
-   - Open: a held disc's name and the parallel-connection counts flaking under motion (`source-canvas-parallel.spec.ts:17`;
-     the World `inspector.spec.ts` case went with World); a compact panel's focus after travel and Back flaking with motion on
-     (`source-ux-live.spec.ts:164`); a coarse pointer's self plate flaking with motion on in CI
-     (`source-canvas-motion.spec.ts:74`, failed on #9, #10 and #15, passed on re-run).
+   - Fixed 2026-12-15: the coarse-pointer flake (`source-canvas-motion.spec.ts:74`, failed on #9, #10, #15, #28 and #29)
+     was the tests, not the app. A panel's new content stays `visibility: hidden` for two frames so its fade has a
+     first pose (`usePresence`); Playwright's `press` does not wait for visibility, so under load Enter went to the
+     body and the row never opened. Reproduced on two pinned cores (`taskset -c 0,1`), about one run in four. The
+     tests' panel locators now match only content that has faded in (`.motion-swap__is.is-in`); the compact-panel
+     flake (`source-ux-live.spec.ts:164`) pressed the same way and is expected to go with it.
+   - Open: a held disc's name and the parallel-connection counts flaking under motion (`source-canvas-parallel.spec.ts:17`);
+     a crowded-field check (item 14): strokes over names, which mark a touch picks where plates overlap, selection
+     rings on a 60-mark field.
 13. **Canvas presentation and layouts** (second priority after the ontology layer, decision of 2026-12-01): research
    and design for how information is arranged and located on the canvas (layouts, grouping, overlap handling, and
    revisiting `separate` and `reveal`, which are removed from the Source UI until then).

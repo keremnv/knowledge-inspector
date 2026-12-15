@@ -11,8 +11,8 @@ import { UPSTREAM, prepared } from "./chinook-serve";
 // Precise lookup is hidden in the interface for now (SourceFind); these tests keep it working.
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem("ki.source.preciseLookup", "on")));
 
-const tables = (page: Page) => page.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is");
-const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is");
+const tables = (page: Page) => page.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is.is-in");
+const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is.is-in");
 async function find(page: Page, table: string, text: string) {
   await tables(page).getByRole("searchbox", { name: `search ${table}`, exact: true }).fill(text);
   await tables(page).locator(".source-find input[type=search]").press("Enter");

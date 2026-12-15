@@ -5,7 +5,7 @@ import { test, expect, type Page, type Route } from "@playwright/test";
 import type { SourceFKObservation } from "../src/api/source";
 import { context, column, identity, child, parent, secondChild, observation } from "./source-reference-fixtures";
 const deferred = () => { let resolve!: () => void; const promise = new Promise<void>((done) => { resolve = done; }); return { promise, resolve }; };
-const reader = (p: Page) => p.locator("#source-reader > .motion-swap > .motion-swap__is");
+const reader = (p: Page) => p.locator("#source-reader > .motion-swap > .motion-swap__is.is-in");
 const tables = (p: Page) => p.locator("#source-tables");
 const records = [child, secondChild, parent];
 async function mock(p: Page, observations: SourceFKObservation[] = [observation()], override?: (route: Route, url: URL) => Promise<boolean>) {

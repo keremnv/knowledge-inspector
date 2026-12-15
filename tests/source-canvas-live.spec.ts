@@ -9,8 +9,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-const table=(p:Page)=>p.locator('#source-tables .source-table-slot > .motion-swap > .motion-swap__is');
-const reader=(p:Page)=>p.locator('#source-reader > .motion-swap > .motion-swap__is');
+const table=(p:Page)=>p.locator('#source-tables .source-table-slot > .motion-swap > .motion-swap__is.is-in');
+const reader=(p:Page)=>p.locator('#source-reader > .motion-swap > .motion-swap__is.is-in');
 async function state(p:Page){return p.evaluate(()=>{
  const g=(window as any).__sourceFieldGraph;
  return g?{zoom:g.getZoom(),nodes:g.getNodeData().map((n:any)=>({id:n.id,at:g.getElementPosition(n.id),style:n.style})),edges:g.getEdgeData().map((e:any)=>({id:e.id,source:e.source,target:e.target,type:e.type,style:e.style,path:g.context.element.getElement(e.id)?.getShape('key')?.attributes?.d}))}:{nodes:[],edges:[],zoom:1};
@@ -56,7 +56,7 @@ for(const motion of ['reduce','no-preference'] as const)for(const width of [1440
     await reader(p).getByRole('button',{ name: /, the record this references$/ }).click();await expect(reader(p).locator('[data-placement="remove"]')).toBeVisible();await expect(reader(p).locator('[data-placement="show"]')).toHaveCount(0);await reader(p).getByRole('button',{name:'Back',exact:true}).click();await reader(p).getByRole('button',{name:'hide connection',exact:true}).click();await rest(p,4);
     await expectCanvasCounts(p,4,2);
     await pickCanvasMark(p,(list)=>list.locator('[data-field-record]').filter({hasText:'Evil Walks'}).first());await rest(p,4);
-    for(const dock of ['reader','tables'])await p.locator(`#source-${dock} .motion-swap__is`).getByRole('button',{name:'close',exact:true}).first().click();await rest(p,4);
+    for(const dock of ['reader','tables'])await p.locator(`#source-${dock} .motion-swap__is.is-in`).getByRole('button',{name:'close',exact:true}).first().click();await rest(p,4);
     at=await point(p,first.id);await p.mouse.move(at.x,at.y);await p.mouse.down();await p.waitForTimeout(150);await p.mouse.move(at.x-15,at.y+8,{steps:4});await p.mouse.move(at.x-65,at.y+35,{steps:12});await p.mouse.up();await rest(p,4);
     const drop=(await state(p)).nodes.find((n:any)=>n.id===first.id).at;
     expect(drop.slice(0,2)).toEqual([-65,35]);
@@ -97,7 +97,7 @@ CREATE TABLE Crowded(id INTEGER PRIMARY KEY,parent_a INTEGER REFERENCES ParentA(
   await forgetSourceCanvas(page,origin);await page.goto(origin+'/source?canvas=canonical');await table(page).getByRole('button',{name:'Crowded table',exact:true}).click();await table(page).locator('[data-row-position="1"]').click();await expect(reader(page).locator('[data-placement="remove"]')).toBeVisible();
   for(let i=0;i<2;i++){await openSourceReferences(page); await reader(page).locator('.source-outgoing article').nth(i).getByRole('button',{name:/inspect FK/}).click();await reader(page).locator('[data-reference-show]').click();await reader(page).getByRole('button',{name:'Back',exact:true}).click();}
   await rest(page,3);
-  for(const dock of ['reader','tables'])await page.locator(`#source-${dock} .motion-swap__is`).getByRole('button',{name:'close',exact:true}).first().click();await rest(page,3);
+  for(const dock of ['reader','tables'])await page.locator(`#source-${dock} .motion-swap__is.is-in`).getByRole('button',{name:'close',exact:true}).first().click();await rest(page,3);
   const crowded=await state(page),anchor=crowded.nodes.find((n:any)=>n.style.labelText.startsWith('Crowded'))!,parent=crowded.nodes.find((n:any)=>n.style.labelText.startsWith('ParentA'))!;
   const other=crowded.nodes.find((n:any)=>n.style.labelText.startsWith('ParentB'))!;
   const a=await point(page,other.id),b=await point(page,parent.id);

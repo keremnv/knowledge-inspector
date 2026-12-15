@@ -8,7 +8,7 @@ import { serveSource, fingerprint } from "./source-serve";
 import { UPSTREAM, UPSTREAM_SHA256, VIEW_COPY, prepared } from "./chinook-serve";
 
 const tables = (page: Page) => page.locator("#source-tables");
-const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is");
+const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is.is-in");
 
 
 async function captureSettledSource(page: Page, filename: string) {

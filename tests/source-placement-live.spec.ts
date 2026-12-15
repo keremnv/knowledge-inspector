@@ -11,8 +11,8 @@ import { UPSTREAM, prepared } from "./chinook-serve";
 
 type Mark = { id: string; x: number; y: number; sx: number; sy: number; label: string; size: number; opacity: number };
 
-const tables = (page: Page) => page.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is");
-const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is");
+const tables = (page: Page) => page.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is.is-in");
+const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is.is-in");
 
 /** The field as drawn: model position, viewport position and lifecycle pose. */
 async function marks(page: Page): Promise<Mark[]> {

@@ -6,8 +6,8 @@ import type { SourceIncomingCount, SourceRecord } from "../src/api/source";
 import { SourceReadError } from "../src/api/sourceClient";
 import { context, column, identity, child, record, observation } from "./source-reference-fixtures";
 
-const reader = (p: Page) => p.locator("#source-reader > .motion-swap > .motion-swap__is");
-const tables = (p: Page) => p.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is");
+const reader = (p: Page) => p.locator("#source-reader > .motion-swap > .motion-swap__is.is-in");
+const tables = (p: Page) => p.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is.is-in");
 const incoming = (p: Page) => reader(p).locator(".source-incoming");
 const target: SourceRecord = { ...record("Parent", "10"), actions: { outgoing_references: true, incoming_references: true } };
 const records = [child, target];

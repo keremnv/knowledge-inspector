@@ -9,8 +9,8 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { serveSource } from "./source-serve";
 import { UPSTREAM, prepared } from "./chinook-serve";
-const tables = (p: Page) => p.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is");
-const reader = (p: Page) => p.locator("#source-reader > .motion-swap > .motion-swap__is");
+const tables = (p: Page) => p.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is.is-in");
+const reader = (p: Page) => p.locator("#source-reader > .motion-swap > .motion-swap__is.is-in");
 const incoming = (p: Page) => reader(p).locator(".source-incoming");
 async function shot(p: Page, name: string) {
   if (!process.env.KI_INCOMING_SHOTS) return;

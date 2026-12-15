@@ -4,8 +4,8 @@ import { expect, type Page } from '@playwright/test';
 import { chooseSourceTable, pickCanvasMark } from './source-navigation';
 import { nameBy } from './menu';
 export type CanvasContext = 'source' | 'schema';
-export const sourceReader = (page: Page) => page.locator('#source-reader > .motion-swap > .motion-swap__is');
-export const sourceTable = (page: Page) => page.locator('#source-tables .source-table-slot > .motion-swap > .motion-swap__is');
+export const sourceReader = (page: Page) => page.locator('#source-reader > .motion-swap > .motion-swap__is.is-in');
+export const sourceTable = (page: Page) => page.locator('#source-tables .source-table-slot > .motion-swap > .motion-swap__is.is-in');
 
 export async function canvasState(page: Page, context: CanvasContext = 'source') {
   return page.evaluate((context) => {
@@ -63,7 +63,7 @@ export async function closeCanvasDocks(page: Page, context: CanvasContext = 'sou
   for (const panel of ['reader', 'tables']) {
     const overlay = page.locator(`[data-overlay="source-${panel}"]`);
     if (await overlay.evaluate((el) => el.classList.contains('is-open'))) {
-      await overlay.locator('.motion-swap__is').getByRole('button', { name: 'close', exact: true }).first().click();
+      await overlay.locator('.motion-swap__is.is-in').getByRole('button', { name: 'close', exact: true }).first().click();
     }
   }
   await canvasRest(page, context);

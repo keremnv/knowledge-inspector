@@ -6,8 +6,8 @@ import type { SourceRecord } from "../src/api/source";
 import { context, column, identity, child, parent, secondChild, observation } from "./source-reference-fixtures";
 
 export { context, child, parent, observation };
-export const reader = (p: Page) => p.locator("#source-reader > .motion-swap > .motion-swap__is");
-export const tables = (p: Page) => p.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is");
+export const reader = (p: Page) => p.locator("#source-reader > .motion-swap > .motion-swap__is.is-in");
+export const tables = (p: Page) => p.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is.is-in");
 export type Override = (route: Route, url: URL) => Promise<boolean> | boolean;
 
 const fk = { name: "parent_id", declared_type: "TEXT", pk_order: 0, notnull: false, default_sql: null, generated: null };

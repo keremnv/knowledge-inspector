@@ -83,14 +83,14 @@ export async function expectSelectedMark(page: Page, elementId: string) {
 
 /** The catalogue and the table are successive subjects in one dock. */
 export async function chooseSourceTable(page: Page, name: string, kind = "table") {
-  const catalogue = page.locator('#source-tables .source-table-slot > .motion-swap > .motion-swap__is [data-catalogue]');
+  const catalogue = page.locator('#source-tables .source-table-slot > .motion-swap > .motion-swap__is.is-in [data-catalogue]');
   const target = page.getByRole("button", { name: `${name} ${kind}`, exact: true });
   await expect.poll(async () => await catalogue.isVisible() || await target.isVisible()).toBe(true);
   if (await catalogue.isVisible()) await catalogue.click();
   await target.click();
 }
 export async function preciseSourceLookup(page: Page) {
-  const details = page.locator('#source-tables .source-table-slot > .motion-swap > .motion-swap__is .source-filter-options details');
+  const details = page.locator('#source-tables .source-table-slot > .motion-swap > .motion-swap__is.is-in .source-filter-options details');
   if (!await details.getAttribute("open").then((value) => value !== null)) await details.locator('summary').click();
 }
 
