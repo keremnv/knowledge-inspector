@@ -20,6 +20,7 @@ import { GRAPH_DNA_CHIP, GRAPH_DNA_GEOMETRY, radixValue } from "../styles/graphD
 import type { GraphDnaTheme } from "../styles/graphDna";
 import { FONT_MONO_FAMILY, FONT_SANS_FAMILY } from "../styles/typography";
 import { WORLD_FILAMENT_EDGE, type RoleEnds } from "./filaments";
+import { DISC_NODE } from "./disc";
 import { isUnstatedOrigin } from "./show";
 
 /**
@@ -252,7 +253,7 @@ export function discNode(
 ) {
   return {
     id,
-    type: "circle",
+    type: DISC_NODE,
     style: {
       zIndex: PAINT_LAYER_MARK,
       x,
@@ -265,6 +266,8 @@ export function discNode(
       opacity: 1,
       fill: hollow ? paint.canvas : paint.ink,
       fillOpacity: hollow ? 1 : p.nodeAlbedo,
+      // Opaque underneath, so a disc is matter and not tinted glass: see `disc.ts`.
+      groundFill: paint.canvas,
       /**
        * No stroke. A referent is a mass, not an outline.
        *

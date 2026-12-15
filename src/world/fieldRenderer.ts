@@ -694,6 +694,7 @@ export function createFieldContact(
     plan: MotionPlan;
     key: MaterialAnimation | null;
     label: MaterialAnimation | null;
+    ground: MaterialAnimation | null;
   };
   const runningContact = new Map<string, RunningContact>();
   const updateContact = (event: ContactEvent) => {
@@ -728,6 +729,8 @@ export function createFieldContact(
     const element = elementOf(id);
     const key = element?.getShape("key");
     const label = element?.getShape("label");
+    // The disc's opaque ground (`disc.ts`) is part of its body: it presses with it.
+    const ground = element?.getShape("ground");
     if (!key) return Promise.resolve();
 
     const previous = runningContact.get(id);
@@ -750,22 +753,26 @@ export function createFieldContact(
 
     previous?.key?.cancel();
     previous?.label?.cancel();
+    previous?.ground?.cancel();
     runningContact.delete(id);
 
     const start = scaleTransform(from);
     const end = scaleTransform(target);
     key.attr({ transform: start });
     label?.attr({ transform: start });
+    ground?.attr({ transform: start });
 
     if (reducedMotion()) {
       key.attr({ transform: end });
       label?.attr({ transform: end });
+      ground?.attr({ transform: end });
       return Promise.resolve();
     }
 
     const motionOptions = g6KeyframeMotion(plan);
     let keyAnimation: MaterialAnimation | null = null;
     let labelAnimation: MaterialAnimation | null = null;
+    let groundAnimation: MaterialAnimation | null = null;
     try {
       keyAnimation = key.animate(
         [{ transform: start }, { transform: end }],
@@ -773,6 +780,9 @@ export function createFieldContact(
       );
       labelAnimation =
         label?.animate([{ transform: start }, { transform: end }], motionOptions) ??
+        null;
+      groundAnimation =
+        ground?.animate([{ transform: start }, { transform: end }], motionOptions) ??
         null;
     } catch {
       /**
@@ -786,6 +796,7 @@ export function createFieldContact(
        */
       key.attr({ transform: end });
       label?.attr({ transform: end });
+      ground?.attr({ transform: end });
       runningContact.delete(id);
       return Promise.resolve();
     }
@@ -795,10 +806,11 @@ export function createFieldContact(
       plan,
       key: keyAnimation,
       label: labelAnimation,
+      ground: groundAnimation,
     };
     runningContact.set(id, running);
 
-    const finished = [keyAnimation, labelAnimation]
+    const finished = [keyAnimation, labelAnimation, groundAnimation]
       .filter((animation): animation is MaterialAnimation =>
         Boolean(animation),
       )
@@ -816,8 +828,10 @@ export function createFieldContact(
       if (runningContact.get(id) !== running) return;
       keyAnimation?.cancel();
       labelAnimation?.cancel();
+      groundAnimation?.cancel();
       key.attr({ transform: end });
       label?.attr({ transform: end });
+      ground?.attr({ transform: end });
       runningContact.delete(id);
     });
   };

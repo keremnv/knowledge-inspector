@@ -25,6 +25,7 @@ import {
   type FieldFrame,
 } from "../world/fieldRenderer";
 import { ensureWorldFilamentRegistered } from "../world/filaments";
+import { ensureDiscRegistered } from "../world/disc";
 import { FOCUS_THEME } from "../world/SchemaCanvas";
 import { discLabelTruncated, MARK_DEFAULTS, paintOf } from "../world/marks";
 import { stampLabelStrength, visibilityKindOf } from "../world/visibility";
@@ -324,7 +325,7 @@ export function SourceCanvas({ field, members, arrangeToken = 0, mode, selected,
     if (!host) return;
     // Mounted by an explicit placement, everything arriving is a birth; a
     // remembered field is already standing, as World builds a stored one.
-    ensureWorldFilamentRegistered();
+    ensureWorldFilamentRegistered(); ensureDiscRegistered();
     const initial: CanvasData = mountedStanding ? data : { nodes: [], edges: [] };
     const { graph, dispose: disposeGraph } = createFieldGraph(host, initial);
     graphRef.current = graph;

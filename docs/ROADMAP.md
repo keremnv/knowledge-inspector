@@ -70,9 +70,18 @@ list of what comes next.
      body and the row never opened. Reproduced on two pinned cores (`taskset -c 0,1`), about one run in four. The
      tests' panel locators now match only content that has faded in (`.motion-swap__is.is-in`); the compact-panel
      flake (`source-ux-live.spec.ts:164`) pressed the same way and is expected to go with it.
-   - Open: a held disc's name and the parallel-connection counts flaking under motion (`source-canvas-parallel.spec.ts:17`);
-     a crowded-field check (item 14): strokes over names, which mark a touch picks where plates overlap, selection
-     rings on a 60-mark field.
+   - Not reproduced 2026-12-15: the parallel-connection counts (`source-canvas-parallel.spec.ts:17`, noted 2026-11-28),
+     36 runs on two pinned cores, with and without two workers competing. CI does not run that file.
+   - Crowded-field check (item 14), 2026-12-15, the 66-mark walk (Iron Maiden, its 21 albums, the tracks of 4): paint
+     order holds (strokes, marks, names); the artist's 21 fanned names stand clear; 49 clicks on fanned names and
+     discs each selected what was under the pointer. One fault, fixed: discs rest below full fill (`nodeAlbedo`), so
+     they were tinted glass, and every stroke beneath showed through darkly while the pass-through drew the same
+     crossing again in the label colour, the dark copy visible in the gap left for the name. Owner's choice: discs
+     are opaque. Each stands on a ground of the field's colour (`src/world/disc.ts`, node type `ki-disc`); light,
+     motion and naming still act on the fill, and the pass-through is the one account of a crossing.
+   - Open: opening the Reader's references disclosure timed out (`openSourceReferences`, 10 s) in
+     `source-ux-live.spec.ts:107` three times in one batch of six, while a 194 MB capture ran beside it; 36 later
+     runs passed, with and without the opaque discs and on two pinned cores.
 13. **Canvas presentation and layouts** (second priority after the ontology layer, decision of 2026-12-01): research
    and design for how information is arranged and located on the canvas (layouts, grouping, overlap handling, and
    revisiting `separate` and `reveal`, which are removed from the Source UI until then).

@@ -29,6 +29,7 @@ import { SelectionAnts, type AntTarget } from "../styles/SelectionAnts";
 import { labelUnderPointer } from "./labelPick";
 import { furnitureOf, isDecoration, MARK_DEFAULTS, paintOf } from "./marks";
 import { ensureWorldFilamentRegistered } from "./filaments";
+import { ensureDiscRegistered } from "./disc";
 import { observeHostSize } from "./canvasHost";
 import {
   convergeStrandedToFrame,
@@ -606,7 +607,7 @@ export function SchemaCanvas({
     if (!host) return;
     // The vocabulary draws the same marks the field does, and G6 resolves an
     // edge's type as it builds it. Registration is global and idempotent.
-    ensureWorldFilamentRegistered();
+    ensureWorldFilamentRegistered(); ensureDiscRegistered();
     const graph = new Graph({
       container: host,
       data: stamped as never,

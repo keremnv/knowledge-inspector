@@ -15,6 +15,7 @@ The Source canvas grows by placement. Nothing is laid out as a whole.
   measurement below.
 - **Layers (item 14).** Strokes paint under marks, and marks paint under names, with stated `zIndex` (`fieldLayers.ts`).
   A dragged mark comes to the front and keeps that place (`fieldDepth.ts`).
+  Discs are opaque (2026-12-15, `disc.ts`): a stroke beneath one does not show through it.
 - **Crossings (item 14).** A stroke that passes under an unrelated disc is redrawn across it, faint, in the disc's label
   colour, and broken round the disc's name (`SourcePassThrough.tsx`, from the Stack Exchange investigation: a line
   vanishing at a rim was read as ending there).

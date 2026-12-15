@@ -25,7 +25,14 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
               const initial = await canvasState(page, driver.context);
               const node = initial.nodes.find((n: any) => n.id === driver.recordId)!;
               expect(node.style.labelText).toBe('Evil Walks');
-              expect(node.type).toBe('circle');
+              expect(node.type).toBe('ki-disc');
+              // A disc is opaque matter (disc.ts): its fill rests below full, so it stands on a
+              // ground of the field's own colour, the same size, that nothing beneath shows through.
+              expect(await page.evaluate((id) => {
+                const element = (window as any).__sourceFieldGraph.context.element.getElement(id);
+                const ground = element.getShape('ground')?.attributes, key = element.getShape('key').attributes;
+                return ground && { fill: ground.fill, fillOpacity: ground.fillOpacity, r: ground.r === key.r, under: element.children.indexOf(element.getShape('ground')) < element.children.indexOf(element.getShape('key')) };
+              }, driver.recordId)).toEqual({ fill: node.style.groundFill, fillOpacity: 1, r: true, under: true });
               glyphs.push(Object.fromEntries(glyphKeys.map((key) => [key, node.style[key]])));
               // Compare the real Source output to the real factory, not a token mock.
               expect(await page.evaluate(async ({ id, keys, context }) => {
