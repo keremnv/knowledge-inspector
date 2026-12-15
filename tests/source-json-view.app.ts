@@ -54,7 +54,7 @@ function launch(database: string, port: number, tmp: string): Promise<{ child: C
 
 const open = (page: Page, base: string, id: string) =>
   page.goto(`${base}?record_table=doc&record_key=${encodeURIComponent(JSON.stringify([{ column: "id", storage_class: "text", exact: id }]))}`);
-const reader = (page: Page) => page.locator("#source-reader .motion-swap__is");
+const reader = (page: Page) => page.locator("#source-reader .motion-swap__is.is-in");
 const body = (page: Page) => reader(page).locator(".source-cells > div").filter({ has: page.locator("dt", { hasText: /^body$/ }) }).locator("dd");
 
 test.describe("JSON values", () => {

@@ -13,8 +13,8 @@ import { chooseSourceTable as choose } from "./source-navigation";
 // Keep all is hidden from the interface until it is reworked; these tests keep it working.
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem("ki.source.keepAll", "on")));
 
-const tables = (p: Page) => p.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is");
-const reader = (p: Page) => p.locator("#source-reader > .motion-swap > .motion-swap__is");
+const tables = (p: Page) => p.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is.is-in");
+const reader = (p: Page) => p.locator("#source-reader > .motion-swap > .motion-swap__is.is-in");
 // Keeping a set is asked for in Tables, on the set on show (decision 4); its outcome stays there.
 const openSet = async (p: Page, name: RegExp) => { await reader(p).locator(".source-incoming").getByRole("button", { name }).click(); await expect(tables(p).locator("[data-incoming-subject]")).toBeVisible(); };
 const keep = (p: Page) => tables(p).locator("[data-keep-all]");

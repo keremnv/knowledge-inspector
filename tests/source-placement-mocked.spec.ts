@@ -52,7 +52,7 @@ async function mock(page: Page, override?: (route: Route, url: URL) => Promise<b
   });
 }
 const tables = (page: Page) => page.locator("#source-tables");
-const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is");
+const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is.is-in");
 const show = (page: Page) => reader(page).locator('[data-placement="show"]');
 async function drawn(page: Page) {
   return page.evaluate(() => (window as unknown as { __sourceFieldGraph?: { getNodeData: () => { id: string; style: { labelText: string; opacity: number; size: number } }[] } })

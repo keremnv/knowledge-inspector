@@ -47,7 +47,7 @@ async function mock(page: Page, override?: (route: Route, url: URL) => Promise<b
   return requests;
 }
 const tables = (page: Page) => page.locator("#source-tables");
-const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is");
+const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is.is-in");
 
 test("client encodes the fixed context and registered handles exactly once on every read", async ({ page }) => {
   const requests = await mock(page);
@@ -90,7 +90,7 @@ for (const operation of ["rows", "record"] as const) {
     if (operation === "record") await expect(reader(page).locator(".source-cells code")).toHaveText("9007199254740993");
     release.resolve(); await completed.promise;
     if (operation === "rows") {
-      await expect(tables(page).locator(".motion-swap__is .source-table-heading h2")).toHaveText("Beta");
+      await expect(tables(page).locator(".motion-swap__is.is-in .source-table-heading h2")).toHaveText("Beta");
       await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Beta\s*, table$/);
     } else await expect(reader(page).locator(".source-cells code")).toHaveText("9007199254740993");
   });
@@ -508,7 +508,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
     await expect(tables(page).locator('[data-row-position="2"]')).toBeVisible();
     release.resolve(); await completed.promise;
     await expect(page.locator("#source-tables .motion-swap__was")).toHaveCount(0);
-    await expect(tables(page).locator(".motion-swap__is .source-table-heading h2")).toHaveText("Alpha");
+    await expect(tables(page).locator(".motion-swap__is.is-in .source-table-heading h2")).toHaveText("Alpha");
     await expect(tables(page).getByRole("cell", { name: "9007199254740993", exact: true })).toBeVisible();
     await expect(tables(page).getByRole("cell", { name: "111", exact: true })).toHaveCount(0);
     expect(requests.filter((url) => url.pathname.endsWith("/rows")).map((url) => url.searchParams.get("table"))).toEqual(["Alpha", "Beta", "Alpha"]);

@@ -8,8 +8,8 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { serveSource } from "./source-serve";
 import { UPSTREAM, prepared } from "./chinook-serve";
-const tables = (p: Page) => p.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is");
-const reader = (p: Page) => p.locator("#source-reader > .motion-swap > .motion-swap__is");
+const tables = (p: Page) => p.locator("#source-tables .source-table-slot > .motion-swap > .motion-swap__is.is-in");
+const reader = (p: Page) => p.locator("#source-reader > .motion-swap > .motion-swap__is.is-in");
 async function inspect(p: Page, parent: string) {
   const card = reader(p).locator(".source-outgoing article").filter({ hasText: `→ ${parent}` });
   await expect(card).toHaveCount(1);

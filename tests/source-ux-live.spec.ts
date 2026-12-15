@@ -7,8 +7,8 @@ import { serveSource } from "./source-serve";
 import { UPSTREAM, prepared } from "./chinook-serve";
 import { chooseSourceTable, expectCanvasCounts, readCanvasRecordLabels, settleSourceDocks } from "./source-navigation";
 
-const tables = (p: Page) => p.locator('#source-tables .source-table-slot > .motion-swap > .motion-swap__is');
-const reader = (p: Page) => p.locator('#source-reader > .motion-swap > .motion-swap__is');
+const tables = (p: Page) => p.locator('#source-tables .source-table-slot > .motion-swap > .motion-swap__is.is-in');
+const reader = (p: Page) => p.locator('#source-reader > .motion-swap > .motion-swap__is.is-in');
 async function shot(p: Page, name: string) {
   if (!process.env.KI_UX_SHOTS) return;
   await mkdir(process.env.KI_UX_SHOTS, { recursive: true });

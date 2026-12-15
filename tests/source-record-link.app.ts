@@ -53,7 +53,7 @@ function launch(database: string, port: number, tmp: string): Promise<{ child: C
 
 const link = (base: string, table: string, key: unknown) =>
   `${base}?record_table=${encodeURIComponent(table)}&record_key=${encodeURIComponent(JSON.stringify(key))}`;
-const reader = (page: Page) => page.locator("#source-reader .motion-swap__is");
+const reader = (page: Page) => page.locator("#source-reader .motion-swap__is.is-in");
 const problem = (page: Page) => page.locator("[data-record-link-problem]");
 
 test.describe("record links", () => {
