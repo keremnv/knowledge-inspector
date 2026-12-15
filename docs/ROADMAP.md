@@ -97,6 +97,9 @@ list of what comes next.
    by, on its own row / elsewhere) and its layout follow the API's shapes rather than a decided purpose. To be
    redesigned with the owner, starting from what the level is for (browsing the store as things, or checking a
    reading against the rows) and what things are called. The backend and its contract stay.
+   **Hidden from the interface** (owner, 2026-12-15) until then: the workspace does not ask for readings, so no
+   level switch, "backed by" or thing shows. Code, backend and `--reading` stay; the local flag
+   `ki.source.readingLevel` turns it on, as its test does.
 16. **Keep a native port possible** (owner, 2026-12-08; DECISIONS.md "GPUI: a long-shot native port"). Nothing
    is being ported; these keep the frontend's logic translatable:
    - **`d3-force` removed** (done 2026-12-08). Its only live use was `relax.ts`, a collision-only settle after each

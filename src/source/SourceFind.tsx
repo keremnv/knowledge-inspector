@@ -25,6 +25,12 @@ export function preciseLookupShown(): boolean {
 export function keepAllShown(): boolean {
   try { return window.localStorage.getItem("ki.source.keepAll") === "on"; } catch { return false; }
 }
+/** The reading level (ROADMAP 15) is hidden while its interface is redesigned: the code, the backend and
+ * its test stay, turned on with a local flag. Hidden, the workspace never asks for readings, so nothing of
+ * a reading shows: no level switch, no "backed by", no thing in the Reader. */
+export function readingLevelShown(): boolean {
+  try { return window.localStorage.getItem("ki.source.readingLevel") === "on"; } catch { return false; }
+}
 /** A table's filter runs as typing pauses, as the catalogue's search does. */
 export const FILTER_PAUSE_MS = 300;
 export const emptySourceFind: SourceFindDraft = { mode: "literal", text: "", column: "", values: {} };
