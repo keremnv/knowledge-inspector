@@ -65,10 +65,20 @@ jobs:
 
       - name: Test Source interactions and recovery
         run: >-
-          npx playwright test -c playwright.source.config.ts --workers 1
+          npx playwright test -c playwright.source.config.ts --workers 1 --trace retain-on-failure
           tests/source-membership-live.spec.ts
           tests/source-errors-mocked.spec.ts
           tests/source-canvas-motion.spec.ts
+
+      # A failure's trace is the only evidence of a timing flake on the runner.
+      # The fixtures are synthetic or Chinook; nothing private is in them.
+      - name: Keep the traces of failed browser tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failures
+          path: test-results/
+          retention-days: 14
 
       - name: Install the wheel in a fresh environment
         run: |
