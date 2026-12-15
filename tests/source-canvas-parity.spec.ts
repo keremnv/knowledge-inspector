@@ -50,6 +50,17 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
               expect(connected.nodes.find((n: any) => n.id === driver.recordId).at).toEqual(node.at);
               expect(connected.edges.every((e: any) => e.type === 'world-filament')).toBe(true);
               expect(connected.edges.filter((e: any) => e.style.lineWidth > 0)).toHaveLength(1);
+              // A stroke is a shade, not a film (filaments.ts `strokeShade`): stated as ink at a strength,
+              // drawn as the opaque colour that makes over the field, so overlapping strokes do not darken.
+              const stroke = connected.edges.find((e: any) => e.style.lineWidth > 0);
+              expect(stroke.style.strokeOpacity).toBeLessThan(1);
+              expect(await page.evaluate(({ id, ink, ground, strength }) => {
+                const key = (window as any).__sourceFieldGraph.context.element.getElement(id).getShape('key').attributes;
+                const mix = (c: number, g: number) => Math.round(c * strength + g * (1 - strength));
+                const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+                const want = rgb(ink).map((c, i) => mix(c, rgb(ground)[i]));
+                return { opaque: key.strokeOpacity, shade: rgb(String(key.stroke)).every((c, i) => Math.abs(c - want[i]) <= 1) };
+              }, { id: stroke.id, ink: stroke.style.stroke, ground: stroke.style.strokeGround, strength: stroke.style.strokeOpacity })).toEqual({ opaque: 1, shade: true });
               expect(connected.edges.every((e: any) => !e.style.endArrow && !e.style.startArrow && !e.style.lineDash)).toBe(true);
               await driver.selectRecord(); await canvasRest(page, driver.context, 2);
               await closeCanvasDocks(page, driver.context);

@@ -79,6 +79,10 @@ list of what comes next.
      crossing again in the label colour, the dark copy visible in the gap left for the name. Owner's choice: discs
      are opaque. Each stands on a ground of the field's colour (`src/world/disc.ts`, node type `ki-disc`); light,
      motion and naming still act on the fill, and the pass-through is the one account of a crossing.
+     Strokes too (owner, 2026-12-15): drawn at half strength, they compounded where they overlapped, so lines
+     converging on a disc or lying along one another read darker, a weight nothing chose to say. A stroke is now
+     drawn as the opaque shade its ink makes over the field (`strokeShade` in `filaments.ts`); light and fades move
+     the shade, and where strokes cross one is simply on top.
    - Open: opening the Reader's references disclosure timed out (`openSourceReferences`, 10 s) in
      `source-ux-live.spec.ts:107` three times in one batch of six, while a 194 MB capture ran beside it; 36 later
      runs passed, with and without the opaque discs and on two pinned cores.

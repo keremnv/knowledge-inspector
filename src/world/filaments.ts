@@ -29,6 +29,7 @@
  * that decides the angles.
  */
 
+import { premixedInk } from "../styles/premix";
 import {
   ExtensionCategory,
   Label,
@@ -540,7 +541,7 @@ class WorldFilament extends Line {
     // The stroke must not steal the pointer from discs or from a label sitting
     // beside it. The edge element stays in the picker tree; only the key path
     // opts out — see `getLabelStyle`.
-    return { ...style, pointerEvents: "none" as const };
+    return { ...strokeShade(style, attributes), pointerEvents: "none" as const };
   }
 
   protected getLabelStyle(
@@ -881,6 +882,27 @@ export function clearFilamentFans(graph: Graph) {
     cleared += 1;
   }
   return cleared;
+}
+
+/**
+ * A stroke is a shade, not a film.
+ *
+ * Strokes rest below full strength (`edgeOpacity`) so names read over them
+ * and light has room to move them. Drawn translucent, that strength
+ * compounded wherever strokes overlapped: lines converging on a disc, or
+ * lying along one another, read darker there, a weight nothing chose to say
+ * (owner, 2026-12-15). So a stroke with a stated ground is drawn as the shade
+ * its ink makes over that ground, opaque, and light and fades move the shade.
+ * Over open field it looks as before; where strokes cross, one is simply on
+ * top. A stroke with no visible ink (a ghost spoke) is left as it is, so it
+ * stays invisible. G6 asks this same style for an animation's two ends, so a
+ * fade runs between shades.
+ */
+function strokeShade<S extends { stroke?: unknown; strokeOpacity?: unknown }>(style: S, attributes: Required<BaseEdgeStyleProps>): S {
+  const ground = (attributes as unknown as Record<string, unknown>).strokeGround;
+  const ink = style.stroke, strength = Number(style.strokeOpacity ?? 1);
+  if (typeof ground !== "string" || typeof ink !== "string" || !(strength > 0) || strength >= 1) return style;
+  return { ...style, stroke: premixedInk(ink, ground, strength), strokeOpacity: 1 };
 }
 
 let registered = false;
