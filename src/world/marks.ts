@@ -21,6 +21,7 @@ import type { GraphDnaTheme } from "../styles/graphDna";
 import { FONT_MONO_FAMILY, FONT_SANS_FAMILY } from "../styles/typography";
 import { WORLD_FILAMENT_EDGE, type RoleEnds } from "./filaments";
 import { DISC_NODE } from "./disc";
+import { premixedInk } from "../styles/premix";
 import { isUnstatedOrigin } from "./show";
 
 /**
@@ -359,26 +360,6 @@ export function isAuthored(kind: ChipKind | undefined): boolean {
  * light on the neighbouring discs can still part them, which is the law
  * working, not the paint disagreeing.
  */
-function premixedInk(ink: string, canvas: string, albedo: number): string {
-  const channels = (hex: string): [number, number, number] | null => {
-    const match = /^#([0-9a-f]{6})$/i.exec(hex);
-    if (!match) return null;
-    const v = match[1];
-    return [
-      parseInt(v.slice(0, 2), 16),
-      parseInt(v.slice(2, 4), 16),
-      parseInt(v.slice(4, 6), 16),
-    ];
-  };
-  const top = channels(ink);
-  const ground = channels(canvas);
-  if (!top || !ground) return ink;
-  const mixed = top.map((c, i) =>
-    Math.round(c * albedo + ground[i] * (1 - albedo)),
-  );
-  const hex = (n: number) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, "0");
-  return `#${hex(mixed[0])}${hex(mixed[1])}${hex(mixed[2])}`;
-}
 
 /** The plate. One tuple of one relation, standing on the field. */
 export function chipNode(
@@ -658,6 +639,8 @@ export function spokeFilament(
       lineWidth: p.roleSpokeWidth,
       opacity: 1,
       strokeOpacity: p.roleSpokeOpacity,
+      // Drawn as the shade this ink makes over the field, opaque: see `strokeShade`.
+      strokeGround: paint.canvas,
       increasedLineWidthForHitTesting: 2,
       lineCap: "round" as const,
       lineDash: options.dotted ? ([0, p.dottedGap] as [number, number]) : undefined,
@@ -1170,6 +1153,8 @@ export function bondFilament(
       lineWidth: p.edgeWidth,
       opacity: 1,
       strokeOpacity: p.edgeOpacity,
+      // Drawn as the shade this ink makes over the field, opaque: see `strokeShade`.
+      strokeGround: paint.canvas,
       increasedLineWidthForHitTesting: 2,
       lineCap: "round" as const,
       // Same create-order problem as a spoke: the filament is drawn through
