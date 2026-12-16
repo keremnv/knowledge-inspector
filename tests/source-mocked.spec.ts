@@ -1,4 +1,4 @@
-import { chooseSourceTable as choose, expectCanvasCounts, preciseSourceLookup, settleSourceDocks } from "./source-navigation";
+import { chooseSourceTable as choose, expectCanvasCounts, pressShown, preciseSourceLookup, settleSourceDocks } from "./source-navigation";
 import { choose as pick } from "./menu";
 /** Mocked HTTP boundary tests, separate from source-live.spec.ts. */
 import { test, expect, type Page, type Route } from "@playwright/test";
@@ -380,7 +380,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await page.goto("/source"); await choose(page, "Alpha");
       await expect(tables(page).locator('[data-row-position="1"]')).toBeVisible();
       await probeSourceMotion(page, "tables");
-      await tables(page).locator("[data-catalogue]").press("Enter");
+      await pressShown(tables(page).locator("[data-catalogue]"), "Enter");
       await tables(page).getByRole("button", { name: "Beta table", exact: true }).focus();
       await page.keyboard.press("Enter");
       await expect(reader(page).locator("h2")).toBeFocused();
@@ -671,7 +671,7 @@ for (const failure of ["session", "generation", "capture_digest", "source_namesp
     await page.goto("/source"); await choose(page, "Alpha");
     const bootstraps = requests.filter((url) => url.pathname.endsWith("/session")).length;
     await tables(page).getByRole("searchbox").fill("test");
-    await tables(page).locator(".source-find input[type=search]").press("Enter");
+    await pressShown(tables(page).locator(".source-find input[type=search]"), "Enter");
     if (failure === "budget") {
       await expect(tables(page)).toContainText("search incomplete");
       await expect(tables(page)).not.toContainText("no matches");
@@ -701,7 +701,7 @@ test("a pending exact Reader reply cannot survive editing Find", async ({ page }
   });
   await page.goto("/source"); await choose(page, "Alpha");
   await tables(page).getByRole("searchbox").fill("test");
-  await tables(page).locator(".source-find input[type=search]").press("Enter");
+  await pressShown(tables(page).locator(".source-find input[type=search]"), "Enter");
   await tables(page).locator('[data-row-position="1"]').click();
   await started.promise;
   await tables(page).getByRole("searchbox").fill("new draft");
@@ -720,7 +720,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
     await page.goto("/source"); await choose(page, "Alpha");
     const input = tables(page).getByRole("searchbox");
     await input.fill("test"); await input.press("Enter");
-    await tables(page).locator('[data-row-position="1"]').press("Enter");
+    await pressShown(tables(page).locator('[data-row-position="1"]'), "Enter");
     await expect(reader(page).locator("h2")).toBeFocused();
     await input.focus(); await input.press("Backspace");
     // The edited filter runs after the pause; the Reader returns to the table.
@@ -728,7 +728,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
     await expect(page.locator(".motion-swap__was")).toHaveCount(0);
     await expect(input).toBeFocused();
     await input.press("Enter");
-    await tables(page).locator('[data-row-position="1"]').press("Enter");
+    await pressShown(tables(page).locator('[data-row-position="1"]'), "Enter");
     await expect(reader(page).locator("h2")).toBeFocused();
     const clear = tables(page).getByRole("form", { name: /^search / }).getByRole("button", { name: "clear" });
     await clear.press("Enter");

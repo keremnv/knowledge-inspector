@@ -3,7 +3,7 @@ import { openSourceReferences } from "./canvas-parity";
  * navigation restoration separate from an already active reading viewport. */
 import { test, expect, type Page } from "@playwright/test";
 import { prepared, UPSTREAM } from "./chinook-serve";
-import { chooseSourceTable, settleSourceDocks } from "./source-navigation";
+import { chooseSourceTable, pressShown, settleSourceDocks } from "./source-navigation";
 import { serveSource } from "./source-serve";
 
 const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is.is-in");
@@ -54,7 +54,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
         await page.goto(`${origin}/source`);
         await chooseSourceTable(page, "Track");
         const references = await holdNext(page, "references"); release = references.release;
-        await page.locator('[data-row-position="10"]').press("Enter");
+        await pressShown(page.locator('[data-row-position="10"]'), "Enter");
         await references.received;
         const anchor = details(page, "identity details").locator("summary");
         await anchor.press("Enter");

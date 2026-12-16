@@ -185,6 +185,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await tables(page).getByRole('button', { name: 'Album table', exact: true }).press('Enter');
       await expect(reader(page).locator('h2')).toBeFocused();
       await page.keyboard.press('Escape');
+      await expect(tables(page).locator('h2')).toBeFocused();
       await tables(page).getByRole('button', { name: 'Back', exact: true }).press('Enter');
       await expect(tables(page).locator('h2')).toHaveText('tables');
       await tables(page).getByRole('button', { name: 'Back', exact: true }).press('Enter');

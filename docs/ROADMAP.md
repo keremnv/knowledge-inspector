@@ -64,15 +64,18 @@ list of what comes next.
      edge `key`/`label` sub-animations dropped by G6 5.1.1 `executor.js:84`; `resize` is serialized onto the draw
      lane; `source-canvas-parity.spec.ts:138` Linux FreeType `capitalCentring` threshold fixed (0.31px vs macOS
      0.81px).
-   - Open, partly understood (2026-12-15): a key press on a panel control is sometimes lost, so a row does not open
-     or Back does not go back (`source-canvas-motion.spec.ts:74` and `:106`, `source-ux-live.spec.ts:162` in both
-     motion settings). One cause was the tests, not the app, and is fixed (#30); the press still went missing on
-     #31's CI and in a local full run, so there is another. CI now keeps failure traces (`playwright-failures`).
-     The first cause: a panel's new content stays `visibility: hidden` for two frames so its fade has a
-     first pose (`usePresence`); Playwright's `press` does not wait for visibility, so under load Enter went to the
-     body and the row never opened. Reproduced on two pinned cores (`taskset -c 0,1`), about one run in four. The
-     tests' panel locators now match only content that has faded in (`.motion-swap__is.is-in`); the compact-panel
-     flake pressed the same way, but has failed since.
+   - Fixed 2026-12-16 (two causes, both seen in traces): a key press on a panel control was sometimes lost, so a row
+     did not open or Back did not go back (`source-canvas-motion.spec.ts:74` and `:106`, `source-ux-live.spec.ts:162`,
+     `source-placement-mocked.spec.ts:170`).
+     First, the tests: a panel's new content stays `visibility: hidden` for two frames so its fade has a first
+     pose (`usePresence`), and Playwright's `press` does not wait for visibility, so under load Enter went to the
+     body. Panel locators now match only content that has faded in (`.motion-swap__is.is-in`, #30), and the
+     presses and focus moves through unscoped panel locators wait for it (`pressShown`, `focusShown` in
+     `tests/source-navigation.ts`).
+     Second, a race inside `press`: it focuses by script, then sends the key. Closing the Reader in the compact
+     layout returns focus to Tables a frame or two later, and that return could land between the two, so Enter
+     went to the heading instead of Back. A person's Tab or click cannot be split that way; the test now waits
+     for the return to land before pressing, as its other Escape steps did.
    - Not reproduced 2026-12-15: the parallel-connection counts (`source-canvas-parallel.spec.ts:17`, noted 2026-11-28),
      36 runs on two pinned cores, with and without two workers competing. CI does not run that file.
    - Crowded-field check (item 14), 2026-12-15, the 66-mark walk (Iron Maiden, its 21 albums, the tracks of 4): paint
