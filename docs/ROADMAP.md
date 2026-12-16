@@ -44,6 +44,11 @@ list of what comes next.
    renderer, motion, the schema canvas, and the relation shapes it draws, once `src/api/world.ts`), the docks and
    chrome in `src/panels`; World names renamed for what they are (`FieldRelation`, `Filament`, `useAppIcon`,
    `shellStyle`, `Overlay.tsx`, `overlayChrome.tsx` and the like). No behaviour changed.
+   Done 2026-12-16, first cut of `SourceWorkspace.tsx` (1,407 → 1,252 lines): the table helpers to plain functions
+   (`sourceRelations.ts`), the focus request to `useFocusRequest`, the bulk-run engine that keep all and group
+   expansion share to `useBulkRuns` (where item 11's rework starts), and the restore's read-and-verify to
+   `rereadStoredField` (`sourceRestore.ts`). Next: Back history touches fourteen pieces of workspace state, so it
+   waits for that state to become one reducer; that, not more hooks, is what shrinks the file further.
    Done 2026-12-16: the field-laws check (`scripts/check_field_laws.py`, in CI): in the application's stylesheets
    sizes, weights and durations come only from their scales, or say why (`field-laws: allow:`). The literals
    counted on 12-08 had already gone, except three reduced-motion switches, now annotated as the others were;

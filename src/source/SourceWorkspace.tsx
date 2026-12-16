@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { SourceCell, SourceSearch, SourceSearchRequest, SourceCatalogue, SourceContext, SourceIdentity, SourceOrder, SourceRecordWindow, SourceRecord, SourceRow, SourceFKObservation,
+import type { SourceCell, SourceSearch, SourceSearchRequest, SourceContext, SourceIdentity, SourceOrder, SourceRecordWindow, SourceRecord, SourceRow, SourceFKObservation,
   SourceFKDeclaration, SourceIncomingCount, SourceIncomingGroup } from "../api/source";
 import { sourceClient, sourceContextKey, sourceSession, sourceGrounded, SourceReadError } from "../api/sourceClient";
 import { readingClient, type ReadingBacking, type Thing } from "../api/reading";
@@ -20,7 +20,7 @@ import { ReaderDisclosure } from "../panels/ReaderDisclosure";
 import { SourceReaderPanel, useSourceScroll, type SourceScrollPosition } from "./SourcePanel";
 import { SourceFind, emptySourceFind, keepAllShown, readingLevelShown, type SourceFindDraft } from "./SourceFind";
 import { SourceRowsView } from "./SourceRowsView";
-import { BulkOutcomeNote, type BulkOutcome } from "./SourceOutcome";
+import { BulkOutcomeNote } from "./SourceOutcome";
 import { identityBlocksPlacement, identityExplanation, readFailure, stoppedRecovery, tableCause } from "./sourceExplain";
 import { IncomingLedger, IncomingReferences, OutgoingReferences, ReferenceActions, ReferenceDetails, addressableReference, incomingColumns, incomingCountText, referenceName } from "./SourceReferences";
 import { DISCOVERY_PAGE, useIncomingDiscovery, useOutgoingDiscovery } from "./useReferenceDiscovery";
@@ -57,11 +57,14 @@ import {
 import { measuredHandles, sourceDockLayout, SOURCE_DOCK_MIN, SOURCE_HANDLES_FINE, type SourceDock } from "./sourceLayout";
 import { useSourceRead } from "./useSourceRead";
 import { readSourceField, readSourceNaming, readSourceShow, sourceCameraRoom, writeSourceField, writeSourceNaming, writeSourceShow, type SourceNaming } from "./sourceFieldMemory";
+import { useFocusRequest } from "./useFocusRequest";
+import { useBulkRuns } from "./useBulkRuns";
+import { rereadStoredField } from "./sourceRestore";
+import { childRelation, declaredStructureNote, placeableTable, placedRelation, type Relation } from "./sourceRelations";
 import "../panels/shell.css";
 import "../panels/reader.css";
 import "./SourceWorkspace.css";
 
-type Relation = SourceCatalogue["relations"][number];
 const PAGE = 50;
 type RecordSubject = Pick<PlacedRecord, "recordId" | "table" | "key">;
 type ObservationSubject = { childId: string; declarationId: string; observationId: string };
@@ -95,52 +98,6 @@ const FIELD_FOCUS_TARGETS = {
   ...FOCUS_TARGETS,
   readerReturn: `.source-canvas-find .nodefind__input, ${FOCUS_TARGETS.readerReturn}`,
 };
-
-/** A referencing table when the catalogue page holding it is not loaded. Its
- * identity is the one its own rows report, never assumed. */
-function childRelation(table: string): Relation {
-  return {
-    name: table, kind: "table", read_status: "available", reason: null, row_count: null, row_count_status: "not_computed",
-    identity: { status: "not_started", key_columns: [], verified_rows: null, reason: null },
-  };
-}
-
-/**
- * Whether a table's rows can stand on the canvas: a readable table with a
- * declared primary key whose identity has not already failed. Verification
- * still decides each row; this only sorts the catalogue.
- */
-function placeableTable(item: Relation): boolean {
-  return item.kind === "table" && item.read_status === "available" && (item.primary_key?.length ?? 0) > 0 &&
-    !["invalid", "no_declared_key", "unsupported"].includes(item.identity?.status ?? "");
-}
-
-/**
- * Said when the file's declarations decide what can be done at all. Only what
- * is recorded as constraints: the data may still hold relationships no
- * declaration names.
- */
-/** What the whole file does not declare, as a label for the table list's caption and its one sentence (copy table I17). */
-function declaredStructureNote(relations?: Relation[]): { label: string; sentence: string } | null {
-  const tables = (relations ?? []).filter((item) => item.kind === "table" && item.read_status === "available");
-  if (!tables.length) return null;
-  const keys = tables.some((item) => (item.primary_key?.length ?? 0) > 0);
-  const references = tables.some((item) => (item.foreign_keys?.length ?? 0) > 0);
-  const caveat = " This describes what the file declares, not whether its data relates.";
-  if (!keys && !references) return { label: "no primary keys · no foreign keys", sentence: "No record can be placed or followed." + caveat };
-  if (!keys) return { label: "no primary keys", sentence: "No record can be placed on the canvas or followed." + caveat };
-  if (!references) return { label: "no foreign keys", sentence: "Records can be placed, but there are no declared references to follow." + caveat };
-  return null;
-}
-
-/** A placed record's table when the catalogue page holding it is not loaded. */
-function placedRelation(table: string, record?: SourceRecord): Relation {
-  return {
-    name: table, kind: "table", read_status: "available", reason: null, row_count: null, row_count_status: "not_computed",
-    identity: record?.identity ?? { status: "verified", key_columns: [], verified_rows: null, reason: null },
-    columns: record?.columns,
-  };
-}
 
 function Workspace({ context }: { context: SourceContext }) {
   const { hidden } = useOverlayChrome();
@@ -258,8 +215,6 @@ function Workspace({ context }: { context: SourceContext }) {
   /** Leaving the Reader subject: an observation open in it closes, and a placement on its way stops. */
   const leaveSubject = () => { setObservationSubject(null); setThingSubject(null); cancelPlacement(); };
   const [reveal, setReveal] = useState<{ id: string; token: number } | null>(null);
-  // Selectors tried in order: the first present control takes focus.
-  const [focusRequest, setFocusRequest] = useState<string[] | null>(null);
   const loadRows = useCallback(async (signal: AbortSignal) => {
     if (!relation || relation.read_status !== "available") return null;
     if (search === null) return null;
@@ -407,29 +362,8 @@ function Workspace({ context }: { context: SourceContext }) {
   const targets = fatal ? { ...FOCUS_TARGETS, reader: ".source-fatal h2", table: ".source-fatal h2", fallback: ".source-fatal h2" }
     : placedSubject || observationSubject ? FIELD_FOCUS_TARGETS : FOCUS_TARGETS;
   const navigation = useNavigationFocus({ reader: fatal ? "stopped" : readerSubject, table: `${tableSubject}:${catalogueOffset}`, readerOpen: Boolean(fatal) || layout.reader.open, tablesOpen: layout.tables.open }, targets);
-  // Explicit focus for a control that a removal takes away. Runs after the
-  // navigation hook's own layout effect, so its deferred recovery sees focus
-  // already placed and stands down.
-  useLayoutEffect(() => {
-    if (!focusRequest) return;
-    let frame = 0;
-    const focusLive = () => {
-      for (const selector of focusRequest) {
-        const target = document.querySelector<HTMLElement>(selector);
-        if (!target || target.matches(':disabled')) continue;
-        // An existing preferred target may still be sliding into view. Do not
-        // let a wider fallback heading take its focus before the row arrives.
-        if (target.closest('[inert], [aria-hidden="true"]')) break;
-        const box = target.getBoundingClientRect();
-        if (!box.width || !box.height || box.left >= innerWidth || box.right <= 0) break;
-        target.focus({ preventScroll: true });
-        if (document.activeElement === target) { setFocusRequest(null); return; }
-      }
-      frame = requestAnimationFrame(focusLive);
-    };
-    frame = requestAnimationFrame(focusLive);
-    return () => cancelAnimationFrame(frame);
-  }, [focusRequest]);
+  // Explicit focus for a control that a removal takes away: after the navigation hook, so its effect runs later.
+  const setFocusRequest = useFocusRequest();
   // Filtering refines the set in place: it is not a step Back returns to.
   const changeSearch = (next: SourceSearchRequest | null | undefined) => {
     leaveSubject();
@@ -634,47 +568,13 @@ function Workspace({ context }: { context: SourceContext }) {
   useEffect(() => {
     const stored = readSourceField(context);
     if (!stored) return;
-    const controller = new AbortController(), signal = controller.signal;
-    let active = true, unread: Error | null = null;
-    const PASSING = new Error("a read that could pass");
-    /** One read: a stopped context stops the workspace; a passing failure stops the restore; anything else is no answer. */
-    const attempt = async <T,>(read: () => Promise<T>): Promise<T | null> => {
-      try { return await read(); } catch (error) {
-        if (error instanceof SourceReadError && error.stopsContext) { onFailure(error); throw error; }
-        if (error instanceof SourceReadError && ["retry", "narrow", "smaller"].includes(readFailure(error).recovery)) { unread = error; throw PASSING; }
-        return null;
-      }
-    };
+    const controller = new AbortController();
     void (async () => {
-      const records = new Map<string, SourceRecord>(), observations = new Map<string, SourceFKObservation>();
-      let lost = 0, unplaceable = 0, lostConnections = 0;
-      try {
-        for (const entry of stored.records) {
-          let found: SourceRecord | null = null, keyless = false;
-          if (stored.generation === context.generation) found = await attempt(() => api.record(entry.recordId, signal));
-          if (!found && entry.key.every((cell) => (cell.storage_class === "integer" || cell.storage_class === "text") && "exact" in cell)) {
-            const key = entry.key.map((cell) => ({ column: cell.column, storage_class: cell.storage_class as "integer" | "text", exact: (cell as { exact: string }).exact }));
-            const row = (await attempt(() => api.search(entry.table, { mode: "primary_key", key }, 1, 0, signal)))?.rows[0];
-            // Found by its key, but its table's rows have no record identity in this session.
-            keyless = !!row && !row.record_id;
-            found = row?.record_id ? await attempt(() => api.record(row.record_id!, signal)) : null;
-          }
-          if (!active) return;
-          if (found && found.name === entry.table && JSON.stringify(found.grounding.key) === JSON.stringify(entry.key)) records.set(entry.elementId, found);
-          else if (keyless) unplaceable += 1;
-          else lost += 1;
-        }
-        for (const reference of stored.references) {
-          const child = records.get(reference.child), parent = records.get(reference.parent);
-          const observation = child && parent ? await attempt(() => api.reference(child.record_id, reference.declarationId, signal)) : null;
-          if (!active) return;
-          if (observation?.status === "resolved" && observation.parent?.record_id === parent?.record_id) observations.set(reference.elementId, observation);
-          else lostConnections += 1;
-        }
-      } catch (error) {
-        if (error === PASSING && active && unread) setRestore({ reading: false, unread });
-        return; // or the context stopped, and the workspace says so
-      }
+      const read = await rereadStoredField(api, stored, context.generation, controller.signal, onFailure);
+      if (!read || controller.signal.aborted) return;
+      if ("unread" in read) { setRestore({ reading: false, unread: read.unread }); return; }
+      const { records, observations, unplaceable, lostConnections } = read;
+      let { lost } = read;
       let restored: SourceField;
       try { restored = restoreSourceField(contextKey, stored, records, observations, grounded); }
       catch { restored = emptySourceField(contextKey); lost = stored.records.length; }
@@ -683,7 +583,7 @@ function Workspace({ context }: { context: SourceContext }) {
       if (restored.records.length) setCanvasMounted(true);
       setRestore({ reading: false, field: restored, restored: restored.records.length, lost, unplaceable, lostConnections });
     })();
-    return () => { active = false; controller.abort(); };
+    return () => controller.abort();
   }, [restoreAttempt]);
   const retryRestore = () => { setRestore({ reading: true }); setRestoreAttempt((count) => count + 1); };
   // A record asked for by the address (`?record_table=&record_key=`), followed
@@ -806,27 +706,9 @@ function Workspace({ context }: { context: SourceContext }) {
   };
   // World's catalogue "clear".
   const clearCanvas = () => { cancelPlacement(); setField(clearSourceField); setOutcomes(new Map()); };
-  // One bulk run at a time: World's add-all, or a group expansion. Each page
-  // is one field update; a run started from the table stops when the table
-  // on show changes under it, as World's buffer check does.
-  const [bulk, setBulk] = useState<{ kind: "add" | "expand"; key?: string; placed: number; skipped: number; reached: number; total: number | null } | null>(null);
-  // What each run did, kept by the action it answers (an expansion key, or the
-  // table window an add all read) and shown where that action is offered.
-  const [outcomes, setOutcomes] = useState(new Map<string, BulkOutcome>());
-  const setOutcome = useCallback((origin: string, outcome: BulkOutcome | null) => setOutcomes((current) => {
-    if (!outcome && !current.has(origin)) return current;
-    const next = new Map(current);
-    if (outcome) next.set(origin, outcome); else next.delete(origin);
-    return next;
-  }), []);
   const fieldRef = useRef(field);
   fieldRef.current = field;
-  const bulkToken = useRef(0);
-  const stopRequest = useRef(0);
   const tableShown = JSON.stringify([relation?.name ?? null, search ?? null, sort]);
-  const tableShownRef = useRef(tableShown);
-  tableShownRef.current = tableShown;
-  const stopBulk = () => { stopRequest.current = bulkToken.current; bulkToken.current += 1; setBulk(null); };
   // A record to bring into view once it stands on the canvas: its element id
   // is only known after the placement lands.
   const [revealRecord, setRevealRecord] = useState<string | null>(null);
@@ -836,47 +718,10 @@ function Workspace({ context }: { context: SourceContext }) {
     setRevealRecord(null);
     setReveal((current) => ({ id: placed.elementId, token: (current?.token ?? 0) + 1 }));
   }, [field, revealRecord]);
-  /** Place what `read` returns, page after page, the whole set (decision 4); `total` when the set's size is known. */
-  const runBulk = async (kind: "add" | "expand", key: string | undefined, origin: string, table: string,
-    read: (offset: number) => Promise<SourceRecordWindow>, place: (page: SourceRecordWindow) => void, total: number | null) => {
-    if (bulk || fatal) return;
-    const token = ++bulkToken.current, shownAtStart = tableShownRef.current;
-    const live = () => bulkToken.current === token && (kind === "expand" || tableShownRef.current === shownAtStart);
-    // A new run answers for its action: the last result of it is not this one's.
-    setOutcome(origin, null); setBulk({ kind, key, placed: 0, skipped: 0, reached: 0, total });
-    let offset = 0, placed = 0, skipped = 0, already = 0, unread = false;
-    let identity: SourceIdentity | undefined;
-    const finish = (state: BulkOutcome["state"], extra: Partial<BulkOutcome> = {}) =>
-      setOutcome(origin, { kind, origin, table, state, placed, already, skipped, unread, identity, total, ...extra });
-    const stopped = () => finish("stopped", { stopped: stopRequest.current === token ? "person" : "table_changed" });
-    try {
-      for (;;) {
-        const page = await read(offset);
-        if (!live()) { stopped(); return; }
-        identity = page.identity ?? identity;
-        const fresh = page.records.filter((entry) => !placedRecord(fieldRef.current, entry.record.record_id)).length;
-        place(page);
-        setCanvasMounted(true);
-        // Bring the run into view where it starts, as a single placement is.
-        if (!offset && page.records.length) setRevealRecord(page.records[0].record.record_id);
-        placed += fresh; already += page.records.length - fresh; skipped += page.skipped;
-        setBulk({ kind, key, placed, skipped, reached: placed + already + skipped, total });
-        // No row of this window had a record identity, and the table says none
-        // will: further pages would be read only to be skipped.
-        if (!page.records.length && page.skipped && identityBlocksPlacement(page.identity)) { unread = page.has_more; break; }
-        if (!page.has_more || page.next_offset === null) break;
-        offset = page.next_offset;
-      }
-      finish(skipped ? (placed || already ? "partial" : "nothing") : placed || already ? "complete" : "nothing");
-    } catch (error) {
-      if (!live()) { stopped(); return; }
-      const failure = error instanceof Error ? error : new Error(String(error));
-      finish("failed", { error: failure });
-      if (failure instanceof SourceReadError) onFailure(failure);
-    } finally {
-      if (bulkToken.current === token) setBulk(null);
-    }
-  };
+  const { bulk, outcomes, setOutcomes, setOutcome, stopBulk, runBulk } = useBulkRuns({
+    fatal, tableShown, isPlaced: (recordId) => !!placedRecord(fieldRef.current, recordId), onFailure,
+    placed: (first) => { setCanvasMounted(true); if (first) setRevealRecord(first); },
+  });
   // Every page is checked whole before it is placed: one bad record places none.
   // What the set introduces is noted under its key, so "remove set" takes off only that.
   const contributePage = (key: string, records: SourceRecord[]) => {
