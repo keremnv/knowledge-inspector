@@ -714,9 +714,11 @@
 @media (prefers-reduced-motion: reduce) {
   .world__frame-name,
   .world__frame-open {
+    /* field-laws: allow: not a duration — the spine switched off for reduced motion. */
     transition-duration: 1ms;
   }
   .product-shell__local.world__frame {
+    /* field-laws: allow: not a duration — the spine switched off for reduced motion. */
     transition-duration: 1ms;
   }
 }
