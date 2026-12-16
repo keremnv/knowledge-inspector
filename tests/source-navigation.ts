@@ -2,6 +2,21 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 export const sourceCanvas = (page: Page) => page.getByRole("region", { name: "Source canvas", exact: true });
 export const canvasFindInput = (page: Page) => page.getByRole("combobox", { name: "Find on canvas" });
+/**
+ * Press a key on a panel control once it is shown. `locator.press` focuses
+ * without waiting for visibility, and content a panel swaps in stays
+ * `visibility: hidden` for two frames: focus there fails and the key lands on
+ * the page instead (the lost-keypress flake, 2026-12).
+ */
+export async function pressShown(target: Locator, key: string) {
+  await expect(target).toBeVisible();
+  await target.press(key);
+}
+/** Focus a panel control once it is shown: `focus()` on hidden content fails without a word, as `press` does. */
+export async function focusShown(target: Locator) {
+  await expect(target).toBeVisible();
+  await target.focus();
+}
 export const canvasFindList = (page: Page) => page.getByRole("listbox", { name: "On canvas" });
 
 /** Focus canvas find to open the full canvas list (records and connections). */

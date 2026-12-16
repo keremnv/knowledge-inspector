@@ -1,5 +1,5 @@
 import { openSourceReferences } from "./canvas-parity";
-import { canvasFindInput, chooseSourceTable as choose, expectCanvasCounts, expectSelectedMark, pickCanvasMark, readCanvasRecords } from "./source-navigation";
+import { canvasFindInput, chooseSourceTable as choose, focusShown, pressShown, expectCanvasCounts, expectSelectedMark, pickCanvasMark, readCanvasRecords } from "./source-navigation";
 /** Mocked HTTP boundary tests for source record placement. Timing controls
  * here are not real-database evidence; see source-placement-live.spec.ts. */
 import { test, expect, type Page, type Route } from "@playwright/test";
@@ -123,7 +123,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await mock(page);
       await page.goto("/source?placement=explicit");
       await choose(page, "Alpha");
-      await tables(page).locator('[data-row-position="1"]').focus();
+      await focusShown(tables(page).locator('[data-row-position="1"]'));
       await page.keyboard.press("Enter");
       await expect(reader(page).locator("h2")).toBeFocused();
       // Heading focus precedes the reference read. Check final Tab order only
@@ -177,7 +177,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
         try {
           await page.goto("/source?placement=explicit");
           await choose(page, "Alpha");
-          await tables(page).locator('[data-row-position="1"]').press("Enter");
+          await pressShown(tables(page).locator('[data-row-position="1"]'), "Enter");
           await started.promise;
           const heading = reader(page).locator("h2");
           await expect(heading).toBeFocused();
@@ -200,7 +200,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
             await page.keyboard.press("Shift+Tab");
             await expect(reader(page).getByRole("button", { name: "close" })).toBeFocused();
           } else if (destination === "tables") {
-            await tables(page).locator('[data-row-position="1"]').focus();
+            await focusShown(tables(page).locator('[data-row-position="1"]'));
             await page.keyboard.press("Tab");
             await expect(tables(page).locator('[data-row-position="2"]')).toBeFocused();
           }

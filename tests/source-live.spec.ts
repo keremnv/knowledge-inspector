@@ -1,4 +1,4 @@
-import { chooseSourceTable as choose, settleSourceDocks } from "./source-navigation";
+import { chooseSourceTable as choose, focusShown, pressShown, settleSourceDocks } from "./source-navigation";
 import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, rm } from "node:fs/promises";
@@ -49,7 +49,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       if (process.env.KI_SOURCE_SHOTS && motion === "reduce") await captureSettledSource(page, "track-schema.png");
       const row = tables(page).getByRole("row").filter({ has: page.locator('[data-row-position="10"]') });
       await expect(row).toContainText("Evil Walks");
-      await tables(page).locator('[data-row-position="10"]').focus();
+      await focusShown(tables(page).locator('[data-row-position="10"]'));
       await page.keyboard.press("Enter");
       await expect(reader(page).locator("h2")).toBeFocused();
       await expect(reader(page).locator(".source-cells").getByText("Evil Walks", { exact: true })).toBeVisible();
@@ -88,7 +88,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await reader(page).getByRole("button", { name: "close", exact: true }).focus();
       await page.keyboard.press("Enter");
       await expect(tables(page).locator('[data-row-position="1"]')).toBeFocused();
-      await tables(page).locator('[data-row-position="1"]').press("Enter");
+      await pressShown(tables(page).locator('[data-row-position="1"]'), "Enter");
       await expect(reader(page).locator("h2")).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(tables(page).locator('[data-row-position="1"]')).toBeFocused();
