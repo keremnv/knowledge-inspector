@@ -3,13 +3,13 @@ import type { Graph } from "@antv/g6";
 import { GRAPH_DNA_INTERACTION, GRAPH_DNA_THEME, type ThemeMode } from "../styles/graphDna";
 import { DEFAULT_MOTION_PLANS, NODE_BIRTH_PLAN, NODE_COLLAPSE_PLAN } from "../styles/motion";
 import { SelectionAnts, type AntTarget } from "../styles/SelectionAnts";
-import { createCameraRecorder, type CameraRecorder } from "../world/cameraMemory";
-import { refreshFieldText, useFieldFontEpoch } from "../world/fieldFonts";
-import { cancelPan, resolveFocusId, useFocusPan, type Box, type CameraInsets, type FieldFraming } from "../world/canvasFocus";
-import { observeHostSize } from "../world/canvasHost";
-import { contactId, IDLE_CONTACT, type ContactState } from "../world/canvasInteraction";
-import type { CanvasData, CanvasDatum } from "../world/canvasMotion";
-import { stampFieldPaint } from "../world/fieldPaint";
+import { createCameraRecorder, type CameraRecorder } from "../canvas/cameraMemory";
+import { refreshFieldText, useFieldFontEpoch } from "../canvas/fieldFonts";
+import { cancelPan, resolveFocusId, useFocusPan, type Box, type CameraInsets, type FieldFraming } from "../canvas/canvasFocus";
+import { observeHostSize } from "../canvas/canvasHost";
+import { contactId, IDLE_CONTACT, type ContactState } from "../canvas/canvasInteraction";
+import type { CanvasData, CanvasDatum } from "../canvas/canvasMotion";
+import { stampFieldPaint } from "../canvas/fieldPaint";
 import {
   bindFieldPointer,
   elementIdOf,
@@ -23,20 +23,20 @@ import {
   MATERIAL_DEFAULTS,
   settleFieldLabels,
   type FieldFrame,
-} from "../world/fieldRenderer";
-import { ensureWorldFilamentRegistered } from "../world/filaments";
-import { ensureDiscRegistered } from "../world/disc";
-import { FOCUS_THEME } from "../world/SchemaCanvas";
-import { discLabelTruncated, MARK_DEFAULTS, paintOf } from "../world/marks";
-import { stampLabelStrength, visibilityKindOf } from "../world/visibility";
-import type { Point } from "../world/fieldPlacement";
+} from "../canvas/fieldRenderer";
+import { ensureFilamentRegistered } from "../canvas/filaments";
+import { ensureDiscRegistered } from "../canvas/disc";
+import { FOCUS_THEME } from "../canvas/SchemaCanvas";
+import { discLabelTruncated, MARK_DEFAULTS, paintOf } from "../canvas/marks";
+import { stampLabelStrength, visibilityKindOf } from "../canvas/visibility";
+import type { Point } from "../canvas/fieldPlacement";
 import { sourceConnectionName, sourceKeyLabel, type SourceField } from "./sourceField";
-import { bindLabelPicking } from "../world/labelPick";
-import { createSpreadField, SPREAD_FRAME_EVENT, spreadOwnerForSelection, spreadYieldsToHold, type SpreadField } from "../world/spread";
+import { bindLabelPicking } from "../canvas/labelPick";
+import { createSpreadField, SPREAD_FRAME_EVENT, spreadOwnerForSelection, spreadYieldsToHold, type SpreadField } from "../canvas/spread";
 import { sourceAttention, sourceCanonicalFrame, restationSourcePlates, type SourcePlatePose } from "./sourceCanonicalFrame";
 import { SourcePassThrough } from "./SourcePassThrough";
 import type { SourcePresentation } from "./sourcePresentation";
-import "../world/fieldStage.css";
+import "../canvas/fieldStage.css";
 
 const LIFECYCLE = { birth: NODE_BIRTH_PLAN, collapse: NODE_COLLAPSE_PLAN };
 
@@ -325,7 +325,7 @@ export function SourceCanvas({ field, members, arrangeToken = 0, mode, selected,
     if (!host) return;
     // Mounted by an explicit placement, everything arriving is a birth; a
     // remembered field is already standing, as World builds a stored one.
-    ensureWorldFilamentRegistered(); ensureDiscRegistered();
+    ensureFilamentRegistered(); ensureDiscRegistered();
     const initial: CanvasData = mountedStanding ? data : { nodes: [], edges: [] };
     const { graph, dispose: disposeGraph } = createFieldGraph(host, initial);
     graphRef.current = graph;

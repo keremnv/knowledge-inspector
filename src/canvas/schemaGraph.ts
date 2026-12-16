@@ -24,7 +24,7 @@
  * landscape with the first kind leftmost — see `ringPositions`.
  */
 
-import type { WorldRelation, WorldRole } from "../api/world";
+import type { FieldRelation, FieldRole } from "./relations";
 import { ringPositions } from "./schemaRing";
 import {
   bondFilament,
@@ -51,7 +51,7 @@ import { unsettled } from "./show";
 
 export type SchemaLayout = {
   /** Relations with no place on the canvas: scalar properties of one kind. */
-  fields: Map<string, WorldRelation[]>;
+  fields: Map<string, FieldRelation[]>;
   data: { nodes: unknown[]; edges: unknown[] };
 };
 
@@ -97,7 +97,7 @@ function kindOf(role: { kinds?: string[] }): string | null {
  * Exported because the reader header names the same fact in words, and a
  * panel that disagreed with the canvas beside it would be worse than either.
  */
-export function chipKind(relation: WorldRelation): ChipKind {
+export function chipKind(relation: FieldRelation): ChipKind {
   return chipKindOf(relation.origins);
 }
 
@@ -107,7 +107,7 @@ export function chipKind(relation: WorldRelation): ChipKind {
  * mirrored, so they are emitted from one place rather than tested twice.
  */
 function furniture(
-  relation: WorldRelation,
+  relation: FieldRelation,
   kind: ChipKind,
   at: Point,
   paint: Paint,
@@ -144,7 +144,7 @@ function furniture(
  * is reported under "—" rather than dropped silently. The layout and the kind
  * panel both read this, so what the panel lists is what the canvas withheld.
  */
-export function fieldOwner(relation: WorldRelation): string | null {
+export function fieldOwner(relation: FieldRelation): string | null {
   const referentRoles = relation.roles.filter((role) => role.referent);
   const projection = projectionOf(relation.arity, relation.referent_arity);
   const roleKinds = referentRoles
@@ -165,7 +165,7 @@ export function fieldOwner(relation: WorldRelation): string | null {
  * neither takes a seat here. Read twice — once to count the seats, once to
  * take them — so the stack knows its middle before it is drawn.
  */
-function filamentPairKey(relation: WorldRelation): string | null {
+function filamentPairKey(relation: FieldRelation): string | null {
   const projection = projectionOf(relation.arity, relation.referent_arity);
   if (projection !== "bond") return null;
   if (relation.mode === "DERIVED" || chipKind(relation) === "adjudicated") {
@@ -180,7 +180,7 @@ function filamentPairKey(relation: WorldRelation): string | null {
 }
 
 /** Every referent namespace the schema mentions, in a stable order. */
-export function kindsIn(relations: WorldRelation[]): string[] {
+export function kindsIn(relations: FieldRelation[]): string[] {
   const seen = new Set<string>();
   for (const relation of relations) {
     for (const role of relation.roles) {
@@ -216,7 +216,7 @@ function centroid(points: Point[]): Point {
  * to different answers about the same role.
  */
 export function relationsByKind(
-  relations: WorldRelation[],
+  relations: FieldRelation[],
 ): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const relation of relations) {
@@ -236,8 +236,8 @@ export function relationsByKind(
 }
 
 type Satellite = {
-  relation: WorldRelation;
-  referentRoles: WorldRole[];
+  relation: FieldRelation;
+  referentRoles: FieldRole[];
   roleKinds: string[];
   projection: ReturnType<typeof projectionOf>;
   disc: Point;
@@ -337,7 +337,7 @@ function fanSatellites(
 }
 
 export function schemaLayout(
-  relations: WorldRelation[],
+  relations: FieldRelation[],
   paint: Paint,
   stalePaint: Paint,
   params: MarkParams,
@@ -366,7 +366,7 @@ export function schemaLayout(
    * the loop, prepended at the return, so the born order stays layered too.
    */
   const strokes: unknown[] = [];
-  const fields = new Map<string, WorldRelation[]>();
+  const fields = new Map<string, FieldRelation[]>();
 
   for (const kind of kinds) {
     const at = positions.get(kind)!;
@@ -468,8 +468,8 @@ export function schemaLayout(
   return { fields, data: { nodes, edges: [...strokes, ...edges] } };
 
   function emit(
-    relation: WorldRelation,
-    referentRoles: WorldRole[],
+    relation: FieldRelation,
+    referentRoles: FieldRole[],
     roleKinds: string[],
     projection: ReturnType<typeof projectionOf>,
     distinct: boolean,

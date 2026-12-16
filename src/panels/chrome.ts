@@ -43,7 +43,7 @@ export const TABLES_HANDLE_RESERVE = 44;
 
 export const TABLES_WIDTH_DEFAULT = 360;
 
-export type WorldShellOptions = {
+export type ShellOptions = {
   /** Vocabulary focus: the chrome tokens *become* the focus palette. */
   focus?: boolean;
   /** The spine to emit for the inspector. */
@@ -60,9 +60,9 @@ export type WorldShellOptions = {
  * cannot see would leave the field painted in the ordinary palette while the
  * chrome around it changed.
  */
-export function worldShellStyle(
+export function shellStyle(
   mode: ThemeMode,
-  options: WorldShellOptions = {},
+  options: ShellOptions = {},
 ): CSSProperties {
   const focusVars = options.focus ? focusCssVariables(GRAPH_DNA_FOCUS) : null;
   return {
@@ -103,7 +103,7 @@ export function worldShellStyle(
  *
  * `unfielded` is that default screen. It only matters while `focus` is set.
  */
-export function worldCameraInsets(dock: {
+export function canvasCameraInsets(dock: {
   focus?: boolean;
   unfielded?: boolean;
   tablesOpen: boolean;
@@ -131,7 +131,7 @@ export function worldCameraInsets(dock: {
  * is how a closing TABLES panel keeps the bar displaced until the drawer has
  * actually left, rather than overlapping for the duration of the slide.
  */
-export function worldChromeDockVars(dock: {
+export function chromeDockVars(dock: {
   tablesWidth: number;
   readerWidth: number;
 }): CSSProperties {

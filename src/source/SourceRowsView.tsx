@@ -4,7 +4,7 @@ import { Cause, Loading, Problem } from "./SourceDetails";
 import { identityExplanation } from "./sourceExplain";
 import { SourceValue } from "./SourceValue";
 import { useSourceScroll, type SourceScrollPosition } from "./SourcePanel";
-import { TableFooter } from "../world/tableChrome";
+import { TableFooter } from "../panels/tableChrome";
 import { Button, Menu, MenuButton, type MenuItem } from "../ui/controls";
 import { still } from "../styles/motion";
 

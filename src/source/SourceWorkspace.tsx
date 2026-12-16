@@ -5,18 +5,18 @@ import { sourceClient, sourceContextKey, sourceSession, sourceGrounded, SourceRe
 import { readingClient, type ReadingBacking, type Thing } from "../api/reading";
 import { BackedBy, ReadingDock, ThingDetails, useReadingCatalogue, type ThingSubject } from "./SourceReading";
 import { Swap } from "../styles/Swap";
-import { OverlayPanel } from "../world/WorldOverlay";
-import { PanelBack } from "../world/panelChrome";
+import { OverlayPanel } from "../panels/Overlay";
+import { PanelBack } from "../panels/panelChrome";
 import { Chip, MenuButton } from "../ui/controls";
-import { TableAction, TableFooter, TableHeader, TableSearch } from "../world/tableChrome";
+import { TableAction, TableFooter, TableHeader, TableSearch } from "../panels/tableChrome";
 import { usePresence } from "../styles/usePresence";
-import { readStoredPanelSize, storePanelSize } from "../world/WorldResize";
-import { useBrowserTheme } from "../world/useBrowserTheme";
-import { useNavigationFocus } from "../world/useNavigationFocus";
-import { worldChromeDockVars, worldShellStyle } from "../world/worldChrome";
-import { chromeClass, OverlayChromeProvider, OVERLAY_RANK, useDismissableLayer, useOverlayChrome } from "../world/worldOverlayChrome";
+import { readStoredPanelSize, storePanelSize } from "../panels/Resize";
+import { useBrowserTheme } from "../styles/useBrowserTheme";
+import { useNavigationFocus } from "../panels/useNavigationFocus";
+import { chromeDockVars, shellStyle } from "../panels/chrome";
+import { chromeClass, OverlayChromeProvider, OVERLAY_RANK, useDismissableLayer, useOverlayChrome } from "../panels/overlayChrome";
 import { CaptureDetails, Cause, Loading, Problem, RecordDetails, TableDetails } from "./SourceDetails";
-import { ReaderDisclosure } from "../world/ReaderDisclosure";
+import { ReaderDisclosure } from "../panels/ReaderDisclosure";
 import { SourceReaderPanel, useSourceScroll, type SourceScrollPosition } from "./SourcePanel";
 import { SourceFind, emptySourceFind, keepAllShown, readingLevelShown, type SourceFindDraft } from "./SourceFind";
 import { SourceRowsView } from "./SourceRowsView";
@@ -30,7 +30,7 @@ import { sourceCarrierId, sourceSummaryId } from "./sourceCanonicalFrame";
 import { schemaNamed, SOURCE_SHOW_DEFAULT, SourcePlacement, SourceShowBand, type SourceShow } from "./SourceFieldControls";
 import { SourceCanvasFind } from "./SourceCanvasFind";
 import { schemaElement, sourceSchemaField } from "./sourceSchemaField";
-import { Instrument } from "../world/Instrument";
+import { Instrument } from "../panels/Instrument";
 import {
   emptySourceField,
   moveSourceRecords,
@@ -57,8 +57,8 @@ import {
 import { measuredHandles, sourceDockLayout, SOURCE_DOCK_MIN, SOURCE_HANDLES_FINE, type SourceDock } from "./sourceLayout";
 import { useSourceRead } from "./useSourceRead";
 import { readSourceField, readSourceNaming, readSourceShow, sourceCameraRoom, writeSourceField, writeSourceNaming, writeSourceShow, type SourceNaming } from "./sourceFieldMemory";
-import "../world/WorldShell.css";
-import "../world/WorldReader.css";
+import "../panels/shell.css";
+import "../panels/reader.css";
 import "./SourceWorkspace.css";
 
 type Relation = SourceCatalogue["relations"][number];
@@ -1246,7 +1246,7 @@ function Workspace({ context }: { context: SourceContext }) {
     if ((filtering && (event.key !== "Escape" || clearsFilter)) ||
         ((event.key === "Enter" || event.key === " ") && target.closest('[aria-label="Row windows"]'))) navigation.onPointerDownCapture();
     else navigation.onKeyDownCapture(event);
-  }} className={`product-shell source-workspace${schemaView ? " is-schema" : ""}${hidden ? " is-chrome-hidden" : ""}${mode === "dark" ? " is-dark" : ""}${motionReady ? " is-motion-ready" : ""}${layout.compact ? " is-compact" : ""}`} style={{ ...worldShellStyle(mode, { focus: schemaView }), ...worldChromeDockVars({ tablesWidth: layout.tables.width, readerWidth: layout.reader.width }) }}>
+  }} className={`product-shell source-workspace${schemaView ? " is-schema" : ""}${hidden ? " is-chrome-hidden" : ""}${mode === "dark" ? " is-dark" : ""}${motionReady ? " is-motion-ready" : ""}${layout.compact ? " is-compact" : ""}`} style={{ ...shellStyle(mode, { focus: schemaView }), ...chromeDockVars({ tablesWidth: layout.tables.width, readerWidth: layout.reader.width }) }}>
     <header className={chromeClass("product-shell__top")}><div className="product-shell__bar">
       <span className="product-shell__workspace">Knowledge Inspector</span><span>source</span>
       <div className="product-shell__utils"><button type="button" className="product-shell__theme" onClick={() => setLocalTheme(mode === "light" ? "dark" : "light")} aria-label={`Use ${mode === "light" ? "dark" : "light"} appearance`}>{mode === "light" ? "dark" : "light"}</button></div>
@@ -1403,5 +1403,5 @@ function Workspace({ context }: { context: SourceContext }) {
 
 export function SourceWorkspace() {
   const result = useSourceRead(sourceSession);
-  return <OverlayChromeProvider>{result?.data ? <Workspace key={sourceContextKey(result.data)} context={result.data} /> : <main className="source-start" style={worldShellStyle("light")}><h1>source</h1>{result?.error ? <Problem error={result.error} onRetry={result.retry} /> : <Loading />}</main>}</OverlayChromeProvider>;
+  return <OverlayChromeProvider>{result?.data ? <Workspace key={sourceContextKey(result.data)} context={result.data} /> : <main className="source-start" style={shellStyle("light")}><h1>source</h1>{result?.error ? <Problem error={result.error} onRetry={result.retry} /> : <Loading />}</main>}</OverlayChromeProvider>;
 }

@@ -38,9 +38,12 @@ list of what comes next.
    or a link recorded on a connection row, should one day be one mark; shapes per kind of row.
 10. **Architecture, without changing behaviour,** once behaviour is solid: logic out of React components into
    plain modules; the graph library behind a small interface of our own; the largest components
-   (`SourceWorkspace.tsx`) split; the shared canvas and Reader engine moved out of `src/world` and its World names
-   (`WorldRelation`, `worldOverlayChrome` and the like) renamed; the World stylesheets that `src/world/worldStyles.ts`
-   still loads first sorted into Source's own sheets, keeping only the rules in use.
+   (`SourceWorkspace.tsx`) split; the World stylesheets that `src/panels/styles.ts` still loads first sorted into
+   Source's own sheets, keeping only the rules in use (their `world__` class names go with them).
+   Done 2026-12-16: `src/world` split by what each file is: the field engine in `src/canvas` (marks, filaments,
+   renderer, motion, the schema canvas, and the relation shapes it draws, once `src/api/world.ts`), the docks and
+   chrome in `src/panels`; World names renamed for what they are (`FieldRelation`, `Filament`, `useAppIcon`,
+   `shellStyle`, `Overlay.tsx`, `overlayChrome.tsx` and the like). No behaviour changed.
    Done 2026-12-16: the field-laws check (`scripts/check_field_laws.py`, in CI): in the application's stylesheets
    sizes, weights and durations come only from their scales, or say why (`field-laws: allow:`). The literals
    counted on 12-08 had already gone, except three reduced-motion switches, now annotated as the others were;
@@ -87,7 +90,7 @@ list of what comes next.
      discs each selected what was under the pointer. One fault, fixed: discs rest below full fill (`nodeAlbedo`), so
      they were tinted glass, and every stroke beneath showed through darkly while the pass-through drew the same
      crossing again in the label colour, the dark copy visible in the gap left for the name. Owner's choice: discs
-     are opaque. Each stands on a ground of the field's colour (`src/world/disc.ts`, node type `ki-disc`); light,
+     are opaque. Each stands on a ground of the field's colour (`src/canvas/disc.ts`, node type `ki-disc`); light,
      motion and naming still act on the fill, and the pass-through is the one account of a crossing.
      Strokes too (owner, 2026-12-15): drawn at half strength, they compounded where they overlapped, so lines
      converging on a disc or lying along one another read darker, a weight nothing chose to say. A stroke is now

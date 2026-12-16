@@ -4,8 +4,8 @@ import { sourceKeyLabel } from "./sourceField";
 import { SourceValue } from "./SourceValue";
 import { SourceJson } from "./SourceJson";
 import { sourceJson } from "./sourceJsonReading";
-import { ReaderDisclosure } from "../world/ReaderDisclosure";
-import { TableAction } from "../world/tableChrome";
+import { ReaderDisclosure } from "../panels/ReaderDisclosure";
+import { TableAction } from "../panels/tableChrome";
 import { declarationCause, identityExplanation, readFailure, tableCause } from "./sourceExplain";
 
 type Relation = SourceCatalogue["relations"][number];

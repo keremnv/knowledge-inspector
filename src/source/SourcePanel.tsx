@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, type ReactNode, type UIEvent } from "react";
-import { ReaderContent, ReaderHeader } from "../world/ReaderChrome";
+import { ReaderContent, ReaderHeader } from "../panels/ReaderChrome";
 
 const RESTORED_DETAILS = "details:not([data-own-state])";
 

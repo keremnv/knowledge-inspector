@@ -37,7 +37,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import "./worldOverlayChrome.css";
+import "./overlayChrome.css";
 
 /**
  * Which layer `Escape` takes first. Higher goes first, and the numbers are

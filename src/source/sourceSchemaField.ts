@@ -11,7 +11,7 @@
  * table is always where it was. Display state, never a record or an observation.
  */
 import type { SourceCatalogue, SourceFKObservation } from "../api/source";
-import { ringPositions } from "../world/schemaRing";
+import { ringPositions } from "../canvas/schemaRing";
 import { emptySourceField, type PlacedReference, type SourceField } from "./sourceField";
 
 type Relation = SourceCatalogue["relations"][number];

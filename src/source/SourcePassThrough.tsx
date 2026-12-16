@@ -18,7 +18,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { Graph } from "@antv/g6";
-import { SPREAD_FRAME_EVENT } from "../world/spread";
+import { SPREAD_FRAME_EVENT } from "../canvas/spread";
 import type { PlacedReference } from "./sourceField";
 
 const CARRIER = "source-carrier:";

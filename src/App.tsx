@@ -1,5 +1,5 @@
-import "./world/worldStyles";
-import { IconPreview } from "./world/IconPreview";
+import "./panels/styles";
+import { IconPreview } from "./panels/IconPreview";
 import { SQLiteTablesPage } from "./sqlite/SQLiteTablesPage";
 import { SourceWorkspace } from "./source/SourceWorkspace";
 import { inspectorEntry } from "./entry";

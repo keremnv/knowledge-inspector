@@ -1,6 +1,6 @@
 import type { SourceCell, SourceRecord, SourceFKObservation } from "../api/source";
-import { restackDepths } from "../world/fieldDepth";
-import { DISC_BODY, ringSlot, type Point } from "../world/fieldPlacement";
+import { restackDepths } from "../canvas/fieldDepth";
+import { DISC_BODY, ringSlot, type Point } from "../canvas/fieldPlacement";
 import { sourceValueText } from "./sourceValueText";
 
 /** One verified source record on the field. It stands on its own: no displayed

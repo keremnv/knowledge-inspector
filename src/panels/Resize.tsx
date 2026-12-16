@@ -2,7 +2,7 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from "react";
-import "./WorldResize.css";
+import "./Resize.css";
 
 type ResizableDividerProps = {
   label: string;

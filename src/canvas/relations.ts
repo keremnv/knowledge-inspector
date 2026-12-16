@@ -7,7 +7,7 @@
 
 export type RoleKindList = string[];
 
-export type WorldRole = {
+export type FieldRole = {
   name: string;
   /**
    * What `type` means is producer-specific unless `type_basis` says so.
@@ -27,20 +27,20 @@ export type WorldRole = {
   kinds?: RoleKindList;
 };
 
-export type WorldCompleteness = {
+export type FieldCompleteness = {
   status: "COMPLETE" | "INCOMPLETE" | "UNKNOWN";
   universe: string | null;
   current: boolean;
   known_gaps: unknown[];
 };
 
-export type WorldRelation = {
+export type FieldRelation = {
   name: string;
   description: string | null;
   mode: "BASE" | "DERIVED";
   arity: number;
   referent_arity: number;
-  roles: WorldRole[];
+  roles: FieldRole[];
   count: number;
   stale: boolean;
   /**
@@ -62,14 +62,14 @@ export type WorldRelation = {
    * stronger claim.
    */
   scope: "WORLD" | "PURPOSE" | null;
-  completeness: WorldCompleteness | null;
+  completeness: FieldCompleteness | null;
   derivation?: { state?: string; inputs: string[] } & Record<string, unknown>;
 };
 
 /** Metadata about this reading, not producer schema or semantic certification.
  * Absent means this attribution channel is unavailable; infer no ownership.
  */
-export type WorldTuple = {
+export type FieldTuple = {
   assertion_id: string;
   /** The recorded occurrence state, where the source supplied one. */
   occurrence_state?: string;

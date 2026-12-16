@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useWorldIcon } from "./useWorldIcon";
-import { useBrowserTheme } from "./useBrowserTheme";
-import { worldIconPattern, worldIconUrl } from "./worldIcon";
+import { useAppIcon } from "./useAppIcon";
+import { useBrowserTheme } from "../styles/useBrowserTheme";
+import { appIconPattern, appIconUrl } from "./appIcon";
 import "./IconPreview.css";
 
 export function IconPreview() {
@@ -10,7 +10,7 @@ export function IconPreview() {
   const mode = override ?? browserMode;
   const [seed, setSeed] = useState("world");
   const [selected, setSelected] = useState(0);
-  useWorldIcon(`${seed}:${selected}`);
+  useAppIcon(`${seed}:${selected}`);
   return (
     <main className="icon-preview" data-mode={mode}>
       <header>
@@ -28,8 +28,8 @@ export function IconPreview() {
       <section className="icon-preview__grid" aria-label="World favicon samples">
         {Array.from({ length: 24 }, (_, index) => {
           const id = `${seed}:${index}`;
-          const url = worldIconUrl(id, mode);
-          const pattern = worldIconPattern(id);
+          const url = appIconUrl(id, mode);
+          const pattern = appIconPattern(id);
           return (
             <button key={index} className="icon-preview__sample" aria-pressed={selected === index}
               onClick={() => setSelected(index)}>

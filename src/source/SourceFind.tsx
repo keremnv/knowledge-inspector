@@ -1,6 +1,6 @@
 import { Button } from "../ui/controls";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { TableSearch } from "../world/tableChrome";
+import { TableSearch } from "../panels/tableChrome";
 import type { SourceColumn, SourceCondition, SourceCount, SourceSearchKey, SourceSearchRequest } from "../api/source";
 import { SourceFilterChips } from "./SourceFilterChips";
 

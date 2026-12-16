@@ -6,7 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serveSource } from './source-serve';
-import { VISIBILITY_STRENGTHS_ON } from '../src/world/visibility';
+import { VISIBILITY_STRENGTHS_ON } from '../src/canvas/visibility';
 import { canvasState, canvasRest, canvasPoint, closeCanvasDocks, sourceRecord,
   sourceReader, sourceTable, showSourceReference, openSourceReferences } from './canvas-parity';
 import { canvasFindInput, expectCanvasCounts, expectSelectedMark, pickCanvasMark } from './source-navigation';
