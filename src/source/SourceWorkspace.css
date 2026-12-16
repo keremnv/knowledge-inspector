@@ -68,6 +68,7 @@
 .source-retry { margin: .1rem 0 .6rem .7rem; }
 .source-value small { display: block; margin-top: .2rem; }
 @media (prefers-reduced-motion: reduce) {
+  /* field-laws: allow: not a duration — the spine switched off for reduced motion. */
   .source-workspace.is-motion-ready { transition-duration: 1ms; }
 }
 /* Exact typed lookup is Source-specific. Its controls use the table recipes. */

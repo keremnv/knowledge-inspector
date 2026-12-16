@@ -5,6 +5,8 @@ list of what comes next.
 
 **Order agreed 2026-12-01, amended 2026-12-07:** ontology research and design (8) first, then the reading layer that replaces World (15), then canvas presentation, layouts and overlaps (13–14). Architecture (10) still depends on 9 and 11.
 
+**Order amended 2026-12-16 (owner):** architecture (10) now, without the owner; then keep all and what surrounds it (11), reviewed together; then the ontology interface (8, 15); then canvas layouts (13–14), "because layouts must be done considering ontology ui".
+
 1. **Column filtering** (decision of 2026-11-28): server mode, the chip row and "+ filter", the column menu and one
    footer (merged).
 2. **Reader** (merged): a follow read its record twice (fixed). The hidden keyboard-only list of what is on
@@ -38,9 +40,11 @@ list of what comes next.
    plain modules; the graph library behind a small interface of our own; the largest components
    (`SourceWorkspace.tsx`) split; the shared canvas and Reader engine moved out of `src/world` and its World names
    (`WorldRelation`, `worldOverlayChrome` and the like) renamed; the World stylesheets that `src/world/worldStyles.ts`
-   still loads first sorted into Source's own sheets, keeping only the rules in use; the field-laws check that
-   `styles/type.ts` long claimed (`scripts/check_field_laws.py`, never written) written, so sizes, weights and
-   durations come only from the tokens (2026-12-08: 20 literal font sizes, 6 weights, 7 durations remain).
+   still loads first sorted into Source's own sheets, keeping only the rules in use.
+   Done 2026-12-16: the field-laws check (`scripts/check_field_laws.py`, in CI): in the application's stylesheets
+   sizes, weights and durations come only from their scales, or say why (`field-laws: allow:`). The literals
+   counted on 12-08 had already gone, except three reduced-motion switches, now annotated as the others were;
+   the structural SQLite page and the icon preview keep their own pixel sizes and are named as outside it.
 11. **Keep all, reworked from the start.** Hidden for now (turned on with the local flag `ki.source.keepAll`; its
    tests turn it on). To decide again, from what it is for: where it lives (it no longer has a footer of its own),
    how a run in progress and its stop are shown, how its outcome is said ("stopped · kept 498 · 2 already on the

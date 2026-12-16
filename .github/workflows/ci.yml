@@ -32,6 +32,9 @@ jobs:
       - name: Report Python and SQLite versions
         run: python -c "import sqlite3, sys; print(sys.version); print('SQLite', sqlite3.sqlite_version)"
 
+      - name: Check the field laws (sizes, weights and durations come from their scales)
+        run: python scripts/check_field_laws.py
+
       - name: Install locked frontend dependencies
         run: npm ci
 
