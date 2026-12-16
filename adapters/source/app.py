@@ -26,6 +26,7 @@ import sqlite3
 import sys
 import threading
 import webbrowser
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -43,6 +44,36 @@ SQLITE_HEADER = b"SQLite format 3\x00"
 # /assets/* are).
 FRONTEND_MANIFEST = "ki-frontend.json"
 CHECKOUT_HINT = f"Build it once from the repository: cd {_ROOT} && npm ci && npm run build"
+# What a checkout's build is made from: a change to any of these after the build means `dist/` is stale.
+FRONTEND_SOURCES = ("src", "index.html", "package.json", "package-lock.json", "vite.config.ts")
+
+
+def stale_frontend(root: Path, dist: Path) -> str | None:
+    """From a checkout, why the built frontend is older than its sources, or None.
+
+    `ki open` serves whatever `dist/` holds; a build left from an earlier
+    checkout serves an earlier interface without a word (2026-12-15: a build
+    from 12-08 hid a week of changes). Compared by modification time, so a
+    checkout or branch switch that touches sources also counts as a change.
+    """
+    built = dist / "index.html"
+    if not built.is_file():
+        return None
+    built_at = built.stat().st_mtime
+    newest, newest_path = 0.0, None
+    for name in FRONTEND_SOURCES:
+        path = root / name
+        files = [path] if path.is_file() else (item for item in path.rglob("*") if item.is_file()) if path.is_dir() else []
+        for item in files:
+            changed = item.stat().st_mtime
+            if changed > newest:
+                newest, newest_path = changed, item
+    if newest_path is None or newest <= built_at:
+        return None
+    when = lambda moment: datetime.fromtimestamp(moment).strftime("%Y-%m-%d %H:%M")
+    return (f"the frontend in {dist} was built {when(built_at)}, before its sources changed "
+            f"({newest_path.relative_to(root)}, {when(newest)}); this will serve the older interface. "
+            f"Rebuild: cd {root} && npm run build")
 # Built file names: letters, digits, dot, dash, underscore; never a separator.
 ASSET_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,200}")
 TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",

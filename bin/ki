@@ -3,12 +3,18 @@
 
     bin/ki open /path/to/database.sqlite
 
-Build the frontend once first (npm ci && npm run build). See README.md.
+Build the frontend first (npm ci && npm run build), and again after the sources
+change: it warns when dist/ is older than them. See README.md.
 """
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from adapters.source.app import main  # noqa: E402
+from adapters.source.app import _ROOT, main, stale_frontend  # noqa: E402
+
+# A checkout serves its own `dist/`: say so when that build is older than the sources.
+stale = stale_frontend(_ROOT, _ROOT / "dist")
+if stale:
+    print(f"ki: warning: {stale}", file=sys.stderr, flush=True)
 
 sys.exit(main())
