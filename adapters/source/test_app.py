@@ -267,3 +267,27 @@ class TestFailures(AppFixture):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestStaleFrontend(unittest.TestCase):
+    """A checkout's `dist/` older than its sources is said, never silently served (2026-12-15)."""
+
+    def test_a_build_older_than_its_sources_is_named_and_a_fresh_one_is_not(self):
+        import os
+        import tempfile
+        from adapters.source.app import stale_frontend
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "src" / "world").mkdir(parents=True)
+            (root / "dist").mkdir()
+            source, built = root / "src" / "world" / "marks.ts", root / "dist" / "index.html"
+            source.write_text("x"); built.write_text("x")
+            os.utime(source, (1_000, 1_000)); os.utime(built, (2_000, 2_000))
+            self.assertIsNone(stale_frontend(root, root / "dist"))
+            os.utime(source, (3_000, 3_000))
+            said = stale_frontend(root, root / "dist")
+            self.assertIn("src/world/marks.ts", said)
+            self.assertIn("npm run build", said)
+            # No build at all is the launcher's own error, not a staleness warning.
+            built.unlink()
+            self.assertIsNone(stale_frontend(root, root / "dist"))
