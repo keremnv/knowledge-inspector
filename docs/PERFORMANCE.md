@@ -182,7 +182,7 @@ With `prefers-reduced-motion: reduce` (the application's existing alternative, m
 | 65.6 % inclusive | `AnimationTimeline.processRafCallbacks` |
 | 11.5 % inclusive | G6 `draw` (of which 9.5 % is `setAnimationTask` / `animate`, starting the per-element arrival animations) |
 | 5.0 % inclusive | the application's `expandSourceGroup` / `placeSourceRecords` |
-| 2.7 % self | the application's `platesOverlap` (`src/world/spread.ts`) |
+| 2.7 % self | the application's `platesOverlap` (`src/canvas/spread.ts`) |
 
 The application's own placement and layout work is a few percent. Most of the time is the renderer's animation timeline servicing every simultaneously animating element each frame, which becomes superlinear as elements are added. The reduced-motion run supports that: the 15 s post-placement busy period disappears (0 s), yet placement still takes 4.1 s, so animation is the larger but not the only cost. The remaining gesture long tasks (25–27, max ≈ 0.55 s at 500 relationships) are *not* explained by animation and are not diagnosed here.
 
@@ -199,7 +199,7 @@ The application's own placement and layout work is a few percent. Most of the ti
 
 None is implemented. The one candidate with the clearest evidence is:
 
-**Skip or stagger the arrival animation for very large single placements.** Evidence: about 60 % of the profiled time and the entire 15 s post-placement busy period come from the animation timeline, and the application's own reduced-motion path already shows it can run without it. Risks that stop this being a drive-by change: it alters visible motion that the application's tests and design treat as deliberate (`src/world/canvasMotion.ts` documents an arrival plan), reduced motion alone still takes 4.1 s at 500 relationships, and the right threshold is a product decision. If pursued, it should be benchmarked in its own commit against the fixed baseline above with `benchmarks/run_all.sh`, and verified with the Playwright suites for canvas motion.
+**Skip or stagger the arrival animation for very large single placements.** Evidence: about 60 % of the profiled time and the entire 15 s post-placement busy period come from the animation timeline, and the application's own reduced-motion path already shows it can run without it. Risks that stop this being a drive-by change: it alters visible motion that the application's tests and design treat as deliberate (`src/canvas/canvasMotion.ts` documents an arrival plan), reduced motion alone still takes 4.1 s at 500 relationships, and the right threshold is a product decision. If pursued, it should be benchmarked in its own commit against the fixed baseline above with `benchmarks/run_all.sh`, and verified with the Playwright suites for canvas motion.
 
 ## Existing evidence
 

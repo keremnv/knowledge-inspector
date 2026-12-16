@@ -13,7 +13,7 @@
  * that was never given a completeness claim is simply not in that vocabulary.
  */
 
-import type { WorldRelation } from "../api/world";
+import type { FieldRelation } from "./relations";
 
 export type ShowLayer =
   | "semantic"
@@ -66,14 +66,14 @@ export function isUnstatedOrigin(origin: string | undefined): boolean {
  * flag. Derivation mode is a separate dimension (see below), and
  * governance is separate again: neither activates origin controls.
  */
-export function worldHasClassification(relations: WorldRelation[]): boolean {
+export function relationsHaveClassification(relations: FieldRelation[]): boolean {
   return relations.some((relation) =>
     (relation.origins ?? []).some((origin) => !isUnstatedOrigin(origin)),
   );
 }
 
 /** Whether any relation supplies DERIVED mode (not a construction origin). */
-export function worldHasDerivedMode(relations: WorldRelation[]): boolean {
+export function relationsHaveDerivedMode(relations: FieldRelation[]): boolean {
   return relations.some((relation) => relation.mode === "DERIVED");
 }
 
@@ -109,11 +109,11 @@ export function layerOf(origin: string | undefined, mode: string): ShowLayer {
  * schema's `origins` is the source-supplied aggregate of occurrence
  * origins; it is read as supplied, never extended or rewritten.
  */
-export function layersOfRelation(relation: WorldRelation): ShowLayer[] {
+export function layersOfRelation(relation: FieldRelation): ShowLayer[] {
   return [...new Set(layersOfOrigins(relation.origins, relation.mode))];
 }
 
-export function relationShown(relation: WorldRelation, show: ShowState): boolean {
+export function relationShown(relation: FieldRelation, show: ShowState): boolean {
   return layersOfRelation(relation).some((layer) => show[layer]);
 }
 
@@ -149,7 +149,7 @@ export function assertionShown(
  * hidden until someone turns its layer back on. A filter that a side effect
  * can switch off is not a filter.
  */
-export function reveal(relation: WorldRelation, show: ShowState): ShowState {
+export function reveal(relation: FieldRelation, show: ShowState): ShowState {
   const next = { ...show };
   for (const layer of layersOfRelation(relation)) next[layer] = true;
   return next;

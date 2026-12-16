@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Graph } from "@antv/g6";
 import { keepRendererOutOfTabOrder } from "./rendererFocus";
-import type { WorldRelation } from "../api/world";
+import type { FieldRelation } from "./relations";
 import {
   GRAPH_DNA_FOCUS,
   GRAPH_DNA_INTERACTION,
@@ -28,7 +28,7 @@ import { DEFAULT_MOTION_PLANS } from "../styles/motion";
 import { SelectionAnts, type AntTarget } from "../styles/SelectionAnts";
 import { labelUnderPointer } from "./labelPick";
 import { furnitureOf, isDecoration, MARK_DEFAULTS, paintOf } from "./marks";
-import { ensureWorldFilamentRegistered } from "./filaments";
+import { ensureFilamentRegistered } from "./filaments";
 import { ensureDiscRegistered } from "./disc";
 import { observeHostSize } from "./canvasHost";
 import {
@@ -111,7 +111,7 @@ export function SchemaCanvas({
   onHover,
   onSelect,
 }: {
-  relations: WorldRelation[];
+  relations: FieldRelation[];
   /** World identity for the arrangement store; null until the overview lands. */
   world: string | null;
   revision: number | null;
@@ -607,7 +607,7 @@ export function SchemaCanvas({
     if (!host) return;
     // The vocabulary draws the same marks the field does, and G6 resolves an
     // edge's type as it builds it. Registration is global and idempotent.
-    ensureWorldFilamentRegistered(); ensureDiscRegistered();
+    ensureFilamentRegistered(); ensureDiscRegistered();
     const graph = new Graph({
       container: host,
       data: stamped as never,

@@ -6,21 +6,21 @@
  * their place in the cascade. Imported once, first, from App; item 10 sorts
  * the rules Source uses into its own sheets and drops the rest.
  */
-import "./worldOverlayChrome";
+import "./overlayChrome";
 import "./ProblemNotice.css";
-import "./SchemaCanvas";
+import "../canvas/SchemaCanvas";
 import "./tableChrome";
-import "./WorldOverlay";
+import "./Overlay";
 import "./ReaderChrome";
 import "./ReaderDisclosure";
 import "./Instrument";
 import "../styles/Swap";
-import "./WorldResize";
+import "./Resize";
 import "../styles/presence.css";
-import "./WorldPage.css";
-import "./WorldShell.css";
-import "./WorldFinder.css";
-import "./WorldReader.css";
-import "./WorldCanvas.css";
-import "./WorldOverlay.css";
-import "./worldOverlayChrome.css";
+import "./page.css";
+import "./shell.css";
+import "./finder.css";
+import "./reader.css";
+import "../canvas/canvas.css";
+import "./Overlay.css";
+import "./overlayChrome.css";

@@ -1,5 +1,5 @@
 /** Generate a tile from the world ID. There is no catalogue of motifs. */
-export function worldIconPattern(worldId: string) {
+export function appIconPattern(worldId: string) {
   let hash = 2166136261;
   for (const byte of new TextEncoder().encode(`world-mesh-v5:${worldId}`)) {
     hash = Math.imul(hash ^ byte, 16777619) >>> 0;
@@ -28,8 +28,8 @@ export function worldIconPattern(worldId: string) {
 }
 
 /** A generated 3 × 3 tile repeats twice in each direction on a 6 × 6 mesh. */
-export function worldIconSvg(worldId: string, mode: "light" | "dark" = "light"): string {
-  const pattern = worldIconPattern(worldId);
+export function appIconSvg(worldId: string, mode: "light" | "dark" = "light"): string {
+  const pattern = appIconPattern(worldId);
   const ink = mode === "dark" ? "#fff" : "#000";
   const paper = mode === "dark" ? "#000" : "#fff";
   const at = (n: number) => Number((2 + n * 28 / 6).toFixed(4));
@@ -58,6 +58,6 @@ export function worldIconSvg(worldId: string, mode: "light" | "dark" = "light"):
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="${paper}"/><path d="${paths.join("")}" fill="none" stroke="${ink}" stroke-width="0.48" stroke-linecap="butt"/><g fill="${ink}">${knots.join("")}</g></svg>`;
 }
 
-export function worldIconUrl(worldId: string, mode: "light" | "dark" = "light") {
-  return `data:image/svg+xml,${encodeURIComponent(worldIconSvg(worldId, mode))}`;
+export function appIconUrl(worldId: string, mode: "light" | "dark" = "light") {
+  return `data:image/svg+xml,${encodeURIComponent(appIconSvg(worldId, mode))}`;
 }

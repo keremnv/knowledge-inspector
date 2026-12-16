@@ -1,4 +1,4 @@
-import { FOCUS_PAD } from "../world/worldChrome";
+import { FOCUS_PAD } from "../panels/chrome";
 
 /** The interactive canvas a desktop source workspace always keeps clear. */
 export const SOURCE_CANVAS_MIN = 320;

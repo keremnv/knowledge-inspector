@@ -84,7 +84,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
           expect(after.edges.some((e: any) => e.id === picked)).toBe(false);
           // The old label no longer has a reachable region after absorption.
           expect(await page.evaluate(async ({ x, y, id }) => {
-            const path = '/src/world/labelPick.ts';
+            const path = '/src/canvas/labelPick.ts';
             const { labelUnderPointer } = await import(path);
             return labelUnderPointer((window as any).__sourceFieldGraph, x, y, (candidate: string) => candidate === id);
           }, { ...pickAt, id: picked })).toBeNull();

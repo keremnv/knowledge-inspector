@@ -1,15 +1,15 @@
 /** Canonical presentation over Source-owned records and FK observations. No
  * World subjects, identity conversion, additional reads or membership changes. */
 import type { Graph } from '@antv/g6';
-import type { CanvasData, CanvasDatum } from '../world/canvasMotion';
-import { restationFilament } from '../world/filaments';
-import { hopsFromGraph, namesFromAttention } from '../world/hops';
+import type { CanvasData, CanvasDatum } from '../canvas/canvasMotion';
+import { restationFilament } from '../canvas/filaments';
+import { hopsFromGraph, namesFromAttention } from '../canvas/hops';
 import { lift, NAMING_HOPS, illuminateMaterial } from '../styles/light';
 import { BOND_LABEL_ALONG_PX, bondFilament, bondLabelLayout, chipWidth, discNode, filamentEdge, summaryEdge,
-  type MarkParams, type Paint } from '../world/marks';
-import { groupParallel, parallelLabelPlan } from '../world/parallelLabels';
-import { bondStation, type StationMemory, type StationSubjects, type Station } from '../world/stations';
-import type { Point } from '../world/fieldPlacement';
+  type MarkParams, type Paint } from '../canvas/marks';
+import { groupParallel, parallelLabelPlan } from '../canvas/parallelLabels';
+import { bondStation, type StationMemory, type StationSubjects, type Station } from '../canvas/stations';
+import type { Point } from '../canvas/fieldPlacement';
 import type { PlacedReference, SourceField } from './sourceField';
 import type { SourcePresentation } from './sourcePresentation';
 

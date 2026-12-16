@@ -1,6 +1,6 @@
 /** Fetch-free evidence panels. Request ownership lives above the Swap boundary. */
-import { ReaderAction, ReaderActions } from "../world/ReaderChrome";
-import { ReaderDisclosure } from "../world/ReaderDisclosure";
+import { ReaderAction, ReaderActions } from "../panels/ReaderChrome";
+import { ReaderDisclosure } from "../panels/ReaderDisclosure";
 import type { SourceFKDeclaration, SourceFKObservation, SourceIncomingCount, SourceIncomingGroup } from "../api/source";
 import { Cause, DeclarationDetails, Loading, Problem } from "./SourceDetails";
 import { sourceKeyText } from "./sourceField";

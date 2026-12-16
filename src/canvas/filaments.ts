@@ -248,15 +248,15 @@ function nearestOnStroke(
  * so only the strokes that actually move are touched and G6 is not asked to
  * re-run every style mapper on the field for a presentation change.
  */
-const rendered = new WeakMap<Graph, Map<string, WorldFilament>>();
+const rendered = new WeakMap<Graph, Map<string, Filament>>();
 
-class WorldFilament extends Line {
+class Filament extends Line {
   private fan: FilamentFan | null = null;
 
   constructor(options: ConstructorParameters<typeof Line>[0]) {
     super(options);
     const graph = this.context.graph;
-    const edges = rendered.get(graph) ?? new Map<string, WorldFilament>();
+    const edges = rendered.get(graph) ?? new Map<string, Filament>();
     edges.set(this.elementId(), this);
     rendered.set(graph, edges);
   }
@@ -907,8 +907,8 @@ function strokeShade<S extends { stroke?: unknown; strokeOpacity?: unknown }>(st
 
 let registered = false;
 
-export function ensureWorldFilamentRegistered() {
+export function ensureFilamentRegistered() {
   if (registered) return;
-  register(ExtensionCategory.EDGE, WORLD_FILAMENT_EDGE, WorldFilament);
+  register(ExtensionCategory.EDGE, WORLD_FILAMENT_EDGE, Filament);
   registered = true;
 }

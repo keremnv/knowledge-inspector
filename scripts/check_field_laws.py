@@ -27,7 +27,7 @@ SOURCE = ROOT / "src"
 # Not the application's design: each its own page with its own fixed sizes.
 OUTSIDE = {
     "src/sqlite/SQLiteTablesPage.css": "the structural SQLite page (/sqlite), a separate page in pixels",
-    "src/world/IconPreview.css": "the icon preview (/icons), a development page",
+    "src/panels/IconPreview.css": "the icon preview (/icons), a development page",
 }
 
 ALLOW = "field-laws: allow:"

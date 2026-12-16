@@ -1,5 +1,5 @@
 /* The field stage is shared with the captured-source field. */
-@import "./fieldStage.css";
+@import "../canvas/fieldStage.css";
 
 /**
  * World-only remainder. Chrome (identity bar, instrument, finder, overlay,

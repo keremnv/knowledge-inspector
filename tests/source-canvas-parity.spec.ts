@@ -36,7 +36,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
               glyphs.push(Object.fromEntries(glyphKeys.map((key) => [key, node.style[key]])));
               // Compare the real Source output to the real factory, not a token mock.
               expect(await page.evaluate(async ({ id, keys, context }) => {
-                const marksPath = '/src/world/marks.ts', dnaPath = '/src/styles/graphDna.ts';
+                const marksPath = '/src/canvas/marks.ts', dnaPath = '/src/styles/graphDna.ts';
                 const { discNode, MARK_DEFAULTS, paintOf } = await import(marksPath);
                 const { GRAPH_DNA_THEME } = await import(dnaPath);
                 const graph = (window as any).__sourceFieldGraph;

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { chromeClass } from "./worldOverlayChrome";
+import { chromeClass } from "./overlayChrome";
 
 /** One shell instrument slot and recession behavior; each context supplies verbs. */
 export function Instrument({ children }: { children: ReactNode }) {

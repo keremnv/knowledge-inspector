@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CANVAS_CONNECTIONS, HIDING_CONNECTIONS, referenceName } from "./SourceReferences";
-import { ReaderAction, ReaderActions } from "../world/ReaderChrome";
+import { ReaderAction, ReaderActions } from "../panels/ReaderChrome";
 import { placedRecordName, type PlacedReference, type PlacedRecord } from "./sourceField";
 
 

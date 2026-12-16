@@ -5,7 +5,7 @@ import {
   VISIBILITY_WHISPER,
   type VisibilityBox,
   type VisibilityRank,
-} from "../src/world/visibility";
+} from "../src/canvas/visibility";
 
 const rank = (changes: Partial<VisibilityRank> = {}): VisibilityRank => ({
   selection: false, hover: false, named: false, kind: 0, ...changes,

@@ -46,8 +46,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Graph } from "@antv/g6";
 import { motionPoseKeyframes, type MotionPlans } from "./motion";
 import { useMotion } from "./useMotion";
-import { MARK_DEFAULTS } from "../world/marks";
-import { SPREAD_FRAME_EVENT } from "../world/spread";
+import { MARK_DEFAULTS } from "../canvas/marks";
+import { SPREAD_FRAME_EVENT } from "../canvas/spread";
 import "./selectionAnts.css";
 
 /**

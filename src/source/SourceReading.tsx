@@ -11,8 +11,8 @@ import {
   type ReadingCount, type ReadingLink, type ReadingRelationship, type ReadingSummary, type ReadingValue, type Thing, type ThingRef,
 } from "../api/reading";
 import type { SourceRecord } from "../api/source";
-import { TableAction, TableFooter, TableHeader } from "../world/tableChrome";
-import { ReaderDisclosure } from "../world/ReaderDisclosure";
+import { TableAction, TableFooter, TableHeader } from "../panels/tableChrome";
+import { ReaderDisclosure } from "../panels/ReaderDisclosure";
 import { Loading, Problem } from "./SourceDetails";
 import { useSourceRead } from "./useSourceRead";
 

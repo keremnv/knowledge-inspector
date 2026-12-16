@@ -14,7 +14,7 @@ test('retained panel divider: keyboard, pointer preview/commit, constraints and 
       window.__vite_plugin_react_preamble_installed__=true;
       const React=(await import('/node_modules/.vite/deps/react.js')).default;
       const {createRoot}=(await import('/node_modules/.vite/deps/react-dom_client.js')).default;
-      const {ResizableDivider}=await import('/src/world/WorldResize.tsx');
+      const {ResizableDivider}=await import('/src/panels/Resize.tsx');
       function Harness(){
         const [size,setSize]=React.useState(240);
         return React.createElement('div',{style:{display:'grid',gridTemplateColumns:'var(--test-width) 9px 1fr',width:800,height:400,'--test-width':size+'px'}},
