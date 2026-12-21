@@ -77,7 +77,7 @@ What seems worth keeping: the quiet field, solid discs with their names inside, 
 
 | Dependency | Used for | Prospect |
 | --- | --- | --- |
-| AntV G6 and G | The canvas, in 13 files, with a history of workarounds | The one that matters. A native app would replace it anyway |
+| AntV G6 and G | The canvas, in 15 files, with a history of workarounds | The one that matters. A native app would replace it anyway |
 | `@antv/util` | One type | Drop |
 | `@radix-ui/colors` | Grey values, in one file | Copy the values used, drop |
 | `jsonc-parser` | JSON reading, in one file | Look at it later |
