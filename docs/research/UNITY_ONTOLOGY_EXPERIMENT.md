@@ -1,0 +1,77 @@
+# Unity Ontology → Ossie → Knowledge Inspector: experiment 2
+
+Status: research handoff, not a product implementation. 2026-12-21.
+Predecessor: [NVIDIA findings](OSSIE_AUTO_ONTOLOGY_FINDINGS.md), commit fcab106. This branch is based on that research branch; main is unchanged.
+
+## Question and boundary
+
+What inspection workflows become valuable when a database is accompanied by an independently authored conceptual model and source-linked knowledge, rather than a generated reflection of its table structure? What information and navigation must KI support, and what is outside the Ossie interchange boundary?
+
+Ossie is the sole input spine. KI remains a read-only inspector, not a Unity client, an OWL reader, an ontology/mapping generator, editor, reasoner, semantic coverage evaluator, catalogue, or agent platform. Do not introduce a provider-specific runtime, plugin framework, ontology repair, automatic alignment or business-rule evaluation. Distinguish a definition, an explicit mapping, a recorded row/field, a derived statement, and a missing/unsupported/unresolved binding. Report source or converter limitations independently of KI limitations. Do not infer missing identities, joins, membership or provenance from labels or coinciding values.
+
+Read the existing Roadmap, Reading contract, Decisions, Ontology foundation, Canvas presentation, format-test and Build docs. Preserve the agreed order 10 → 11 → (8,15) → (13–14). The previous findings are hypotheses to retest, not authorization to fix anything. Preserve Reader/dock/canvas division and row identity; don't redesign or implement product code on this branch.
+
+## Inputs and verified planning evidence
+
+Pin these accessible upstream snapshots (record full exact installed revisions and converter's Ossie submodule; if a revision is unavailable, report the substitution and reason):
+- Unity Catalog prototype branch: https://github.com/unitycatalog/unitycatalog/tree/b71d00c6a4ce56a24d05c8c3d056de25d1f749cf
+- Demo docs: examples/knowledge-demo/README.md and WALKTHROUGH.md; docs/usage/ontology.md; ai/knowledge/README.md at that commit.
+- Ossie converters: https://github.com/apache/ossie-converters/tree/fb84844e4a24c2db009b94573c3584e628661fc1 (owl/README.md). Initialize the pinned Ossie submodule and use that validator. Do not trust a version string alone; NVIDIA findings documented unversioned changes.
+- The prototype documents RDF/OWL/Turtle export; **native Ossie export is planned, not available at this snapshot**. The official OwlToOssieConverter routes OWL through LinkML; it is not documented to translate Unity's custom physical bindings. Unity import itself may drop OWL axioms (the demo deliberately includes an unsupported restriction). Treat the raw authored Turtle, actual Unity export, and Ossie output as different artifacts.
+
+Static inspection (not runtime results):
+- data/showcase_spec.toml declares 30 tables with 2,023 total intended rows, across six schemas. data/generate_showcase.py generates seeded Parquet via DuckDB and accompanying manifests/documents. Parquet does not preserve SQL PK/FK declarations; distinguish actual catalog metadata from the generator specification.
+- ontology/acme-enterprise.ttl declares five OWL classes, five datatype properties, five object properties, and a SKOS Churn concept. Four classes have table-binding triples and five datatype properties have table+column bindings using uc:mapsTo and uc:mapsToColumn. It has no owl:hasKey; its object properties describe relationships/cardinalities/axioms but do not explicitly provide row-level join mappings. RetailCustomer extends Customer without an executable membership mapping. Do not assume the ontology's conceptual model covers all 30 tables.
+- setup/load_typed_pages_ui.py creates another independent, small typed-page model: Party (unmapped), Customer, Order, mapped-to-column properties, whole-table-only bindings (Order total and Order margin), unmapped Loyalty tier, Placed by / Places / Related party. This is useful for testing navigation across definitions of differing grounding.
+- The showcase also contains curated pages, wiki/glossary snippets, join hints and metric SQL. These are not automatically the same thing as formal ontology mappings or an Ossie semantic model. Inspect as native UX evidence; don't extend KI just to carry them.
+
+## Stage 0 — Setup and stop conditions
+
+Use a dedicated sibling experiment directory outside KI. Clone only the pinned public upstream repositories. Use isolated data directories and non-conflicting loopback-only ports (verify actual server/UI bindings; do not run unauthenticated listeners on a public interface). Do not touch the earlier NVIDIA containers, volumes, private archive or live DB. Check disk, RAM and prerequisites (JDK/sbt, Rust/cargo, Bun, buf, uv; server-only avoids UI parts). Bound build/runtime and report blockers; avoid a long build if the offline paths already answer a question. No cloud services, paid calls or API keys needed. Do not run the LLM eval commands. If a paid step is proposed, seek explicit permission separately. Preserve outputs and stop only services created for this run; keep data, don't run reset without consent. All data is upstream synthetic public demo data; keep produced artifacts, local logs and screenshots outside the checkout; commit only concise reproducible research notes or a small public-fixture test if useful.
+
+## Stage 1 — Offline first (cheap and informative)
+
+1. Inspect the generator/API schemas and create the showcase using the supplied seeded generator in its documented environment (read function signature and return values; it can run without bringing up UC). Verify all table row counts and primary/foreign-key consistency where the generator or catalog actually specifies constraints. Save schema/metadata/manifest and checksums; report any mismatch.
+2. Convert original acme-enterprise.ttl unchanged using the official converter and its documented CLI:
+   From ossie-converters/owl, run uv sync, then uv run python scripts/owl_to_ossie.py PATH (stdout document, stderr warnings).
+   Validate the result against the converter-pinned Ossie revision; inspect actual output, including keys, inheritance, cardinality, constraints, inverse/child/equivalent relationships, explicit table/column mappings, descriptions, IRIs and SKOS terms. Record what is representable, what the converter actually carries, and what it doesn't. Check separately whether a valid ontology document alone is usable by current KI (Reading contract requires mapping); don't call ontology-only output a grounded reading. Capture raw artifacts and validation output without modifying inputs or writing a substitute.
+3. Compare the generator's physical metadata and declared bindings to Ossie's core and ontology/mapping specifications. List specific evidence for whether a concept, property or relationship has enough information for object identity and link mapping. A class-to-table reference alone does not establish an identity; a declared conceptual relationship alone does not establish a join. No coverage percentage or semantic quality judgement.
+4. Prepare a **single immutable SQLite research projection** for KI (current reader is SQLite). Use DuckDB/Python to load the public Parquet values losslessly where possible; make qualified catalog/schema names reversible via a manifest and retain source types/column/row counts. Preserve keys and FK declarations only if supported by upstream metadata/spec; if the generator specifies a key/FK but the physical catalog lacks it, record that provenance and label the projection as a reconstruction, with a faithful no-declared-key comparison when it affects the findings. Never infer keys from uniqueness or FKs from name/value coincidence. Verify integrity, FK consistency if declared, counts, nulls and reference SQL. Record any type coercion and exclusions. Generate KI's deterministic Ossie semantic model via docs/format-test/semantic_model_from_sqlite.py. A SQLite projection is not a new KI backend or a native Unity connection.
+
+If the converter drops mappings, record the blocker; do not spend the whole experiment writing a Unity-to-Ossie converter. If a one-off, outside-KI lossless translation of **explicitly supplied** binding metadata can be made without guessing identity, joins, filters or class membership, it may be retained as a separate labelled diagnostic artifact, not official output. Record each added field and its source, and validate it; no implementation in KI. If even a diagnostic reading cannot be constructed without adding new semantics, stop that path and still execute native UX research. No manual completion/repair or fake success.
+
+## Stage 2 — Real local Unity demo
+
+Follow upstream README/WALKTHROUGH at the pinned commit, preferably full local UI for inspection. Run from examples/knowledge-demo in a dedicated directory and set UC_DEMO_DATA_DIR and unique UC_PORT/UI_BRIDGE_PORT/UI_WEB_PORT as needed. Check listen interfaces before launching; use an isolated environment or explicitly loopback-bind server/app and record any changes. Do not publish externally.
+
+Suggested commands (check against pinned README; take separate exports as each writes export.ttl):
+- ./run_demo.sh up (or up --server-only if bounded fallback)
+- ./run_demo.sh showcase
+- ./run_demo.sh ontology
+- ./run_demo.sh export --format turtle
+- ./run_demo.sh typed-pages-ui
+- ./run_demo.sh export --format turtle --filter 'domain = "domains/ontology-demo"'
+- ./run_demo.sh derive-ontology --catalog acme_enterprise --domain revenue --dry-run --emit-ttl PATH (verify flags; retain raw derived TTL, no need to publish; distinguish deterministic derivation from ML generation)
+- ./run_demo.sh down when finished, keeping data
+
+Save original authored TTL, dry-run import report, actual live export (including domain-filtered variants), deterministic derived TTL and underlying catalog/column metadata. Use KnowledgeClient or supported API read calls for exact page/asset links including DATA_MAPPING and inheritance/equivalence; save evidence of what the Turtle representation preserves or drops. Snapshot relevant data in read-only form. Try official OWL converter against each separate relevant export, with raw outputs, and compare against authored input before Unity import. Do not collapse independent readings into one. Distinguish native Unity knowledge (pages/snippets) from what the RDF export actually includes, and what Ossie can represent; don't assume commercial managed features are present.
+
+## Stage 3 — Task-driven inspection
+
+Use the same selected rows and immutable SQLite projection for any KI tests, plus native Unity demo when available. Select concrete examples and baseline SQL before attempting tasks; no fabricated records. Compare Source-only, official converted authored ontology/export/derived ontology (if loadable and applicable), explicitly labelled diagnostic reading where possible, and Unity's native interface/API. Test the real current KI loader and actual workspace when supported (ki open STORE --reading PATH; Reading contract and local flag as in prior experiment). Record first blocker unchanged; don't implement prior loader fixes to get a pass. Have a known-good existing public Chinook reading as positive control if necessary.
+
+Task families (choose actual identifiers from demo):
+1. **Definition → source:** find Customer and accountTier/testAccount; trace the concept to the table and property to the exact column; separate table mapping from row-backed identity. Select a customer and inspect the value and its source only if mapping permits.
+2. **Hierarchy:** explain RetailCustomer vs Customer, and Party vs Customer in the other demo; inspect superclass, definition and any supplied membership condition. Do not compute membership from prose. Is a hierarchy/tree, focused graph, or Reader disclosure useful? Compare task actions.
+3. **Related concepts and multiple roles:** inspect Order–Customer and Product–Supplier, direction and cardinality; distinguish placedBy / orderedBy / boughtBy (subproperty/equivalence) and the separate inverse declarations. Trace the exact backing where supplied; if no join mapping, say so.
+4. **Incomplete grounding:** compare Loyalty tier (unmapped), Order total/margin (whole table only), and Customer name (specific column) in typed pages. Contrast with a row containing a real NULL, if any is found. Distinguish missing binding, null, unknown vs no evaluated link. Don't add a coverage matrix or score.
+5. **Cross-domain context:** locate Churn or a curated metric/rule such as net revenue; follow its definition, linked tables, and source documentation. Identify which pieces are in the exported Ossie document and which are native-only/out of scope. No metric calculations or causal claims.
+6. **Multi-layer routes and context:** try concept-first → backing, row-first → applicable reading, and comparing two supplied concept/relationship definitions; preserve return history, labels, namespace/reading identity, selection and canvas context. Check whether an independent ontology-only view is required for definition tasks that have no instance mapping, without proposing a second runtime representation. Include the reverse direction when possible. Note any UI that already satisfies the need, and which tasks don't benefit from a graph.
+
+Native UX evidence is useful even if KI intakes none of the documents; don't claim a KI operation was performed if it wasn't. Record starting state, intended answer/supplied declaration, concrete actions (and elapsed time/action counts only if measured), observed result, evidence filename, blocked/not applicable/not tested reason, and inferred requirement. A source/definition gap is not a user-interface failure. Don't conflate a hand-authored ontology with deterministic derivation or the vendor's advertised future generation. This is one synthetic showcase; no generalization to all ontology engineers or enterprise users.
+
+## Stage 4 — Deliverables and roadmap delta
+
+A private run folder containing pinned versions, commands, checksums, generated data and manifest, raw ontology/export+Ossie files, validator diagnostics, task-by-task reference queries/evidence, screenshots, and a report. A short scrubbed public findings note at docs/research/UNITY_ONTOLOGY_FINDINGS.md committed on this research branch only. Include a concise chain-of-custody matrix for each inspected construct: origin/native definition → actual export → Ossie conversion → KI acceptance/evaluation → native/KI UI. List concrete losses and where they occur, not a completeness score.
+
+Then identify shared inspection operations from tasks: discover/select a definition, inspect relationship roles and definitions, navigate to exact backing, inspect a stated source/mapping/origin, distinguish unsupported or unmapped material, compare representations, preserve focus/history. For each candidate requirement show supporting tasks, confidence, layer(s), existing component or smallest shared operation, and whether a special canvas projection (graph, hierarchy, dependency view, structured comparison) is actually justified. Identify what stays outside current Ossie boundary; don't turn showcase features into product scope. Compare with NVIDIA findings, propose only refinements to roadmap 8/15 then 13–14, retaining owner decisions (such as partial acceptance). Stop for owner review before implementing changes. 
