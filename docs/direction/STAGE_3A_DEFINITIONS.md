@@ -41,10 +41,12 @@ Limits: the survey was read in part (its evaluation section was not reached), an
 
 1. **The canvas is a working set.** Definitions are placed from the catalogue, or by following a link or a supertype.
 2. **It does not start empty.** A small input is shown whole. A larger one starts with its **most connected** definitions and the links among them. KI says that is the reason ("most connected"), never "most important": it is a count anyone can check, and it needs no curation.
-3. **Each mark says how much is not shown:** "Company · 21 more links".
+3. **Each mark says how much is not shown:** "Company · 23 more links".
 4. **Everything added has a visible reason:** the person placed it, followed something to it, or it was in the starting set. No hidden score.
 5. **The hierarchy lives mainly in the catalogue.** On the canvas a supertype is drawn only between definitions that are both placed. Links inherited from a supertype are listed in the Reader as inherited, and are not drawn again for every subtype.
 6. **Without an ontology, the same rules apply to tables.** Today's schema ring is the "small input" case.
+
+7. **A name shared by two definitions is told apart by where it comes from.** 18 names in NPD belong to two classes each, from different vocabularies; `ProductionLicence` is one of them.
 
 The size at which "small" ends is for the prototype to find. About 25 to 30 is the starting guess: it would show Chinook, CTM and the Unity demo's ontology whole, and not AdventureWorks or NPD.
 
