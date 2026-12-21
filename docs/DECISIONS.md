@@ -624,3 +624,14 @@ From [stage 3d](direction/STAGE_3_DEFAULTS.md#3d-several-ontologies-over-the-sam
 - **Why:** a mark is a thing in one ontology (the entry above), so two at once would give two marks for one row.
 
 **Status.** Decided; not applied.
+
+## 2026-12-21 · Showing what a concept is read from
+
+From the [review](direction/REVIEW.md#4-two-proposals-to-fill-the-gaps).
+
+- **The definition Reader always says it, in words:** which table a concept is read from, and which column each property.
+- **On the definition canvas it is a command on one concept.** Its tables appear as a visibly different kind of mark, joined by mapping lines. They are not there by default.
+- **It works in reverse:** from a table, what reads it.
+- **A mapping line can end on a link** as well as on a concept (`PlaylistTrack` grounds “Playlist includes Track”).
+
+**Status.** Decided; not applied.

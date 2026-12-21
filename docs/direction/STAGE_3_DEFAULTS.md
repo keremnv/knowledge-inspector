@@ -19,7 +19,7 @@
 | Arrows | Point one way by default; changed per link type or per graph | As decided 2026-12-07: only where a direction is declared |
 | A join and an ontology relationship | Links should be real relationships, not join keys | **Never drawn alike** |
 
-**Folding.** In Chinook, `InvoiceLine` sits between `Invoice` and `Track`. In CTM, `Citation` sits between `Finding` and what it cites. A person following evidence wants "Finding — cites — Span"; a person checking a citation wants the citation itself. So KI offers to fold a thing onto a line when it links exactly two other things, and unfolds it on request. Palantir does the same, but a builder has to set it up. KI can offer it from structure alone, which fits working without curation.
+**Folding.** In Chinook, `InvoiceLine` sits between `Invoice` and `Track`. In CTM, `Citation` sits between `Finding` and what it cites. A person following evidence wants "Finding — cites — Span"; a person checking a citation wants the citation itself. So KI offers to fold a thing onto a line when it links exactly two other things and nothing points at it ([why](STAGE_3B_PARTS.md)), and unfolds it on request. Palantir does the same, but a builder has to set it up. KI can offer it from structure alone, which fits working without curation.
 
 ## 3c. Operations
 

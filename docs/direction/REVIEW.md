@@ -24,8 +24,8 @@
 
 | | Finding | Now |
 | --- | --- | --- |
-| 1 | **The link between levels has no design.** It is settled as crucial, yet the definition canvas proposal never says how a concept is shown to rest on its tables. | Proposed in section 4 |
-| 2 | **Parts and lists were missed.** CTM is full of them: a span is part of a source, a citation is item *n* of a finding. | Proposed in section 4 |
+| 1 | **The link between levels has no design.** It is settled as crucial, yet the definition canvas proposal never says how a concept is shown to rest on its tables. | Decided, section 4 |
+| 2 | **Parts and lists were missed.** CTM is full of them: a span is part of a source, a citation is item *n* of a finding. | Under discussion |
 | 3 | The framing said concepts populated only through subtypes show no count; the later proposal said they do. | Fixed: they show a count |
 | 4 | "Label choice" was described as new. It exists: a person picks the naming column per table, for the length of a tab. | What is new is choosing it for a concept, and keeping it |
 | 5 | **No test data covers the hardest case:** a real-sized database, with an ontology and mappings, with nothing curated. | Plan in section 5 |
@@ -33,7 +33,7 @@
 
 ## 4. Two proposals to fill the gaps
 
-**Showing what a concept rests on (P).**
+**Showing what a concept rests on (D, 2026-12-21).**
 
 - The definition Reader always says it, in words: "Customer is read from `customers`; account tier from `segment`". It needs no database.
 - On the definition canvas it is one command on a concept: *show what this is read from*. Its tables appear, visibly a different kind of mark, joined by mapping lines. They are not there by default, because every concept would bring its tables along.
@@ -42,9 +42,7 @@
 
 **Parts and lists (P).**
 
-- A part or a list item is a thing, so it can be a mark. It is named through its owner: "citation 2 of Finding …".
-- Its owner's Reader lists it, in order where the order is recorded.
-- It is never placed by itself as a side effect of placing its owner.
+Under discussion in [things that belong to other things](STAGE_3B_PARTS.md).
 
 ## 5. Datasets
 
