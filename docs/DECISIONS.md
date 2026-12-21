@@ -616,3 +616,11 @@ Replaces the first two points of “What a node is” (2026-12-08) for inputs th
 - **Rows without a thing can still be placed, visibly as rows.** This covers a row that no concept reads (Chinook's `Genre`) and a row whose thing was rejected (an unverified identity). Supplying an ontology never takes away something a person could do without one; real ontologies are often partial, and KI does not control what it is given.
 
 **Status.** Decided; not applied.
+
+## 2026-12-21 · One ontology at a time
+
+From [stage 3d](direction/STAGE_3_DEFAULTS.md#3d-several-ontologies-over-the-same-data). When several ontologies describe the same data, a person looks through one at a time and can switch. Comparing them is left for later.
+
+- **Why:** a mark is a thing in one ontology (the entry above), so two at once would give two marks for one row.
+
+**Status.** Decided; not applied.

@@ -24,7 +24,7 @@ Also taken from Palantir:
 
 Not taken: authoring, governance, actions and functions; saved multi-step analyses; application lineage.
 
-Three questions remain, and Palantir answers none of them. The first is the most important.
+Three questions remain, and Palantir answers them only in part. The first is the most important.
 
 ## 2. Working without curation
 
@@ -90,7 +90,7 @@ For anything stage 3 proposes: **does it still work on the NVIDIA and Unity expo
 
 ## 3. One workspace: how the two canvases connect
 
-Palantir hands a person from one application to another. KI keeps the working set, so the connection has to be designed.
+Foundry hands a person from one application to another; Gotham, with one graph and helpers around it, is closer to KI. KI keeps the working set, so the connection has to be designed.
 
 **Moves (*proposed*).** Each one names what it carries:
 
@@ -110,7 +110,7 @@ Palantir hands a person from one application to another. KI keeps the working se
 
 ## 4. The bridge, including when it fails
 
-This is KI's distinctive part. Palantir's objects are stored, so its object side has no rows to show and nothing left unresolved.
+This is KI's distinctive part. Foundry's object side shows no rows, and has nothing left unresolved. Gotham does tie each value to its source (corrected 2026-12-21; see the [Palantir note](research/PALANTIR.md)), but over data it has already taken in. What has no counterpart is a bridge that can fail and says so.
 
 **A definition's grounding.** Walking the cases gives more states than "mapped" and "not mapped", and each means something different to a person:
 

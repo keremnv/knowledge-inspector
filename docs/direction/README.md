@@ -43,7 +43,9 @@ Planned order inside stage 3:
   Research: [how Palantir separates types from objects](research/PALANTIR.md).
 - **3b. Nodes, edges and properties.** At the definition level, reconciled with the instance-level key-shape decisions of 2026-12-07. In Ossie every attribute is a relationship to a value type, and relationships can be unary or n-ary with roles; joins in a semantic model are a different kind of thing from relationships in an ontology.
 - **3c. The operations.** Following, expanding, pivoting a set, moving between levels, comparing, keeping context.
-- **3d. Several models over the same data** (proposed, not yet confirmed). Which reading a person looks through, switching and comparing.
+- **3d. Several ontologies over the same data.** Decided 2026-12-21: one at a time, with a switch; comparing is left for later.
+
+Proposed defaults for 3b and 3c, drawn mostly from Palantir: [the remaining questions](STAGE_3_DEFAULTS.md). Palantir's public material, by question: [source library](research/PALANTIR_SOURCES.md).
 
 ## How the discussion works
 

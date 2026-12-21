@@ -27,7 +27,11 @@ Palantir is the most developed precedent for exploring an ontology, and its sema
 
 4. **Moving from a definition to its data happens in the definition tools.** Data Lineage draws an object type beside the dataset that backs it, so the bridge between levels is visible, but only at the definition level. Ontology Manager's documentation names a "Data" section on each object type without describing it. No documented path goes from a type to one of its objects except search, or starting an exploration.
 
-5. **Palantir hides the bridge for instances; KI's case for keeping it remains.** Palantir objects are indexed from their backing datasets into its object storage, so an object is a stored thing, not something read from a row on demand. A person exploring objects does not see the rows behind them. That fits Palantir's choice, noted in [ONTOLOGY_FOUNDATION.md](../../ONTOLOGY_FOUNDATION.md), to make the ontology explicit and hide storage behind it. KI shows both levels and the bridge. Palantir is therefore a precedent for the semantic half (types, properties, links) but not for the bridge between a thing and its rows, which has no counterpart there.
+5. **The bridge from an object to its source exists in Gotham, not in Foundry's graph** (corrected 2026-12-21; this note first said Palantir had no counterpart).
+   - *Foundry:* objects are indexed from their datasources into object storage. The pages read on Vertex and Object Views don't mention rows or datasets.
+   - *Gotham:* an early brochure says each property and relationship can be traced to its original source documents, and the 2024 service definition says every piece of data stays tied to its source. How this looks on screen is not documented.
+   - *A lesson:* merging objects once lost track of which value came from which original. The redesign kept the originals (*Atoms*) inside a group (a *Bag*). See [Concept-Centric Software Development](https://arxiv.org/pdf/2304.14975), A.0.2.
+   - *What is still KI's own:* a bridge that can fail, shown as failing.
 
 6. **Selection and retrieval are separate commands.** In Vertex, `L` selects linked objects already on the graph, while Search Around fetches new ones from the ontology. There is also an explicit command, "links to objects on graph", which draws links between the selected objects and objects already present. KI's README notes that declared relationships between visible records may stay undrawn unless followed or expanded; Vertex makes this an explicit command.
 
@@ -52,6 +56,8 @@ Palantir is the most developed precedent for exploring an ontology, and its sema
 - Palantir has kinetic features (actions, functions) that are outside KI's scope; they are ignored here.
 
 ## Sources
+
+The full list, by question, with what has and hasn't been read: [PALANTIR_SOURCES.md](PALANTIR_SOURCES.md). Used for this note:
 
 - [Object Explorer: getting started](https://palantir.com/docs/foundry/object-explorer/getting-started/)
 - [Object Explorer: pivot to explore linked objects](https://palantir.com/docs/foundry/object-explorer/pivot-linked/)
