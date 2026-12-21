@@ -2,7 +2,7 @@
 
 Framing, 2026-12-21. Part of the [direction record](README.md). Builds on the [stage 2 inventory](STAGE_2_INVENTORY.md) and the [Palantir note](research/PALANTIR.md).
 
-The **working hypothesis** (section 1) is agreed as a starting point. Everything marked *proposed* is not decided. Nothing here is about layout, which is stage 5.
+The **working hypothesis** (section 1) is agreed as a starting point. Points marked **decided** are recorded in [DECISIONS.md](../DECISIONS.md) under 2026-12-21. Everything marked *proposed* is not decided. Nothing here is about layout, which is stage 5.
 
 ## 1. Working hypothesis
 
@@ -57,7 +57,7 @@ Two obvious rules, tried on the published schemas of AdventureWorks (71 tables) 
 
 Neither rule is safe to present as a name. Picking the column *called* `Name` would do better on these two, but it is a guess from names, which the decisions of 2026-12-07 rule out.
 
-**Proposed:** KI never derives a *name*. It always has something honest to show instead:
+**Decided:** KI never derives a *name*. It always has something honest to show instead:
 
 > **kind + identifier**, with a **preview** of recorded values, each shown with its property's name.
 
@@ -139,7 +139,14 @@ Options:
 - **A. Keep it.** Two marks, one judgment. Simple and true to storage, but it shows a person two things where the ontology says one.
 - **B. One mark per identity.** The judgment is one mark, and its Reader lists both rows. This extends "two things only if there are two identities" (2026-12-07) from relations to marks. It needs placement and memory keyed by thing as well as by row.
 
-*Leaning to B*, because it is the same principle KI already applies elsewhere. It has the largest effect on the canvas engine, so it should be settled before stage 4.
+**Decided: B.** The owner's reason goes further than the two-row case: what is on the canvas should be closer to the ontology than to the database, and the low-level view of the data is better reached through tables. Palantir works the same way: graph nodes are objects, and an object type can be backed by [several datasources](https://palantir.com/docs/foundry/object-permissioning/multi-datasource-objects/) matched on its primary key.
+
+**What this leaves open: rows without a thing.** With an ontology in use, some rows have none: Chinook's `Genre`, `Customer` and `MediaType` are in no concept, and KI rejected two of NVIDIA's identities.
+
+- **Tables only.** The canvas holds nothing but things. Clean, and what Palantir's documentation implies.
+- **Placeable, visibly as a row.** Supplying an ontology then never takes away something a person could do without it, and following `Track` to its `Genre` still leads somewhere.
+
+*Proposed:* the second.
 
 ## 5. The trust rule, generalised
 
@@ -174,17 +181,17 @@ On the instance canvas the original rule still holds exactly: nothing appears th
 
 In order; the first two shape the rest.
 
-1. **Curation:** is "KI never derives a name; it shows kind, identifier and a preview" right, with the person able to choose a label? If so, where is that choice kept? KI has no saved projects today.
-2. **Marks:** a row (A) or an identity (B)?
+1. ~~**Curation**~~ Decided 2026-12-21: KI never derives a name. Where chosen labels are kept is left to stage 4.
+2. ~~**Marks**~~ Decided 2026-12-21: an identity (B). Remaining: rows without a thing.
 3. **The definition canvas** as a working set, with "show all" as an action.
 4. **The trust rule** as generalised in section 5.
 5. **Grounding states:** the list in section 4, and "no count unless evaluated".
 
 ## 8. What this reopens
 
-- **2026-12-08, "What a node is":** option B replaces "a node is a recorded row" with "a node is an identity backed by recorded rows". Under either option, "a reading adds no marks of its own" narrows to the instance canvas.
+- **2026-12-08, "What a node is":** replaced for inputs with an ontology. A node is an identity backed by recorded rows.
 - **2026-12-07, the test "is every mark and line backed by a recorded row?":** generalised as in section 5.
-- **Label choice**, deferred on 2026-12-08, becomes central.
+- **Label choice**, deferred on 2026-12-08, is now the only way to name a thing the documents don't name.
 - **"Filters that come from relationships"**, skipped earlier in the roadmap, returns as pivot (3c).
 
 ## 9. Research this calls for

@@ -577,7 +577,7 @@ Roadmap item 15, step 3, second part. With readings served over Source's capture
 - **Why:** a reading says what rows mean; it is not a second store. Marks of their own would need their own identity across captures, placement memory and connections, which the canvas keeps for records already.
 - **Open:** whether a thing read from several rows, or a link recorded on a connection row (`PlaylistTrack`), should one day be drawn as one mark; shapes per kind of row; naming placed records by their thing's name under a reading.
 
-**Status.** Applied.
+**Status.** Applied. To be replaced for inputs with an ontology by “A mark is an identity” (2026-12-21); still true of the application until then.
 
 ## 2026-12-08 · GPUI: a long-shot native port
 
@@ -590,3 +590,29 @@ Discussed 2026-11-27 (a session held from the CTM folder, not recorded here unti
 - **What keeps it possible now:** roadmap item 16 (remove `d3-force`) and the architecture item (10): logic out of React components, G6 behind an interface of our own.
 
 **Status.** Long shot; nothing scheduled beyond item 16.
+
+## 2026-12-21 · KI never derives a name
+
+From the Ossie direction, [stage 3a §2](direction/STAGE_3A_FRAMING.md#2-working-without-curation).
+
+- **What is shown when nothing names a thing:** its kind, its identifier and a preview of recorded values, each with its property's name (`Invoice 98 · BillingAddress "…"`). Never one value on its own, as if it were the name.
+- **A name is shown only when it is declared** in the supplied documents (`ki:label`) **or chosen by the person.** A chosen label is a view setting: it changes what KI displays, never the documents or the data.
+- **Why:** Ossie has no standard place to say which value names a thing, and the official Palantir converter does not read a title key, so unnamed things are the normal case. Rules that guess are unsafe: a unique text column exists in 20 of AdventureWorks' 71 tables and none of Chinook's 11, and it also selects card and national ID numbers; the first text column selects a password hash.
+- **Accepted cost:** uncurated data looks plainer.
+- **Open:** where chosen labels are kept (KI has no saved projects), for stage 4.
+
+**Status.** Decided; not applied.
+
+## 2026-12-21 · A mark is an identity, at the ontology's level
+
+Replaces the first two points of “What a node is” (2026-12-08) for inputs that have an ontology. From [stage 3a §4](direction/STAGE_3A_FRAMING.md#4-the-bridge-including-when-it-fails).
+
+- **What is placed on the instance canvas is a thing,** not the rows it is read from. A CTM judgment read from a `records` row and a `judgment` row is one mark.
+- **Rows are reached through tables and the Reader,** which lists every row a thing is read from. The canvas is closer to the ontology; the low-level view of the data belongs to tables.
+- **Without an ontology a mark is a row,** as now: the table is the only kind there is.
+- **Every thing is still backed by recorded rows.** Nothing appears that no row backs.
+- **Why:** it extends “two things only if there are two identities” (2026-12-07) from relations to marks. Palantir does the same: graph nodes are objects, and one object type can be backed by several datasources joined on its primary key.
+- **Consequence for the canvas engine:** placement, memory and connections are keyed by a thing's identity. The reading contract's thing `id` is already stable across captures, but it includes the reading's digest, so any edit to the documents would change every `id` and lose the arrangement. Stage 4 needs an identity that survives an edit.
+- **Open:** whether a row that no concept reads, or whose thing was rejected, can be placed as a row while an ontology is in use.
+
+**Status.** Decided; not applied.

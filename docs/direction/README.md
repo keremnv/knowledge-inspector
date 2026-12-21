@@ -52,7 +52,8 @@ Planned order inside stage 3:
 
 ## Open
 
-- The five decisions listed in the [3a framing](STAGE_3A_FRAMING.md#7-to-decide); nodes, edges and properties (3b).
+- What remains of the [3a framing](STAGE_3A_FRAMING.md#7-to-decide): rows without a thing, the definition canvas as a working set, the trust rule, grounding states. Then nodes, edges and properties (3b).
+- Where a person's own choices (labels, arrangement) are kept, and an identity for things that survives an edit to the documents (stage 4).
 - Partial acceptance: whether a document part KI cannot evaluate rejects only that part, shown as unsupported, or the whole input. Undecided; under today's all-or-nothing rule no real producer export loaded.
 - Authoring: whether KI ever edits knowledge. Not discussed since 2026-12-19.
 - The data plane: which databases, consistency of reads, credentials (stage 4).
