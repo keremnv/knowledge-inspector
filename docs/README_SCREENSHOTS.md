@@ -7,7 +7,7 @@ The product source, CSS, data and rendered elements were not altered for capture
 ## Capture and data
 
 - Viewport and PNG size: 1440 × 900, device scale factor 1, browser zoom 100%.
-- Appearance: dark throughout; the schema uses the application’s own black focus palette.
+- Appearance: dark, with light-mode versions of the canvas and table captures (`canvas-light.png`, `table-reader-light.png`, taken with the app's own light toggle). The README shows the light versions to readers whose system uses light mode. The schema uses the application’s own black focus palette.
 - Build (21 Dec recapture): Node.js 22.23.5, Vite 7.3.6; `scripts/build_release.py` built the wheel.
 - Installed runtime (21 Dec recapture): `ki 0.1.0` in a fresh virtual environment, launched from an empty directory with `--no-browser`; Python 3.13.18, SQLite 3.53.1, Chrome for Testing 158.0.8127.88 on Linux, driven by Playwright with ordinary clicks, typing and one canvas wheel zoom.
 - The 27 Oct captures used Node.js 22.22.1, Python 3.13.12, SQLite 3.51.1 and Chrome 155.0.8059.39, with manual canvas arrangement at 1.5× canvas zoom.
@@ -71,4 +71,6 @@ These files are byte-identical to the captures:
 | --- | --- | --- |
 | [canvas.png](images/readme/canvas.png) | 1440 × 900 | `010e346c80deacc7bfa43dc8a3d1e24d1b9cf693377460651fcc2c5524e59ced` |
 | [table-reader.png](images/readme/table-reader.png) | 1440 × 900 | `7cbdb6d5accc9b3ae4bea5bc4f6cd2f5da9ba804622152cf43bdfcbb5c7b5d3f` |
+| [canvas-light.png](images/readme/canvas-light.png) | 1440 × 900 | `2d86dd88d0f2edd6c95c685d5eb3d6da9e06b758a242cdefc9d6b089e548d28f` |
+| [table-reader-light.png](images/readme/table-reader-light.png) | 1440 × 900 | `ec1bda8dc3c515d881e2f2e69ff3cba50f37adf5dd8df4a196f977058cdc0754` |
 | [schema.png](images/readme/schema.png) | 1440 × 900 | `4f38d1fccb635fdc405147052c1a8db45af0a2101424e9af1ba754e52eda93df` |
