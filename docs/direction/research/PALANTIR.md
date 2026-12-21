@@ -39,6 +39,12 @@ Palantir is the most developed precedent for exploring an ontology, and its sema
 
 9. **A link type is bidirectional, with a name for each side**, and two object types may have several link types between them, including links from a type to itself. This matches the decisions of 2026-12-07 (names per end; self-relations told apart by role names). Ossie's verbalisations are the counterpart; the census found only one verbalisation per relationship in real exports, so the second side's name will usually be missing.
 
+## What bears on working without curation
+
+10. **Palantir requires the curation KI lacks.** Creating an object type means choosing a title key, the property that acts as a display name for its objects. Visibility (prominent, normal, hidden) then decides what applications show first.
+11. **Its fallback is plain.** When no property is prominent, the default full Object View lists every property that isn't hidden.
+12. **The title key does not survive conversion.** The official Palantir-to-Ossie converter (`fb84844`) never reads one, and Ossie's ontology has no standard field for it. A curated Palantir ontology therefore reaches KI uncurated in this respect.
+
 ## Limits
 
 - Documentation only. Visual layout, how counts are shown and how crowding is handled are mostly not documented.
@@ -54,6 +60,7 @@ Palantir is the most developed precedent for exploring an ontology, and its sema
 - [Vertex: explore object relationships](https://palantir.com/docs/foundry/vertex/explore-object-relationships/)
 - [Link types overview](https://palantir.com/docs/foundry/object-link-types/link-types-overview/)
 - [Ontology Manager overview](https://www.palantir.com/docs/foundry/ontology-manager/overview/)
+- [Create an object type](https://www.palantir.com/docs/foundry/object-link-types/create-object-type/) and [visibility](https://palantir.com/docs/foundry/object-link-types/metadata-visibility/)
 - [Workflow Lineage overview](https://www.palantir.com/docs/foundry/workflow-lineage/overview)
 - [Insight overview](https://palantir.com/docs/foundry/insight/overview/)
 - [Learning course: the Ontology in Data Lineage](https://palantir.com/docs/foundry/learning-application-ontology-01/06) (now a 404; content from search excerpt)

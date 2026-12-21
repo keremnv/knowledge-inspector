@@ -21,6 +21,7 @@ KI as it is today is a SQLite viewer that focuses on relations. It is evidence a
 5. **Out of scope:** generating ontologies, enriching or repairing them, judging their completeness or mapping coverage, and general database management.
 6. **Ossie churn stops at intake.** KI reads Ossie at one boundary into a small internal model of its own (concepts, relationships with roles, datasets, fields, mappings, identifiers), and everything else is written against that model. This is KI's view of what it read, not a second format; decisions are phrased in that vocabulary, not in Ossie's keys.
 7. **Not a database browser.** Abstraction and information loss in conversion are acceptable.
+8. **KI works without curation.** Real inputs rarely say what a thing is called, what matters most or how things group. Everything KI offers needs a fallback that is derived honestly and says where it came from. The owner's most important point of the four that Palantir's split leaves to KI (2026-12-21). Test: does it still work on the NVIDIA and Unity exports, and on a plain database, with nothing curated?
 
 ## Roadmap
 
@@ -28,7 +29,7 @@ KI as it is today is a SQLite viewer that focuses on relations. It is evidence a
 | --- | --- | --- |
 | 1 | Purpose and representational boundaries | Settled (above) |
 | 2 | What information each Ossie layer makes available | [Done](STAGE_2_INVENTORY.md), with a census of real exports; open to revision |
-| 3 | Exploration operations: what a mark can be; nodes, edges and properties; following, expanding, moving between levels, comparing | Next |
+| 3 | Exploration operations: what a mark can be; nodes, edges and properties; following, expanding, moving between levels, comparing | In progress: [3a framing](STAGE_3A_FRAMING.md) |
 | 4 | Architecture, components, data access | Pending |
 | 5 | Interface, navigation and canvas | Pending |
 | 6 | Implement and evaluate | Pending |
@@ -37,20 +38,21 @@ Stage 3 comes before architecture because today's canvas engine assumes a mark i
 
 Planned order inside stage 3:
 
-- **3a. What a mark can be.** Can a working set hold definitions (concepts, datasets) as well as instances (rows, things), and can they be mixed? How does the rule "every mark and line is backed by a recorded row" generalise? A candidate: every mark is backed by something declared or recorded, and says which. Owner's starting point (2026-12-21): definitions fit naturally on a canvas like today's schema view, beside the instance canvas. Open within that: whether the definition canvas is an overview (as the schema ring is) or a working set (needed beyond a few dozen tables or concepts), whether a definition and its instances can ever sit together, and which canvas is the entry point when an ontology is present.
+- **3a. Definitions, instances and the way between them.** Began as "what can a mark be?". Working hypothesis (agreed 2026-12-21): take Palantir's split of definition, set and instance, inside one workspace. Definitions have their own canvas, like today's schema view, and their own Reader; instances keep theirs; a definition appears among instances only as a route with a count. Three questions remain, in the [framing](STAGE_3A_FRAMING.md): working without curation, how the two canvases connect, and how the bridge from a thing to its rows appears when it fails.
   Research: [how Palantir separates types from objects](research/PALANTIR.md).
 - **3b. Nodes, edges and properties.** At the definition level, reconciled with the instance-level key-shape decisions of 2026-12-07. In Ossie every attribute is a relationship to a value type, and relationships can be unary or n-ary with roles; joins in a semantic model are a different kind of thing from relationships in an ontology.
-- **3c. The operations.** Following, expanding, moving between levels, comparing, keeping context.
+- **3c. The operations.** Following, expanding, pivoting a set, moving between levels, comparing, keeping context.
+- **3d. Several models over the same data** (proposed, not yet confirmed). Which reading a person looks through, switching and comparing.
 
 ## How the discussion works
 
 - **Research serves a named question.** State the question, read what bears on it, decide. Research is an input, not the agenda. Format and producer research is done; research on presentation and exploration is ahead (spatial sensemaking, expand-on-demand graph exploration, ontology visualisation and ORM notation, coordinated views, product precedents), taken up question by question.
-- **Every abstract claim is walked through a case:** Chinook (simple), CTM (rich, self-produced), Graduate Job Watch (real, messy), the NVIDIA and Unity exports (producer-supplied, imperfect). Chinook was chosen as a demo and is too clean to judge with; a small set of test databases is to be chosen for stage 3 walkthroughs (criteria: real data, an ontology with mappings or a route to one, awkward structure, a range of sizes, a licence that allows fixtures). Candidates: Ossie's SAP Business Partner example (Ossie-native, no data), an ontology-based data access benchmark (NPD or RODI), a text-to-SQL database (Spider or BIRD) for the plain-database path, and CTM.
+- **Every abstract claim is walked through a case:** Chinook (simple), CTM (rich, self-produced), Graduate Job Watch (real, messy), the NVIDIA and Unity exports (producer-supplied, imperfect). Chinook was chosen as a demo and is too clean to judge with; [the test database survey](TEST_DATABASES.md) recommends NPD, Ossie's SAP Business Partner example, BIRD `codebase_community` and AdventureWorks, beside CTM.
 - **Each decision is written down when made:** question, options and what each implies, decision, what it reopens.
 
 ## Open
 
-- What a mark can be, and nodes, edges and properties (3a, 3b).
+- The five decisions listed in the [3a framing](STAGE_3A_FRAMING.md#7-to-decide); nodes, edges and properties (3b).
 - Partial acceptance: whether a document part KI cannot evaluate rejects only that part, shown as unsupported, or the whole input. Undecided; under today's all-or-nothing rule no real producer export loaded.
 - Authoring: whether KI ever edits knowledge. Not discussed since 2026-12-19.
 - The data plane: which databases, consistency of reads, credentials (stage 4).
