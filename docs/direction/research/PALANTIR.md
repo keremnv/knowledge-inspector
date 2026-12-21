@@ -1,0 +1,59 @@
+# Research for 3a: how Palantir separates types from objects
+
+2026-12-21. Input to stage 3a ([direction record](../README.md)). Sources: Palantir's public Foundry documentation only (links below); no hands-on use. Several pages leave out layouts, counts and visual details, so this note records how the products are structured, not how they look.
+
+Palantir is the most developed precedent for exploring an ontology, and its semantic half (object types, properties, link types) is close to what Ossie expresses. The question here is narrow: **where do definitions appear, where do instances appear, and how does a person move between them?**
+
+## The products, by what they show
+
+| Product | Unit it works with | Definitions or instances | Graph? |
+| --- | --- | --- | --- |
+| **Ontology Manager** | An object type: metadata, properties, action types, a **link type graph**, dependents, data, usage | Definitions | A link type graph for each object type |
+| **Data Lineage** | Datasets and the object types they back, in one pipeline graph | Definitions, on both levels | Yes: object types sit next to their backing datasets |
+| **Workflow Lineage** | Object types, actions, functions, applications, models and their dependencies | Definitions and usage | Yes |
+| **Object Explorer: home** | Object types in groups; a type preview (description, properties, linked types); a **graph of type groups and the link types between them** | Definitions; individual objects only as search hits | Yes, of types |
+| **Object Explorer: exploration** | A **set** of objects of one main type, filtered, with charts and a results table; **pivot** moves the whole set across a link to a linked type | Instances, as sets | No |
+| **Object View** | One object: prominent properties, a property table, **linked objects grouped by link type**, inline previews, a panel form | Instances, one at a time | No |
+| **Vertex** | A graph of individual objects built by **Search Around** | Instances only | Yes |
+| **Insight** | An analysis path: chained filter, link and transform steps over object sets | Instances, as sets | No (tables, charts, maps) |
+
+## What bears on 3a
+
+1. **Types and objects never share a canvas.** Every graph of types (the link type graph, the Object Explorer group graph, Data Lineage, Workflow Lineage) shows definitions only. The one graph of objects (Vertex) shows instances only. This supports the starting point already recorded: definitions on a canvas like the schema view, instances on the record canvas.
+
+2. **On the instance canvas, a type appears as a way to move, not as a mark.** Vertex's Search Around menu lists the related object types, each with its number of objects; choosing one adds those objects. The type is present as an option with a count, never as a node. That is a third option for 3a, between "two canvases" and "mixed": **a definition can appear on the instance canvas as a route, not a mark.** KI's Reader already does something similar ("referenced by" lists incoming references by foreign key and opens them as a set in their table).
+
+3. **Palantir has three units, not two: type, set and object.** Object Explorer's main unit is the set (an exploration of one type, filtered), and moving across a link is set to set (pivot). Vertex and Object View move object to object. KI already has all three: a table, a filtered table (including incoming references opened as a set), and a record. KI has set-to-set movement only inside tables, and object-to-object movement on the canvas.
+
+4. **Moving from a definition to its data happens in the definition tools.** Data Lineage draws an object type beside the dataset that backs it, so the bridge between levels is visible, but only at the definition level. Ontology Manager's documentation names a "Data" section on each object type without describing it. No documented path goes from a type to one of its objects except search, or starting an exploration.
+
+5. **Palantir hides the bridge for instances; KI's case for keeping it remains.** Palantir objects are indexed from their backing datasets into its object storage, so an object is a stored thing, not something read from a row on demand. A person exploring objects does not see the rows behind them. That fits Palantir's choice, noted in [ONTOLOGY_FOUNDATION.md](../../ONTOLOGY_FOUNDATION.md), to make the ontology explicit and hide storage behind it. KI shows both levels and the bridge. Palantir is therefore a precedent for the semantic half (types, properties, links) but not for the bridge between a thing and its rows, which has no counterpart there.
+
+6. **Selection and retrieval are separate commands.** In Vertex, `L` selects linked objects already on the graph, while Search Around fetches new ones from the ontology. There is also an explicit command, "links to objects on graph", which draws links between the selected objects and objects already present. KI's README notes that declared relationships between visible records may stay undrawn unless followed or expanded; Vertex makes this an explicit command.
+
+## What bears on 3b (nodes, edges and properties)
+
+7. **Palantir keeps properties and link types as different constructs.** Ossie merges them: an attribute is a relationship to a value type. The Palantir-to-Ossie converter turns each property into such a relationship. Palantir's displays (properties in the Object View table; links grouped by link type, as edges in Vertex) suggest the reverse rule for KI: **a binary relationship whose last role is a value type is a property; one whose last role is an entity type is a link.** By the census ([stage 2, §9](../STAGE_2_INVENTORY.md#9-census-of-real-exports)), that rule would classify every relationship in every real export.
+
+8. **A link backed by its own data is drawn as an edge.** For object-backed link types, Vertex draws the backing object as the edge between the two objects, and selecting the edge shows its properties. Many-to-many link types are backed by their own datasource. This is evidence for the open question of item 9: a thing (key shape 4) or a connection (key shape 3) may be drawn as an edge with data rather than as a node.
+
+9. **A link type is bidirectional, with a name for each side**, and two object types may have several link types between them, including links from a type to itself. This matches the decisions of 2026-12-07 (names per end; self-relations told apart by role names). Ossie's verbalisations are the counterpart; the census found only one verbalisation per relationship in real exports, so the second side's name will usually be missing.
+
+## Limits
+
+- Documentation only. Visual layout, how counts are shown and how crowding is handled are mostly not documented.
+- Palantir's objects are materialised, so its instance tools never face unresolved or ungrounded things; KI's do.
+- Palantir has kinetic features (actions, functions) that are outside KI's scope; they are ignored here.
+
+## Sources
+
+- [Object Explorer: getting started](https://palantir.com/docs/foundry/object-explorer/getting-started/)
+- [Object Explorer: pivot to explore linked objects](https://palantir.com/docs/foundry/object-explorer/pivot-linked/)
+- [Object Explorer: search objects](https://palantir.com/docs/foundry/object-explorer/search-objects/)
+- [Standard Object Views](https://palantir.com/docs/foundry/object-views/standard-object-views/)
+- [Vertex: explore object relationships](https://palantir.com/docs/foundry/vertex/explore-object-relationships/)
+- [Link types overview](https://palantir.com/docs/foundry/object-link-types/link-types-overview/)
+- [Ontology Manager overview](https://www.palantir.com/docs/foundry/ontology-manager/overview/)
+- [Workflow Lineage overview](https://www.palantir.com/docs/foundry/workflow-lineage/overview)
+- [Insight overview](https://palantir.com/docs/foundry/insight/overview/)
+- [Learning course: the Ontology in Data Lineage](https://palantir.com/docs/foundry/learning-application-ontology-01/06) (now a 404; content from search excerpt)
