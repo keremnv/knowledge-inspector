@@ -80,7 +80,24 @@ Kind, own identifier, nearest owner: **"Citation · position 1 of Finding …inc
 - Placing a part never brings its owner. The owner is in the name.
 - Removing one leaves the other.
 
-## 7. Beside this
+## 7. A judgment's findings: contents or separate things?
+
+Two questions that were asked as one.
+
+**Is a finding a thing of its own?** The CTM capture says yes. It has its own address, and 4,995 of 15,973 citations (31%) point at a finding. It must be possible to place one, and to land on one from elsewhere.
+
+**How does its judgment show it?** Still open. Either as a count that leads elsewhere, or listed in place, each opening to show what it holds. There are 12,006 findings for 4,199 judgments, about three each, so a list is short on average; the largest number is not recorded here.
+
+**What the references do:**
+
+- **Palantir, Object View:** linked objects are grouped by link type, their properties can be previewed in place, and any can be opened by itself. This applies to every link, with no "part of" needed.
+- **Palantir, Vertex:** an object that backs a link is drawn as the edge, and selecting the edge shows its properties. That is folding. The page describes no way to turn it back into a node; KI would allow that.
+- **Domain-driven design:** parts are reached only through their owner. That does not fit here, since other findings cite a finding directly.
+- **KI today:** [walk A](../TRAVERSAL_REVIEW.md) went from a judgment to its clause, two facts and their note sentences in 18 clicks, partly because every step replaced the last in the Reader. In walk B, the evidence row was a stop between a finding and its text.
+
+**Proposed:** a finding is a separate thing, listed in place in its judgment's Reader. The same rule serves every link: grouped, counted, previewed in place, openable by itself. It needs no curation. `ki:part_of`, where declared, only puts that group first and open.
+
+## 8. Beside this
 
 - **One identity, several tables.** In AdventureWorks, `BusinessEntity`, `Person`, `Employee` and `SalesPerson` share one key: four rows, one person. With an ontology that is one mark. In a plain database it is four, since the table is the only kind there is. Accepted for now.
 - **Palantir:** a value with several fields and no identity is a *struct*; a relationship with its own data is an object backing a link. In the pages read, there is no "part of" either.
