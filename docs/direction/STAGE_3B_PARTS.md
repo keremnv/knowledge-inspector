@@ -28,13 +28,40 @@ Counted in AdventureWorks from its DDL: 23 of 71 tables have a composite key. In
 
 What structure can't tell: that a finding is *part of* a judgment. It looks like an ordinary thing with a link, and showing it that way is not wrong, only less helpful.
 
+### Why Ossie has no "part of", and what others do
+
+Nothing in the specification explains the absence; no discussion of it was found in the project. The likely reason, inferred: Ossie's ontology treats every fact as a relationship with roles, in the style of Object-Role Modeling, and that tradition doesn't make parthood special either.
+
+| Approach | How it says "part of" |
+| --- | --- |
+| **OWL** | It doesn't. A W3C note says so, and recommends defining an ordinary `partOf` property that is transitive |
+| **Object-Role Modeling** | An ordinary relationship, with constraints on it |
+| **UML** | Built in: a white diamond for a shared part, a black one for a part with a single owner |
+| **Entity-relationship modelling** | A *weak entity*, which can't be identified without its owner |
+| **Domain-driven design** | An *aggregate*: an order and its lines are one unit, reached through the order |
+| **LinkML** | `inlined`: a storage choice, whether the part is written inside its owner |
+| **SQL** | Not said, but hinted: the owner's key inside the part's key, or deleting the part with its owner |
+| **Palantir** | A *struct*, for a value with several fields; otherwise an ordinary object and link |
+
+Two camps, then. Languages that describe **meaning** leave it to an ordinary relationship, because "part of" covers different things: the W3C note lists containment, membership and constituents among those easily confused with it. Tools that build **software** make it built in, because it decides what is loaded, saved and deleted together.
+
+KI needs neither meaning nor deletion rules. It needs to know **how to show a thing**, and the weak-entity test answers most of that from structure. That is the first of the two questions above.
+
+**Three ways KI could learn more, none needed now:**
+
+1. Read `ki:part_of` when a document has it. Already in the reading contract; CTM can supply it.
+2. Recognise an IRI that means "part of", such as schema.org's `isPartOf`. That is declared, not guessed.
+3. Propose it to Ossie. CTM is a good worked example.
+
+A relationship merely *named* "part of" is not enough: that would be guessing from names.
+
 ## 4. Options
 
 - **A. No marks.** Parts live in their owner's Reader. Tidy, but a finding is the centre of the question CTM's users ask, and it could never be on the canvas beside another.
 - **B. Marks like any other,** with a name that includes the owner.
 - **C. Drawn inside their owner.** Shows belonging directly. But a span is shared by hundreds of citations and a finding can cite another judgment's finding, so lines would cross borders constantly. It also needs "part of", which KI usually doesn't know.
 
-**Proposed: B, with two refinements.**
+**Proposed: B, with two refinements.** The owner finds folding reasonable and wants to see it before deciding (2026-12-21).
 
 1. **An item that only leads somewhere can become the line.** If nothing points at a thing and it links exactly two others, KI offers to fold it onto a line between them. This narrows the earlier rule, which looked only at the two links. Citations, order lines and invoice lines fold; findings and spans never do.
 2. **A detail over time belongs in its owner's Reader,** as a short list. It can still be placed. It is recognised by having an owner in its identifier, nothing pointing at it, and no link to anything else.
@@ -57,3 +84,10 @@ Kind, own identifier, nearest owner: **"Citation · position 1 of Finding …inc
 
 - **One identity, several tables.** In AdventureWorks, `BusinessEntity`, `Person`, `Employee` and `SalesPerson` share one key: four rows, one person. With an ontology that is one mark. In a plain database it is four, since the table is the only kind there is. Accepted for now.
 - **Palantir:** a value with several fields and no identity is a *struct*; a relationship with its own data is an object backing a link. In the pages read, there is no "part of" either.
+
+## Sources
+
+- [Simple part-whole relations in OWL ontologies](https://www.w3.org/2001/sw/BestPractices/OEP/SimplePartWhole) (W3C, 2005)
+- [A comparison of UML and ORM for data modeling](https://www.orm.net/pdf/orm-emm98.pdf) (Halpin, 1998)
+- [LinkML: inlining objects](https://linkml.io/linkml/schemas/inlining.html)
+- [Aggregates in domain-driven design](https://www.infoq.com/news/2015/01/aggregates-value-objects-ddd) (InfoQ, 2015)

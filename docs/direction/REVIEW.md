@@ -89,5 +89,5 @@ What seems worth keeping: the quiet field, solid discs with their names inside, 
 1. The owner reviews sections 1 and 4.
 2. In parallel, an agent produces the AdventureWorks export.
 3. The visual identity discussion.
-4. The prototype: the definition canvas, on NPD, AdventureWorks and the new export.
+4. The prototype: the definition canvas, on NPD, AdventureWorks and the new export; and folding on the instance canvas, on CTM and Chinook, since the owner wants to see it first.
 5. Stage 4.
