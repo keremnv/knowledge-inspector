@@ -613,6 +613,6 @@ Replaces the first two points of “What a node is” (2026-12-08) for inputs th
 - **Every thing is still backed by recorded rows.** Nothing appears that no row backs.
 - **Why:** it extends “two things only if there are two identities” (2026-12-07) from relations to marks. Palantir does the same: graph nodes are objects, and one object type can be backed by several datasources joined on its primary key.
 - **Consequence for the canvas engine:** placement, memory and connections are keyed by a thing's identity. The reading contract's thing `id` is already stable across captures, but it includes the reading's digest, so any edit to the documents would change every `id` and lose the arrangement. Stage 4 needs an identity that survives an edit.
-- **Open:** whether a row that no concept reads, or whose thing was rejected, can be placed as a row while an ontology is in use.
+- **Rows without a thing can still be placed, visibly as rows.** This covers a row that no concept reads (Chinook's `Genre`) and a row whose thing was rejected (an unverified identity). Supplying an ontology never takes away something a person could do without one; real ontologies are often partial, and KI does not control what it is given.
 
 **Status.** Decided; not applied.

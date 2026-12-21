@@ -141,12 +141,12 @@ Options:
 
 **Decided: B.** The owner's reason goes further than the two-row case: what is on the canvas should be closer to the ontology than to the database, and the low-level view of the data is better reached through tables. Palantir works the same way: graph nodes are objects, and an object type can be backed by [several datasources](https://palantir.com/docs/foundry/object-permissioning/multi-datasource-objects/) matched on its primary key.
 
-**What this leaves open: rows without a thing.** With an ontology in use, some rows have none: Chinook's `Genre`, `Customer` and `MediaType` are in no concept, and KI rejected two of NVIDIA's identities.
+**Rows without a thing.** With an ontology in use, some rows have none: Chinook's `Genre`, `Customer` and `MediaType` are in no concept, and KI rejected two of NVIDIA's identities.
 
 - **Tables only.** The canvas holds nothing but things. Clean, and what Palantir's documentation implies.
 - **Placeable, visibly as a row.** Supplying an ontology then never takes away something a person could do without it, and following `Track` to its `Genre` still leads somewhere.
 
-*Proposed:* the second.
+**Decided: the second** (2026-12-21).
 
 ## 5. The trust rule, generalised
 
@@ -182,7 +182,7 @@ On the instance canvas the original rule still holds exactly: nothing appears th
 In order; the first two shape the rest.
 
 1. ~~**Curation**~~ Decided 2026-12-21: KI never derives a name. Where chosen labels are kept is left to stage 4.
-2. ~~**Marks**~~ Decided 2026-12-21: an identity (B). Remaining: rows without a thing.
+2. ~~**Marks**~~ Decided 2026-12-21: an identity (B). Rows without a thing can still be placed, visibly as rows.
 3. **The definition canvas** as a working set, with "show all" as an action.
 4. **The trust rule** as generalised in section 5.
 5. **Grounding states:** the list in section 4, and "no count unless evaluated".
