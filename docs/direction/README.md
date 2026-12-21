@@ -1,5 +1,7 @@
 # Direction: Knowledge Inspector with Ossie as its spine
 
+**To review where this stands, read [REVIEW.md](REVIEW.md) first.**
+
 Running record of the design discussion that began 2026-12-19, and the place where its stages are written up. It does not replace [DECISIONS.md](../DECISIONS.md) or [ROADMAP.md](../ROADMAP.md): decisions settled here are copied into DECISIONS.md, and the roadmap is replaced when the plan is ready to schedule.
 
 Started on branch `direction/ossie-spine`. Earlier experiments: `research/ossie-auto-ontology` ([NVIDIA findings](https://github.com/keremnv/knowledge-inspector/blob/research/ossie-auto-ontology/docs/research/OSSIE_AUTO_ONTOLOGY_FINDINGS.md)) and `research/unity-ontology` ([Unity findings](https://github.com/keremnv/knowledge-inspector/blob/research/unity-ontology/docs/research/UNITY_ONTOLOGY_FINDINGS.md)).
@@ -22,6 +24,7 @@ KI as it is today is a SQLite viewer that focuses on relations. It is evidence a
 6. **Ossie churn stops at intake.** KI reads Ossie at one boundary into a small internal model of its own (concepts, relationships with roles, datasets, fields, mappings, identifiers), and everything else is written against that model. This is KI's view of what it read, not a second format; decisions are phrased in that vocabulary, not in Ossie's keys.
 7. **Not a database browser.** Abstraction and information loss in conversion are acceptable.
 8. **KI works without curation.** Real inputs rarely say what a thing is called, what matters most or how things group. Everything KI offers needs a fallback that is derived honestly and says where it came from. The owner's most important point of the four that Palantir's split leaves to KI (2026-12-21). Test: does it still work on the NVIDIA and Unity exports, and on a plain database, with nothing curated?
+9. **Fewer dependencies.** If KI can do without one, it does, above all where it would complicate a later native (GPUI) app. That app is a long-term prospect, not planned work (owner, 2026-12-21).
 
 ## Roadmap
 
@@ -30,8 +33,9 @@ KI as it is today is a SQLite viewer that focuses on relations. It is evidence a
 | 1 | Purpose and representational boundaries | Settled (above) |
 | 2 | What information each Ossie layer makes available | [Done](STAGE_2_INVENTORY.md), with a census of real exports; open to revision |
 | 3 | Exploration operations: what a mark can be; nodes, edges and properties; following, expanding, moving between levels, comparing | In progress: [3a framing](STAGE_3A_FRAMING.md) |
+| — | Review; visual identity discussion; throwaway prototype of the definition canvas ([plan](REVIEW.md#7-order-from-here)) | Next |
 | 4 | Architecture, components, data access | Pending |
-| 5 | Interface, navigation and canvas | Pending |
+| 5 | Interface, navigation and canvas. **Before starting: remind the owner to try Palantir's free Developer Tier** (he asked, 2026-12-21), to see layout, crowding and counts first-hand | Pending |
 | 6 | Implement and evaluate | Pending |
 
 Stage 3 comes before architecture because today's canvas engine assumes a mark is a record with a verified identity; left unsettled, stage 4 would inherit that by default.

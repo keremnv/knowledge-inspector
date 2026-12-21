@@ -125,7 +125,7 @@ This is KI's distinctive part. Foundry's object side shows no rows, and has noth
 | Populated only through its subtypes | CTM `Citable` |
 | No access to the data | Any input without a database |
 
-**Only the first is a number.** *Proposed rule:* every other state shows no count, and none may look like zero. This is also the material for the open question of partial acceptance: these states are what KI would show instead of rejecting a whole document.
+**Only the first, and a concept populated through its subtypes, is a number** (corrected 2026-12-21). *Proposed rule:* every other state shows no count, and none may look like zero. This is also the material for the open question of partial acceptance: these states are what KI would show instead of rejecting a whole document.
 
 **An instance's grounding.** Already decided for references: resolved, unresolved, unknown. The NVIDIA run found one pair still confused: a NULL recorded on the row, and no link recorded at all.
 
@@ -191,7 +191,7 @@ In order; the first two shape the rest.
 
 - **2026-12-08, "What a node is":** replaced for inputs with an ontology. A node is an identity backed by recorded rows.
 - **2026-12-07, the test "is every mark and line backed by a recorded row?":** generalised as in section 5.
-- **Label choice**, deferred on 2026-12-08, is now the only way to name a thing the documents don't name.
+- **Label choice**, deferred on 2026-12-08, is now the only way to name a thing the documents don't name. It already exists for tables: a person picks the naming column, for the length of a tab, and a name is never inferred from a schema (owner decision O17). What is new is choosing it for a concept, and keeping it.
 - **"Filters that come from relationships"**, skipped earlier in the roadmap, returns as pivot (3c).
 
 ## 9. Research this calls for
