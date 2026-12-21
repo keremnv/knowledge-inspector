@@ -14,7 +14,10 @@ It is meant to be casual. Questions you can ask by pointing (a column, a value, 
 
 > **Work in progress.** This is an early, functional application under active development. Relationship discovery, expansion limits, large-table coverage and platform compatibility are still being refined. See [Current limitations](#current-limitations).
 
-![Five Chinook records on the canvas: Evil Walks and Inject The Venom share an album and the Rock genre, with the album connected to AC/DC. Five followed references are visible.](docs/images/readme/canvas.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/readme/canvas-light.png">
+  <img src="docs/images/readme/canvas.png" alt="Five Chinook records on the canvas: Evil Walks and Inject The Venom share an album and the Rock genre, with the album connected to AC/DC. Five followed references are visible.">
+</picture>
 
 *Two tracks share Album 1, “For Those About To Rock We Salute You”, and Genre 1, Rock. The album connects to Artist 1, AC/DC. The album title is shortened inside its disc; selection and hover reveal connection names.*
 
@@ -36,7 +39,10 @@ Opened records remain available while you explore elsewhere. The canvas's `find`
 
 Incoming references open as a set in their table: the Reader's "referenced by" lists them, and choosing one shows its rows, said as the first chip under the search box. To inspect the original track again, open Track, search `Evil Walks` and select TrackId 10:
 
-![Track filtered to Evil Walks, with TrackId 10 selected and its recorded values and reachable foreign-key fields visible in the Reader.](docs/images/readme/table-reader.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/readme/table-reader-light.png">
+  <img src="docs/images/readme/table-reader.png" alt="Track filtered to Evil Walks, with TrackId 10 selected and its recorded values and reachable foreign-key fields visible in the Reader.">
+</picture>
 
 ### Tables
 
