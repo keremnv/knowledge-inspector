@@ -27,7 +27,7 @@ KI as it is today is a SQLite viewer that focuses on relations. It is evidence a
 | Stage | Work | Status |
 | --- | --- | --- |
 | 1 | Purpose and representational boundaries | Settled (above) |
-| 2 | What information each Ossie layer makes available | [Draft](STAGE_2_INVENTORY.md) |
+| 2 | What information each Ossie layer makes available | [Done](STAGE_2_INVENTORY.md), with a census of real exports; open to revision |
 | 3 | Exploration operations: what a mark can be; nodes, edges and properties; following, expanding, moving between levels, comparing | Next |
 | 4 | Architecture, components, data access | Pending |
 | 5 | Interface, navigation and canvas | Pending |
@@ -37,14 +37,14 @@ Stage 3 comes before architecture because today's canvas engine assumes a mark i
 
 Planned order inside stage 3:
 
-- **3a. What a mark can be.** Can a working set hold definitions (concepts, datasets) as well as instances (rows, things), and can they be mixed? How does the rule "every mark and line is backed by a recorded row" generalise? A candidate: every mark is backed by something declared or recorded, and says which.
+- **3a. What a mark can be.** Can a working set hold definitions (concepts, datasets) as well as instances (rows, things), and can they be mixed? How does the rule "every mark and line is backed by a recorded row" generalise? A candidate: every mark is backed by something declared or recorded, and says which. Owner's starting point (2026-12-21): definitions fit naturally on a canvas like today's schema view, beside the instance canvas. Open within that: whether the definition canvas is an overview (as the schema ring is) or a working set (needed beyond a few dozen tables or concepts), whether a definition and its instances can ever sit together, and which canvas is the entry point when an ontology is present.
 - **3b. Nodes, edges and properties.** At the definition level, reconciled with the instance-level key-shape decisions of 2026-12-07. In Ossie every attribute is a relationship to a value type, and relationships can be unary or n-ary with roles; joins in a semantic model are a different kind of thing from relationships in an ontology.
 - **3c. The operations.** Following, expanding, moving between levels, comparing, keeping context.
 
 ## How the discussion works
 
 - **Research serves a named question.** State the question, read what bears on it, decide. Research is an input, not the agenda. Format and producer research is done; research on presentation and exploration is ahead (spatial sensemaking, expand-on-demand graph exploration, ontology visualisation and ORM notation, coordinated views, product precedents), taken up question by question.
-- **Every abstract claim is walked through a case:** Chinook (simple), CTM (rich, self-produced), Graduate Job Watch (real, messy), the NVIDIA and Unity exports (producer-supplied, imperfect).
+- **Every abstract claim is walked through a case:** Chinook (simple), CTM (rich, self-produced), Graduate Job Watch (real, messy), the NVIDIA and Unity exports (producer-supplied, imperfect). Chinook was chosen as a demo and is too clean to judge with; a small set of test databases is to be chosen for stage 3 walkthroughs (criteria: real data, an ontology with mappings or a route to one, awkward structure, a range of sizes, a licence that allows fixtures). Candidates: Ossie's SAP Business Partner example (Ossie-native, no data), an ontology-based data access benchmark (NPD or RODI), a text-to-SQL database (Spider or BIRD) for the plain-database path, and CTM.
 - **Each decision is written down when made:** question, options and what each implies, decision, what it reopens.
 
 ## Open

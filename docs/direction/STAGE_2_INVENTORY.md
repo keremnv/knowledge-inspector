@@ -125,7 +125,8 @@ Today's KI covers one row of this grid. The schema view shows definitions (table
 3. **Most ontology relationships are attributes**, so the question of what becomes a node, an edge or a property (3b) is unavoidable at the concept level.
 4. **The mapping has a definition-level face.** "Customer is grounded in `customers.segment`" can be shown before, or without, evaluating anything.
 5. **An input is a graph of documents.** Several models and ontologies can coexist, so choosing which ontology to explore a model through (today's "reading") is part of the exploration, not just a load-time option.
-6. **Trust has different sources at each level.** A row is backed by recorded data. A definition is backed by a document and its origin. A thing is backed by both: the concept that defines it and the rows it's read from. This is the material for generalising the "backed by a recorded row" rule in 3a.
+6. **Real producers fill a narrow slice of the spec** (section 9). Every relationship in every export is binary, with one verbalisation; no export declares a value type, a derived concept or a filtered mapping; role names appear once. Attributes dominate even more than in Chinook: 90 of NVIDIA's 102 relationships and 129 of Unity's derived 162 end in a built-in value. So the question of what becomes a node, an edge or a property (3b) is mostly about attributes against references. N-ary relationships and derivations are valid Ossie, and CTM may need them, but no producer exercises them today. One producer (Unity) delivers definitions only, so the ontology-only case is a real input, not a corner case.
+7. **Trust has different sources at each level.** A row is backed by recorded data. A definition is backed by a document and its origin. A thing is backed by both: the concept that defines it and the rows it's read from. This is the material for generalising the "backed by a recorded row" rule in 3a.
 
 ## 8. Not yet checked
 
