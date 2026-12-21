@@ -39,6 +39,7 @@ Stage 3 comes before architecture because today's canvas engine assumes a mark i
 Planned order inside stage 3:
 
 - **3a. Definitions, instances and the way between them.** Began as "what can a mark be?". Working hypothesis (agreed 2026-12-21): take Palantir's split of definition, set and instance, inside one workspace. Definitions have their own canvas, like today's schema view, and their own Reader; instances keep theirs; a definition appears among instances only as a route with a count. Three questions remain, in the [framing](STAGE_3A_FRAMING.md): working without curation, how the two canvases connect, and how the bridge from a thing to its rows appears when it fails.
+  Proposal for the rest: [the definition canvas](STAGE_3A_DEFINITIONS.md), which also covers partial acceptance.
   Research: [how Palantir separates types from objects](research/PALANTIR.md).
 - **3b. Nodes, edges and properties.** At the definition level, reconciled with the instance-level key-shape decisions of 2026-12-07. In Ossie every attribute is a relationship to a value type, and relationships can be unary or n-ary with roles; joins in a semantic model are a different kind of thing from relationships in an ontology.
 - **3c. The operations.** Following, expanding, pivoting a set, moving between levels, comparing, keeping context.
