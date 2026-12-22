@@ -1,6 +1,6 @@
 # Where the design lives in the code
 
-2026-12-22, after an audit of `src/` at `6f82ff4`. **Decided:** the register of signals, the black field for definitions, four sizes from 9 px, configurable for builders first (section 6), and removing dead code now. The four layers, the scene, the workspace's state and the other cleanups of section 5. **Built:** steps 1 to 5 of section 7, on branch `architecture/scene-and-layers`, awaiting the owner's review. On that branch, `docs/ARCHITECTURE.md` says how the code is put together now; this page keeps the audit and the reasons. It answers the owner's request: make the visual language explicit and configurable in the code, agree that first, then implement, so that the new marks don't break rules the app already has.
+2026-12-22, after an audit of `src/` at `6f82ff4`. **Decided:** the register of signals, the black field for definitions, four sizes from 9 px, configurable for builders first (section 6), removing dead code now, the four layers, the scene, the workspace's state and the other cleanups of section 5. **Built:** steps 1 to 5 of section 7, on branch `architecture/scene-and-layers`, awaiting the owner's review. On that branch, `docs/ARCHITECTURE.md` says how the code is put together now; this page keeps the audit and the reasons. It answers the owner's request: make the visual language explicit and configurable in the code, agree that first, then implement, so that the new marks don't break rules the app already has.
 
 ## 1. What exists, and is good
 
