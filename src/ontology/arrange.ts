@@ -14,6 +14,8 @@ export type Tie = { from: string; to: string; /** What the line will say, which 
 const STARTS = 60, STEPS = 260;
 /** What one ring's distance more across the whole costs, beside a crossing at 2 and a name that cannot be read at 4: small words are not read either. */
 const SIZE = 6;
+/** Middle to middle. Between the two rims it leaves about a mark's own width. */
+const SHORTEST = RING.radius * 0.92;
 
 /** About how wide a name on a line is, in canvas pixels: near enough to leave room for it before anything is drawn. */
 const wide = (name: string) => name ? name.length * 4.6 + 2 * LINE_NAME.padding : 0;
@@ -124,7 +126,9 @@ function costOf(at: readonly Point[], pairs: readonly Pair[], looped: ReadonlySe
   let cost = at.length ? Math.max((across(at.map((p) => p.x)) + MARK.diameter) / aspect, across(at.map((p) => p.y)) + MARK.diameter) / RING.radius * SIZE : 0;
   pairs.forEach((one, i) => {
     const [a, b] = [at[one.a], at[one.b]];
-    cost += Math.hypot(a.x - b.x, a.y - b.y) / RING.radius * 0.6 + (one.above && a.y < b.y + 60 ? 3 : 0);
+    const length = Math.hypot(a.x - b.x, a.y - b.y);
+    // Short enough to be all name and head, and a line no longer reads as one.
+    cost += length / RING.radius * 0.6 + Math.max(0, SHORTEST - length) / 8 + (one.above && a.y < b.y + 60 ? 3 : 0);
     for (const [end, far, k] of [[a, b, one.a], [b, a, one.b]] as const) {
       if (looped.has(k) && far.y < end.y && Math.abs(far.x - end.x) < Math.abs(far.y - end.y) * 0.8) cost += 3;
     }
@@ -141,7 +145,7 @@ function costOf(at: readonly Point[], pairs: readonly Pair[], looped: ReadonlySe
     });
   });
   for (let a = 0; a < at.length; a++) for (let b = a + 1; b < at.length; b++) {
-    if (Math.hypot(at[a].x - at[b].x, at[a].y - at[b].y) < MARK_ROOM * 2.2) cost += 6;
+    if (Math.hypot(at[a].x - at[b].x, at[a].y - at[b].y) < MARK_ROOM * 2.5) cost += 6;
   }
   // Names stand about the middle of their lines. Two that meet cannot be read, nor one across another line.
   const names = pairs.filter((pair) => pair.name).map((pair) => ({ pair, half: wide(pair.name) / 2, x: (at[pair.a].x + at[pair.b].x) / 2, y: (at[pair.a].y + at[pair.b].y) / 2 }));
