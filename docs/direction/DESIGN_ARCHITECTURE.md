@@ -155,8 +155,8 @@ Each step can be reviewed by itself. Steps 1 to 5 must not change how KI looks.
 3. **Move the design into the layers,** then widen the check to colour, spacing and canvas code. *Done:* `src/design`, `scripts/check_architecture.py`. Spacing is held at the lengths in use, not yet reduced.
 4. **The scene,** with G6 behind it. *Done:* only `src/g6` imports it.
 5. **The workspace's state,** then storage and stylesheets. *Done:* `src/source/workspaceState.ts`, `src/storage.ts`, `src/styles/index.css`.
-6. **Change values:** sizes, contrast, spacing. *Next.*
-7. **The new marks,** first on the design page.
+6. **Change values:** sizes, contrast, spacing. *Done 2026-12-22, awaiting the owner's look:* branch `design/values`, on top of the previous one.
+7. **The new marks,** first on the design page. *Next.*
 8. **Transitions.**
 
 The prototype of the definition canvas can start now: it only needs the layers.
