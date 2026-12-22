@@ -5,7 +5,8 @@
 import { expect, test } from "@playwright/test";
 import type { ReadingConcept, ReadingRelationship } from "../src/api/reading";
 import { MARK_ROOM } from "../src/design/sizes";
-import { broaderOf, neighboursOf, readDefinitions } from "../src/ontology/definitions";
+import { broaderOf, narrowerOf, neighboursOf, readDefinitions } from "../src/ontology/definitions";
+import { matching, openAtFirst } from "../src/ontology/treeOrder";
 import * as canvas from "../src/ontology/workingSet";
 
 type Made = { concepts: ReadingConcept[]; relationships: ReadingRelationship[] };
@@ -65,7 +66,7 @@ test("only something that merely links two others can fold", () => {
   expect(read({ ...SHOP, relationships: [...SHOP.relationships, relation("Line.packed_by", ["Clerk"])] }).foldable.size).toBe(0);
 });
 
-test("a small ontology is shown whole, folded; a large one starts with its most connected", () => {
+test("a small ontology is shown whole, folded; a large one starts with those linked to the most others", () => {
   const shop = read(SHOP), set = canvas.start(shop);
   expect(set.began).toBe("whole");
   expect(set.at.has("Line")).toBe(false);
@@ -78,11 +79,15 @@ test("a small ontology is shown whole, folded; a large one starts with its most 
 
   const many = read({ concepts: Array.from({ length: 60 }, (_, i) => concept(`C${i}`)), relationships: Array.from({ length: 20 }, (_, i) => relation(`C${i + 1}.r`, ["C0"])) });
   const first = canvas.start(many);
-  expect(first.began).toBe("most connected");
+  expect(first.began).toBe("most linked");
   expect(first.at.has("C0")).toBe(true);
   expect(first.at.size).toBeLessThan(12);
   // What is not shown is said on the mark.
-  expect(canvas.drawingOf(many, first).items.find((item) => item.id === "C0")!.note).toMatch(/^10 · \+\d+$/);
+  expect(canvas.drawingOf(many, first).items.find((item) => item.id === "C0")).toMatchObject({ note: "10", more: 13 });
+  // Links to itself say nothing about what it hangs together with.
+  const alone = read({ concepts: Array.from({ length: 60 }, (_, i) => concept(`C${i}`)), relationships: [...Array.from({ length: 20 }, (_, i) => relation(`C59.r${i}`, ["C59"])),
+    ...Array.from({ length: 8 }, (_, i) => relation(`C${i}.r`, [`C${i + 1}`]))] });
+  expect(canvas.start(alone).at.has("C59")).toBe(false);
 });
 
 test("opening a folded item, and folding it again, moves nothing else", () => {
@@ -111,6 +116,46 @@ test("nothing is placed on top of anything, and the same ontology gives the same
   for (const id of ["Line", ...[...shop.tables.keys()].map(canvas.tableMark)]) set = canvas.place(shop, set, id);
   const marks = [...set.at.values()];
   marks.forEach((a, i) => marks.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(MARK_ROOM * 2)));
+});
+
+test("several links between two concepts are one line that says how many; an 'is a kind of' keeps its own", () => {
+  const many = read({ ...SHOP, relationships: [...SHOP.relationships, relation("Order.paid_by", ["Buyer"]), relation("Buyer.last", ["Order"]), relation("Clerk.trained", ["Person"]), relation("Person.knows", ["Person"])] });
+  const set = canvas.start(many), { joins } = canvas.drawingOf(many, set);
+  const between = joins.filter((join) => join.is === "link" && [join.from, join.to].sort().join() === "Buyer,Order");
+  expect(between).toMatchObject([{ name: "3 links", bothWays: true }]);
+  expect(canvas.pairOf(between[0].id)).toEqual(["Buyer", "Order"]);
+  expect(joins.filter((join) => join.from === "Person" && join.to === "Person")).toMatchObject([{ name: "2 links", bothWays: false }]);
+  expect(joins.filter((join) => join.from === "Clerk" && join.to === "Person").map((join) => join.is).sort()).toEqual(["is a kind of", "link"]);
+  // One link says its own words, and is selected as itself.
+  expect(joins.find((join) => join.id === "Clerk.trained")).toMatchObject({ name: "trained" });
+});
+
+test("in an ontology on its own, what is true of everything is said of nothing", () => {
+  const bare = { evaluation: "not_mapped" as const, identifier: null, identity: [], count: null };
+  const alone = read({ concepts: SHOP.concepts.map((item) => ({ ...item, ...bare })), relationships: SHOP.relationships.map((item) => ({ ...item, evaluation: "not_mapped" as const, sources: [] })) });
+  expect(alone.connected).toBe(false);
+  expect(read(SHOP).connected).toBe(true);
+  const { items, joins } = canvas.drawingOf(alone, canvas.start(alone));
+  expect(items.every((item) => item.recorded && !item.note)).toBe(true);
+  expect(joins.some((join) => join.is === "unverified link")).toBe(false);
+});
+
+test("the catalogue opens whole levels while they are short, and finds the nearest name first", () => {
+  const tree = (sizes: number[]) => {
+    const made: ReadingConcept[] = [concept("Root", { subtypes: [] })];
+    let level = ["Root"];
+    for (const size of sizes) {
+      const next = Array.from({ length: size }, (_, i) => `${level[0]}.${i}`);
+      made.find((item) => item.concept === level[0])!.subtypes = next;
+      made.push(...next.map((name) => concept(name, { extends: [level[0]] })));
+      level = next;
+    }
+    return read({ concepts: made, relationships: [] });
+  };
+  expect([...openAtFirst(tree([10, 60]))]).toEqual(["Root"]);
+  expect([...openAtFirst(tree([2, 3, 50]))]).toEqual(["Root", "Root.0"]);
+  expect(narrowerOf(tree([10, 60]), "Root").size).toBe(70);
+  expect(matching(["OldWell", "WellTest", "Well", "Field", "AWell"], "well")).toEqual(["Well", "WellTest", "AWell", "OldWell"]);
 });
 
 test("a concept that is its own broader kind does not trap anything", () => {

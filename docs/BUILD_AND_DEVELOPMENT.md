@@ -53,7 +53,7 @@ With the development server (`npm run dev`), `/source` is the workspace. Four mo
 | Page | For |
 | --- | --- |
 | `/controls` | Every panel control in every state, light and dark. `/controls#copy` records every sentence the interface says, what it became and why. `/controls#marks` draws every mark and line of the visual language, to press, drag and open |
-| `/definitions` | The definition canvas, a prototype: what an ontology given with `--reading` defines. Try `bin/ki open examples/chinook/data/Chinook_Sqlite.sqlite --reading examples/chinook/ossie` |
+| `/definitions` | The definition canvas, a prototype: what an ontology given with `--reading` defines. Try `bin/ki open examples/chinook/data/Chinook_Sqlite.sqlite --reading examples/chinook/ossie`, or a large one with no database, `bin/ki open examples/npd/ossie` |
 | `/sqlite` | A plain, structural table view with its own small server (`adapters/sqlite/server.py`), for looking at components and data on their own |
 | `/icon-preview` | The browser tab's icon |
 

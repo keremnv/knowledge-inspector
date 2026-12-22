@@ -93,7 +93,7 @@ function Workspace({ client, reading, definitions, others, onReading }: {
       <section className="source-canvas" tabIndex={-1} aria-label="Definition canvas" data-marks={set.at.size}>
         <DrawingCanvas drawing={drawing} room="definitions" handleName="__definitionsGraph" selected={set.selected} reveal={reveal} arrangeToken={arrangeToken} insets={layout.camera}
           onSelect={look} onOpen={place} onRemove={takeOff} onMoved={(moved) => change((now) => canvas.move(now, moved))} />
-        {set.began === "most connected" && <p className="source-restore" role="status">the {concepts} most connected of {definitions.concepts.size}</p>}
+        {set.began === "most linked" && <p className="source-restore" role="status">the {concepts} linked to the most others, of {definitions.concepts.size}</p>}
         {!set.at.size && <div className="source-quiet" style={{ left: layout.left, right: layout.right }}><h1>choose a definition to place</h1></div>}
         <Instrument>
           <div className="instrument__group" role="group" aria-label="Arrange"><button type="button" disabled={concepts < 2} onClick={() => { change((now) => canvas.arrangeAgain(definitions, now, aspect)); setArrangeToken((now) => now + 1); }}>arrange</button></div>
@@ -105,7 +105,7 @@ function Workspace({ client, reading, definitions, others, onReading }: {
         width={layout.tables.width} onWidthChange={(size) => resizeDock("tables", size)} minWidth={SOURCE_DOCK_MIN} maxWidth={layout.tables.maxWidth} reserve={layout.right} flush surface="panel">
         <div className="table source-dock">
           <Catalogue name={reading.name} meta={`${definitions.concepts.size} concepts · ${originText(reading)}`} definitions={definitions}
-            shown={(id) => canvas.isShown(definitions, set, id)} selected={set.selected} onChoose={choose} onClose={() => setDocks((now) => ({ ...now, tablesOpen: false }))} />
+            shown={(id) => canvas.isShown(definitions, set, id)} selected={set.selected} onChoose={choose} onTakeOff={takeOff} onClose={() => setDocks((now) => ({ ...now, tablesOpen: false }))} />
         </div>
       </OverlayPanel>
       <OverlayPanel id="source-reader" side="right" title="reader" open={layout.reader.open} onToggle={(open) => setDocks((now) => ({ ...now, readerOpen: open, primary: "reader" }))} handleWhen="closed"

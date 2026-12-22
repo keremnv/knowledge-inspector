@@ -57,6 +57,8 @@ type LineEnds = {
   from: string;
   to: string;
   depth: number;
+  /** How far to the right of the straight way between its marks, seen going along it, when several lines join the same two. */
+  aside?: number;
 };
 
 /** An item folded onto its line: drawn as its own mark would be, small. */

@@ -664,7 +664,7 @@ The four names stay (`count`, `label`, `reading`, `title`), so going back, or gi
 `/definitions`, over the documents given with `--reading`. It follows the design in the direction notes (the definition canvas; parts and lists; three states of grounding), so far proposed and now built to be judged:
 
 - **Three places:** a catalogue (concepts as a tree by broader kind, then the tables they are read from), a canvas that is a working set, and a Reader for a concept, a link, a table, or the ontology itself.
-- **A small ontology is shown whole.** Above 28 concepts it starts with its 8 most connected, and says so. Both numbers are guesses to test.
+- **A small ontology is shown whole.** Above 28 concepts it starts with 8, those linked to the most others, and says so. Both numbers are guesses to test.
 - **A mark says how many** things there are, or why that is not known: "not connected" when the documents do not say where the data is, "can't be read" when KI could not. Neither is 0. A broader kind has the count of its narrower ones, and is dotted because no table gives it things directly.
 - **What is not shown is counted** on the marks it is tied to ("3,503 · +1").
 - **An item that only links two others starts folded,** judged from structure alone. Its bead opens it; taking it off puts it back on its line.
@@ -677,7 +677,7 @@ The four names stay (`count`, `label`, `reading`, `title`), so going back, or gi
 
 **Ossie's current spelling is read.** The project renamed two keys of an ontology document (`ontology` became `concepts`, and `concept` became `name`). KI reads both, at intake. The demo in `examples/chinook/ossie` uses the current one and passes Ossie's own schemas as of `ac32edb`.
 
-**Not in it:** the way from a concept to its things on their own canvas; an ontology without a mapping, or with parts KI cannot read, which today's loader still refuses whole; relationships of three or more; keeping an arrangement through a refresh.
+**Not in it:** the way from a concept to its things on their own canvas; an ontology with parts KI cannot read, which today's loader still refuses whole; relationships of three or more; keeping an arrangement through a refresh.
 
 **To review with the owner:** how an item folds and opens, its animation and its look in general (he asked to be reminded, 2026-12-22).
 
@@ -699,5 +699,32 @@ He asked that it make physical sense: the dots set off from where they are drawn
 **With less motion asked for,** dots cannot say "selected" by moving, so on the new canvases they are larger instead (2.5 px, not 1.5), as well as brighter.
 
 **The Source workspace changes in two ways:** an unverified reference is a dotted line, and the dots round what is selected pick up speed. Its marks are never dotted at rest.
+
+**Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.
+
+## 2026-12-22 · What 342 concepts changed on the definition canvas
+
+NPD, converted by Ossie's own tool and opened as it is, with no mapping (`examples/npd`). The owner asked for it as the next step. Every change below holds for any ontology; none is a setting for this one.
+
+**Taking it in.**
+
+- **An ontology on its own is accepted,** and opens without a database: `ki open ONTOLOGY`.
+- **A concept nothing identifies is a definition,** not an error, as long as nothing maps it.
+- **`Any` is known.** Ossie's most general concept was missing from KI's list. A link to it says only that something is there, so KI says "anything".
+- Still open: an input with *some* parts KI cannot read is refused whole.
+
+**What it showed, and what is done now.**
+
+- **What is true of everything is said once.** With no data, all 342 were dotted and "not connected". Now the Reader says it for the ontology, and marks look ordinary. Dotted stays for the exception in an ontology that does have data.
+- **Several links between two concepts are one line that says how many.** Pressing it reads them. One concept has 24 links to itself.
+- **A link and an "is a kind of" between the same two stand side by side.** One lay on the other.
+- **It starts with the 8 linked to the most others,** not with the most links: by links the first was the one with 24 to itself. The eight are the core a person would name: company, field, wellbore, discovery, licence.
+- **The catalogue opens whole levels while they stay short** (28 rows). Before, it was one closed row, `Thing`. Without counts, a row says how many kinds are under it. What is selected is always found in the tree. A search puts the nearest name first and says what each is a kind of.
+- **A right press in the catalogue takes a marked one off the canvas,** as in Source's tables (owner).
+- **Names in marks break where words meet,** `Production / Licence`. In lines they stand at the middle and stay there, whoever looks.
+- **Long lists in the Reader stop at eight,** with the rest one press away, so what follows can be reached.
+- **`arrange` looks for a picture with every name readable,** and brings it into view. Still the stand-in, about half a second at most.
+
+**Not solved.** The upper levels are philosophy (`Continuant`, `Occurrent`) and the oil is four levels down; the canvas does not suffer, the tree does. A concept's links through its broader kinds are in the Reader and not on the canvas. Placing all of a concept's neighbours is one press each.
 
 **Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.

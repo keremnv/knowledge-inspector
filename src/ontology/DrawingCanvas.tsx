@@ -10,8 +10,7 @@ import type { Point } from "../canvas/fieldPlacement";
 import type { CameraInsets } from "../canvas/framing";
 import { orderScene } from "../canvas/paintOrder";
 import { SelectionRing, type OwnEdge } from "../canvas/SelectionRing";
-import type { StationMemory } from "../canvas/stations";
-import { markNameCut } from "../canvas/text";
+import { nameLines } from "../canvas/text";
 import { markLook, type SquareFace } from "../design/language";
 import { ROOMS, type Room } from "../design/roles";
 import { openCanvas, type FieldCanvas } from "../g6";
@@ -42,7 +41,6 @@ export function DrawingCanvas({ drawing, room, face, selected, reveal, arrangeTo
   const [canvas, setCanvas] = useState<FieldCanvas | null>(null);
   const [measures, setMeasures] = useState(0);
   const [hovered, setHovered] = useState<string | null>(null);
-  const memory = useRef<StationMemory>(new Map());
   const matter = ROOMS[room];
 
   /** Where marks are, a drag in flight included. The drawing is the truth again once it hands over new places. */
@@ -68,7 +66,7 @@ export function DrawingCanvas({ drawing, room, face, selected, reveal, arrangeTo
   const stopped = (id: string) => setSettling((now) => now.get(id) === "moving" ? new Map(now).set(id, "still") : now);
 
   const drawn = useMemo(() => {
-    const now = drawScene(drawing, { positions: live.current, hovered, selected, memory: memory.current, face,
+    const now = drawScene(drawing, { positions: live.current, hovered, selected, face,
       settling: new Set([...settling].flatMap(([id, how]) => how === "moving" ? [id] : [])) }, matter);
     orderScene(now.scene, new Map(), (id) => ({ selection: id === selected, hover: id === hovered, named: true, kind: 0 }));
     return now;
@@ -90,7 +88,7 @@ export function DrawingCanvas({ drawing, room, face, selected, reveal, arrangeTo
       isMark: (id) => latest.current.drawn.positions.has(id),
       lineEnds: (id) => { const join = latest.current.drawn.joinOf.get(id); return join ? [join.from, join.to] : null; },
       nameKind: (id) => latest.current.drawn.names.has(id) ? "name" : null,
-      markTitle: (id) => { const name = latest.current.drawing.items.find((item) => item.id === id)?.name ?? ""; return markNameCut(name) ? name : ""; },
+      markTitle: (id) => { const name = latest.current.drawing.items.find((item) => item.id === id)?.name ?? ""; return nameLines(name).cut ? name : ""; },
       lineTitle: () => "",
       dropped: () => new Map(),
       rank: (id) => ({ selection: id === latest.current.ringed, hover: id === latest.current.hovered, named: true, kind: 0 }),

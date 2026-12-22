@@ -105,6 +105,31 @@ export function lineNameWidth(text: string): number {
   return Math.round(textWidth(text, LINE_NAME.size, LINE_NAME.weight) + LINE_NAME.padding * 2);
 }
 
+/**
+ * A mark's name in lines that fit it, broken where its words meet: at a space,
+ * an underscore or a hyphen, or before a capital, so `ProductionLicence` is
+ * `Production` over `Licence` and not cut inside a word. Nothing is added or
+ * left out. What still does not fit is the renderer's to cut, and `cut` says so.
+ */
+export function nameLines(name: string): { text: string; cut: boolean } {
+  const { size, weight, lines } = MARK.name, room = MARK.diameter * MARK.name.width;
+  const fits = (text: string) => textWidth(text, size, weight) <= room;
+  if (fits(name)) return { text: name, cut: false };
+  const words = name.match(/[\s_-]*(?:[A-Z\d]+(?![a-z])|[^\s_-](?:[^\s_A-Z-])*)[\s_-]*/g) ?? [name];
+  if (words.join("") !== name) return { text: name, cut: markNameCut(name) };
+  const out: string[] = [""];
+  for (const word of words) {
+    const line = out.at(-1)!;
+    if (!line || out.length === lines || fits((line + word).trimEnd())) out[out.length - 1] = line + word;
+    else out.push(word);
+  }
+  return { text: out.map((line) => line.trim()).join("\n"), cut: out.some((line) => !fits(line.trim())) };
+}
+
+/** Whether a few words fit in a mark under its name, where a disc has already begun to narrow. */
+export const noteFits = (text: string) =>
+  textWidth(text, MARK.note.size, MARK.name.weight) <= 2 * Math.sqrt((MARK.diameter / 2) ** 2 - (MARK.note.drop + MARK.note.size / 2) ** 2) - 6;
+
 /** The words, or as many of their letters as fit with an ellipsis after them. */
 export function fitted(text: string, size: number, weight: number, width: number, family?: string): string {
   if (textWidth(text, size, weight, family) <= width) return text;

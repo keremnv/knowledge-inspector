@@ -7,7 +7,7 @@
 import type { Point } from "../canvas/fieldPlacement";
 import { MARK_ROOM, RING } from "../design/sizes";
 import { arrange, type Tie } from "./arrange";
-import { neighboursOf, type Definitions } from "./definitions";
+import { linksBetween, neighboursOf, type Concept, type Definitions } from "./definitions";
 import type { Drawing, Item, Join } from "./drawing";
 
 export type WorkingSet = {
@@ -15,17 +15,26 @@ export type WorkingSet = {
   at: ReadonlyMap<string, Point>;
   selected: string | null;
   /** How it began, while nothing has been added or taken away. */
-  began: "whole" | "most connected" | null;
+  began: "whole" | "most linked" | null;
 };
 
 /** Up to this many concepts are shown whole. A guess for the prototype to test (about 25 to 30). */
 export const SMALL = 28;
-/** A larger ontology starts with this many of its most connected. */
+/** A larger ontology starts with this many, those linked to the most others. */
 const STARTERS = 8;
 
 const TABLE = "table:";
 export const tableMark = (table: string) => `${TABLE}${table}`;
 export const tableOf = (id: string) => id.startsWith(TABLE) ? id.slice(TABLE.length) : null;
+
+/** What stands for all the links between two concepts, when there are several. */
+const BETWEEN = "between:";
+const betweenId = (one: string, other: string) => BETWEEN + JSON.stringify([one, other].sort());
+export const pairOf = (id: string): [string, string] | null => id.startsWith(BETWEEN) ? JSON.parse(id.slice(BETWEEN.length)) : null;
+/** What a line is selected by: the link it is, or the pair it stands for. */
+export function lineOf(definitions: Definitions, link: { id: string; from: string; to: string }): string {
+  return linksBetween(definitions, link.from, link.to).length > 1 ? betweenId(link.from, link.to) : link.id;
+}
 
 export const emptySet: WorkingSet = { at: new Map(), selected: null, began: null };
 
@@ -37,9 +46,15 @@ function foldedEnds(definitions: Definitions, { at }: WorkingSet, id: string): [
 
 export const isShown = (definitions: Definitions, set: WorkingSet, id: string) => set.at.has(id) || !!foldedEnds(definitions, set, id);
 
-function tiesOf({ concepts, links, foldable }: Definitions): Tie[] {
+const several = (count: number) => `${count} links`;
+
+function tiesOf(definitions: Definitions): Tie[] {
+  const { concepts, links, foldable } = definitions;
   return [
-    ...links.filter((link) => !foldable.has(link.from)),
+    ...links.filter((link) => !foldable.has(link.from)).map((link) => {
+      const count = linksBetween(definitions, link.from, link.to).length;
+      return { from: link.from, to: link.to, name: count > 1 ? several(count) : link.words };
+    }),
     ...[...foldable.values()].map(([one, other]) => ({ from: one.to, to: other.to })),
     ...[...concepts.values()].flatMap(({ id, broader }) => broader.map((to) => ({ from: id, to, above: true }))),
   ];
@@ -48,9 +63,10 @@ function tiesOf({ concepts, links, foldable }: Definitions): Tie[] {
 export function start(definitions: Definitions, aspect?: number): WorkingSet {
   const all = [...definitions.concepts.keys()].filter((id) => !definitions.foldable.has(id));
   const whole = definitions.concepts.size <= SMALL;
-  const links = (id: string) => definitions.links.filter((link) => link.from === id || link.to === id).length;
-  const ids = whole ? all : [...all].sort((a, b) => links(b) - links(a) || a.localeCompare(b)).slice(0, STARTERS);
-  return { at: arrange(ids, tiesOf(definitions), aspect), selected: null, began: whole ? "whole" : "most connected" };
+  // How many others it is linked to, not how many links it has: in NPD the most links by far are 24 from one concept to itself.
+  const others = new Map(all.map((id) => [id, new Set(definitions.links.flatMap(({ from, to }) => from === to ? [] : from === id ? [to] : to === id ? [from] : [])).size]));
+  const ids = whole ? all : [...all].sort((a, b) => others.get(b)! - others.get(a)! || a.localeCompare(b)).slice(0, STARTERS);
+  return { at: arrange(ids, tiesOf(definitions), aspect), selected: null, began: whole ? "whole" : "most linked" };
 }
 
 /** Every concept on the canvas laid out again. Tables go back beside what is read from them. */
@@ -133,7 +149,10 @@ export function toggleTables(definitions: Definitions, set: WorkingSet, concept:
   return { ...next, selected: set.selected };
 }
 
-export const groundingWords = { "not connected": "not connected", "cannot be read": "can't be read" } as const;
+export const groundingWords = { "not connected": "not connected", "cannot be read": "can't be read", "no data given": "" } as const;
+
+/** False when it is stated and nothing is recorded under it directly. An ontology without data says that of none of them. */
+export const isRecorded = ({ grounding, own }: Concept) => grounding === "no data given" || grounding === "read" && own;
 
 /** What is on the canvas, by meaning (`drawing.ts`). */
 export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
@@ -143,16 +162,22 @@ export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
     const concept = concepts.get(id)!;
     const hidden = [...neighboursOf(definitions, id)].filter((near) => !isShown(definitions, set, near)).length;
     const said = concept.grounding === "read" ? concept.count?.toLocaleString("en-US") : groundingWords[concept.grounding];
-    return { id, is: "concept", name: id, recorded: concept.grounding === "read" && concept.own,
-      note: [said, hidden ? `+${hidden}` : null].filter(Boolean).join(" · ") };
+    return { id, is: "concept", name: id, recorded: isRecorded(concept), note: said ?? "", more: hidden };
   };
   for (const [id, where] of at) {
     const table = tableOf(id);
     if (table === null) items.push({ ...item(id), at: [where.x, where.y] });
     else items.push({ id, is: "table", name: table, holds: tables.get(table)?.columns ?? [], at: [where.x, where.y] });
   }
+  const drawn = new Set<string>();
   for (const link of links) {
-    if (at.has(link.from) && at.has(link.to)) joins.push({ id: link.id, from: link.from, to: link.to, is: link.grounding === "read" ? "link" : "unverified link", name: link.words });
+    const id = lineOf(definitions, link);
+    if (!at.has(link.from) || !at.has(link.to) || drawn.has(id)) continue;
+    drawn.add(id);
+    // One line for all the links between two, saying how many: their words are in the Reader.
+    const all = pairOf(id) ? linksBetween(definitions, link.from, link.to) : [link];
+    joins.push({ id, from: link.from, to: link.to, is: all.some((each) => each.grounding === "read" || each.grounding === "no data given") ? "link" : "unverified link",
+      name: all.length > 1 ? several(all.length) : link.words, bothWays: all.some((each) => each.from !== link.from) });
   }
   for (const id of foldable.keys()) {
     const ends = foldedEnds(definitions, set, id);

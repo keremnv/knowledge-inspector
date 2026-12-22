@@ -10,8 +10,11 @@ import type { ReadingConcept, ReadingRelationship } from "../api/reading";
  * Whether KI can get from a definition to its data. `not connected` is a fact
  * about the documents: they do not say where the data is. `cannot be read` is a
  * limit of KI or of the database: they say, and KI could not. Neither is 0.
+ *
+ * `no data given` is an ontology on its own, where nothing is connected. Then
+ * it is a fact about the ontology, said once, and no mark is singled out for it.
  */
-export type Grounding = "read" | "not connected" | "cannot be read";
+export type Grounding = "read" | "not connected" | "cannot be read" | "no data given";
 
 export type Concept = {
   id: string;
@@ -45,6 +48,8 @@ export type Definitions = {
   links: readonly Link[];
   /** Each table something is read from, with the columns that are read. */
   tables: ReadonlyMap<string, { columns: string[]; concepts: string[] }>;
+  /** Whether anything in it leads to data. */
+  connected: boolean;
   /** Items that only lead somewhere, and the two links that make each a line. */
   foldable: ReadonlyMap<string, readonly [Link, Link]>;
 };
@@ -90,7 +95,9 @@ export function readDefinitions(served: ReadonlyMap<string, ReadingConcept>, rel
     else links.push({ id: relationship.id, from, to, words: wordsOf(relationship),
       grounding: groundingOf(relationship.evaluation, false), relationship });
   }
-  return { concepts, links, foldable: foldableOf(concepts, links),
+  const connected = [...concepts.values(), ...links].some((item) => item.grounding !== "not connected");
+  if (!connected) for (const item of [...concepts.values(), ...links]) item.grounding = "no data given";
+  return { concepts, links, connected, foldable: foldableOf(concepts, links),
     tables: new Map([...tables].map(([name, read]) => [name, { columns: [...read.columns], concepts: [...read.concepts] }])) };
 }
 
@@ -116,6 +123,21 @@ export function neighboursOf({ concepts, links }: Definitions, id: string): Set<
   near.delete(id);
   return near;
 }
+
+/** Every kind of it, at any depth. */
+export function narrowerOf({ concepts }: Definitions, id: string): Set<string> {
+  const found = new Set<string>(), queue = [...(concepts.get(id)?.narrower ?? [])];
+  for (let next = queue.pop(); next; next = queue.pop()) {
+    if (next === id || found.has(next)) continue;
+    found.add(next);
+    queue.push(...(concepts.get(next)?.narrower ?? []));
+  }
+  return found;
+}
+
+/** The links between two concepts, whichever way each goes, or of one to itself: what one line on the canvas stands for. */
+export const linksBetween = ({ links }: Definitions, one: string, other: string): Link[] =>
+  links.filter(({ from, to }) => from === one && to === other || from === other && to === one);
 
 /** Every broader kind, nearest first: what it inherits its links from. */
 export function broaderOf({ concepts }: Definitions, id: string): string[] {

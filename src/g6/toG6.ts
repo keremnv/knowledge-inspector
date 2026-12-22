@@ -104,6 +104,7 @@ function strokeEdge(line: SceneStroke): CanvasDatum {
     target: line.to,
     style: {
       zIndex: line.depth,
+      aside: line.aside ?? 0,
       stroke: line.ink,
       lineWidth: line.width,
       ...(line.head ? { head: line.head, headFill: line.ground } : {}),
@@ -134,6 +135,7 @@ function nameEdge(line: SceneLineName): CanvasDatum {
     target: line.to,
     style: {
       zIndex: line.depth,
+      aside: line.aside ?? 0,
       // Lineless: the stroke is an edge of its own, a layer below. A name that
       // drew its line painted it over the names drawn before it.
       stroke: line.ink,

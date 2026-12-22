@@ -2,6 +2,7 @@
  * in examples/chinook/ossie and the actual server: found in the catalogue, held
  * on the canvas, read in the Reader, and led back to tables. */
 import { expect, test, type Page } from "@playwright/test";
+import { existsSync } from "node:fs";
 import { prepared, UPSTREAM } from "./chinook-serve";
 import { serveSource } from "./source-serve";
 
@@ -71,6 +72,48 @@ test("a folded item opens from its bead and folds again; a removed concept is co
     const note = () => page.evaluate(() => (window as unknown as { __definitionsGraph: { getNodeData: (id: string) => { style: { noteText: string } } } }).__definitionsGraph.getNodeData("Track").style.noteText);
     await expect.poll(note).toBe("3,503 · +1");
   });
+});
+
+test("a right press in the catalogue takes a marked one off the canvas, and leaves an unmarked one alone", async ({ page }) => {
+  await open(async ({ origin }) => {
+    await page.goto(`${origin}/definitions`);
+    await expect.poll(() => marks(page)).toContain("Genre");
+    await row(page, "Genre").click({ button: "right" });
+    await expect.poll(() => marks(page)).not.toContain("Genre");
+    await expect(row(page, "Genre")).not.toHaveAttribute("data-present");
+    await row(page, "Genre").click({ button: "right" });
+    await page.waitForTimeout(300);
+    expect(await marks(page)).not.toContain("Genre");
+  });
+});
+
+/** NPD: 342 concepts, 24 links from one to itself, a tree of eleven levels, and no data (examples/npd). */
+test("a large ontology on its own opens on its core, says once that it has no data, and leaves nothing behind when cleared", async ({ page }) => {
+  const errors: string[] = []; page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error" && !/has been destroyed|WebSocket/.test(message.text())) errors.push(message.text()); });
+  expect(existsSync("examples/npd/ossie/npd.ontology.json")).toBe(true);
+  await serveSource(UPSTREAM, async ({ origin }) => {
+    await page.goto(`${origin}/definitions`);
+    await expect.poll(() => marks(page)).toEqual(["Company", "DevelopmentWellbore", "Discovery", "ExplorationWellbore", "Field", "ProductionLicence", "PtlTuFacility", "Wellbore"]);
+    await expect(reader(page)).toContainText("This is an ontology on its own");
+    await expect(page.locator("main")).not.toContainText("not connected");
+    // One root, open, down to where a level would be too long to take in.
+    await expect(row(page, "Thing")).toContainText("341 kinds");
+    await expect(row(page, "Continuant")).toBeVisible();
+    await expect(row(page, "Wellbore")).toHaveCount(0);
+    await catalogue(page).getByLabel("search definitions").fill("wellbore");
+    await expect(catalogue(page).locator("[data-definition]").first()).toHaveAttribute("data-definition", "Wellbore");
+    await catalogue(page).getByLabel("search definitions").fill("spatialobject");
+    await row(page, "SpatialObject").click();
+    // What is read is found in the tree once the search is over.
+    await catalogue(page).getByLabel("search definitions").fill("");
+    await expect(row(page, "SpatialObject")).toBeInViewport();
+    expect((await lines(page)).filter((id) => id.includes("SpatialObject"))).toHaveLength(1);
+    await page.getByRole("button", { name: "clear", exact: true }).click();
+    const left = () => page.evaluate(() => (window as unknown as { __definitionsGraph: { context: { canvas: { getRoot: () => { childNodes: { childNodes: unknown[] }[] } } } } }).__definitionsGraph.context.canvas.getRoot().childNodes[0].childNodes.length);
+    await expect.poll(left).toBe(0);
+  }, { readings: ["examples/npd/ossie"] });
+  expect(errors).toEqual([]);
 });
 
 test("without an ontology the page says how to give one", async ({ page }) => {

@@ -131,6 +131,8 @@ export function openCanvas(host: HTMLElement, options: CanvasOptions): FieldCanv
 
   /** The fit, once per canvas unless asked for. */
   let fitted = false, restored = false;
+  /** A fitted canvas laid out again is looked at again: nothing asked for may end up out of sight. */
+  let laidOut = false;
   const frameAll = async (force = false) => {
     if (!open || (!force && (fitted || restored))) return;
     const release = recorder?.hold();
@@ -158,7 +160,7 @@ export function openCanvas(host: HTMLElement, options: CanvasOptions): FieldCanv
     afterDraw: (_graph, drew) => {
       if (drew) settleNames();
       if (!fanSuspended) fan.commit(fanOwner);
-      if (drew && options.fit) void frameAll();
+      if (drew && options.fit) { void frameAll(laidOut); laidOut = false; }
     },
   });
 
@@ -258,6 +260,7 @@ export function openCanvas(host: HTMLElement, options: CanvasOptions): FieldCanv
   return {
     view,
     show: (scene, { members, arranged }) => {
+      if (arranged) laidOut = true;
       const data = translate(scene);
       if (!data.nodes.length) {
         // No flight lands on a mark that left. An emptied field has no viewpoint

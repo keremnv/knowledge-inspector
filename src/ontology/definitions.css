@@ -17,3 +17,6 @@
 .definition-sentence { min-width: 0; line-height: var(--lead-reading); }
 .definition-reach.source-reach { display: inline; width: auto; }
 .definition-note { display: flex; gap: var(--space-3); }
+.definition-more { display: block; width: 100%; padding: var(--space-3) 0; border: 0; border-top: 1px solid var(--rule); background: none; color: var(--ink-muted); font: inherit; font-size: var(--type-label); text-align: left; cursor: pointer; }
+.definition-more:hover { color: var(--ink); }
+.definition-more:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }

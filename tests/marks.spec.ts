@@ -53,6 +53,20 @@ test("only a square has a face; what does not fit in a listed one is counted", a
   for (const { at } of cut) expect(Math.abs(at.y) + MARK.note.size / 2).toBeLessThan(MARK.side / 2);
 });
 
+test("a mark's name breaks where its words meet, and nothing is added or left out", async ({ page }) => {
+  await page.goto("/controls#marks");
+  const lines = (name: string) => page.evaluate(async (name) => {
+    const module = "/src/canvas/text.ts";
+    const { nameLines } = await import(/* @vite-ignore */ module) as typeof import("../src/canvas/text");
+    return nameLines(name).text;
+  }, name);
+  expect(await lines("Wellbore")).toBe("Wellbore");
+  expect(await lines("ProductionLicence")).toBe("Production\nLicence");
+  expect(await lines("development_wellbore")).toBe("development_\nwellbore");
+  expect(await lines("Ünïvërsitätskrankenhaus")).toBe("Ünïvërsitätskrankenhaus");
+  for (const name of ["PlanForDevelopmentAndOperationOfPetroleumDeposits", "NPDSurvey2024Area", "two words and more words"]) expect((await lines(name)).replace(/\s/g, "")).toBe(name.replace(/\s/g, ""));
+});
+
 test("a square has the area of a disc", () => {
   expect(Math.abs(MARK.side ** 2 / (Math.PI * (MARK.diameter / 2) ** 2) - 1)).toBeLessThan(0.02);
 });

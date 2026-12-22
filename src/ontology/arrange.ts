@@ -7,32 +7,47 @@
  * (roadmap items 13 and 14), and this decides nothing about it.
  */
 import type { Point } from "../canvas/fieldPlacement";
-import { MARK_ROOM, RING } from "../design/sizes";
+import { LINE_NAME, MARK, MARK_ROOM, RING } from "../design/sizes";
 
-export type Tie = { from: string; to: string; /** `to` is the broader kind, and belongs above. */ above?: boolean };
+export type Tie = { from: string; to: string; /** What the line will say, which has to fit on it. */ name?: string; /** `to` is the broader kind, and belongs above. */ above?: boolean };
 
 const STARTS = 60, STEPS = 260;
+/** What one ring's distance more across the whole costs, beside a crossing at 2 and a name that cannot be read at 4: small words are not read either. */
+const SIZE = 6;
+
+/** About how wide a name on a line is, in canvas pixels: near enough to leave room for it before anything is drawn. */
+const wide = (name: string) => name ? name.length * 4.6 + 2 * LINE_NAME.padding : 0;
+/** Middle to middle, so the name stands clear of both marks. */
+export const roomFor = (name = "") => Math.max(RING.radius, Math.min(RING.radius * 1.6, 2 * MARK_ROOM + wide(name) + LINE_NAME.rimGap));
 
 /** `aspect` is the width over the height of the canvas it has to fit. */
 export function arrange(ids: readonly string[], ties: readonly Tie[], aspect = 1): Map<string, Point> {
   const index = new Map(ids.map((id, i) => [id, i]));
   /** Marks with a link to themselves: it is drawn as a loop on top, which wants the room there. */
   const looped = new Set(ties.flatMap(({ from, to }) => from === to && index.has(from) ? [index.get(from)!] : []));
-  const pairs = ties.flatMap(({ from, to, above }) => {
+  const between = new Map<string, Pair>();
+  for (const { from, to, above, name = "" } of ties) {
     const a = index.get(from), b = index.get(to);
-    return a === undefined || b === undefined || a === b ? [] : [{ a, b, above }];
-  });
+    if (a === undefined || b === undefined || a === b) continue;
+    // Several ties between the same two pull once, and leave room for the longest name.
+    const key = `${Math.min(a, b)}:${Math.max(a, b)}`, same = between.get(key);
+    if (same && !above) { if (roomFor(name) > same.room) Object.assign(same, { room: roomFor(name), name }); continue; }
+    between.set(key, { a, b, above, name: same?.name || name, room: Math.max(same?.room ?? 0, roomFor(name)) });
+  }
+  const pairs = [...between.values()];
   let best: { cost: number; at: Point[] } | null = null;
-  for (let start = 0; start < STARTS; start++) {
+  // The work grows with the square of how many there are; a crowd gets fewer tries.
+  const starts = Math.max(4, Math.round(STARTS * Math.min(1, (28 / Math.max(1, ids.length)) ** 2)));
+  for (let start = 0; start < starts; start++) {
     const at = settle(ids.length, pairs, start, aspect), cost = costOf(at, pairs, looped, aspect);
     if (!best || cost < best.cost) best = { cost, at };
   }
-  const marks = best?.at ?? [];
+  const marks = best ? refine(best.at, (at) => costOf(at, pairs, looped, aspect)) : [];
   const middle = { x: mean(marks.map((p) => p.x)), y: mean(marks.map((p) => p.y)) };
   return new Map(ids.map((id, i) => [id, { x: Math.round(marks[i].x - middle.x), y: Math.round(marks[i].y - middle.y) }]));
 }
 
-type Pair = { a: number; b: number; above?: boolean };
+type Pair = { a: number; b: number; above?: boolean; name: string; room: number };
 const mean = (values: number[]) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
 
 /** Linked marks pull to one ring's distance, all marks push apart, cooling as it goes. */
@@ -53,8 +68,8 @@ function settle(count: number, pairs: readonly Pair[], start: number, aspect: nu
       const force = ideal * ideal * 0.16 / (d * d) + (d < ideal * 0.85 ? (ideal * 0.85 - d) / d * 0.5 : 0);
       push(a, b, dx * force, dy * force);
     }
-    for (const { a, b, above } of pairs) {
-      const dx = at[a].x - at[b].x, dy = at[a].y - at[b].y, d = Math.hypot(dx, dy) || 1, force = -(d - ideal) / d * 0.5;
+    for (const { a, b, above, room } of pairs) {
+      const dx = at[a].x - at[b].x, dy = at[a].y - at[b].y, d = Math.hypot(dx, dy) || 1, force = -(d - room) / d * 0.5;
       push(a, b, dx * force, dy * force);
       if (above && dy < ideal * 0.7) push(a, b, 0, (ideal * 0.7 - dy) * 0.4);
     }
@@ -67,12 +82,46 @@ function settle(count: number, pairs: readonly Pair[], start: number, aspect: nu
   return at;
 }
 
+/**
+ * Move one mark at a time, or swap two, while it makes the picture better: the
+ * pulling and pushing above settles into a shape, and does not see crossings or
+ * names. By count and never by the clock, so the same input gives the same picture.
+ */
+function refine(start: readonly Point[], cost: (at: readonly Point[]) => number): Point[] {
+  const at = start.map((p) => ({ ...p })), n = at.length;
+  let now = cost(at), left = Math.round(90000 / Math.max(6, n) ** 1.3);
+  const better = (change: () => void, back: () => void) => {
+    left--;
+    change();
+    const next = cost(at);
+    if (next < now - 1e-6) { now = next; return true; }
+    back();
+    return false;
+  };
+  for (let step = RING.radius; step > 12 && left > 0; ) {
+    let moved = false;
+    for (let i = 0; i < n && left > 0; i++) {
+      for (let turn = 0; turn < 8 && left > 0; turn++) {
+        const { x, y } = at[i], angle = turn * Math.PI / 4;
+        const put = () => { at[i] = { x: x + Math.cos(angle) * step, y: y + Math.sin(angle) * step }; };
+        if (better(put, () => { at[i] = { x, y }; })) moved = true;
+      }
+      if (step > RING.radius / 2) for (let k = i + 1; k < n && left > 0; k++) {
+        const swap = () => { [at[i], at[k]] = [at[k], at[i]]; };
+        if (better(swap, swap)) moved = true;
+      }
+    }
+    if (!moved) step *= 0.6;
+  }
+  return at;
+}
+
 const side = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 
 function costOf(at: readonly Point[], pairs: readonly Pair[], looped: ReadonlySet<number>, aspect: number): number {
   const across = (values: number[]) => Math.max(...values) - Math.min(...values);
   // The smaller it is in the shape of the canvas, the larger it is drawn.
-  let cost = at.length ? Math.max(across(at.map((p) => p.x)) / aspect, across(at.map((p) => p.y))) / RING.radius * 2 : 0;
+  let cost = at.length ? Math.max((across(at.map((p) => p.x)) + MARK.diameter) / aspect, across(at.map((p) => p.y)) + MARK.diameter) / RING.radius * SIZE : 0;
   pairs.forEach((one, i) => {
     const [a, b] = [at[one.a], at[one.b]];
     cost += Math.hypot(a.x - b.x, a.y - b.y) / RING.radius * 0.6 + (one.above && a.y < b.y + 60 ? 3 : 0);
@@ -94,5 +143,15 @@ function costOf(at: readonly Point[], pairs: readonly Pair[], looped: ReadonlySe
   for (let a = 0; a < at.length; a++) for (let b = a + 1; b < at.length; b++) {
     if (Math.hypot(at[a].x - at[b].x, at[a].y - at[b].y) < MARK_ROOM * 2.2) cost += 6;
   }
+  // Names stand about the middle of their lines. Two that meet cannot be read, nor one across another line.
+  const names = pairs.filter((pair) => pair.name).map((pair) => ({ pair, half: wide(pair.name) / 2, x: (at[pair.a].x + at[pair.b].x) / 2, y: (at[pair.a].y + at[pair.b].y) / 2 }));
+  names.forEach((one, i) => {
+    for (const other of names.slice(i + 1)) if (Math.abs(one.x - other.x) < one.half + other.half && Math.abs(one.y - other.y) < LINE_NAME.height + LINE_NAME.stackGap) cost += 4;
+    at.forEach((p, k) => {
+      // Its own two marks may come close to it, and no more: a name over a mark hides both.
+      const own = k === one.pair.a || k === one.pair.b;
+      if (Math.hypot(Math.max(0, Math.abs(p.x - one.x) - one.half), p.y - one.y) < (own ? MARK.diameter / 2 + LINE_NAME.padding : MARK_ROOM)) cost += 4;
+    });
+  });
   return cost;
 }

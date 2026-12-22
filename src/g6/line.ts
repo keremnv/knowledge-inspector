@@ -374,7 +374,7 @@ class Filament extends Line {
     }
     const usable = (point: Vec | undefined | null): point is Vec =>
       Boolean(point) && Number.isFinite(point![0]) && Number.isFinite(point![1]);
-    if (ends && usable(ends[0]) && usable(ends[1])) return ends;
+    if (ends && usable(ends[0]) && usable(ends[1])) return this.shifted(ends, attributes);
     /**
      * The clipped end failed; the mark's own centre has not.
      *
@@ -405,6 +405,15 @@ class Filament extends Line {
     const from = usable(ends?.[0]) ? ends![0] : centre(String(edge.source));
     const to = usable(ends?.[1]) ? ends![1] : centre(String(edge.target));
     return from && to ? [from, to] : null;
+  }
+
+  /** Beside the straight way, for a line that shares its two marks with another. */
+  private shifted(ends: [Vec, Vec], attributes: Required<BaseEdgeStyleProps>): [Vec, Vec] {
+    const aside = Number((attributes as { aside?: unknown }).aside ?? 0);
+    const [[x0, y0], [x1, y1]] = ends, length = Math.hypot(x1 - x0, y1 - y0);
+    if (!aside || length < 1) return ends;
+    const dx = -(y1 - y0) / length * aside, dy = (x1 - x0) / length * aside;
+    return [[x0 + dx, y0 + dy], [x1 + dx, y1 + dy]];
   }
 
   /** The three points the fanned stroke runs through, or null when it is straight. */
