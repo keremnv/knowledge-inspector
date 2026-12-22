@@ -641,7 +641,7 @@ Settled while drawing, and open to correction by looking:
 - **A few words may stand under a name:** a count, or what is wrong ("not connected").
 - **In a panel** a mark is drawn small before the name of anything that can be placed (`src/ui/Sign.tsx`).
 
-**Before the Source workspace uses them:** names on its lines must measure from a square's rim; lines passing beneath a mark must know a square and an outline; "is this name cut" and the space between marks must be checked for squares; a listed table's name has one line, so long names need an answer; and its small words should go when zoomed far out, leaving the strip. (Names in marks sat a pixel or so high, in the application too, because the renderer ignored the nudge meant to centre them. Fixed: every name is centred on its capitals, and what a listed square holds is centred in the room under its strip.)
+**Before the Source workspace uses them:** names on its lines must measure from a square's rim; lines passing beneath a mark must know a square and an outline; "is this name cut" and the space between marks must be checked for squares; a listed table's name has one line, so long names need an answer; and its small words should go when zoomed far out, leaving the strip. (Names in marks sat a pixel or so high, in the application too, because the renderer ignored the nudge meant to centre them. Fixed: every name is centred on its capitals, and what a listed square holds began centred in the room under its strip. Since later the same day, asked for by the owner, it starts under the rule, as far from it as the name is above it, and the last of four lines is as far from the edge.)
 
 **Status.** Built on branch `design/marks`. The listed square is a lean, not settled.
 

@@ -17,19 +17,18 @@ export type SceneFace = {
 
 const across = (y: number): [Point, Point] => [{ x: -MARK.side / 2, y }, { x: MARK.side / 2, y }];
 
-/** `holds` is what is inside: a table's columns, or a row's values. What does not fit is counted. The lines stand in the middle of the room under the strip. */
+/** `holds` is what is inside: a table's columns, or a row's values. What does not fit is counted. The first line stands as far under the rule as the name stands over it. */
 export function squareFace(face: SquareFace, holds: readonly string[]): SceneFace & { place?: NamePlace } {
   const half = MARK.side / 2;
   if (face === "listed") {
     const left = -half + FACE.side, width = MARK.side - 2 * FACE.side, top = -half + FACE.strip;
     const shown = holds.length > FACE.words ? holds.slice(0, FACE.words - 1) : holds, more = holds.length - shown.length;
-    const lines = shown.length + (more ? 1 : 0), middle = (top + half) / 2;
     return {
       place: { x: left, y: -half + FACE.strip / 2, align: "left", size: FACE.size, width, lines: 1 },
       rules: [across(top)],
       words: [...shown.map((text) => ({ text: fitted(text, FACE.size, MARK.name.weight, width, FONT_MONO_FAMILY), ours: false })),
         ...(more ? [{ text: `+ ${more} more`, ours: true }] : [])]
-        .map((word, i) => ({ ...word, at: { x: left, y: middle + (i - (lines - 1) / 2) * FACE.step } })),
+        .map((word, i) => ({ ...word, at: { x: left, y: top + FACE.strip / 2 + i * FACE.step } })),
     };
   }
   // Thirds: the middle one has room for a name of two lines.

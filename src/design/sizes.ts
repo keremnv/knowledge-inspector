@@ -51,10 +51,17 @@ export const MARK = {
   note: { size: TYPE_SCALE.count, drop: 22 },
 } as const;
 
+/** `listed`: the strip a name stands in, and how many lines of words fit under it. */
+const STRIP = 22, WORDS = 4;
+
 /** Inside a square, for each face (`design/language.ts`). Distances from its edges. */
 export const FACE = {
-  /** `listed`: the strip its name stands in, the air at the sides, and the lines of words under it. */
-  strip: 22, side: 7, step: 12.5, words: 4,
+  strip: STRIP, side: 7, words: WORDS,
+  /**
+   * Between lines of words. The middle of the name, of the first line and of the last stand
+   * equally far, half a strip, from the edge or the rule beside them; this is what is left.
+   */
+  step: (MARK.side - 2 * STRIP) / (WORDS - 1),
   /**
    * One size for the name and what is under it: the strip and the typeface already tell them
    * apart. At a disc's 11 the lines are crowded and `InvoiceDate` is cut.
