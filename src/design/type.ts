@@ -1,14 +1,18 @@
 /**
  * Type: sizes, leading, weights and faces.
  *
- * Four sizes, each for one job (DECISIONS.md, 2026-12-22). A stylesheet writes
+ * Two sizes, on trial, for four jobs (DECISIONS.md, 2026-12-22). A stylesheet writes
  * `var(--type-label)` and never a number; `scripts/check_field_laws.py` holds
  * it to that.
  *
  *   count     9 px   a number beside a name; a name on a line, on the canvas
  *   label    11 px   controls, table cells, captions, a mark's name
- *   reading  13 px   what a person came to read: values in the Reader, prose
- *   title    16 px   what a panel is about
+ *   reading  11 px   what a person came to read: values in the Reader, prose
+ *   title    11 px   what a panel is about
+ *
+ * The last two were 13 and 16. The owner is trying them at 11, so what is a
+ * title is said by weight and place alone. The four names stay, so either can
+ * be given a size of its own again here, in one number.
  *
  * There were five, of about 9, 10, 11, 12 and 15 px, and most text sat at the
  * two smallest. Neighbours a pixel apart were not told apart by anybody, so
@@ -22,7 +26,7 @@
 export type TypeStep = "count" | "label" | "reading" | "title";
 
 /** In CSS pixels at the browser's default text size. Written as rem, so a reader's own size is respected. */
-export const TYPE_SCALE: Record<TypeStep, number> = { count: 9, label: 11, reading: 13, title: 16 };
+export const TYPE_SCALE: Record<TypeStep, number> = { count: 9, label: 11, reading: 11, title: 11 };
 
 /** Multiples of the size: small type needs more air for its size than large type does. */
 export const TYPE_LEADING: Record<TypeStep, number> = { count: 1.45, label: 1.45, reading: 1.5, title: 1.25 };

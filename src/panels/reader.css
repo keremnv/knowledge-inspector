@@ -274,7 +274,7 @@
    The dock owns the edge, the width and the rule. Neighbours first, then
    the name and the body. `--canvas`, not `--panel`.
 
-   What the panel is about is the one large word in it (`--type-title`). */
+   What the panel is about has a size of its own to take (`--type-title`). */
 .node-reader {
   /* One inset, one block. Numerals live in that column — they do not
      hang left of Origin, the title, or the body. */

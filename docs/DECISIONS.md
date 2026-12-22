@@ -650,3 +650,11 @@ Settled while drawing, and open to correction by looking:
 Five definitions (verified identity, resolved, declared foreign key, declared type, REAL) stood over the schema whenever `show` was opened. The owner asked for it to go. The menu keeps its one choice, `names`. The sentences are kept in the copy table (`/controls#copy`, A3 to A6 and A9); the interface no longer says them. Value details still give a REAL's exact bits and a column's declared type beside how a value is stored.
 
 **Status.** Applied on branch `design/marks`.
+
+## 2026-12-22 · On trial: two text sizes, 9 and 11
+
+The owner is trying everything that was 13 or 16 at 11. What a panel is about is then said by weight and place, not size; values in the Reader are the size of a table's cells, so more of a record is on screen. This is flatter than KI has been: before today the sizes were about 9, 10, 11, 12 and 15.
+
+The four names stay (`count`, `label`, `reading`, `title`), so going back, or giving one of them a size of its own, is one number in `src/design/type.ts`. Fields on a touch screen stay at 16, because a phone zooms the page into anything smaller.
+
+**Status.** On trial, branch `design/marks`. If it stays it replaces the four sizes above.
