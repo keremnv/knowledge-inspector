@@ -48,11 +48,20 @@ export type Definitions = {
   links: readonly Link[];
   /** Each table something is read from, with the columns that are read. */
   tables: ReadonlyMap<string, { columns: string[]; concepts: string[] }>;
+  /** Relationships the ontology gives to no concept in particular. */
+  unplaced: readonly ReadingRelationship[];
   /** Whether anything in it leads to data. */
   connected: boolean;
   /** Items that only lead somewhere, and the two links that make each a line. */
   foldable: ReadonlyMap<string, readonly [Link, Link]>;
 };
+
+/**
+ * OWL's own top concept, "anything at all". Every concept is under it, so it
+ * says nothing on a canvas or at the head of a tree. Known by its address and
+ * never by its name: an ontology may have a `Thing` that means something.
+ */
+const EVERYTHING = new Set(["owl:Thing", "http://www.w3.org/2002/07/owl#Thing"]);
 
 const groundingOf = (evaluation: string, unread: boolean): Grounding =>
   evaluation === "not_mapped" ? "not connected" : unread || evaluation === "definition_only" ? "cannot be read" : "read";
@@ -64,7 +73,9 @@ function wordsOf(relationship: ReadingRelationship): string {
 }
 
 export function readDefinitions(served: ReadonlyMap<string, ReadingConcept>, relationships: ReadonlyMap<string, ReadingRelationship>): Definitions {
-  const isEntity = (name: string) => served.get(name)?.type === "EntityType";
+  const isEverything = (name: string) => EVERYTHING.has(served.get(name)?.iri ?? "");
+  const isEntity = (name: string) => served.get(name)?.type === "EntityType" && !isEverything(name);
+  const unplaced: ReadingRelationship[] = [];
   const concepts = new Map<string, Concept>(), links: Link[] = [];
   const tables = new Map<string, { columns: Set<string>; concepts: Set<string> }>();
   const reads = (concept: string, sources: readonly { table: string; columns: string[] }[], identifies: boolean) => {
@@ -76,7 +87,7 @@ export function readDefinitions(served: ReadonlyMap<string, ReadingConcept>, rel
     }
   };
   for (const item of served.values()) {
-    if (item.type !== "EntityType") continue;
+    if (!isEntity(item.concept)) continue;
     const sources = item.identifier?.sources ?? [];
     reads(item.concept, sources, true);
     const unread = item.count?.status === "unavailable" || item.identity.some((state) => state.status !== "verified");
@@ -88,7 +99,10 @@ export function readDefinitions(served: ReadonlyMap<string, ReadingConcept>, rel
   for (const relationship of relationships.values()) {
     const [from, to] = relationship.roles.map((role) => role.concept);
     const owner = concepts.get(from);
-    if (!owner) continue;
+    if (!owner) {
+      if (isEverything(from)) unplaced.push(relationship);
+      continue;
+    }
     reads(from, relationship.sources, false);
     // Three or more things in one relationship: no line can say it, so for now the Reader does.
     if (relationship.roles.length !== 2 || !concepts.has(to)) owner.properties.push(relationship);
@@ -97,7 +111,7 @@ export function readDefinitions(served: ReadonlyMap<string, ReadingConcept>, rel
   }
   const connected = [...concepts.values(), ...links].some((item) => item.grounding !== "not connected");
   if (!connected) for (const item of [...concepts.values(), ...links]) item.grounding = "no data given";
-  return { concepts, links, connected, foldable: foldableOf(concepts, links),
+  return { concepts, links, unplaced, connected, foldable: foldableOf(concepts, links),
     tables: new Map([...tables].map(([name, read]) => [name, { columns: [...read.columns], concepts: [...read.concepts] }])) };
 }
 

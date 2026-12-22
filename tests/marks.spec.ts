@@ -5,7 +5,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { beadNameStation } from "../src/canvas/lineNames";
 import { lineLook, lineLookToday, markLook, markLookToday, type MarkMeaning } from "../src/design/language";
-import { BEAD, FACE, LINE_NAME, MARK } from "../src/design/sizes";
+import { BEAD, FACE, LINE, LINE_NAME, MARK } from "../src/design/sizes";
 
 test("round is meaning and square is storage; an outline is a kind and a solid mark one of them", () => {
   const looks = (["concept", "thing", "table", "row"] as MarkMeaning[]).map((meaning) => { const { shape, body } = markLook(meaning); return `${shape} ${body}`; });
@@ -177,6 +177,23 @@ test("a head points at the end its line goes to, and 'is a kind of' can be said 
   for (const { tipToMark } of [kind, link]) expect(Math.abs(tipToMark - MARK.diameter / 2)).toBeLessThan(1.5);
   await page.getByRole("button", { name: "words", exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __marksGraph: Graph }).__marksGraph.getEdgeData().map((edge) => edge.id))).not.toContain("stroke:Customer:Person");
+});
+
+test("the cup on trial opens toward the broader kind, clear of it, and the line stops at its back; for 'is one of' the line runs in", async ({ page }) => {
+  await open(page, "definitions");
+  await page.getByRole("button", { name: "⊂", exact: true }).click();
+  const cup = (id: string) => page.evaluate((id) => {
+    const graph = (window as unknown as { __marksGraph: Graph }).__marksGraph, edge = graph.context.element.getElement(id);
+    const [cx, cy] = graph.getElementPosition(id.split(":").at(-1)!), off = (at: unknown[]) => Math.hypot(Number(at.at(-2)) - cx, Number(at.at(-1)) - cy);
+    const head = edge.getShape("head").attributes.d as unknown as unknown[][], line = edge.getShape("key").attributes.d as unknown as unknown[][];
+    return { steps: head.length, arms: [off(head[0]), off(head.at(-1)!)], back: off(head[1]), line: off(line.at(-1)!) };
+  }, id);
+  await expect.poll(async () => (await cup("stroke:Customer:Person")).steps).toBe(4);
+  const { arms, back, line } = await cup("stroke:Customer:Person"), rim = MARK.diameter / 2, { length, gap } = LINE.head.cup;
+  for (const arm of arms) { expect(arm).toBeGreaterThan(rim + 2); expect(arm).toBeLessThan(back); }
+  expect(line).toBeCloseTo(rim + gap + length, 0);
+  await page.getByRole("button", { name: "every sign", exact: true }).click();
+  await expect.poll(async () => (await cup("stroke:i1:i2").catch(() => null))?.line ?? 0).toBeCloseTo(rim + gap, 0);
 });
 
 test("changing what is inside a square leaves nothing of the last behind", async ({ page }) => {

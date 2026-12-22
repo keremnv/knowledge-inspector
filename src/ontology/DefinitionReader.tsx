@@ -129,10 +129,14 @@ function ConceptGrounding({ concept }: { concept: Concept }) {
 
 function Properties({ concept }: { concept: Concept }) {
   if (!concept.properties.length) return null;
-  return <Section title="properties"><Few key={concept.id} of={concept.properties}>{(some) => <dl className="source-facts">{some.map((property) => {
+  return <PropertyList title="properties" of={concept.id} properties={concept.properties} quiet={concept.grounding === "no data given"} />;
+}
+
+function PropertyList({ title, of, properties, quiet, children }: { title: string; of: string; properties: readonly ReadingRelationship[]; quiet: boolean; children?: ReactNode }) {
+  return <Section title={title}>{children}<Few key={of} of={properties}>{(some) => <dl className="source-facts">{some.map((property) => {
     const from = property.sources.map(({ table, columns }) => `${table}.${columns.at(-1)}`).join(", ");
     return <div key={property.id}><dt>{property.id.split(".").slice(1).join(".")}</dt>
-      <dd>{property.roles.slice(1).map((role) => role.concept === ANYTHING ? "anything" : role.concept).join(", ")}{from ? <small><code>{from}</code></small> : concept.grounding !== "no data given" && <small>not connected</small>}</dd></div>;
+      <dd>{property.roles.slice(1).map((role) => role.concept === ANYTHING ? "anything" : role.concept).join(", ")}{from ? <small><code>{from}</code></small> : !quiet && <small>not connected</small>}</dd></div>;
   })}</dl>}</Few></Section>;
 }
 
@@ -184,6 +188,8 @@ export function OntologyReader({ reading, definitions, onClose }: { reading: Rea
     <ReaderContent className="source-reader-body definition-reader">
       {reading.description && <p>{reading.description}</p>}
       <Section title="what it holds"><dl className="source-facts">{rows.filter(([, count], i) => count || i < 2).map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl></Section>
+      {definitions.unplaced.length > 0 && <PropertyList title="properties of nothing in particular" of="unplaced" properties={definitions.unplaced} quiet={!definitions.connected}>
+        <p className="definition-quiet">The ontology does not say which concepts have these.</p></PropertyList>}
       {!definitions.connected && <Section title="its data"><p className="definition-quiet">None was given. This is an ontology on its own: nothing says where its things are recorded.</p></Section>}
       <Section title="whose account this is"><p className="definition-quiet">{reading.origin.note ?? originText(reading)}</p></Section>
     </ReaderContent>

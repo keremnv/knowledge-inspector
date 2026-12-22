@@ -140,6 +140,17 @@ test("in an ontology on its own, what is true of everything is said of nothing",
   expect(joins.some((join) => join.is === "unverified link")).toBe(false);
 });
 
+test("OWL's top concept is left out, by its address; a Thing that means something stays", () => {
+  const made = (iri: string | null) => read({ concepts: [concept("Thing", { iri, subtypes: ["Well"] }), concept("Well", { extends: ["Thing"] }), { ...concept("Name"), type: "ValueType" }], relationships: [relation("Thing.note", ["Name"])] });
+  for (const iri of ["owl:Thing", "http://www.w3.org/2002/07/owl#Thing"]) {
+    const without = made(iri);
+    expect([...without.concepts.keys()]).toEqual(["Well"]);
+    expect(without.concepts.get("Well")!.broader).toEqual([]);
+    expect(without.unplaced.map((item) => item.id)).toEqual(["Thing.note"]);
+  }
+  expect([...made("shop:Thing").concepts.keys()]).toEqual(["Thing", "Well"]);
+});
+
 test("the catalogue opens whole levels while they are short, and finds the nearest name first", () => {
   const tree = (sizes: number[]) => {
     const made: ReadingConcept[] = [concept("Root", { subtypes: [] })];

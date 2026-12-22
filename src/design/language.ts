@@ -93,7 +93,12 @@ export type LineMeaning =
  * diagrams: a closed, hollow one for "is a kind of", and an open one, `->`, for
  * which way something was declared.
  */
-export type LineHead = "hollow" | "open" | null;
+/**
+ * On trial beside them (owner, 2026-12-22; `/controls#marks`): the signs of set
+ * theory. `subset`, a cup open toward the broader kind, as in A ⊂ B, and
+ * `member`, the same cup with the line run into it, as in a ∈ B, for "is one of".
+ */
+export type LineHead = "hollow" | "open" | "subset" | "member" | null;
 export type LineLook = { head: LineHead; pattern: LinePattern };
 
 /** A link, a join and a mapping are told apart by what they join, round or square. */

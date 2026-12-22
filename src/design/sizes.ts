@@ -85,7 +85,8 @@ export const LINE = {
   /** Quieter than a mark, so names read over it. */
   strength: 0.5,
   /** The two heads: along the line, and across it. The hollow one is larger, because it says more. */
-  head: { hollow: { length: 13, width: 13 }, open: { length: 7, width: 8 } },
+  head: { hollow: { length: 13, width: 13 }, open: { length: 7, width: 8 },
+    /** The cup, and how far it stands from the mark, or it would close against its edge. */ cup: { length: 11, width: 12, gap: 4 } },
 } as const;
 
 /** The name of a line, sitting on it. */

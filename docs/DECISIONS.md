@@ -725,6 +725,18 @@ NPD, converted by Ossie's own tool and opened as it is, with no mapping (`exampl
 - **Long lists in the Reader stop at eight,** with the rest one press away, so what follows can be reached.
 - **`arrange` looks for a picture with every name readable,** and brings it into view. Still the stand-in, about half a second at most.
 
-**Not solved.** The upper levels are philosophy (`Continuant`, `Occurrent`) and the oil is four levels down; the canvas does not suffer, the tree does. A concept's links through its broader kinds are in the Reader and not on the canvas. Placing all of a concept's neighbours is one press each.
+**Not solved.** The upper levels are philosophy (`Continuant`, `Occurrent`) and the oil is four levels down; the canvas does not suffer, the tree does. (Later the same day: OWL's `Thing`, at the very top, is left out; see below.) A concept's links through its broader kinds are in the Reader and not on the canvas. Placing all of a concept's neighbours is one press each.
 
 **Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.
+
+## 2026-12-22 · `Thing` is left out; a cup for "is a kind of", on trial
+
+**`Thing` is hidden (owner).** Every concept is under OWL's top concept, "anything at all", so it says nothing. KI knows it by its address (`owl:Thing`) and not by its name: a shop's own `Thing` stays. A converter hangs on it the properties an ontology gives to no concept; the Reader lists them for the ontology, as "properties of nothing in particular".
+
+**The cup (his idea, `--c`).** The sign of set theory, `⊂`: customers are among persons, and the open side faces the larger set. `∈`, the same cup with the line run into it, says "is one of". Drawn on `/controls#marks` beside the hollow arrowhead, which is still what the definition canvas uses.
+
+- **For it:** it says exactly what is meant. Arrows are then only for which way a link was declared, so an arrow has one meaning. It sits well against a round mark.
+- **Against it:** the hollow arrowhead is what readers of UML know, and is easier to see from far off. In UML's component diagrams a similar cup means "needs an interface".
+- `∈` would rarely be drawn: concepts and things are never on one canvas (decided).
+
+**Status.** `Thing`: built on branch `prototype/definition-canvas`. The cup: awaiting the owner's choice.

@@ -16,7 +16,7 @@ const TITLES: Record<DrawingName, string> = { signs: "every sign", definitions: 
 
 export function MarksGallery({ mode }: { mode: Appearance }) {
   const [drawing, setDrawing] = useState<DrawingName>("signs");
-  const [kinds, setKinds] = useState<"arrow" | "words">("arrow");
+  const [kinds, setKinds] = useState<"arrow" | "cup" | "words">("arrow");
   const [face, setFace] = useState<SquareFace>("listed");
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const folds = DRAWINGS[drawing].joins.flatMap((join) => join.folded ? [join.folded.id] : []);
@@ -33,6 +33,7 @@ export function MarksGallery({ mode }: { mode: Appearance }) {
         <Button key={name} pressed={drawing === name} onClick={() => { setDrawing(name); setMoved(new Map()); setChosen(null); }}>{TITLES[name]}</Button>)}</Choice>
       {drawing !== "things" && <Choice name="is a kind of">
         <Button pressed={kinds === "arrow"} onClick={() => setKinds("arrow")}>arrow</Button>
+        <Button pressed={kinds === "cup"} onClick={() => setKinds("cup")}>⊂</Button>
         <Button pressed={kinds === "words"} onClick={() => setKinds("words")}>words</Button>
       </Choice>}
       <Choice name="inside a square">{SQUARE_FACES.map((name) =>
@@ -52,13 +53,14 @@ export function MarksGallery({ mode }: { mode: Appearance }) {
       <h2>the rules</h2>
       <p>Round is meaning, square is storage. An outline is a kind, a solid mark is one of them.</p>
       <p>Dotted: stated, with nothing recorded or checked behind it.</p>
-      <p>A hollow head: is a kind of. It points at the broader kind.</p>
+      {kinds === "cup" ? <p>⊂: is a kind of. It opens toward the broader kind. ∈: is one of. On trial.</p>
+        : <p>A hollow head: is a kind of. It points at the broader kind.</p>}
       <p>An open head: which way a link or a join was declared.</p>
       <p>A bead: an item folded onto the line it joins. Press it to open the item.</p>
       <p>Dots that travel: selected. Press a mark to see it.</p>
     </aside>
     {/* The black room says "definitions", so only they are drawn in it. */}
-    <DrawingCanvas key={drawing} className="marks-gallery__stage" drawing={shown} room={drawing === "definitions" ? "definitions" : mode} face={face}
+    <DrawingCanvas key={drawing === "signs" && kinds === "cup" ? "signs and one more" : drawing} className="marks-gallery__stage" drawing={shown} room={drawing === "definitions" ? "definitions" : mode} face={face}
       handleName="__marksGraph" selected={chosen} onSelect={setChosen} onOpen={(id) => setOpened((now) => new Set([...now, id]))} onMoved={setMoved} />
   </div>;
 }

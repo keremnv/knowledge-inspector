@@ -90,8 +90,8 @@ export const DRAWINGS: Record<DrawingName, SampleDrawing> = {
 /** With what is opened opened, and what is said in words said. */
 export function arranged({ items, joins }: SampleDrawing, { opened, kinds }: {
   opened: ReadonlySet<string>;
-  /** "Is a kind of" as an arrow, or as words under the narrower name. */
-  kinds: "arrow" | "words";
+  /** "Is a kind of" as an arrow, as a cup (A ⊂ B, on trial), or as words under the narrower name. */
+  kinds: "arrow" | "cup" | "words";
 }): Drawing {
   const all = [...items], lines: Sample[] = [];
   for (const join of joins) {
@@ -101,7 +101,12 @@ export function arranged({ items, joins }: SampleDrawing, { opened, kinds }: {
     } else if (join.folded && opened.has(join.folded.id)) {
       all.push(join.folded);
       lines.push({ from: join.folded.id, to: join.from, is: "link" }, { from: join.folded.id, to: join.to, is: "link" });
-    } else lines.push(join);
+    } else lines.push(join.is === "is a kind of" && kinds === "cup" ? { ...join, head: "subset" } : join);
+  }
+  // The pair of it: "is one of", a thing and its concept. KI never puts the two on one canvas, so it is only drawn here.
+  if (kinds === "cup" && all.some((item) => item.id === "k1")) {
+    all.push({ id: "i1", is: "thing", name: "thing", at: [-20, 495] }, { id: "i2", is: "concept", name: "concept", at: [170, 495] });
+    lines.push({ from: "i1", to: "i2", is: "link", head: "member" });
   }
   return { items: all, joins: lines.map((line) => ({ id: `${line.from}:${line.to}`, ...line })) };
 }

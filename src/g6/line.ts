@@ -88,9 +88,16 @@ export type FilamentFan = {
 type Vec = [number, number];
 
 /** A head at the end of a line, its tip at the rim it points to. */
-export function headPath(kind: "hollow" | "open", from: Vec, tip: Vec): PathArray {
-  const { length, width } = LINE.head[kind], reach = Math.hypot(tip[0] - from[0], tip[1] - from[1]) || 1;
+export function headPath(kind: "hollow" | "open" | "subset" | "member", from: Vec, tip: Vec): PathArray {
+  const cup = kind === "subset" || kind === "member";
+  const { length, width } = LINE.head[kind === "hollow" || kind === "open" ? kind : "cup"], reach = Math.hypot(tip[0] - from[0], tip[1] - from[1]) || 1;
   const ux = (tip[0] - from[0]) / reach, uy = (tip[1] - from[1]) / reach;
+  if (cup) {
+    // Two arms and a round back: the line arrives at the back, and the open side faces the mark.
+    const r = width / 2, at = (along: number, across: number) => [tip[0] - ux * along - uy * across, tip[1] - uy * along + ux * across];
+    const { gap } = LINE.head.cup, turn = gap + length - r;
+    return [["M", ...at(gap, r)], ["L", ...at(turn, r)], ["A", r, r, 0, 0, 1, ...at(turn, -r)], ["L", ...at(gap, -r)]] as unknown as PathArray;
+  }
   const back: Vec = [tip[0] - ux * length, tip[1] - uy * length];
   return [["M", back[0] - uy * width / 2, back[1] + ux * width / 2], ["L", tip[0], tip[1]],
     ["L", back[0] + uy * width / 2, back[1] - ux * width / 2], ...(kind === "hollow" ? [["Z"]] : [])] as unknown as PathArray;
@@ -454,8 +461,8 @@ class Filament extends Line {
     // A lone move-to draws nothing — not even the dot a zero-length line with
     // a round cap would leave behind.
     if (!ends) return [["M", 0, 0]] as PathArray;
-    const [source, target] = ends;
-    const points = this.vertices(attributes);
+    const points = this.vertices(attributes), source = ends[0];
+    const target = this.stopped(points ? points.elbow : ends[0], points ? points.tgt : ends[1], attributes);
     if (!points) {
       return [
         ["M", source[0], source[1]],
@@ -465,8 +472,15 @@ class Filament extends Line {
     return [
       ["M", points.src[0], points.src[1]],
       ["L", points.elbow[0], points.elbow[1]],
-      ["L", points.tgt[0], points.tgt[1]],
+      ["L", target[0], target[1]],
     ];
+  }
+
+  /** Where the stroke ends: at the mark, or at the back of a cup, or level with its arms. */
+  private stopped(from: Vec, tip: Vec, attributes: Required<BaseEdgeStyleProps>): Vec {
+    const { head } = attributes as { head?: string }, { gap, length } = LINE.head.cup;
+    const short = head === "subset" ? gap + length : head === "member" ? gap : 0, reach = Math.hypot(tip[0] - from[0], tip[1] - from[1]);
+    return short && reach > short ? mixPoint(tip, from, short / reach) : tip;
   }
 
   protected getKeyStyle(attributes: Required<BaseEdgeStyleProps>) {
@@ -523,12 +537,12 @@ class Filament extends Line {
    * line, so the hollow one is empty: its middle is the field, not the stroke.
    */
   private drawHead(attributes: Required<BaseEdgeStyleProps>, container: Group) {
-    const { head, headFill } = attributes as { head?: "hollow" | "open"; headFill?: string };
+    const { head, headFill } = attributes as { head?: "hollow" | "open" | "subset" | "member"; headFill?: string };
     const ends = head ? this.endpoints(attributes) : null;
     if (!head || !ends) return;
     const bent = this.vertices(attributes), { stroke } = this.getKeyStyle(attributes) as { stroke?: string };
     this.upsert("head", GPath, { d: headPath(head, bent ? bent.elbow : ends[0], bent ? bent.tgt : ends[1]), stroke,
-      lineWidth: head === "hollow" ? MARK.edge : LINE.width, lineJoin: "miter" as const, lineCap: "round" as const,
+      lineWidth: head === "open" ? LINE.width : MARK.edge, lineJoin: "miter" as const, lineCap: "round" as const,
       fill: head === "hollow" ? headFill : "none", pointerEvents: "none" as const }, container);
   }
 

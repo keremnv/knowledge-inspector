@@ -97,8 +97,12 @@ test("a large ontology on its own opens on its core, says once that it has no da
     await expect.poll(() => marks(page)).toEqual(["Company", "DevelopmentWellbore", "Discovery", "ExplorationWellbore", "Field", "ProductionLicence", "PtlTuFacility", "Wellbore"]);
     await expect(reader(page)).toContainText("This is an ontology on its own");
     await expect(page.locator("main")).not.toContainText("not connected");
-    // One root, open, down to where a level would be too long to take in.
-    await expect(row(page, "Thing")).toContainText("341 kinds");
+    // OWL's "anything at all" is over everything and says nothing: the tree begins under it, and what it held is said of the ontology.
+    await expect(row(page, "Thing")).toHaveCount(0);
+    await expect(catalogue(page)).toContainText("341 concepts");
+    await expect(reader(page).getByRole("region", { name: "properties of nothing in particular" })).toContainText("32 more");
+    // Open down to where a level would be too long to take in.
+    await expect(row(page, "Entity")).toContainText("323 kinds");
     await expect(row(page, "Continuant")).toBeVisible();
     await expect(row(page, "Wellbore")).toHaveCount(0);
     await catalogue(page).getByLabel("search definitions").fill("wellbore");

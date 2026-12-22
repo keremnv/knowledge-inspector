@@ -9,7 +9,7 @@ import { beadNameStation, lineNameStation, NAME_STEP, type LineNameStation } fro
 import { lightMark, rimOf, sceneLineName, sceneMark, sceneStroke, type Matter, type Scene, type SceneMark } from "../canvas/scene";
 import type { OwnEdge } from "../canvas/SelectionRing";
 import { lineNameWidth, nameLines, noteFits } from "../canvas/text";
-import { lineLook, markLook, type LineMeaning, type MarkMeaning, type SquareFace } from "../design/language";
+import { lineLook, markLook, type LineHead, type LineMeaning, type MarkMeaning, type SquareFace } from "../design/language";
 import { lift } from "../design/light";
 import { LINE_NAME, MARK } from "../design/sizes";
 
@@ -28,6 +28,8 @@ export type Join = {
   id: string; from: string; to: string; is: LineMeaning; name?: string;
   /** It stands for links that go both ways, so neither end is where it goes. */
   bothWays?: boolean;
+  /** Another head than its meaning has, for one on trial. */
+  head?: LineHead;
   /** The item folded onto this line. */
   folded?: Omit<Item, "at">;
 };
@@ -93,7 +95,7 @@ export function drawScene({ items, joins }: Drawing, { positions: now, hovered, 
     const beside = together.get(pair(join)) ?? [id], place = beside.indexOf(id), 
       // One side for all of them, whichever way each goes, or two that go opposite ways would be moved onto each other.
       aside = (place - (beside.length - 1) / 2) * ASIDE * (from < to ? 1 : -1);
-    const look = lineLook(join.is);
+    const look = { ...lineLook(join.is), ...(join.head ? { head: join.head } : {}) };
     scene.lines.push({ ...sceneStroke(strokeId(id), from, to, join.bothWays ? { ...look, head: null } : look, matter,
       folded ? markLook(folded.is, { recorded: folded.recorded }) : null), aside });
     const text = folded?.name ?? join.name ?? "";
