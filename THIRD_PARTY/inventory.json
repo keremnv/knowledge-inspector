@@ -234,20 +234,6 @@
       "status": "license text copied"
     },
     {
-      "package": "@fontsource/ibm-plex-mono",
-      "installed_version": "5.2.7",
-      "declared_license": "OFL-1.1",
-      "usage": {
-        "root": true,
-        "vendor": false,
-        "assets": true
-      },
-      "notice_files": [
-        "_fontsource_ibm-plex-mono-5.2.7-LICENSE.txt"
-      ],
-      "status": "license text copied"
-    },
-    {
       "package": "@fontsource/jost",
       "installed_version": "5.3.0",
       "declared_license": "OFL-1.1",
@@ -262,32 +248,19 @@
       "status": "license text copied"
     },
     {
-      "package": "@fontsource/space-mono",
-      "installed_version": "5.3.0",
-      "declared_license": "OFL-1.1",
-      "usage": {
-        "root": true,
-        "vendor": false,
-        "assets": true
-      },
-      "notice_files": [
-        "_fontsource_space-mono-5.3.0-LICENSE.txt"
-      ],
-      "status": "license text copied"
-    },
-    {
       "package": "@radix-ui/colors",
       "installed_version": "3.0.0",
       "declared_license": "MIT",
       "usage": {
-        "root": true,
+        "root": false,
         "vendor": false,
-        "assets": false
+        "assets": false,
+        "copied_values": "src/design/greys.ts"
       },
       "notice_files": [
         "_radix-ui_colors-3.0.0-LICENSE.txt"
       ],
-      "status": "license text copied"
+      "status": "three scales copied into src/design/greys.ts; license text copied"
     },
     {
       "package": "bubblesets-js",
