@@ -1,25 +1,14 @@
 /**
- * The field's renderer — what every canvas of placed marks shares.
- *
- * World's field draws referents and the assertions joining them; the
- * captured-source field draws verified source records. What a mark *means*
- * differs completely, and none of it crosses this module. What does not differ
- * is how a placed mark is held, dragged, dropped, restacked, named, lit for
- * visibility, framed and reconciled with the renderer — and that is all this
- * is: G6 lifecycle, authored frames keyed by renderer element ids, positions
- * read back, depth, camera intent and pointer events. Each consumer builds its
- * own frames and translates element ids back into its own typed subjects.
- *
- * Moved out of `WorldCanvas` rather than rewritten, when the source field
- * became the second consumer: the comments travel with the code they explain,
- * and World passes its own extras — bond labels, the fan, chip furniture —
- * through the hooks below rather than this module learning about them.
+ * How a placed mark is held, dragged, dropped, restacked, named and brought
+ * level with the renderer: the graph and its behaviours, the lane every frame
+ * goes through, positions read back, and pointer events. What a mark stands
+ * for never reaches here; `index.ts` puts these together.
  */
 
 import { Graph } from "@antv/g6";
-import { keepRendererOutOfTabOrder } from "./rendererFocus";
-import { PAINT_LAYER_MARK } from "./marks";
-import { paintDepths, restackTop } from "./fieldDepth";
+import { keepRendererOutOfTabOrder } from "./tabOrder";
+import { PAINT_LAYER_MARK } from "../canvas/fieldLayers";
+import { paintDepths, restackTop } from "../canvas/fieldDepth";
 import {
   convergeStrandedToFrame,
   writeWithoutRedraw,
@@ -29,29 +18,29 @@ import {
   transitionCanvasData,
   type CanvasData,
   type CanvasDatum,
-} from "./canvasMotion";
-import { cancelPan, type CameraInsets } from "./canvasFocus";
-import type { CameraRecorder } from "./cameraMemory";
+} from "./lifecycle";
+import type { CameraInsets } from "../canvas/framing";
+import { cancelPan } from "./camera";
+import type { CameraRecorder } from "./cameraRecorder";
+import { paintedMarkBox, paintedNameBox } from "./nameStrength";
 import {
-  paintedLabelBox,
-  paintedMarkBox,
   resolveVisibility,
   VISIBILITY_STRENGTHS_ON,
   type VisibilityBox,
   type VisibilityOccluder,
   type VisibilityRank,
-} from "./visibility";
+} from "../canvas/visibility";
 import {
   transitionContact,
   type ContactEvent,
   type ContactState,
-} from "./canvasInteraction";
+} from "../canvas/canvasInteraction";
 import {
   scaleMotionPlan,
   type MotionPlan,
   type MotionPlans,
-} from "../styles/motion";
-import { g6KeyframeMotion } from "../styles/motionG6";
+} from "../design/motion";
+import { g6KeyframeMotion } from "./motion";
 
 type Ref<T> = { current: T };
 type Point = { x: number; y: number };
@@ -78,8 +67,7 @@ export type MaterialTuning = {
    * The lab trial is adjudicated: on, on both surfaces. A disc that does not
    * yield under a press reads as a picture of a disc, and the deformation is
    * the cheapest way this canvas says a mark is a thing rather than a label.
-   * Still a switch, because the lab is where it was decided and has to be able
-   * to show the other answer.
+   * Still a switch: see `MATERIAL_DEFAULTS`.
    */
   contact: boolean;
   /** Resting diameter retained while pointer load is applied. */
@@ -89,34 +77,10 @@ export type MaterialTuning = {
 export const MATERIAL_DEFAULTS: MaterialTuning = {
   // Temporarily off: no press compression on nodes or their labels. The
   // mechanics stay (`animateContact`, `pressScale`) so this comes back by
-  // flipping this to `true`; the lab can still opt a surface back in.
+  // flipping this to `true`.
   contact: false,
   pressScale: 0.96,
 };
-
-/** Press and drag are node-local; edges and labels stay at rest until release. */
-export function contactOwnsPointer(phase: ContactState["phase"]) {
-  return phase === "pressed" || phase === "dragging";
-}
-
-/**
- * Which contact phases hold the lane, and why `releasing` is not one of them.
- *
- * A pointer that is down owns the field: `pressed` and `dragging` are both
- * cases where the person is still authoring, and a global redraw underneath
- * them would answer a question they have not finished asking.
- *
- * `releasing` is the opposite. The pointer is already up, the click has
- * already committed, and what is still running is one body relaxing a load
- * on its own two shapes — a transform G6 leaves alone across `setData`, so
- * nothing about a redraw disturbs it. Holding the lane through it made the
- * observer's aperture wait out the body's viscoelastic return, which are two
- * different causes with no reason to be serialized: the person acted once
- * and should see one answer, not the slower of two.
- */
-export function contactHoldsLane(phase: ContactState["phase"]) {
-  return phase === "pressed" || phase === "dragging";
-}
 
 /** Centre a restored field once, after the renderer has its real host size. */
 async function centreStandingField(
@@ -162,8 +126,8 @@ export function createFieldGraph(
     padding: 60,
     // Transparent on purpose. G6's `setOptions({ background })` stores the
     // colour but never paints it, so an opaque field set at mount stuck
-    // through every theme flip. The live field is `--matter-canvas` on the
-    // stage, the same path the product canvas uses.
+    // through every theme flip. The live field is `--canvas` on the
+    // stage behind it.
     background: "transparent",
     // No `selected` element state. Selection is drawn over the canvas by the
     // ants, so the renderer is not also asked to thicken a line or lay a
@@ -243,7 +207,7 @@ export function settleFieldLabels(
   graph: Graph,
   frame: CanvasData | null,
   remembered: Map<string, { strength: number; base: number }>,
-  rankOf: (elementId: string, labelFontFamily: unknown) => VisibilityRank,
+  rankOf: (elementId: string) => VisibilityRank,
   plans: MotionPlans,
   dragging: boolean,
 ) {
@@ -289,10 +253,10 @@ export function settleFieldLabels(
       if (typeof style.labelText !== "string" || !style.labelText) continue;
       const shown = (style.labelOpacity as number | undefined) ?? 1;
       if (!(shown > 0)) continue;
-      const box = paintedLabelBox(graph, datum.id);
+      const box = paintedNameBox(graph, datum.id);
       if (!box) continue;
       boxes.push({ id: datum.id, ...box });
-      ranks.set(datum.id, rankOf(datum.id, style.labelFontFamily));
+      ranks.set(datum.id, rankOf(datum.id));
       const z = node ? markDepth(datum) : style.zIndex;
       if (typeof z === "number") depths.set(datum.id, z);
     }
@@ -724,7 +688,7 @@ export function createFieldContact(
     const element = elementOf(id);
     const key = element?.getShape("key");
     const label = element?.getShape("label");
-    // The disc's opaque ground (`disc.ts`) is part of its body: it presses with it.
+    // The disc's opaque ground (`mark.ts`) is part of its body: it presses with it.
     const ground = element?.getShape("ground");
     if (!key) return Promise.resolve();
 
@@ -900,7 +864,7 @@ export type FieldPointerOptions = {
   restate: (id: string) => void;
   queue: () => void;
   settleLabels: (graph: Graph) => void;
-  /** World's extras: the fan comes down under a press and back on release. */
+  /** The fan comes down under a press and back on release. */
   press?: (id: string, rightButton: boolean) => void;
   dropped?: (id: string | null, moved: boolean) => void;
   cancelled?: () => void;
@@ -1234,7 +1198,7 @@ export function bindFieldPointer(
     scheduleLabels();
   });
   // Every camera move settles here; the recorder keeps only the settled,
-  // person-moved camera — see `cameraMemory`.
+  // person-moved camera — see `cameraRecorder.ts`.
   graph.on("aftertransform", () => options.recorder()?.capture(graph));
 
   // G6 owns picking, but release belongs to the pointer even when it leaves

@@ -7,7 +7,7 @@
  * the rest into Source's own sheets is still to do (roadmap item 10).
  */
 import "./overlayChrome";
-import "../styles/selectionAnts.css";
+import "../canvas/selectionRing.css";
 import "./tableChrome";
 import "./Overlay";
 import "./ReaderChrome";

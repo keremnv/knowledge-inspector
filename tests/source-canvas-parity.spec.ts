@@ -26,7 +26,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
               const node = initial.nodes.find((n: any) => n.id === driver.recordId)!;
               expect(node.style.labelText).toBe('Evil Walks');
               expect(node.type).toBe('ki-disc');
-              // A disc is opaque matter (disc.ts): its fill rests below full, so it stands on a
+              // A disc is opaque matter (g6/mark.ts): its fill rests below full, so it stands on a
               // ground of the field's own colour, the same size, that nothing beneath shows through.
               expect(await page.evaluate((id) => {
                 const element = (window as any).__sourceFieldGraph.context.element.getElement(id);
@@ -34,14 +34,15 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
                 return ground && { fill: ground.fill, fillOpacity: ground.fillOpacity, r: ground.r === key.r, under: element.children.indexOf(element.getShape('ground')) < element.children.indexOf(element.getShape('key')) };
               }, driver.recordId)).toEqual({ fill: node.style.groundFill, fillOpacity: 1, r: true, under: true });
               glyphs.push(Object.fromEntries(glyphKeys.map((key) => [key, node.style[key]])));
-              // Compare the real Source output to the real factory, not a token mock.
+              // Compare the drawn mark to what its scene says, not a token mock.
               expect(await page.evaluate(async ({ id, keys, context }) => {
-                const marksPath = '/src/canvas/marks.ts', dnaPath = '/src/styles/graphDna.ts';
-                const { discNode, MARK_DEFAULTS, paintOf } = await import(marksPath);
-                const { GRAPH_DNA_THEME } = await import(dnaPath);
+                const at = (path: string) => import(/* @vite-ignore */ path);
+                const [{ sceneMark }, { toG6 }, { markLook }, { ROOMS }] = await Promise.all(
+                  ['/src/canvas/scene.ts', '/src/g6/toG6.ts', '/src/design/language.ts', '/src/design/roles.ts'].map(at));
                 const graph = (window as any).__sourceFieldGraph;
                 const n = graph.getNodeData(id), dark = document.querySelector('.product-shell')!.classList.contains('is-dark');
-                const expected = discNode(id, n.style.x, n.style.y, n.style.labelText, paintOf(GRAPH_DNA_THEME[dark ? 'dark' : 'light'], dark), MARK_DEFAULTS, true);
+                const mark = sceneMark(id, { x: n.style.x, y: n.style.y }, n.style.labelText, markLook('row', true), ROOMS[dark ? 'dark' : 'light']);
+                const expected = toG6({ marks: [mark], lines: [] }).nodes[0];
                 return keys.filter((key: string) => JSON.stringify(n.style[key]) !== JSON.stringify(expected.style[key]));
               }, { id: driver.recordId, keys: glyphKeys, context: driver.context })).toEqual([]);
               const handle = await page.evaluateHandle((context) => (window as any).__sourceFieldGraph, driver.context);
@@ -50,7 +51,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
               expect(connected.nodes.find((n: any) => n.id === driver.recordId).at).toEqual(node.at);
               expect(connected.edges.every((e: any) => e.type === 'world-filament')).toBe(true);
               expect(connected.edges.filter((e: any) => e.style.lineWidth > 0)).toHaveLength(1);
-              // A stroke is a shade, not a film (filaments.ts `strokeShade`): stated as ink at a strength,
+              // A stroke is a shade, not a film (g6/line.ts `strokeShade`): stated as ink at a strength,
               // drawn as the opaque colour that makes over the field, so overlapping strokes do not darken.
               const stroke = connected.edges.find((e: any) => e.style.lineWidth > 0);
               expect(stroke.style.strokeOpacity).toBeLessThan(1);

@@ -1,9 +1,8 @@
 /* The shell: identity on top, instrument at the bottom, subject in between.
 
-   Chrome colour is NOT declared here. The World shell applies `--canvas`,
-   `--panel`, `--ink`, `--ink-muted` and `--rule` from `GRAPH_DNA_CHROME` on
-   every render, so the graph's palette and the product's chrome are one source.
-   Restating them here as hex is what let the two drift apart before.
+   No colour is declared here: `design/css.ts` writes `--canvas`, `--panel`,
+   `--ink`, `--ink-muted` and `--rule` on the page root, from the same roles the
+   canvas is painted with.
 
    ---------------------------------------------------------------------------
 
@@ -56,10 +55,6 @@
     --ink-muted var(--motion-emit-duration, 280ms)
       var(--motion-emit-curve, ease-out),
     --rule var(--motion-emit-duration, 280ms) var(--motion-emit-curve, ease-out),
-    --matter-surface var(--motion-emit-duration, 280ms)
-      var(--motion-emit-curve, ease-out),
-    --matter-canvas var(--motion-emit-duration, 280ms)
-      var(--motion-emit-curve, ease-out),
     --chrome-inset-left
       var(--chrome-left-duration, var(--motion-absorb-duration, 240ms))
       var(--chrome-left-curve, var(--motion-absorb-curve, ease-in)),

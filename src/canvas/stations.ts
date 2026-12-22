@@ -18,17 +18,7 @@
  * So the resolver takes a filament and its two ends, and reads no further.
  */
 
-/**
- * The end a name measures from. Total: every filament always has one.
- *
- * There is deliberately no "none" here. The absent case is what produced the
- * midpoint — a filament with no end to measure from fell back to a ratio of
- * its own stroke — and it is also wrong on the way out: a name that is fading
- * because you looked away must fade *where it stands*, not slide somewhere
- * else while it goes. A filament nobody is looking at keeps the last station
- * it had, which costs nothing, because nobody is looking at it.
- */
-export type Station = "source" | "target";
+import type { LineEnd } from "./lineNames";
 
 export type StationSubjects = {
   /** The mark under the pointer, if any. Ungated by press: see `holdsUnderLoad`. */
@@ -40,7 +30,7 @@ export type StationSubjects = {
 /**
  * What each filament last measured from, keyed by the assertion it draws.
  *
- * Only one clause reads it — see `bondStation` — and it exists because G6
+ * Only one clause reads it — see `bondStation` — and it exists because the renderer
  * retargets hover from a disc to the plate as the pointer crosses onto a name.
  * Pointing at a name must not restation the name.
  *
@@ -48,7 +38,7 @@ export type StationSubjects = {
  * moment the pointer moved to unrelated matter, and then spoke for filaments
  * it had never been about.
  */
-export type StationMemory = Map<string, "source" | "target">;
+export type StationMemory = Map<string, LineEnd>;
 
 /**
  * Whether the pointer is on this filament's own name, or a sibling's.
@@ -59,14 +49,14 @@ export type StationMemory = Map<string, "source" | "target">;
  */
 function pointingAtOwnName(
   hovered: string,
-  bond: { source: string; target: string },
-  siblingsOf: (assertionId: string) => { source: string; target: string } | null,
+  bond: { from: string; to: string },
+  siblingsOf: (assertionId: string) => { from: string; to: string } | null,
 ): boolean {
   const at = siblingsOf(hovered);
   if (!at) return false;
   return (
-    (at.source === bond.source && at.target === bond.target) ||
-    (at.source === bond.target && at.target === bond.source)
+    (at.from === bond.from && at.to === bond.to) ||
+    (at.from === bond.to && at.to === bond.from)
   );
 }
 
@@ -82,34 +72,34 @@ function pointingAtOwnName(
  * and read on none of them. Only the pointing-at-the-name clause reads it.
  */
 export function bondStation(
-  bond: { source: string; target: string },
+  bond: { from: string; to: string },
   subjects: StationSubjects,
   memory: StationMemory,
   key: string,
-  siblingsOf: (assertionId: string) => { source: string; target: string } | null,
-  fallback: Station,
-): Station {
-  const settle = (end: Station): Station => {
+  siblingsOf: (assertionId: string) => { from: string; to: string } | null,
+  fallback: LineEnd,
+): LineEnd {
+  const settle = (end: LineEnd): LineEnd => {
     memory.set(key, end);
     return end;
   };
   const { hovered, selected } = subjects;
   if (hovered !== null) {
-    if (hovered === bond.source) return settle("source");
-    if (hovered === bond.target) return settle("target");
+    if (hovered === bond.from) return settle("from");
+    if (hovered === bond.to) return settle("to");
     if (pointingAtOwnName(hovered, bond, siblingsOf)) {
       // Held, not resolved: the pointer is on the name, and a name does not
       // move because you looked at it. Selection still answers if this
       // filament has never been stationed.
       const held = memory.get(key);
       if (held) return held;
-      if (selected === bond.source) return settle("source");
-      if (selected === bond.target) return settle("target");
+      if (selected === bond.from) return settle("from");
+      if (selected === bond.to) return settle("to");
       return settle(fallback);
     }
   }
-  if (selected === bond.source) return settle("source");
-  if (selected === bond.target) return settle("target");
+  if (selected === bond.from) return settle("from");
+  if (selected === bond.to) return settle("to");
   // Nobody is looking at either end, so this name is not shown. Hold where it
   // stood rather than resolve somewhere new — a name on its way out must not
   // travel while it fades. No `settle`: nothing acted, so nothing is recorded.

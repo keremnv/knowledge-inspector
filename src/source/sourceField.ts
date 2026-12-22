@@ -1,6 +1,7 @@
 import type { SourceCell, SourceRecord, SourceFKObservation } from "../api/source";
 import { restackDepths } from "../canvas/fieldDepth";
-import { DISC_BODY, ringSlot, type Point } from "../canvas/fieldPlacement";
+import { MARK_ROOM } from "../design/sizes";
+import { ringSlot, type Point } from "../canvas/fieldPlacement";
 import { sourceValueText } from "./sourceValueText";
 
 /** One verified source record on the field. It stands on its own: no displayed
@@ -92,7 +93,7 @@ export function placeSourceRecord(
   const elementId = `record-${field.sequence}`;
   const positions = new Map(field.positions);
   const at = positions.size
-    ? ringSlot(positions, () => DISC_BODY, anchor ?? { x: 0, y: 0 }, field.records.length, 0)
+    ? ringSlot(positions, () => MARK_ROOM, anchor ?? { x: 0, y: 0 }, field.records.length, 0)
     : { x: 0, y: 0 };
   positions.set(elementId, at);
   return {
@@ -142,7 +143,7 @@ export function placeSourceRecords(
     if (standing) { elementIds.push(standing); continue; }
     const elementId = `record-${sequence++}`;
     positions.set(elementId, positions.size
-      ? ringSlot(positions, () => DISC_BODY, anchor ?? { x: 0, y: 0 }, placedRecords.length, 0)
+      ? ringSlot(positions, () => MARK_ROOM, anchor ?? { x: 0, y: 0 }, placedRecords.length, 0)
       : { x: 0, y: 0 });
     placedRecords.push({ elementId, recordId: record.record_id, table: record.grounding.table,
       key: record.grounding.key.map((cell) => ({ ...cell })) });

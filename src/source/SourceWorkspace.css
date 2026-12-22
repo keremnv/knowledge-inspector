@@ -167,7 +167,7 @@
 .source-outcome p { margin: 2px 0; }
 .source-restore { position: absolute; left: 50%; top: calc(var(--top-chrome, 48px) + 8px); transform: translateX(-50%); margin: 0; padding: 4px 10px; font-size: var(--type-label); color: var(--ink-muted); background: var(--panel); border: 1px solid var(--rule); pointer-events: none; z-index: 2; }
 
-/* A line's hidden part across a disc it does not join (SourcePassThrough):
+/* A line's hidden part across a disc it does not join (canvas/PassThrough.tsx):
    in the disc's label colour, faint at rest, plain while that connection is
    selected. Below the selection ants, above the canvas. */
 .source-pass {

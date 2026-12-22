@@ -3,7 +3,7 @@
    The dock owns the edge, the width and the rule. Neighbours first, then
    the name and the body. `--canvas`, not `--panel`.
 
-   Type comes from `styles/type.ts` — see `--reader-size` below. The node's
+   Type comes from `design/type.ts` — see `--reader-size` below. The node's
    name is that size at 600, and markdown headings do not outrank it: weight
    only. */
 

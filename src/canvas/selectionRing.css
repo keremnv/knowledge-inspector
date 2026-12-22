@@ -33,12 +33,6 @@
     infinite;
 }
 
-/* In hand, and at rest with the march switched off in the DNA. */
-.ants__mark.is-held,
-.ants__mark.is-still {
-  animation: none;
-}
-
 @keyframes ants-march {
   to {
     stroke-dashoffset: -100;

@@ -1,10 +1,10 @@
 /**
  * A disc is opaque matter.
  *
- * A disc rests below full strength (`nodeAlbedo`) so the light law has
+ * A disc rests below full strength (`MARK.strength`) so the light law has
  * somewhere to take it, and that strength is its fill's opacity. Drawn
  * alone, that made every disc tinted glass: strokes beneath it showed
- * through as darker lines, while `SourcePassThrough` drew the same crossing
+ * through as darker lines, while `PassThrough` drew the same crossing
  * again in the label colour, broken round the name — two accounts of one
  * line, and the dark one stood in the gap left for the name (2026-12-15,
  * the 66-mark walk).

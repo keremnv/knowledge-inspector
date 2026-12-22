@@ -1,0 +1,71 @@
+/**
+ * What each grey is for, in each room. Layer 2 of the design: it reads the
+ * greys and nothing else, and everything that paints reads this.
+ *
+ * Three rooms. `light` and `dark` are the person's choice. `definitions` is
+ * black in both: it says which level one is on, not which appearance was
+ * chosen (DECISIONS.md, 2026-12-22). It is grey where `dark` is slate, and
+ * black where `dark` is not, so opening it never looks like dimming the lights.
+ *
+ * Monochrome on purpose. Shape, fill and pattern carry meaning
+ * (`language.ts`); a colour would have to earn one.
+ */
+import { BLACK, GREYS } from "./greys";
+
+export type Appearance = "light" | "dark";
+export type Room = Appearance | "definitions";
+
+export type Roles = {
+  /** The canvas, and the Reader that stands on it. */
+  field: string;
+  /** Tables and other panels. */
+  panel: string;
+  /** Words. */
+  ink: string;
+  /** Words that are not the point: labels, counts, what a control says at rest. */
+  muted: string;
+  /** Hairlines. */
+  rule: string;
+  /** A mark's body, a line, and the name of a line. */
+  mark: string;
+  /** A name inside a solid mark. */
+  onMark: string;
+};
+
+const { gray, slateDark, grayDark } = GREYS;
+
+export const ROOMS: Record<Room, Roles> = {
+  light: {
+    // Step 2, not step 3. A mark that reflects light has to rest below full
+    // strength, and what it rests *against* sets how much of that reading
+    // survives: on a step 3 ground a disc at 0.78 and the same disc at 0.84
+    // were four levels apart, which is nothing. A lighter field is not a
+    // lighter look: it is the room the light law needs to be seen at all.
+    field: gray[2],
+    panel: gray[3],
+    ink: gray[12],
+    muted: gray[9],
+    rule: gray[6],
+    mark: gray[12],
+    onMark: gray[2],
+  },
+  dark: {
+    field: slateDark[1],
+    panel: slateDark[2],
+    ink: slateDark[12],
+    muted: slateDark[9],
+    rule: slateDark[6],
+    mark: slateDark[11],
+    onMark: slateDark[1],
+  },
+  definitions: {
+    // Off the scale, so it cannot share a colour with the dark room's field.
+    field: BLACK,
+    panel: BLACK,
+    ink: grayDark[12],
+    muted: grayDark[10],
+    rule: grayDark[4],
+    mark: grayDark[12],
+    onMark: grayDark[1],
+  },
+};

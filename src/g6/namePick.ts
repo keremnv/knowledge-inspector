@@ -21,6 +21,7 @@
  */
 
 import type { Graph } from "@antv/g6";
+import { drawnElement } from "./view";
 
 type Bounds = {
   min: [number, number, number];
@@ -62,7 +63,7 @@ function pointInBounds(x: number, y: number, bounds: Bounds, zoom: number) {
  * already sitting a few pixels away, and making it a target would mean two
  * ways to select one thing and one of them arriving by accident.
  */
-export function labelUnderPointer(
+export function nameUnderPointer(
   graph: Graph,
   clientX: number,
   clientY: number,
@@ -78,14 +79,7 @@ export function labelUnderPointer(
     // claim that something is there.
     const style = graph.getElementRenderStyle(id);
     if (Number(style.labelOpacity ?? 0) < 0.5) continue;
-    const element = (
-      graph as unknown as {
-        context?: { element?: { getElement: (id: string) => unknown } };
-      }
-    ).context?.element?.getElement(id);
-    if (!element || typeof element !== "object") continue;
-    const label = (element as { shapeMap?: { label?: { getRenderBounds: () => Bounds } } })
-      .shapeMap?.label;
+    const label = drawnElement<{ shapeMap?: { label?: { getRenderBounds: () => Bounds } } }>(graph, id)?.shapeMap?.label;
     if (!label) continue;
     const bounds = label.getRenderBounds();
     if (pointInBounds(x, y, bounds, zoom)) return id;
@@ -94,7 +88,7 @@ export function labelUnderPointer(
 }
 
 /** The canonical host-level press/release guard, with subject-owned actions. */
-export function bindLabelPicking(graph: Graph, host: HTMLElement, options: {
+export function bindNamePicking(graph: Graph, host: HTMLElement, options: {
   dragging: () => boolean;
   reachable: (id: string) => boolean;
   pick: (id: string, button: number) => void;
@@ -102,14 +96,14 @@ export function bindLabelPicking(graph: Graph, host: HTMLElement, options: {
   let pressed = false;
   const down = (event: PointerEvent) => {
     if (options.dragging()) return;
-    const hit = labelUnderPointer(graph, event.clientX, event.clientY, options.reachable);
+    const hit = nameUnderPointer(graph, event.clientX, event.clientY, options.reachable);
     pressed = Boolean(hit);
     if (!hit) return;
     event.stopPropagation(); event.preventDefault();
     options.pick(hit, event.button);
   };
   const click = (event: MouseEvent) => {
-    if (!labelUnderPointer(graph, event.clientX, event.clientY, options.reachable)) return;
+    if (!nameUnderPointer(graph, event.clientX, event.clientY, options.reachable)) return;
     event.stopPropagation(); event.preventDefault();
   };
   host.addEventListener("pointerdown", down, true);

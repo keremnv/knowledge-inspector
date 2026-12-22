@@ -10,7 +10,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { SourceCell } from "../api/source";
-import { still } from "../styles/motion";
+import { still } from "../design/motion";
 import { usePresence } from "../styles/usePresence";
 import type { SourceShow } from "./SourceFieldControls";
 import { findOnCanvas, type CanvasFindItem } from "./sourceCanvasFind";

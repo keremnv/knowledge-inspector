@@ -1,5 +1,5 @@
 /**
- * Element lifecycle for World canvases.
+ * How a mark or line comes onto the canvas, changes on it, and leaves.
  *
  * A mark enters from a 4% nucleation pin at its authored position and leaves
  * by being absorbed back into it. Edges have no centre to scale around, so
@@ -19,11 +19,12 @@ import {
   NODE_COLLAPSE_PLAN,
   staggerWaves,
   type MotionPlan,
-} from "../styles/motion";
-import { g6KeyframeMotion } from "../styles/motionG6";
+} from "../design/motion";
+import { easingOf, g6KeyframeMotion } from "./motion";
 
 export type CanvasDatum = {
   id: string;
+  type?: string;
   source?: string;
   target?: string;
   style?: Record<string, unknown>;
@@ -110,7 +111,7 @@ function edgeOpacity(edge: CanvasDatum, opacity: number): CanvasDatum {
 function planOptions(plan: MotionPlan) {
   return {
     duration: plan.durationMs,
-    easing: plan.easing.g6,
+    easing: easingOf(plan),
   };
 }
 

@@ -1,10 +1,9 @@
 /**
- * The product's renderer-independent motion kernel.
+ * Motion: five intents, one physical field, and the plan each one gives.
  *
- * Renderers do not own the motion language. G6, DOM, SVG, and any future
- * canvas implementation consume the same MotionPlan: intent, physical field,
- * duration, easing, and normalized sampler. Adapters only translate that plan
- * into a renderer's animation API.
+ * No renderer is named here. Panels, overlays and the canvas take the same
+ * MotionPlan (intent, duration, curve and a sampler), and each adapter says it
+ * in its own animation API: `css.ts` for stylesheets, `g6/motion.ts` for G6.
  */
 
 export type MotionIntent =
@@ -17,8 +16,6 @@ export type MotionIntent =
 export type MotionCurve = {
   /** Browser-native representation. Exact for the constant-acceleration laws. */
   css: string;
-  /** AntV G's native easing name when it has an exact/physical equivalent. */
-  g6: string;
   sample: (progress: number) => number;
 };
 
@@ -114,7 +111,6 @@ export function cubicBezier(
 
   return {
     css: `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})`,
-    g6: `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})`,
     sample(progress: number) {
       const target = Math.max(0, Math.min(1, progress));
       let t = target;
@@ -137,7 +133,6 @@ export function cubicBezier(
  */
 export const ABSORB_CURVE: MotionCurve = {
   css: "cubic-bezier(0.333333, 0, 0.666667, 0.333333)",
-  g6: "in-quad",
   sample: (progress) => {
     const u = Math.max(0, Math.min(1, progress));
     return u * u;
@@ -150,7 +145,6 @@ export const ABSORB_CURVE: MotionCurve = {
  */
 export const EMIT_CURVE: MotionCurve = {
   css: "cubic-bezier(0.333333, 0.666667, 0.666667, 1)",
-  g6: "out-quad",
   sample: (progress) => {
     const u = Math.max(0, Math.min(1, progress));
     return 2 * u - u * u;
@@ -161,8 +155,8 @@ export const EMIT_CURVE: MotionCurve = {
  * Unit damped oscillator around equilibrium.
  *
  * This is an analytic under-damped spring, not a hand-shaped overshoot. The
- * renderer may sample it when it needs the exact trajectory; AntV G can run
- * its native spring without a JavaScript frame loop.
+ * renderer may sample it when it needs the exact trajectory, or run a spring of
+ * its own.
  */
 export function dampedOscillator(
   dampingRatio = 0.78,
@@ -176,7 +170,6 @@ export function dampedOscillator(
   return {
     // CSS consumers that cannot sample get the restrained product fallback.
     css: "cubic-bezier(0.2, 0.8, 0.2, 1)",
-    g6: "spring",
     sample(progress: number) {
       const u = Math.max(0, Math.min(1, progress));
       if (u === 0 || u === 1) return u;
@@ -451,23 +444,6 @@ export function motionPoseKeyframes(
       ...(to.opacity === undefined ? {} : { opacity: to.opacity }),
     },
   ];
-}
-
-/** CSS-only consumers receive the same plans; no hand-copied timings/curves. */
-export function motionCssVariables(plans: MotionPlans) {
-  return {
-    "--motion-emit-duration": `${plans.emit.durationMs}ms`,
-    "--motion-emit-curve": plans.emit.easing.css,
-    "--motion-absorb-duration": `${plans.absorb.durationMs}ms`,
-    "--motion-absorb-curve": plans.absorb.easing.css,
-    "--motion-settle-duration": `${plans.settle.durationMs}ms`,
-    "--motion-settle-curve": plans.settle.easing.css,
-    "--motion-hold-duration": `${plans.hold.durationMs}ms`,
-    "--motion-hold-curve": plans.hold.easing.css,
-    "--motion-flow-duration": `${plans.flow.durationMs}ms`,
-    "--motion-flow-curve": plans.flow.easing.css,
-    "--motion-travel": `${plans.emit.field.travel}px`,
-  } as const;
 }
 
 /* ------------------------------------------------------------------ *

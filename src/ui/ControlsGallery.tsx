@@ -5,7 +5,7 @@
  * (/controls#copy). Nothing here reads a source.
  */
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { shellStyle } from "../panels/chrome";
+import { designVariables } from "../design/css";
 import { useBrowserTheme } from "../styles/useBrowserTheme";
 import { usePresence } from "../styles/usePresence";
 import { Button, Chip, Field, Menu, MenuButton, type MenuItem } from "./controls";
@@ -29,7 +29,7 @@ export function ControlsGallery() {
     return () => window.removeEventListener("hashchange", follow);
   }, []);
   const go = (next: View) => { window.location.hash = next === "copy" ? "copy" : ""; setView(next); };
-  return <div data-ui-root className="controls-gallery" style={shellStyle(mode)}>
+  return <div data-ui-root className="controls-gallery" style={designVariables(mode)}>
     <header className="controls-gallery__top">
       <h1>{view === "copy" ? "copy" : "controls"}</h1>
       {view === "controls" && <p>Every panel control, drawn by <code>src/ui/controls.css</code>. Left: on a table panel. Right: on the reader, which is canvas-coloured.</p>}

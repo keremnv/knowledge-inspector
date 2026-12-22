@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { DEFAULT_MOTION_PLANS } from "./motion";
+import { DEFAULT_MOTION_PLANS } from "../design/motion";
 
 /**
  * Leave time for anything that must stay mounted through absorb.

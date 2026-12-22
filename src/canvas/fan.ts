@@ -1,8 +1,8 @@
 /**
  * A selected mark spreads its own strokes so their names can be read.
  *
- * Every bond and spoke a mark carries stations its plate a fixed distance out
- * from that mark's rim — `BOND_LABEL_ALONG_PX`, the same station for all of
+ * Every line a mark carries stations its name a fixed distance out
+ * from that mark's rim — `LINE_NAME.along`, the same station for all of
  * them, because a name must not drift toward the midpoint merely because
  * somebody dragged the other end further away. The consequence is that two
  * neighbours a few degrees apart put two plates in the same place. At rest
@@ -19,7 +19,7 @@
  * rate the station sets, and at the resting station that budget is gone by
  * about five names, whatever order they are put in. So a fan that still has
  * names on top of each other spends the other resource and pushes its stations
- * outward, each stroke capped by its own half-filament. `planSpread` carries
+ * outward, each stroke capped by its own half-filament. `planFan` carries
  * the measurements and the property that costs.
  *
  * Four properties keep it a spread rather than a rearrangement, and all four
@@ -40,31 +40,15 @@
  * which is both expensive and unreadable, so the field snaps back to its
  * chords until the pointer lets go.
  *
- * This is presentation and nothing else. No tuple, position or label station
- * is touched: `filaments.ts` holds each elbow in the renderer, and letting go
- * of the mark puts every stroke back on the line it was always drawn as.
+ * This is presentation and nothing else. No position or station
+ * is touched: the renderer holds each elbow (`g6/fan.ts`), and letting go of
+ * the mark puts every stroke back on the line it was always drawn as. Here is
+ * only the geometry that decides the angles.
  */
 
-import type { Graph } from "@antv/g6";
-import {
-  BOND_LABEL_ALONG_PX,
-  BOND_LABEL_STACK_GAP,
-  chipWidth,
-  rimDistance,
-  roleWidth,
-  type MarkParams,
-  type MarkRim,
-} from "./marks";
-import {
-  clearFilamentFans,
-  updateFilamentFans,
-  type FilamentFanPatch,
-} from "./filaments";
-import type { MotionPlan, MotionPlans } from "../styles/motion";
-import { scaleMotionPlan } from "../styles/motion";
-import { FONT_MONO_FAMILY } from "../styles/typography";
-
-type Point = { x: number; y: number };
+import { LINE_NAME } from "../design/sizes";
+import type { Point } from "./fieldPlacement";
+import { rimDistance, type Rim } from "./lineNames";
 
 /**
  * How far along the fan one plate is allowed to reach.
@@ -88,16 +72,6 @@ const SPREAD_PUSH_STEP = 1.25;
 const SPREAD_PUSH_ROUNDS = 6;
 
 /**
- * How much faster than the spine the fan runs, as a speed.
- *
- * The strokes answer a hold directly, so at spine pace (210ms out, 142ms
- * back) they lag the pointer; at 1.5× they land in ~140ms out and ~95ms
- * back. A speed, not a duration, so the lab slowing the spine slows the fan
- * with it — see `scaleMotionPlan`.
- */
-const SPREAD_PACE = 1.5;
-
-/**
  * Never more than this, whatever the plates ask: past it the fan is a fiction.
  *
  * There is deliberately no matching floor. A floor answers "these two overlap"
@@ -105,7 +79,7 @@ const SPREAD_PACE = 1.5;
  * pair sitting exactly on top of each other, and the fan reads as having an
  * opinion about the neighbourhood rather than a job in it. What two plates
  * need is a measurable quantity; the room they need to be *comfortable* is
- * already in their half-extents as `BOND_LABEL_STACK_GAP`. Asking for exactly
+ * already in their half-extents as `LINE_NAME.stackGap`. Asking for exactly
  * that and no more is what keeps this minimal.
  */
 const SPREAD_MAX_ARC = 0.9;
@@ -452,87 +426,30 @@ function separate(desired: number[], gaps: number[]): number[] {
 }
 
 /* ------------------------------------------------------------------ *
- * Reading the field
+ * The field, as far as a fan needs it
  * ------------------------------------------------------------------ */
 
-function positionOf(graph: Graph, id: string): Point | null {
-  try {
-    const at = graph.getElementPosition(id);
-    if (!at || !Number.isFinite(at[0]) || !Number.isFinite(at[1])) return null;
-    return { x: at[0], y: at[1] };
-  } catch {
-    return null;
-  }
-}
+/** One of the held mark's lines, with the name it carries. */
+export type FanLine = {
+  id: string;
+  /** Whether the held mark is the end it is drawn from. */
+  fromHeld: boolean;
+  other: string;
+  /**
+   * How wide its name is, shown or not: the mark is about to name everything
+   * it touches. Zero for a line with none, which is a real answer: it has
+   * nothing to keep clear of anything, so it takes no part in the spread.
+   */
+  width: number;
+  /** The station its name was drawn at, read back rather than solved again. */
+  along: number;
+};
 
-/**
- * G6 throws for an id it does not hold rather than answering nothing, and a
- * selection routinely names a mark the canvas has not drawn yet — the reader
- * opens on it while the frame carrying it is still in the draw lane. Asking is
- * the check.
- */
-function standingNode(graph: Graph, id: string) {
-  try {
-    return graph.getNodeData(id) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Where a stroke's rim is, which is where its plate is measured from.
- *
- * The same rim `bondLabelLayout` is handed when it stations a resting name.
- * The two have to agree or the fanned plate would sit at a different distance
- * than the resting one, and the spread would read as the names jumping
- * outward — so this reads the mark's drawn size and hands back the shape,
- * leaving `rimDistance` to say how far that rim is along a given bearing.
- */
-function rimOf(graph: Graph, id: string, params: MarkParams): MarkRim {
-  const size = standingNode(graph, id)?.style?.size;
-  if (typeof size === "number") return { shape: "disc", radius: size / 2 };
-  if (
-    Array.isArray(size) &&
-    size.length >= 2 &&
-    typeof size[0] === "number" &&
-    typeof size[1] === "number"
-  ) {
-    return {
-      shape: "plate",
-      halfWidth: size[0] / 2,
-      halfHeight: size[1] / 2,
-    };
-  }
-  return { shape: "disc", radius: params.discDiameter / 2 };
-}
-
-/**
- * How wide the plate this stroke carries is drawn.
- *
- * Its own text when it has one — the mark is about to name everything it
- * touches, so a name that is not showing yet is still a name that will be.
- *
- * Zero when it carries none, and that is a real answer rather than a missing
- * one: a stroke with no plate has nothing to keep clear of anything, so it
- * takes no part in the spread. It used to claim a plate's height anyway, on
- * the reasoning that a bare line crossing a name is also worth avoiding — but
- * a plate is drawn on its own opaque ground and covers the line it crosses, so
- * that bought nothing and spent deflection on strokes with nothing to say.
- */
-function plateWidth(
-  style: Record<string, unknown> | undefined,
-  params: MarkParams,
-): number {
-  const text = style?.labelText;
-  if (typeof text !== "string" || !text) return 0;
-  // A role is set in the mono face at the same size as chip type, so the
-  // face — not the size — says which metrics to measure with. See
-  // `roleWidth`. Fanning a role at chip width misstates every spoke on the
-  // field.
-  return style?.labelFontFamily === FONT_MONO_FAMILY
-    ? roleWidth(text, params)
-    : chipWidth(text, params);
-}
+export type FanField = {
+  at: (id: string) => Point | null;
+  rim: (id: string) => Rim;
+  lines: (heldId: string) => FanLine[];
+};
 
 /**
  * The angle each of the held mark's strokes leaves on, once spread.
@@ -543,17 +460,11 @@ function plateWidth(
  * observer's count rides it too. Spreading them individually would fan one
  * line into several and invent a geometry the tuples do not have.
  */
-export function planSpread(
-  graph: Graph,
-  heldId: string,
-  params: MarkParams,
-  /** Out-param: whether no fan on this circle could have cleared every pair. */
-  report?: { crowded: boolean },
-): Map<string, FanWaypoint> {
+export function planFan(heldId: string, field: FanField): Map<string, FanWaypoint> {
   const out = new Map<string, FanWaypoint>();
-  const held = positionOf(graph, heldId);
+  const held = field.at(heldId);
   if (!held) return out;
-  const heldRim = rimOf(graph, heldId, params);
+  const heldRim = field.rim(heldId);
 
   const groups = new Map<
     string,
@@ -575,23 +486,13 @@ export function planSpread(
        *
        * Half its own filament — past the midpoint a name would cross to the
        * other mark's side and start naming the wrong end, which is the same
-       * rule `bondLabelAlong` holds a resting plate to.
+       * rule `lineNameStation` holds a resting plate to.
        */
       ceiling: number;
     }
   >();
-  for (const edge of graph.getRelatedEdgesData(heldId)) {
-    const fromSource = String(edge.source) === heldId;
-    const otherId = fromSource ? String(edge.target) : String(edge.source);
-    const member = { id: String(edge.id), fromSource };
-    const style = edge.style as Record<string, unknown> | undefined;
-    const plate = plateWidth(style, params);
-    // The draw's own station, read back: recomputing it here from the
-    // display state would move the fan's plates on selection.
-    const want =
-      typeof style?.bondAlong === "number" && Number.isFinite(style.bondAlong)
-        ? (style.bondAlong as number)
-        : BOND_LABEL_ALONG_PX;
+  for (const { id, fromHeld, other: otherId, width: plate, along: want } of field.lines(heldId)) {
+    const member = { id, fromSource: fromHeld };
     const standing = groups.get(otherId);
     if (standing) {
       standing.members.push(member);
@@ -606,21 +507,21 @@ export function planSpread(
       }
       continue;
     }
-    const other = positionOf(graph, otherId);
+    const other = field.at(otherId);
     if (!other) continue;
     const dx = other.x - held.x;
     const dy = other.y - held.y;
     const centres = Math.hypot(dx, dy);
     const heldRadius = rimDistance(heldRim, dx, dy);
     const filament =
-      centres - heldRadius - rimDistance(rimOf(graph, otherId, params), dx, dy);
+      centres - heldRadius - rimDistance(field.rim(otherId), dx, dy);
     // Nothing to fan along: the two marks are all but touching, and an elbow
     // between them would be a corner with no stroke on either side of it.
     if (!(filament > 4)) continue;
     groups.set(otherId, {
       members: [member],
       angle: Math.atan2(dy, dx),
-      // The same station `bondLabelAlong` gives the resting plate, so the
+      // The same station `lineNameStation` gives the resting plate, so the
       // spread moves a name sideways and never outward. A bare stroke seeds
       // none: the name that rides it states it when it arrives, whatever
       // order the two stand in — see the merge above.
@@ -647,8 +548,8 @@ export function planSpread(
       const group = groups.get(key)!;
       return {
         angle: group.angle,
-        halfWidth: (group.plate + BOND_LABEL_STACK_GAP) / 2,
-        halfHeight: (params.chipHeight + BOND_LABEL_STACK_GAP) / 2,
+        halfWidth: (group.plate + LINE_NAME.stackGap) / 2,
+        halfHeight: (LINE_NAME.height + LINE_NAME.stackGap) / 2,
         station: group.heldRadius + group.along,
       };
     });
@@ -660,7 +561,7 @@ export function planSpread(
    *
    * The arc a plate needs is its width over its radius, so a ring of names is
    * a fixed budget — 2π — being spent at a rate the station sets. Held at
-   * `BOND_LABEL_ALONG_PX` that budget runs out at about five names. Measured
+   * `LINE_NAME.along` that budget runs out at about five names. Measured
    * over random fans at the resting station: three strokes cleared completely
    * in 88% of cases, five in 73%, eight in 39%, twelve in 9% — and the
    * deflection clamp bound in every trial. Relaxing the clamp is not the fix
@@ -710,10 +611,6 @@ export function planSpread(
   solved = best;
 
   const { angles: spread } = solved;
-  // What the reader is told is what is true of the drawing in front of them:
-  // some of these names are still on top of each other. Not the arc-budget
-  // diagnosis, which can be pessimistic about a fan the radius went on to fix.
-  if (report) report.crowded = solved.collisions > 0;
   for (let i = 0; i < keys.length; i += 1) {
     const group = groups.get(keys[i])!;
     const angle = spread[i];
@@ -731,22 +628,6 @@ export function planSpread(
   return out;
 }
 
-/* ------------------------------------------------------------------ *
- * The field
- * ------------------------------------------------------------------ */
-
-/**
- * Announced on the graph's container whenever the field writes fan state.
- *
- * Every commit and every animation frame that moves a stroke ends in `apply`,
- * and `apply` writes straight into the renderer, where nothing G6 hears is
- * emitted — no draw, no transform. A selection outline traced before the
- * write would otherwise keep the box from where the label stood, so the
- * field says when it moved something and the outline re-reads. The listener
- * coalesces frames to one retrace each; at rest nothing is announced.
- */
-export const SPREAD_FRAME_EVENT = "world:spreadframe";
-
 /**
  * Who owns the fan after a canvas pick lands.
  *
@@ -756,8 +637,8 @@ export const SPREAD_FRAME_EVENT = "world:spreadframe";
  * finder — does not come through here: arriving somewhere new takes
  * ownership itself, so the old mark's fan closes behind it instead of
  * staying bent. The outline follows the retraction frame by frame off
- * `SPREAD_FRAME_EVENT`, which is what lets travel close what a canvas pick
- * keeps.
+ * the renderer's own announcements, which is what lets travel close what a
+ * canvas pick keeps.
  *
  * Only a fan the bond is in: its owner must be one of the bond's ends. A
  * bond off that fan closes it, as it always did.
@@ -766,263 +647,25 @@ export const SPREAD_FRAME_EVENT = "world:spreadframe";
  * owns one too, and a bond with no fan open names an owner that stands
  * nowhere, which is already what closing looks like.
  */
-export function spreadOwnerForSelection(
+export function fanOwnerForSelection(
   selectionId: string,
-  bond: { source: string; target: string } | null,
+  bond: { from: string; to: string } | null,
   currentOwner: string | null,
 ): string {
-  if (bond && currentOwner && (bond.source === currentOwner || bond.target === currentOwner)) {
+  if (bond && currentOwner && (bond.from === currentOwner || bond.to === currentOwner)) {
     return currentOwner;
   }
   return selectionId;
 }
 
 /**
- * Which presses put the fan down while the pointer owns the field.
+ * Whether a press puts the fan down while the pointer owns the field.
  *
- * The fan is solved for the strokes standing on its owner's geometry, so a
- * press that moves that geometry — the owner's own, or a neighbour's, the
- * other endpoint of one of its strokes — retracts it for the gesture and
- * the draw after the drop re-solves it fresh. A stranger's drag touches
- * none of those strokes, so the fan stands through it.
+ * The fan is solved for the lines standing on its owner's geometry, so a press
+ * that moves that geometry (the owner, or a mark at the other end of one of
+ * its lines) retracts it for the gesture, and the draw after the drop solves it
+ * fresh. A stranger's drag touches none of those lines, so the fan stands.
  */
-export type SpreadYieldScope = "none" | "owner" | "neighbourhood" | "any";
-
-/** The other endpoints of the owner's strokes — the fan's own neighbourhood. */
-function fanNeighbourIds(
-  relatedEdges: { source: unknown; target: unknown }[],
-  owner: string,
-): Set<string> {
-  const out = new Set<string>();
-  for (const edge of relatedEdges) {
-    const source = typeof edge.source === "string" ? edge.source : null;
-    const target = typeof edge.target === "string" ? edge.target : null;
-    if (source === owner && target !== null && target !== owner) {
-      out.add(target);
-    } else if (target === owner && source !== null && source !== owner) {
-      out.add(source);
-    }
-  }
-  return out;
+export function fanYieldsToPress(owner: string | null, pressed: string, neighbours: (owner: string) => readonly string[]): boolean {
+  return owner !== null && (pressed === owner || neighbours(owner).includes(pressed));
 }
-
-/**
- * Whether this press puts the fan down, under this scope.
- *
- * `relatedEdges` is the owner's related edges — the same strokes the solver
- * fans over, so a neighbour here is exactly a mark the fan stands on. Read
- * off the renderer at press time, because the set on the field is what the
- * gesture is about to move.
- */
-export function spreadYieldsToHold(
-  scope: SpreadYieldScope,
-  owner: string | null,
-  pressedId: string,
-  relatedEdges: { source: unknown; target: unknown }[],
-): boolean {
-  if (owner === null) return false;
-  if (scope === "any") return true;
-  if (pressedId === owner) return scope === "owner" || scope === "neighbourhood";
-  return (
-    scope === "neighbourhood" && fanNeighbourIds(relatedEdges, owner).has(pressedId)
-  );
-}
-
-export type SpreadField = {
-  /** State what is held. `null` puts every stroke back on its chord. */
-  commit: (heldId: string | null) => void;
-  /**
-   * A pointer owns the field: retract the fan until it lets go.
-   *
-   * Retract, not drop — this is the spread run backwards, and it is on the
-   * pointer's time rather than instant. See `relax`.
-   */
-  suspend: () => void;
-  dispose: () => void;
-};
-
-export function createSpreadField(options: {
-  graph: Graph;
-  params: () => MarkParams;
-  motion: () => MotionPlans;
-  enabled: () => boolean;
-  reduced: () => boolean;
-}): SpreadField {
-  const { graph } = options;
-  let frame = 0;
-  const amounts = new Map<string, number>();
-  const anims = new Map<
-    string,
-    { from: number; to: number; started: number; plan: MotionPlan }
-  >();
-  const standing = new Set<string>();
-  const targets = new Map<string, FanWaypoint>();
-
-  const apply = () => {
-    if (graph.destroyed) return;
-    const ids = new Set([
-      ...amounts.keys(),
-      ...anims.keys(),
-      ...standing,
-      ...targets.keys(),
-    ]);
-    if (!ids.size) return;
-    const patches: FilamentFanPatch[] = [];
-    for (const id of ids) {
-      const amount = amounts.get(id) ?? 0;
-      const target = targets.get(id);
-      // Forgotten only once nothing is still flying it home. A collapse
-      // passes under this threshold a frame or two before it lands; dropping
-      // the stroke there left its last frame unpainted, so it kept the bend
-      // that frame stated — past the renderer's own cut-off at 0.01 when the
-      // frame fell between the two.
-      if (amount < 0.02 && !standing.has(id) && !anims.has(id)) {
-        amounts.delete(id);
-        targets.delete(id);
-      }
-      patches.push({
-        id,
-        amount,
-        angle: target?.angle ?? 0,
-        along: target?.along ?? 0,
-        fromSource: target?.fromSource ?? true,
-      });
-    }
-    updateFilamentFans(graph, patches);
-    graph.getCanvas().getContainer()?.dispatchEvent(new Event(SPREAD_FRAME_EVENT));
-  };
-
-  const forget = () => {
-    if (frame) {
-      cancelAnimationFrame(frame);
-      frame = 0;
-    }
-    anims.clear();
-    standing.clear();
-    amounts.clear();
-    targets.clear();
-  };
-
-  const snapOff = () => {
-    forget();
-    if (!graph.destroyed) clearFilamentFans(graph);
-  };
-
-  /**
-   * Letting go of the fan, on the same two curves that opened it.
-   *
-   * `suspend` used to be `snapOff` — instant — and that was defensible while it
-   * fired on `dragstart`, where the fan's job was to be gone before the mark
-   * started moving. It fires on *hold* now, so the collapse is something a
-   * person watches, and an instant collapse against an eased spread reads as
-   * two different mechanisms rather than one gesture reversed.
-   *
-   * `commit(null)` already is the animated collapse: nothing is held, so every
-   * standing stroke is aimed at zero, and `aim` picks `absorb` for a value
-   * falling — the time reverse of the `emit` that opened it, which is what
-   * `styles/motion.ts` means by the pair. The geometry stays in `targets`
-   * while the amounts run down, so the strokes retract along the arcs they
-   * fanned out on instead of cutting to their chords.
-   *
-   * `snapOff` stays for the two cases that are not a gesture: disposal, and a
-   * field whose spread has been switched off entirely.
-   */
-  const relax = () => commit(null);
-
-  const tick = (now: number) => {
-    frame = 0;
-    let running = false;
-    for (const [id, anim] of anims) {
-      const value =
-        anim.from + (anim.to - anim.from) * anim.plan.sample(now - anim.started);
-      if (now - anim.started >= anim.plan.durationMs) {
-        amounts.set(id, anim.to);
-        anims.delete(id);
-        if (anim.to < 0.02) amounts.delete(id);
-      } else {
-        amounts.set(id, value);
-        running = true;
-      }
-    }
-    apply();
-    if (running && !graph.destroyed) frame = requestAnimationFrame(tick);
-  };
-
-  const aim = (id: string, to: number) => {
-    const from = amounts.get(id) ?? 0;
-    if (Math.abs(from - to) < 0.02 && !anims.has(id)) {
-      amounts.set(id, to);
-      if (to < 0.02) amounts.delete(id);
-      return;
-    }
-    if (options.reduced()) {
-      anims.delete(id);
-      if (to < 0.02) amounts.delete(id);
-      else amounts.set(id, to);
-      return;
-    }
-    // A stroke already flying at this destination keeps its clock. Re-aiming
-    // it restarts the easing mid-flight, and the fresh curve's opening
-    // velocity lands as a kick — which is what a commit landing on top of an
-    // unfinished reopen looked like. Only a changed destination re-aims.
-    if (anims.get(id)?.to === to) return;
-    const plans = options.motion();
-    anims.set(id, {
-      from,
-      to,
-      started: performance.now(),
-      // A stroke opening out is matter leaving its rest and returning to it,
-      // so it takes the same two curves everything else on this canvas does —
-      // and the lab slowing the spine slows this with it. Run half again as
-      // fast as the spine: the fan answers a hold directly, and at spine pace
-      // it lags the pointer. Both directions scale together, so the close
-      // stays the time reverse of the open.
-      plan: scaleMotionPlan(
-        to > from ? plans.emit : plans.absorb,
-        SPREAD_PACE,
-      ),
-    });
-  };
-
-  const commit = (heldId: string | null) => {
-    if (graph.destroyed) return;
-    if (!options.enabled()) {
-      if (amounts.size || targets.size || standing.size) snapOff();
-      return;
-    }
-    // What is left overlapping is the visibility pass's to settle now — it
-    // reads the drawn boxes and dims the losers — so the solver's count is
-    // not reported up. `planSpread` keeps its out-param for checkers.
-    const next =
-      heldId && standingNode(graph, heldId)
-        ? planSpread(graph, heldId, options.params())
-        : new Map<string, FanWaypoint>();
-    standing.clear();
-    for (const [id, waypoint] of next) {
-      standing.add(id);
-      targets.set(id, waypoint);
-      aim(id, 1);
-    }
-    for (const id of [...targets.keys()]) {
-      if (!next.has(id)) aim(id, 0);
-    }
-    apply();
-    if (options.reduced()) return;
-    if (!frame && anims.size) frame = requestAnimationFrame(tick);
-  };
-
-  return { commit, suspend: relax, dispose: forget };
-}
-
-/* ------------------------------------------------------------------ *
- * Checkable from outside
- * ------------------------------------------------------------------ *
- *
- * The fan is a solver, and a solver is worth nothing that has not been run
- * against cases nobody drew by hand. These three are exported for that and for
- * nothing else — no surface calls them. They were a `window.__worldSpread`
- * hook first, which meant the only way to check the fan was to have a browser
- * attached to a running plane; as exports the same check is a script.
- */
-export { spreadAngles, requiredArc, platesOverlap };
-export type { Spoke };

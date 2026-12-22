@@ -1,5 +1,7 @@
 /**
- * The type scale — the third thing that is code rather than a habit.
+ * Type: sizes, leading, weights and faces.
+ *
+ * The scale is the third thing that is code rather than a habit.
  *
  * Motion has a spine and light has a field, so neither can drift: a stylesheet
  * cannot write a duration, and it cannot write an opacity ramp. Type had
@@ -56,31 +58,6 @@ export const TYPE_LEADING: Record<TypeStep, number> = {
   display: 1.2,
 };
 
-export const TYPE_STEPS: readonly TypeStep[] = [
-  "caption",
-  "label",
-  "body",
-  "subject",
-  "display",
-] as const;
-
-/** `--type-<step>`, `--lead-<step>` and `--weight-<step>`, all in one call. */
-export function typeCssVariables(
-  scale: Record<TypeStep, number> = TYPE_SCALE,
-  leading: Record<TypeStep, number> = TYPE_LEADING,
-  weight: Record<WeightStep, number> = WEIGHT_SCALE,
-): Record<string, string> {
-  const vars: Record<string, string> = {};
-  for (const step of TYPE_STEPS) {
-    vars[`--type-${step}`] = `${scale[step]}rem`;
-    vars[`--lead-${step}`] = String(leading[step]);
-  }
-  for (const step of WEIGHT_STEPS) {
-    vars[`--weight-${step}`] = String(weight[step]);
-  }
-  return vars;
-}
-
 /**
  * The weight scale — three named steps, for the same reason size has five.
  *
@@ -107,8 +84,18 @@ export const WEIGHT_SCALE: Record<WeightStep, number> = {
   strong: 600,
 };
 
-export const WEIGHT_STEPS: readonly WeightStep[] = [
-  "regular",
-  "emphasis",
-  "strong",
-] as const;
+/**
+ * Faces.
+ *
+ * Jost for controls, prose, names, statuses, and numeric counts (tabular-nums
+ * when numbers need alignment). Mono for code, raw technical identifiers and
+ * paths, and diagrams whose characters must align. Small size or secondary
+ * emphasis alone is never a reason to switch families.
+ */
+export const FONT_SANS_FAMILY =
+  'Jost, "Helvetica Neue", Helvetica, sans-serif';
+
+/** DM Mono: geometric, the same construction as Jost, quiet at small sizes.
+ * IBM Plex Mono and Space Mono were loaded beside it as a trial until 2026-12-22. */
+export const FONT_MONO_FAMILY =
+  '"DM Mono", ui-monospace, Menlo, Consolas, monospace';

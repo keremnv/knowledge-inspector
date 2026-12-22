@@ -25,11 +25,10 @@
  * world changed — and writing it into the data would make every fan a change
  * to the drawing everyone else reads back.
  *
- * Ported from the product canvas's selection fan; `spread.ts` is the geometry
- * that decides the angles.
+ * `canvas/fan.ts` is the geometry that decides the angles.
  */
 
-import { premixedInk } from "../styles/premix";
+import { premixedInk } from "../design/ink";
 import {
   ExtensionCategory,
   Label,
@@ -39,10 +38,10 @@ import {
   type Graph,
 } from "@antv/g6";
 import { Rect, type Group } from "@antv/g";
-import type { PathArray } from "@antv/util";
-import type { LabelStyleProps } from "@antv/g6";
+import type { LabelStyleProps, PathArray } from "@antv/g6";
+import type { LineNameStation } from "../canvas/lineNames";
 
-export const WORLD_FILAMENT_EDGE = "world-filament";
+export const FILAMENT_EDGE = "world-filament";
 
 /**
  * Hold a plate where its station put it while its name is lowered.
@@ -60,18 +59,16 @@ function holdPlate(label: Label | undefined, dy: number) {
 }
 
 /** Restate an already-drawn name under endpoint movement, without a draw. */
-export function restationFilament(graph: Graph, id: string, layout: {
-  placement: number; offsetX: number; offsetY: number;
-}) {
+export function restationFilament(graph: Graph, id: string, station: LineNameStation) {
   const element = (graph as unknown as {
     context?: { element?: { getElement: (id: string) => {
       parsedAttributes: Record<string, unknown>; onframe: () => void;
     } | undefined } };
   }).context?.element?.getElement(id);
   if (!element) return;
-  element.parsedAttributes.labelPlacement = layout.placement;
-  element.parsedAttributes.labelOffsetX = layout.offsetX;
-  element.parsedAttributes.labelOffsetY = layout.offsetY;
+  element.parsedAttributes.labelPlacement = station.share;
+  element.parsedAttributes.labelOffsetX = station.offset.x;
+  element.parsedAttributes.labelOffsetY = station.offset.y;
   element.onframe();
 }
 
@@ -84,31 +81,6 @@ export type FilamentFan = {
   along: number;
   /** Which end is held. The other end does not move. */
   fromSource: boolean;
-};
-
-/**
- * The role each end fills, drawn beside that end's rim.
- *
- * A stored bond is a two-role tuple, and a framed one is a wider tuple with
- * its ambient role set aside — either way its spokes had names, and folding
- * them onto one line must not lose them. Drawn by the stroke itself so the
- * names ride every drag and fan the line does without a second pass.
- */
-export type RoleEnds = {
-  source: { text: string; width: number } | null;
-  target: { text: string; width: number } | null;
-  fontFamily: string;
-  fontSize: number;
-  fontWeight: number;
-  fill: string;
-  ground: string;
-  height: number;
-  radius: number;
-  padding: [number, number];
-  /** Air between the rim and the near edge of the plate. */
-  gap: number;
-  /** How far each name is lowered inside its plate — see `holdPlate`. */
-  dy: number;
 };
 
 type Vec = [number, number];
@@ -125,7 +97,7 @@ function mixPoint(from: Vec, to: Vec, amount: number): Vec {
  * The plate's resting station: `along` px from the held end, down the chord.
  *
  * `along` unconditionally, capped only at the midpoint — the same rule
- * `bondLabelAlong` holds. A `len * 0.45` cap here would put the fan's elbow at
+ * `lineNameStation` holds. A `len * 0.45` cap here would put the fan's elbow at
  * a percentage while the chord it interpolates from is at a distance, so a
  * half-spread plate would sit somewhere neither station named.
  */
@@ -468,74 +440,6 @@ class Filament extends Line {
     ];
   }
 
-  public render(
-    attributes: Required<BaseEdgeStyleProps> = this.parsedAttributes,
-    container: Group = this,
-  ) {
-    super.render(attributes, container);
-    const roles = (attributes as unknown as { roleEnds?: RoleEnds | null }).roleEnds ?? null;
-    const ends = roles ? this.endpoints(attributes) : null;
-    const bent = ends ? this.vertices(attributes) : null;
-    const placed = [true, false].map((fromSource) => {
-      const role = roles ? (fromSource ? roles.source : roles.target) : null;
-      if (!roles || !role || !ends) return null;
-      const rim = bent ? (fromSource ? bent.src : bent.tgt) : ends[fromSource ? 0 : 1];
-      const toward = bent ? bent.elbow : ends[fromSource ? 1 : 0];
-      const dx = toward[0] - rim[0];
-      const dy = toward[1] - rim[1];
-      const len = Math.hypot(dx, dy);
-      if (!(len > 1e-6)) return null;
-      const ux = dx / len;
-      const uy = dy / len;
-      // The plate's half-extent along the stroke, so its near edge — not its
-      // centre — keeps the gap.
-      const extent = (role.width / 2) * Math.abs(ux) + (roles.height / 2) * Math.abs(uy);
-      const along = roles.gap + extent;
-      return { role, rim, ux, uy, along, reach: along + extent, len };
-    });
-    // A name must stay on its own end's side of the other: two that meet
-    // cover each other, and one past the other reads as the wrong end's. On a
-    // straight stroke both share one leg; a fan gives each end its own.
-    const [head, tail] = placed;
-    const crowded = !bent && head && tail && head.reach + tail.reach > head.len;
-    for (const [index, end] of placed.entries()) {
-      const key = index === 0 ? "role-source" : "role-target";
-      if (!roles || !end || crowded || end.reach > end.len) {
-        this.upsert(key, Label, false, container);
-        continue;
-      }
-      const { role, rim, ux, uy, along } = end;
-      const label = this.upsert(
-        key,
-        Label,
-        {
-          x: rim[0] + ux * along,
-          y: rim[1] + uy * along,
-          text: role.text,
-          fontFamily: roles.fontFamily,
-          fontSize: roles.fontSize,
-          fontWeight: roles.fontWeight,
-          fill: roles.fill,
-          textAlign: "center",
-          textBaseline: "middle",
-          dy: roles.dy,
-          wordWrap: false,
-          background: true,
-          backgroundFill: roles.ground,
-          backgroundOpacity: 1,
-          backgroundLineWidth: 0,
-          backgroundRadius: roles.radius,
-          backgroundWidth: role.width,
-          backgroundHeight: roles.height,
-          padding: roles.padding,
-          pointerEvents: "none",
-        } as LabelStyleProps,
-        container,
-      );
-      holdPlate(label as Label | undefined, roles.dy);
-    }
-  }
-
   protected getKeyStyle(attributes: Required<BaseEdgeStyleProps>) {
     const style = super.getKeyStyle(attributes);
     // The stroke must not steal the pointer from discs or from a label sitting
@@ -581,7 +485,6 @@ class Filament extends Line {
     this.upsert("knockout", Rect, this.knockoutStyle(attributes), container);
     super.drawLabelShape(attributes, container);
     holdPlate(this.getShape<Label>("label"), Number((attributes as { labelDy?: unknown }).labelDy ?? 0));
-    this.paintBundleInk(attributes);
   }
 
   /**
@@ -719,22 +622,6 @@ class Filament extends Line {
     };
   }
 
-  public update(attributes: Record<string, unknown>) {
-    super.update(attributes);
-    this.paintBundleInk(attributes as Required<BaseEdgeStyleProps>);
-  }
-
-  /** G6's edge theme paints bond ink; furniture must stay lens ink. */
-  private paintBundleInk(attributes: Required<BaseEdgeStyleProps>) {
-    if (!this.elementId().startsWith("bundle:")) return;
-    const fill = (attributes as Record<string, unknown>).labelFill;
-    const label = this.shapeMap.label as
-      | { getShape?: (name: string) => { attr: (style: Record<string, unknown>) => void } }
-      | undefined;
-    const text = label?.getShape?.("text");
-    if (typeof fill === "string" && text) text.attr({ fill });
-  }
-
   /**
    * Keep the plate on the elbow it was fanned to.
    *
@@ -773,54 +660,6 @@ class Filament extends Line {
     if (!(total > 1)) return attributes;
     return { ...attributes, labelPlacement: first / total };
   }
-
-  /**
-   * Where the name stands on the drawn stroke, in graph space.
-   *
-   * The share `placedLabel` settled on, measured down the path G6 draws —
-   * the chord, or the two legs through the elbow — plus the label's own
-   * graph-space offsets. A plate opening onto this bond lands here, so the
-   * line appears to open where its name stood rather than at a midpoint a
-   * fan has left behind. Readable whether or not the name is showing: a
-   * crowded label still has a station.
-   */
-  public labelAnchor(): { x: number; y: number } | null {
-    const attributes = this.attributes as Required<BaseEdgeStyleProps>;
-    const ends = this.endpoints(attributes);
-    if (!ends) return null;
-    const points = this.vertices(attributes);
-    const path: Vec[] = points
-      ? [points.src, points.elbow, points.tgt]
-      : [ends[0], ends[1]];
-    const placed = this.placedLabel(attributes) as { labelPlacement?: unknown };
-    const share = Number(placed.labelPlacement);
-    if (!Number.isFinite(share)) return null;
-    const legs: number[] = [];
-    for (let i = 0; i + 1 < path.length; i += 1) {
-      legs.push(Math.hypot(path[i + 1][0] - path[i][0], path[i + 1][1] - path[i][1]));
-    }
-    const total = legs.reduce((sum, leg) => sum + leg, 0);
-    if (!(total > 0)) return { x: path[0][0], y: path[0][1] };
-    let along = Math.min(Math.max(share, 0), 1) * total;
-    let at: Vec = path[0];
-    for (let i = 0; i < legs.length; i += 1) {
-      const leg = legs[i];
-      const from = path[i];
-      const to = path[i + 1];
-      if (along <= leg || i === legs.length - 1) {
-        const u = leg > 0 ? Math.min(Math.max(along / leg, 0), 1) : 0;
-        at = [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u];
-        break;
-      }
-      along -= leg;
-    }
-    const offsetX = Number(attributes.labelOffsetX ?? 0);
-    const offsetY = Number(attributes.labelOffsetY ?? 0);
-    return {
-      x: at[0] + (Number.isFinite(offsetX) ? offsetX : 0),
-      y: at[1] + (Number.isFinite(offsetY) ? offsetY : 0),
-    };
-  }
 }
 
 export type FilamentFanPatch = FilamentFan & { id: string };
@@ -849,24 +688,10 @@ export function updateFilamentFans(graph: Graph, patches: FilamentFanPatch[]) {
   return updated;
 }
 
-/** Put every stroke back on its chord, without waiting out an animation. */
-export function clearFilamentFans(graph: Graph) {
-  const edges = rendered.get(graph);
-  if (!edges) return 0;
-  let cleared = 0;
-  for (const edge of edges.values()) {
-    if (edge.destroyed) continue;
-    if (edge.hasFan(null)) continue;
-    edge.setFan(null);
-    cleared += 1;
-  }
-  return cleared;
-}
-
 /**
  * A stroke is a shade, not a film.
  *
- * Strokes rest below full strength (`edgeOpacity`) so names read over them
+ * Strokes rest below full strength (`LINE.strength`) so names read over them
  * and light has room to move them. Drawn translucent, that strength
  * compounded wherever strokes overlapped: lines converging on a disc, or
  * lying along one another, read darker there, a weight nothing chose to say
@@ -888,6 +713,6 @@ let registered = false;
 
 export function ensureFilamentRegistered() {
   if (registered) return;
-  register(ExtensionCategory.EDGE, WORLD_FILAMENT_EDGE, Filament);
+  register(ExtensionCategory.EDGE, FILAMENT_EDGE, Filament);
   registered = true;
 }

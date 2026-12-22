@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
 import {
   resolveVisibility,
-  stampLabelStrength,
   VISIBILITY_WHISPER,
   type VisibilityBox,
   type VisibilityRank,
 } from "../src/canvas/visibility";
+import { stampNameStrength } from "../src/g6/nameStrength";
 
 const rank = (changes: Partial<VisibilityRank> = {}): VisibilityRank => ({
   selection: false, hover: false, named: false, kind: 0, ...changes,
@@ -192,9 +192,9 @@ test("crowding stamps only text strength and never compounds its authored ink", 
     labelBackgroundOpacity: 1, fillOpacity: 0.78,
   } };
   const remembered = new Map([["b", { base: 0.85, strength: pair(0.3).get("b")! }]]);
-  stampLabelStrength(datum, remembered);
+  stampNameStrength(datum, remembered);
   const once = { ...datum.style };
-  stampLabelStrength(datum, remembered);
+  stampNameStrength(datum, remembered);
   expect(datum.style).toEqual(once);
   expect(datum.style.labelFillOpacity).toBeGreaterThan(0.85 * VISIBILITY_WHISPER);
   expect(datum.style.labelFillOpacity).toBeLessThan(0.85);

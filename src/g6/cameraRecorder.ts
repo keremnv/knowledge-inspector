@@ -1,20 +1,15 @@
 /**
- * A room's camera, remembered between visits — in this browser, for this world.
+ * A room's camera, remembered through a refresh of this tab.
  *
  * Zoom plus the canvas point at the viewport centre — the pair
  * `getZoom`/`getViewportCenter` reads. Restore zooms, then pans that point
- * back under the centre the way `panToElement` already pans a mark under its
- * target, instant and without a flight. Display state only, like the
- * arrangement stores: it says nothing about the world.
+ * back under the centre, instant and without a flight. Display state only,
+ * like the arrangement: it says nothing about the data.
  *
  * A centre, not a pixel offset, so a window resized between visits still
  * frames the same content. (`translateTo` is not the inverse of
  * `getPosition` — measured, it lands elsewhere — so the stored pair is not
  * zoom-plus-translate.)
- *
- * Keyed by room, world **and revision**. A camera frames an arrangement, and
- * arrangements are revision-scoped — a rebuild re-lays-out, and a camera kept
- * for the old layout would frame empty space.
  *
  * Only settled, person-moved cameras are kept. Every transform — wheel, drag,
  * fit, flight — reports through `aftertransform`, so capture debounces to the
@@ -26,82 +21,28 @@
 
 import type { Graph } from "@antv/g6";
 
-export type CameraRoom = "field" | "schema";
-/** World keeps local storage by default; Source explicitly chooses tab storage. */
-export type CameraStorage = "localStorage" | "sessionStorage";
+import { keep, recall } from "../storage";
 
 /** Zoom plus the canvas point at the viewport centre. */
-export type StoredCamera = {
-  zoom: number;
-  cx: number;
-  cy: number;
-};
+type StoredCamera = { zoom: number; cx: number; cy: number };
 
-const STORAGE_PREFIX = "worldir.camera";
 /** A camera counts as left when nothing has moved it for this long. */
 const SETTLE_MS = 300;
+/** The arrangement a camera frames. Raised if one kept before would frame empty space. */
+const REVISION = 1;
 
-function keyOf(room: CameraRoom, world: string, revision: number): string {
-  return `${STORAGE_PREFIX}:${room}:${world}:${revision}`;
-}
+const keyOf = (room: string) => `worldir.camera:field:${room}:${REVISION}`;
 
-function valid(cam: Partial<StoredCamera> | null | undefined): cam is StoredCamera {
-  return (
-    !!cam &&
-    typeof cam.zoom === "number" &&
-    cam.zoom > 0 &&
-    Number.isFinite(cam.zoom) &&
-    Number.isFinite(cam.cx) &&
-    Number.isFinite(cam.cy)
-  );
-}
+const valid = (cam: Partial<StoredCamera>): cam is StoredCamera =>
+  Number(cam.zoom) > 0 && [cam.zoom, cam.cx, cam.cy].every(Number.isFinite);
 
-/** Put a room's camera away. */
-export function writeCamera(
-  room: CameraRoom,
-  world: string,
-  revision: number,
-  cam: StoredCamera,
-  storage: CameraStorage = "localStorage",
-): void {
-  try {
-    window[storage].setItem(
-      keyOf(room, world, revision),
-      JSON.stringify({ version: 1, world, revision, ...cam }),
-    );
-  } catch {
-    // Same as the arrangement stores: private mode or quota means the camera
-    // lives in the tab only.
-  }
-}
+const writeCamera = (room: string, cam: StoredCamera) =>
+  keep("tab", keyOf(room), { version: 1, world: room, revision: REVISION, ...cam });
 
-/** Take a room's camera back out, or nothing. */
-export function readCamera(
-  room: CameraRoom,
-  world: string,
-  revision: number,
-  storage: CameraStorage = "localStorage",
-): StoredCamera | null {
-  try {
-    const raw = window[storage].getItem(keyOf(room, world, revision));
-    if (!raw) return null;
-    const stored = JSON.parse(raw) as Partial<StoredCamera> & {
-      version?: number;
-      world?: string;
-      revision?: number;
-    };
-    if (
-      stored.version !== 1 ||
-      stored.world !== world ||
-      stored.revision !== revision ||
-      !valid(stored)
-    ) {
-      return null;
-    }
-    return { zoom: stored.zoom, cx: stored.cx, cy: stored.cy };
-  } catch {
-    return null;
-  }
+function readCamera(room: string): StoredCamera | null {
+  const kept = recall("tab", keyOf(room)) as (Partial<StoredCamera> & { version?: number; world?: string; revision?: number }) | null;
+  return kept && kept.version === 1 && kept.world === room && kept.revision === REVISION && valid(kept)
+    ? { zoom: kept.zoom, cx: kept.cx, cy: kept.cy } : null;
 }
 
 export type CameraRecorder = {
@@ -121,13 +62,8 @@ export type CameraRecorder = {
   dispose: () => void;
 };
 
-/** A room's camera, kept level with the store. */
-export function createCameraRecorder(
-  room: CameraRoom,
-  world: string,
-  revision: number,
-  storage: CameraStorage = "localStorage",
-): CameraRecorder {
+/** A room's camera, kept level with the store. `room` names what is framed. */
+export function createCameraRecorder(room: string): CameraRecorder {
   let timer: number | null = null;
   let held = 0;
   let restored = false;
@@ -147,16 +83,16 @@ export function createCameraRecorder(
         const centre = graph.getViewportCenter();
         const cam = { zoom: graph.getZoom(), cx: centre[0], cy: centre[1] };
         if (!valid(cam)) return;
-        writeCamera(room, world, revision, cam, storage);
+        writeCamera(room, cam);
       }, SETTLE_MS);
     },
     async restore(graph: Graph): Promise<boolean> {
       if (restored) return true;
       restored = true;
-      const cam = readCamera(room, world, revision, storage);
+      const cam = readCamera(room);
       if (!cam || graph.destroyed) return false;
       // Zoom first, then pan the stored centre back under the viewport
-      // centre — the same two-step `panToElement` uses. Instant: a restore is
+      // centre — the same two-step a fit uses. Instant: a restore is
       // establishment, not a flight.
       const release = recorder.hold();
       try {

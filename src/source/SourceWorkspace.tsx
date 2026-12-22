@@ -13,7 +13,8 @@ import { usePresence } from "../styles/usePresence";
 import { readStoredPanelSize, storePanelSize } from "../panels/Resize";
 import { useBrowserTheme } from "../styles/useBrowserTheme";
 import { useNavigationFocus } from "../panels/useNavigationFocus";
-import { chromeDockVars, shellStyle } from "../panels/chrome";
+import { chromeDockVars } from "../panels/chrome";
+import { designVariables } from "../design/css";
 import { chromeClass, OverlayChromeProvider, OVERLAY_RANK, useDismissableLayer, useOverlayChrome } from "../panels/overlayChrome";
 import { CaptureDetails, Cause, Loading, Problem, RecordDetails, TableDetails } from "./SourceDetails";
 import { ReaderDisclosure } from "../panels/ReaderDisclosure";
@@ -27,7 +28,7 @@ import { IncomingLedger, IncomingReferences, OutgoingReferences, ReferenceAction
 import { DISCOVERY_PAGE, useIncomingDiscovery, useOutgoingDiscovery } from "./useReferenceDiscovery";
 import { sourcePresentation, sourceRecordLink } from "./sourcePresentation";
 import { SourceCanvas } from "./SourceCanvas";
-import { sourceCarrierId, sourceSummaryId } from "./sourceCanonicalFrame";
+import { sourceCarrierId, sourceSummaryId } from "./sourceScene";
 import { schemaNamed, SOURCE_SHOW_DEFAULT, SourcePlacement, SourceShowBand, type SourceShow } from "./SourceFieldControls";
 import { SourceCanvasFind } from "./SourceCanvasFind";
 import { schemaElement, sourceSchemaField } from "./sourceSchemaField";
@@ -1092,7 +1093,7 @@ function Workspace({ context }: { context: SourceContext }) {
     if ((filtering && (event.key !== "Escape" || clearsFilter)) ||
         ((event.key === "Enter" || event.key === " ") && target.closest('[aria-label="Row windows"]'))) navigation.onPointerDownCapture();
     else navigation.onKeyDownCapture(event);
-  }} className={`product-shell source-workspace${schemaView ? " is-schema" : ""}${hidden ? " is-chrome-hidden" : ""}${mode === "dark" ? " is-dark" : ""}${motionReady ? " is-motion-ready" : ""}${layout.compact ? " is-compact" : ""}`} style={{ ...shellStyle(mode, { focus: schemaView }), ...chromeDockVars({ tablesWidth: layout.tables.width, readerWidth: layout.reader.width }) }}>
+  }} className={`product-shell source-workspace${schemaView ? " is-schema" : ""}${hidden ? " is-chrome-hidden" : ""}${mode === "dark" ? " is-dark" : ""}${motionReady ? " is-motion-ready" : ""}${layout.compact ? " is-compact" : ""}`} style={{ ...designVariables(schemaView ? "definitions" : mode), ...chromeDockVars({ tablesWidth: layout.tables.width, readerWidth: layout.reader.width }) }}>
     <header className={chromeClass("product-shell__top")}><div className="product-shell__bar">
       <span className="product-shell__workspace">Knowledge Inspector</span><span>source</span>
       <div className="product-shell__utils"><button type="button" className="product-shell__theme" onClick={() => setLocalTheme(mode === "light" ? "dark" : "light")} aria-label={`Use ${mode === "light" ? "dark" : "light"} appearance`}>{mode === "light" ? "dark" : "light"}</button></div>
@@ -1115,14 +1116,14 @@ function Workspace({ context }: { context: SourceContext }) {
         {/* Both canvases stay mounted once drawn, the one not in view parked,
             as World keeps its field and its schema. */}
         {!fatal && canvasMounted && <div className={`source-layer${schemaView ? " is-parked" : ""}`} inert={schemaView || undefined}>
-          <SourceCanvas passThrough cameraRoom={sourceCameraRoom(context)} standing={!!restore.field && restore.field === field} presentation={presentation} labels={recordNames} field={shownField} members={fieldMembers} mode={mode} selected={selectedElement} reveal={reveal} insets={layout.camera}
+          <SourceCanvas passThrough cameraRoom={sourceCameraRoom(context)} standing={!!restore.field && restore.field === field} presentation={presentation} labels={recordNames} field={shownField} members={fieldMembers} room={mode} marks="row" handleName="__sourceFieldGraph" selected={selectedElement} reveal={reveal} insets={layout.camera}
           onSelect={(elementId) => selectMark(elementId)} onRemove={(elementId) => removeMark(elementId)}
           onPositions={(moved, dropped) => setField((current) => moveSourceRecords(current, moved, dropped))} /></div>}
         {!fatal && schemaField && <div className={`source-layer source-schema${schemaView ? "" : " is-parked"}`} inert={!schemaView || undefined} data-schema-tables={schemaField.records.length} data-schema-references={schemaField.references.length}>
           {/* Table names are the labels: a schema disc has no key to show. The
               schema arrives whole, so it stands rather than being born: centred,
               or framed as last left. */}
-          <SourceCanvas standing inverted fit namedAtRest={schemaNamed(show)} handleName="__sourceSchemaGraph" cameraRoom={`${sourceCameraRoom(context)}:schema`} presentation={presentation} labels={schemaLabels} field={schemaField} mode={mode}
+          <SourceCanvas standing room="definitions" marks="table" fit namedAtRest={schemaNamed(show)} handleName="__sourceSchemaGraph" cameraRoom={`${sourceCameraRoom(context)}:schema`} presentation={presentation} labels={schemaLabels} field={schemaField}
             selected={schemaSelected} reveal={null} insets={layout.camera} onSelect={chooseSchemaMark} onRemove={() => {}}
             onPositions={(moved, dropped) => setSchemaField((current) => current && moveSourceRecords(current, moved, dropped))} /></div>}
         {schemaView && !schemaRead?.data && <p className="source-restore" role="status">{schemaRead?.error ? "schema unavailable" : "reading the schema…"}</p>}
@@ -1249,5 +1250,5 @@ function Workspace({ context }: { context: SourceContext }) {
 
 export function SourceWorkspace() {
   const result = useSourceRead(sourceSession);
-  return <OverlayChromeProvider>{result?.data ? <Workspace key={sourceContextKey(result.data)} context={result.data} /> : <main className="source-start" style={shellStyle("light")}><h1>source</h1>{result?.error ? <Problem error={result.error} onRetry={result.retry} /> : <Loading />}</main>}</OverlayChromeProvider>;
+  return <OverlayChromeProvider>{result?.data ? <Workspace key={sourceContextKey(result.data)} context={result.data} /> : <main className="source-start" style={designVariables("light")}><h1>source</h1>{result?.error ? <Problem error={result.error} onRetry={result.retry} /> : <Loading />}</main>}</OverlayChromeProvider>;
 }

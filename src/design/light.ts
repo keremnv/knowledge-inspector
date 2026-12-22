@@ -68,21 +68,6 @@ export function reflected(albedo: number, incidentLift: number): number {
   return albedo + (1 - albedo) * Math.max(0, Math.min(1, incidentLift));
 }
 
-/** Paint material channels only; presence and readable type are independent. */
-export function illuminateMaterial(
-  mark: { id: string; style?: Record<string, unknown> },
-  channels: readonly ("fillOpacity" | "strokeOpacity")[],
-  incident: (id: string) => number,
-) {
-  if (!mark.style) return;
-  const incidentHere = incident(mark.id);
-  for (const channel of channels) {
-    const albedo = mark.style[channel] as number | undefined;
-    if (albedo === undefined || albedo === 0) continue;
-    mark.style[channel] = reflected(albedo, incidentHere);
-  }
-}
-
 /**
  * How far a mark can be from the source and still name itself.
  *
