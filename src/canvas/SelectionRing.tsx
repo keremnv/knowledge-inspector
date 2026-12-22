@@ -9,8 +9,9 @@
  *
  * Two shapes, each tracing what is already drawn:
  *
- * - A mark is a solid body with no edge, and opens when it is selected
- *   (`markLook`): the ring is its rim.
+ * - A mark: the ring stands `clear` of its rim and follows its shape, so what
+ *   the mark is stays as it was. With no clearance the ring is the rim, which
+ *   is how the Source workspace still draws it: there a selected mark opens.
  * - A line is selected by its name, whose ground already has an edge. The dots
  *   take that edge over: they start solid, exactly on it, break into dots, and
  *   only then travel. A ring held off it would be a rectangle around a
@@ -24,7 +25,9 @@ import { useMotion } from "../styles/useMotion";
 import type { CanvasView } from "./view";
 
 /** What to draw round: a mark, or the name a line carries. */
-export type RingTarget = { around: "mark" | "name"; id: string };
+export type RingTarget =
+  | { around: "mark"; id: string; shape?: "round" | "square"; size?: number; clear?: number }
+  | { around: "name"; id: string };
 
 type Traced = { d: string; screenLength: number; canvasLength: number };
 
@@ -42,13 +45,18 @@ const SCALE_ARRIVAL = false;
  * trace: a mark still arriving has no position yet, and a name not yet laid out
  * has no box. The caller tries again rather than drawing where it might be.
  */
-function trace(view: CanvasView, { around, id }: RingTarget): Traced | null {
-  const zoom = view.zoom();
-  if (around === "mark") {
+function trace(view: CanvasView, target: RingTarget): Traced | null {
+  const zoom = view.zoom(), { id } = target;
+  if (target.around === "mark") {
     const at = view.markAt(id);
     if (!at) return null;
     const { x, y } = view.toScreen(at);
-    const r = (MARK.diameter / 2) * zoom;
+    const { shape = "round", size = MARK.diameter, clear = 0 } = target;
+    const r = (size / 2 + clear) * zoom;
+    if (shape === "square") {
+      const screenLength = 8 * r;
+      return { d: `M ${x - r} ${y - r} h ${2 * r} v ${2 * r} h ${-2 * r} Z`, screenLength, canvasLength: screenLength / zoom };
+    }
     const screenLength = 2 * Math.PI * r;
     return { d: `M ${x - r} ${y} A ${r} ${r} 0 1 0 ${x + r} ${y} A ${r} ${r} 0 1 0 ${x - r} ${y} Z`,
       screenLength, canvasLength: screenLength / zoom };

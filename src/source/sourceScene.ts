@@ -12,7 +12,7 @@ import { lightMark, sceneCount, sceneLineName, sceneMark, sceneStroke, type Matt
 import { bondStation, type StationMemory, type StationSubjects } from '../canvas/stations';
 import { lineNameWidth } from '../canvas/text';
 import type { Point } from '../canvas/fieldPlacement';
-import { linePattern, markLook, type MarkMeaning } from '../design/language';
+import { lineLook, markLookToday } from '../design/language';
 import { lift, NAMING_HOPS } from '../design/light';
 import type { PlacedReference, SourceField } from './sourceField';
 import type { SourcePresentation } from './sourcePresentation';
@@ -61,8 +61,6 @@ export type NamePose = {
 };
 
 export function sourceScene(field: SourceField, options: {
-  /** What a mark stands for here. */
-  marks: MarkMeaning;
   /** Where marks are now: a drag in flight is ahead of the field. */
   positions: ReadonlyMap<string, Point>;
   names: ReadonlyMap<string, string>;
@@ -80,7 +78,7 @@ export function sourceScene(field: SourceField, options: {
   const at = (id: string) => options.positions.get(id) ?? field.positions.get(id) ?? { x: 0, y: 0 };
   const marks = field.records.map((record) => {
     const id = record.elementId;
-    const mark = sceneMark(id, at(id), options.names.get(id) ?? record.table, markLook(options.marks, id === selected), matter);
+    const mark = sceneMark(id, at(id), options.names.get(id) ?? record.table, markLookToday(id === selected), matter);
     if (attention.incident) lightMark(mark, attention.incident(id));
     return mark;
   });
@@ -114,7 +112,7 @@ export function sourceScene(field: SourceField, options: {
     const half = Math.max(...group.map((ref) => lineNameWidth(texts(ref).reserved) / 2));
     // One line per pair: unverified only when nothing it carries is a verified declaration.
     const meaning = group.every(unverifiedDeclaration) ? 'unverified reference' : 'reference';
-    lines.push(sceneStroke(sourceCarrierId(first), from, to, linePattern(meaning), matter));
+    lines.push(sceneStroke(sourceCarrierId(first), from, to, lineLook(meaning), matter));
     for (const ref of plan.group) {
       const id = ref.elementId;
       memory.set(id, near);

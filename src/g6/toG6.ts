@@ -7,24 +7,40 @@
  * compares one frame with the next key by key, and a key that one frame wrote
  * and the next omits forces a full draw (`lifecycle.ts`).
  */
-import type { Scene, SceneLineName, SceneMark, SceneStroke } from "../canvas/scene";
+import type { Scene, SceneEdge, SceneLineName, SceneMark, SceneStroke } from "../canvas/scene";
 import { capitalCentring } from "../canvas/text";
+import { premixedInk } from "../design/ink";
 import { LINE_NAME, MARK } from "../design/sizes";
 import { FONT_SANS_FAMILY } from "../design/type";
 import type { CanvasData, CanvasDatum } from "./lifecycle";
 import { FILAMENT_EDGE } from "./line";
-import { DISC_NODE } from "./mark";
+import { DISC_NODE, SQUARE_NODE } from "./mark";
 
 export const toG6 = (scene: Scene): CanvasData => ({
   nodes: scene.marks.map(markNode),
   edges: scene.lines.map((line) => line.kind === "stroke" ? strokeEdge(line) : nameEdge(line)),
 });
 
+/**
+ * An outline as one opaque shade, as strokes are: laid half over the body and
+ * half over the field, a translucent one would show both. A dashed one is
+ * stretched to come out whole, so no gap falls short where the ends meet.
+ */
+function outline(edge: SceneEdge, ground: string, shape: SceneMark["shape"], size: number) {
+  const round = shape === "square" ? 4 * size : Math.PI * size;
+  const step = edge.pattern ? edge.pattern[0] + edge.pattern[1] : 0;
+  const fit = step ? round / step / Math.max(1, Math.round(round / step)) : 1;
+  const dash = edge.pattern ? [edge.pattern[0] * fit, edge.pattern[1] * fit] : null;
+  return { stroke: premixedInk(edge.ink, ground, edge.strength), strokeOpacity: 1, lineWidth: edge.width,
+    // On a square, half a dash each side of a corner: a corner is where a square is told from a disc.
+    ...(dash ? { lineDash: dash, lineDashOffset: shape === "square" ? dash[0] / 2 : 0 } : {}) };
+}
+
 function markNode(mark: SceneMark): CanvasDatum {
   const { name } = MARK;
   return {
     id: mark.id,
-    type: DISC_NODE,
+    type: mark.shape === "square" ? SQUARE_NODE : DISC_NODE,
     style: {
       zIndex: mark.depth,
       x: mark.at.x,
@@ -36,9 +52,10 @@ function markNode(mark: SceneMark): CanvasDatum {
       fill: mark.fill,
       fillOpacity: mark.strength,
       groundFill: mark.ground,
-      // A stroke straddling the fill's edge composites twice over its inner
-      // half, so any dimming would grow a darker rim on every mark.
-      lineWidth: 0,
+      // A mass has no edge: a stroke straddling the fill composites twice over
+      // its inner half, so any dimming would grow a darker rim on every mark.
+      ...(mark.edge ? outline(mark.edge, mark.ground, mark.shape, mark.size) : { lineWidth: 0 }),
+      ...(mark.note ? { noteText: mark.note, noteFill: mark.name.ink } : {}),
       labelText: mark.name.text,
       labelPlacement: "center",
       labelTextAlign: "center",
@@ -57,7 +74,8 @@ function markNode(mark: SceneMark): CanvasDatum {
       labelLineHeight: name.size * name.leading,
       labelOffsetY: name.nudge,
       labelWordWrap: true,
-      labelMaxWidth: mark.size * name.width,
+      // A square is narrower than a disc and has no curve to clear: the same words fit both.
+      labelMaxWidth: MARK.diameter * name.width,
       labelMaxLines: name.lines,
       labelTextOverflow: "ellipsis",
     },
@@ -65,6 +83,7 @@ function markNode(mark: SceneMark): CanvasDatum {
 }
 
 function strokeEdge(line: SceneStroke): CanvasDatum {
+  const { bead } = line, tapered = line.width.from !== line.width.to;
   return {
     id: line.id,
     type: FILAMENT_EDGE,
@@ -73,7 +92,10 @@ function strokeEdge(line: SceneStroke): CanvasDatum {
     style: {
       zIndex: line.depth,
       stroke: line.ink,
-      lineWidth: line.width,
+      lineWidth: line.width.from,
+      ...(tapered ? { taper: [line.width.from, line.width.to] } : {}),
+      ...(bead ? { bead: { shape: bead.shape, size: bead.size, reach: bead.reach, fill: bead.fill, fillOpacity: 1,
+        ...(bead.edge ? outline(bead.edge, line.ground, bead.shape, bead.size) : { lineWidth: 0 }) } } : {}),
       opacity: 1,
       strokeOpacity: line.strength,
       // Drawn as the shade this ink makes over the field, opaque: see `strokeShade`.
@@ -82,8 +104,8 @@ function strokeEdge(line: SceneStroke): CanvasDatum {
       lineCap: "round",
       ...(line.pattern ? { lineDash: [...line.pattern] } : {}),
       // G6 draws edges after nodes, so a line through a mark sits on top of
-      // it. The line is not a grab target; its name is.
-      pointerEvents: "none",
+      // it. The line is not a grab target; its name is, and a bead on it.
+      pointerEvents: bead ? "auto" : "none",
       labelText: "",
       labelOpacity: 0,
     },
@@ -149,6 +171,7 @@ function nameEdge(line: SceneLineName): CanvasDatum {
       labelPlacement: line.station.share,
       // The station in pixels, for the fan and a drag to state again.
       bondAlong: line.station.along,
+      ...(line.beside ? { beside: true } : {}),
     },
   };
 }

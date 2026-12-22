@@ -52,7 +52,7 @@ With the development server (`npm run dev`), `/source` is the workspace. Three m
 
 | Page | For |
 | --- | --- |
-| `/controls` | Every panel control in every state, light and dark. `/controls#copy` records every sentence the interface says, what it became and why |
+| `/controls` | Every panel control in every state, light and dark. `/controls#copy` records every sentence the interface says, what it became and why. `/controls#marks` draws every mark and line of the visual language, to press, drag and open |
 | `/sqlite` | A plain, structural table view with its own small server (`adapters/sqlite/server.py`), for looking at components and data on their own |
 | `/icon-preview` | The browser tab's icon |
 

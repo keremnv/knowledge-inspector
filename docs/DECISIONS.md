@@ -622,3 +622,23 @@ The first step that changes how the application looks, after "Boundaries in the 
 - **Not changed:** the size of marks, the space between them, and where names stand.
 
 **Status.** Applied on branch `design/values`. Seen and accepted by the owner, 2026-12-22.
+
+## 2026-12-22 · The new marks, drawn first on a page of their own
+
+The register of signals (top of `src/design/language.ts`) was decided before it was drawn. It is now drawn by the application's own renderer at `/controls#marks`, to be judged there. **The Source workspace has not changed:** its rows and tables are still solid discs that open when selected.
+
+Settled while drawing, and open to correction by looking:
+
+- **A square is 80 across, a disc 90,** which gives them the same area. At equal width a square looks heavier, and rows would outweigh things.
+- **An outline is 1.5 px,** a line 1. A tapered line goes from 1 to 7.
+- **A bead follows the same rules as the mark it stands for:** round or square, solid or outlined. It sits at the middle of its line. Its name stands beside it, not on the line, because it belongs to the item.
+- **Dots stand 6 px outside a selected mark** and follow its shape. The mark itself does not change.
+- **A few words may stand under a name:** a count, or what is wrong ("not connected").
+- **"Is a kind of" can be switched** between the tapered line and words under the narrower name, to compare them.
+- **In a panel** a mark is drawn small before the name of anything that can be placed (`src/ui/Sign.tsx`).
+
+**Before the Source workspace uses them:** names on its lines must measure from a square's rim; lines passing beneath a mark must know a square and an outline; and "is this name cut" and the space between marks must be checked for squares.
+
+**The owner's first look (2026-12-22), to be discussed before anything is changed:** he prefers an arrow to the tapered line for "is a kind of"; and the area inside a square should be used to tell it further from a disc.
+
+**Status.** Built on branch `design/marks`. Under discussion.

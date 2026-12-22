@@ -10,7 +10,6 @@ import { SelectionRing, type RingTarget } from "../canvas/SelectionRing";
 import type { StationMemory } from "../canvas/stations";
 import { markNameCut } from "../canvas/text";
 import type { VisibilityRank } from "../canvas/visibility";
-import type { MarkMeaning } from "../design/language";
 import { NODE_BIRTH_PLAN } from "../design/motion";
 import { ROOMS, type Room } from "../design/roles";
 import { openCanvas, type FieldCanvas } from "../g6";
@@ -34,7 +33,7 @@ function useLatest<T>(value: T): { readonly current: T } {
  * line by its element id. The workspace decides what that means. How anything
  * is drawn or moved is not here either.
  */
-export function SourceCanvas({ field, members, arrangeToken = 0, room, marks, selected, reveal, insets, onSelect, onPositions, onRemove, presentation, labels: names, cameraRoom, standing = false, handleName, namedAtRest = false, fit = false, passThrough = false }: {
+export function SourceCanvas({ field, members, arrangeToken = 0, room, selected, reveal, insets, onSelect, onPositions, onRemove, presentation, labels: names, cameraRoom, standing = false, handleName, namedAtRest = false, fit = false, passThrough = false }: {
   field: SourceField;
   /**
    * Every mark the field holds, drawn or not. `field` is what is drawn: a
@@ -47,8 +46,6 @@ export function SourceCanvas({ field, members, arrangeToken = 0, room, marks, se
   arrangeToken?: number;
   /** The palette it is drawn in. */
   room: Room;
-  /** What a mark stands for here. */
-  marks: MarkMeaning;
   /** Draw the hidden part of a line across a mark it does not join (`PassThrough`). The records only (O12). */
   passThrough?: boolean;
   /**
@@ -122,12 +119,12 @@ export function SourceCanvas({ field, members, arrangeToken = 0, room, marks, se
 
   const stationMemory = useRef<StationMemory>(new Map());
   const { scene, poses, named } = useMemo(() => {
-    const drawn = sourceScene(field, { marks, positions: liveRef.current, names: labels, matter, selected, subjects,
+    const drawn = sourceScene(field, { positions: liveRef.current, names: labels, matter, selected, subjects,
       memory: stationMemory.current, attention, presentation, opened });
     orderScene(drawn.scene, field.depth, (id) => rankOf(id, drawn.poses, drawn.named, litHover, selected));
     return drawn;
     // `measures` changes what a name measures without changing any input.
-  }, [field, marks, labels, matter, selected, presentation, attention, subjects, opened, litHover, measures]);
+  }, [field, labels, matter, selected, presentation, attention, subjects, opened, litHover, measures]);
 
   // The renderer is opened once and asks for these as things happen, so it is
   // always answered from the newest render.

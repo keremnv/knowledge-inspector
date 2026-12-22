@@ -2,7 +2,7 @@
  * Where a line's name stands: how far along, clear of what, and how several
  * names share one line. Geometry only, in canvas coordinates.
  */
-import { LINE_NAME, MARK } from "../design/sizes";
+import { BEAD, LINE_NAME, MARK } from "../design/sizes";
 import type { Point } from "./fieldPlacement";
 
 /**
@@ -198,4 +198,19 @@ export function lineNameStation(from: Point, to: Point, near: LineEnd | undefine
   const reach = Math.min(along, length / 2);
   const share = !near || !(length > 1) ? 0.5 : near === "from" ? reach / length : 1 - reach / length;
   return { share, offset: { x: offset.x, y: offset.y + LINE_NAME.nudge }, along };
+}
+
+/**
+ * Where a folded item's name stands: beside its bead at the middle of the line,
+ * on the upper side, square to the line. It belongs to the bead and not to the
+ * line, so it breaks neither. How far off follows from its box: a name beside a
+ * steep line needs half its width, and one over a level line half its height.
+ */
+export function beadNameStation(from: Point, to: Point, half: number): LineNameStation {
+  const dx = to.x - from.x, dy = to.y - from.y, length = Math.hypot(dx, dy) || 1;
+  // The normal that points up the screen; to the right of a vertical line.
+  let nx = dy / length, ny = -dx / length;
+  if (ny > 0 || ny === 0 && nx < 0) { nx = -nx; ny = -ny; }
+  const off = Math.abs(nx) * half + Math.abs(ny) * LINE_NAME.height / 2 + BEAD.size / 2 + BEAD.gap - LINE_NAME.padding * Math.abs(nx);
+  return { share: 0.5, offset: { x: nx * off, y: ny * off }, along: length / 2 };
 }

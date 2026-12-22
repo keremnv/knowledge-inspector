@@ -6,11 +6,12 @@
  * The one renderer is `src/g6`, which turns a scene into AntV G6's (`toG6.ts`).
  * A native app would replace that folder and keep this.
  */
-import type { LinePattern, MarkLook } from "../design/language";
+import type { LineLook, LinePattern, MarkLook } from "../design/language";
 import { reflected } from "../design/light";
 import type { Roles } from "../design/roles";
-import { LINE, MARK } from "../design/sizes";
+import { BEAD, LINE, MARK } from "../design/sizes";
 import type { Point } from "./fieldPlacement";
+import type { Rim } from "./lineNames";
 import { PAINT_LAYER_MARK, PAINT_LAYER_NAME, PAINT_LAYER_STROKE } from "./fieldLayers";
 import type { LineNameStation } from "./lineNames";
 import { lineNameWidth } from "./text";
@@ -18,20 +19,27 @@ import { lineNameWidth } from "./text";
 /** The greys a scene is drawn in: one room's roles for matter. */
 export type Matter = Pick<Roles, "field" | "mark" | "onMark">;
 
+/** An outline, and how strongly it is laid over the ground. */
+export type SceneEdge = { ink: string; width: number; strength: number; pattern: LinePattern };
+
 export type SceneMark = {
   id: string;
   shape: MarkLook["shape"];
   at: Point;
-  /** Across, in canvas pixels. */
+  /** Across a disc, or along a square's side, in canvas pixels. */
   size: number;
   /** The body's colour, and how strongly it is laid over `ground`. */
   fill: string;
   strength: number;
   /** Opaque under the body, so nothing beneath a mark shows through it. */
   ground: string;
+  /** Null for a mass, and for a mark something else draws the edge of. */
+  edge: SceneEdge | null;
   /** Paint order: higher is in front (`fieldLayers.ts`). */
   depth: number;
   name: { text: string; ink: string };
+  /** A few words under the name. */
+  note: string;
 };
 
 type LineEnds = {
@@ -41,15 +49,20 @@ type LineEnds = {
   depth: number;
 };
 
+/** An item folded onto its line: drawn as its own mark would be, small. */
+export type SceneBead = { shape: MarkLook["shape"]; size: number; reach: number; fill: string; edge: SceneEdge | null };
+
 /** The one stroke between two marks, however many names share it. */
 export type SceneStroke = LineEnds & {
   kind: "stroke";
   ink: string;
-  width: number;
+  /** At each end. A tapered line widens toward `to`. */
+  width: { from: number; to: number };
   strength: number;
   /** What the stroke is mixed against, so crossing strokes do not darken. */
   ground: string;
   pattern: LinePattern;
+  bead: SceneBead | null;
 };
 
 /**
@@ -67,6 +80,8 @@ export type SceneLineName = LineEnds & {
   /** Under the word, so the line stops being read there. */
   ground: string;
   width: number;
+  /** It stands beside the line, at a bead, and does not break it. */
+  beside: boolean;
   station: LineNameStation;
 };
 
@@ -78,43 +93,58 @@ export const emptyScene = (): Scene => ({ marks: [], lines: [] });
 
 export const isLineName = (line: SceneLine): line is SceneLineName => line.kind !== "stroke";
 
-export function sceneMark(id: string, at: Point, name: string, look: MarkLook, matter: Matter): SceneMark {
-  const open = look.body === "outline";
+export function sceneMark(id: string, at: Point, name: string, look: MarkLook, matter: Matter, note = ""): SceneMark {
+  const solid = look.body === "solid";
   return {
     id,
     shape: look.shape,
     at,
-    size: MARK.diameter,
-    // No edge of its own. A mark is a mass, not an outline: an edge in the
-    // fill's colour is invisible at full strength and grows a dark rim at any
-    // other, because fill and stroke are painted one over the other. An open
-    // mark is drawn by the ring around it.
-    fill: open ? matter.field : matter.mark,
-    strength: open ? 1 : MARK.strength,
+    size: look.shape === "square" ? MARK.side : MARK.diameter,
+    // A mass has no edge of its own: one in the fill's colour is invisible at
+    // full strength and grows a dark rim at any other, because fill and stroke
+    // are painted one over the other.
+    fill: solid ? matter.mark : matter.field,
+    strength: solid ? MARK.strength : 1,
     ground: matter.field,
+    edge: look.body === "outline" ? outlineOf(look, matter, MARK.edge) : null,
     depth: PAINT_LAYER_MARK,
-    name: { text: name, ink: open ? matter.mark : matter.onMark },
+    name: { text: name, ink: solid ? matter.onMark : matter.mark },
+    note,
   };
 }
 
-/** Light reaching a mark lifts its body. Never its name: a name is not lit, it is read. */
+const outlineOf = (look: MarkLook, matter: Matter, width: number): SceneEdge =>
+  ({ ink: matter.mark, width, strength: MARK.strength, pattern: look.edge });
+
+/** The rim a line and its name measure from. */
+export const rimOf = ({ shape, size }: Pick<SceneMark, "shape" | "size">): Rim =>
+  shape === "square" ? { shape: "box", halfWidth: size / 2, halfHeight: size / 2 } : { shape: "round", radius: size / 2 };
+
+/** Light reaching a mark lifts what it is drawn in, its body or its edge. Never its name: a name is not lit, it is read. */
 export function lightMark(mark: SceneMark, lift: number): void {
-  mark.strength = reflected(mark.strength, lift);
+  if (mark.edge) mark.edge.strength = reflected(mark.edge.strength, lift);
+  else mark.strength = reflected(mark.strength, lift);
 }
 
-export function sceneStroke(id: string, from: string, to: string, pattern: LinePattern, matter: Matter): SceneStroke {
-  return { kind: "stroke", id, from, to, depth: PAINT_LAYER_STROKE,
-    ink: matter.mark, width: LINE.width, strength: LINE.strength, ground: matter.field, pattern };
+/** `folded` is the look of an item folded onto the line, if there is one. */
+export function sceneStroke(id: string, from: string, to: string, look: LineLook, matter: Matter, folded: MarkLook | null = null): SceneStroke {
+  return { kind: "stroke", id, from, to, depth: PAINT_LAYER_STROKE, ink: matter.mark,
+    width: look.form === "tapered" ? { ...LINE.taper } : { from: LINE.width, to: LINE.width },
+    strength: LINE.strength, ground: matter.field, pattern: look.pattern,
+    bead: folded && { shape: folded.shape, size: BEAD.size, reach: BEAD.reach,
+      fill: folded.body === "solid" ? matter.mark : matter.field,
+      edge: folded.body === "outline" ? outlineOf(folded, matter, MARK.edge) : null } };
 }
 
 export function sceneLineName(id: string, from: string, to: string, matter: Matter, options: {
   text: string;
   shown: boolean;
+  beside?: boolean;
   station: LineNameStation;
 }): SceneLineName {
   const shown = options.shown && Boolean(options.text);
   return { kind: "name", id, from, to, depth: PAINT_LAYER_NAME, text: options.text, shown, pressable: shown,
-    ink: matter.mark, ground: matter.field, width: options.text ? lineNameWidth(options.text) : 0,
+    ink: matter.mark, ground: matter.field, width: options.text ? lineNameWidth(options.text) : 0, beside: options.beside ?? false,
     station: options.station };
 }
 
@@ -134,6 +164,6 @@ export function sceneCount(id: string, from: string, to: string, matter: Matter,
   station: LineNameStation;
 }): SceneLineName {
   return { kind: "count", id, from, to, depth: PAINT_LAYER_NAME, text: options.text, shown: options.shown,
-    pressable: options.pressable, ink: matter.mark, ground: matter.field, width: lineNameWidth(options.text),
+    pressable: options.pressable, ink: matter.mark, ground: matter.field, width: lineNameWidth(options.text), beside: false,
     station: options.station };
 }

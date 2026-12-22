@@ -12,6 +12,13 @@ export const MARK = {
   /** Across the disc. */
   diameter: 90,
   /**
+   * Along a square's side: the same area as the disc. At 90 a square is a
+   * quarter more ink, and rows would look weightier than things.
+   */
+  side: 80,
+  /** An outline, drawn astride the rim. A little more than a line, so a kind is not mistaken for a loop of line. */
+  edge: 1.5,
+  /**
    * What a mark rests at, so that light has somewhere to take it.
    *
    * A disc used to be drawn at full strength, which meant the light law could
@@ -39,7 +46,15 @@ export const MARK = {
     /** The ink's resting strength. */
     strength: 0.85,
   },
+  /**
+   * A few quiet words under the name: how many, or what is wrong. They stand
+   * at one height whatever the name wraps to, clear of its second line.
+   */
+  note: { size: TYPE_SCALE.count, drop: 22 },
 } as const;
+
+/** An item folded onto a line, and how near a press must be to mean it. */
+export const BEAD = { size: 11, reach: 24, /** Between it and its name. */ gap: 3 } as const;
 
 /** The space a mark keeps around itself: two marks stand at least twice this apart. */
 export const MARK_ROOM = MARK.diameter / 2 + 7;
@@ -51,6 +66,8 @@ export const LINE = {
   width: 1,
   /** Quieter than a mark, so names read over it. */
   strength: 0.5,
+  /** A tapered line, at its two ends. The wide end is the broader kind. */
+  taper: { from: 1, to: 7 },
 } as const;
 
 /** The name of a line, sitting on it. */
@@ -91,6 +108,8 @@ export const LINE_NAME = {
 } as const;
 
 export const SELECTION = {
+  /** Between a mark's rim and the dots round it. */
+  clear: 6,
   /** The dots: how far apart, how thick, and how fast they travel (screen pixels a second). */
   dotGap: 4.5,
   line: 1.5,

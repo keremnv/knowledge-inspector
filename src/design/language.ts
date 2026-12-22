@@ -15,37 +15,76 @@
  *   bead           an item folded onto the line it leads along
  *   light          near what a person touched
  *
- * Decided, and not all drawn yet. Today every mark is a row or a table drawn
- * as a solid disc, a selected mark also turns hollow, and there are no tapered
- * lines or beads. Those change here, and in the drawing that reads this.
+ * Each rule holds wherever it can: a folded table is a square bead, a folded
+ * concept an outlined one. `/controls#marks` draws all of it.
+ *
+ * The Source workspace still draws every row and table as a solid disc that
+ * opens when it is selected (`markLookToday`), until the owner has judged these.
  */
 
-export type MarkShape = "round";
-export type MarkBody = "solid" | "outline";
-export type MarkLook = { shape: MarkShape; body: MarkBody };
-
-export type MarkMeaning = "row" | "table";
-
-/** To become square (and a table an outline) when the new marks are drawn. */
-const MARKS: Record<MarkMeaning, MarkLook> = {
-  row: { shape: "round", body: "solid" },
-  table: { shape: "round", body: "solid" },
-};
-
-/** `selected` opens the body, for now: the dotted ring takes the place of its edge. */
-export function markLook(meaning: MarkMeaning, selected: boolean): MarkLook {
-  const look = MARKS[meaning];
-  return selected ? { ...look, body: "outline" } : look;
-}
-
-export type LineMeaning = "reference" | "unverified reference";
+export type MarkShape = "round" | "square";
+/**
+ * `solid` is a mass with no edge. `outline` is an edge round the field.
+ * `open` is an outline drawn by something else: today's selected mark, whose
+ * edge is the ring around it.
+ */
+export type MarkBody = "solid" | "outline" | "open";
 
 /** Drawn, and left out, in pixels along the line; null is unbroken. */
 export type LinePattern = readonly [drawn: number, gap: number] | null;
 
-const LINES: Record<LineMeaning, LinePattern> = {
-  reference: null,
-  "unverified reference": [4, 4],
+/** `edge` is how an outline is drawn. A solid or open mark has none. */
+export type MarkLook = { shape: MarkShape; body: MarkBody; edge: LinePattern };
+
+/** Stated, with nothing recorded or verified behind it: the same on a line and round a mark. */
+const DASHED: LinePattern = [4, 4];
+
+export type MarkMeaning = "concept" | "thing" | "table" | "row";
+
+const MARKS: Record<MarkMeaning, { shape: MarkShape; body: "solid" | "outline" }> = {
+  concept: { shape: "round", body: "outline" },
+  thing: { shape: "round", body: "solid" },
+  table: { shape: "square", body: "outline" },
+  row: { shape: "square", body: "solid" },
 };
 
-export const linePattern = (meaning: LineMeaning): LinePattern => LINES[meaning];
+/**
+ * What a mark looks like. `recorded: false` is a kind that nothing is recorded
+ * under directly, such as a concept that only has narrower kinds. Selection is
+ * not asked for: it is a ring outside the mark, and what a thing is does not
+ * change by being selected.
+ */
+export function markLook(meaning: MarkMeaning, { recorded = true }: { recorded?: boolean } = {}): MarkLook {
+  const look = MARKS[meaning];
+  return { ...look, edge: look.body === "outline" && !recorded ? DASHED : null };
+}
+
+/** The Source workspace's marks, for now. */
+export const markLookToday = (selected: boolean): MarkLook =>
+  ({ shape: "round", body: selected ? "open" : "solid", edge: null });
+
+export type LineMeaning =
+  /** Between tables, or rows. */
+  | "reference" | "unverified reference"
+  /** Between concepts, or things: what the ontology says joins them. */
+  | "link"
+  /** From meaning to storage: where a concept or a thing is read from. */
+  | "mapping"
+  /** From the narrower kind to the broader one. */
+  | "is a kind of";
+
+/** `tapered` widens toward the end the line goes to. */
+export type LineLook = { form: "even" | "tapered"; pattern: LinePattern };
+
+const EVEN: LineLook = { form: "even", pattern: null };
+
+/** A link, a join and a mapping are told apart by what they join, round or square, and need no form of their own. */
+const LINES: Record<LineMeaning, LineLook> = {
+  reference: EVEN,
+  "unverified reference": { form: "even", pattern: DASHED },
+  link: EVEN,
+  mapping: EVEN,
+  "is a kind of": { form: "tapered", pattern: null },
+};
+
+export const lineLook = (meaning: LineMeaning): LineLook => LINES[meaning];

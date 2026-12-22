@@ -22,7 +22,7 @@ import { createFan } from "./fan";
 import { watchFonts } from "./fonts";
 import { reducedMotion, type CanvasData } from "./lifecycle";
 import { ensureFilamentRegistered, restationFilament } from "./line";
-import { ensureDiscRegistered } from "./mark";
+import { ensureMarksRegistered } from "./mark";
 import { bindNamePicking } from "./namePick";
 import { stampNameStrength } from "./nameStrength";
 import {
@@ -101,7 +101,7 @@ export type FieldCanvas = {
 };
 
 export function openCanvas(host: HTMLElement, options: CanvasOptions): FieldCanvas {
-  ensureFilamentRegistered(); ensureDiscRegistered();
+  ensureFilamentRegistered(); ensureMarksRegistered();
   /** Strengths as last settled, so a name returning is stamped with its own. */
   const strengths = new Map<string, { strength: number; base: number }>();
   const translate = (scene: Scene): CanvasData => {

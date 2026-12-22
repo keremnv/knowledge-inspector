@@ -759,14 +759,14 @@ function Workspace({ context }: { context: SourceContext }) {
         {/* Both canvases stay mounted once drawn, the one not in view parked,
             as World keeps its field and its schema. */}
         {!fatal && now.canvas.drawn && <div className={`source-layer${schemaView ? " is-parked" : ""}`} inert={schemaView || undefined}>
-          <SourceCanvas passThrough cameraRoom={sourceCameraRoom(context)} standing={!!restore.field && restore.field === field} presentation={presentation} labels={recordNames} field={shownField} members={fieldMembers} room={mode} marks="row" handleName="__sourceFieldGraph" selected={selectedElement} reveal={reveal} insets={layout.camera}
+          <SourceCanvas passThrough cameraRoom={sourceCameraRoom(context)} standing={!!restore.field && restore.field === field} presentation={presentation} labels={recordNames} field={shownField} members={fieldMembers} room={mode} handleName="__sourceFieldGraph" selected={selectedElement} reveal={reveal} insets={layout.camera}
           onSelect={(elementId) => selectMark(elementId)} onRemove={(elementId) => removeMark(elementId)}
           onPositions={(moved, dropped) => change((s) => state.changeField(s, (current) => moveSourceRecords(current, moved, dropped)))} /></div>}
         {!fatal && schemaField && <div className={`source-layer source-schema${schemaView ? "" : " is-parked"}`} inert={!schemaView || undefined} data-schema-tables={schemaField.records.length} data-schema-references={schemaField.references.length}>
           {/* Table names are the labels: a schema disc has no key to show. The
               schema arrives whole, so it stands rather than being born: centred,
               or framed as last left. */}
-          <SourceCanvas standing room="definitions" marks="table" fit namedAtRest={schemaNamed(show)} handleName="__sourceSchemaGraph" cameraRoom={`${sourceCameraRoom(context)}:schema`} presentation={presentation} labels={schemaLabels} field={schemaField}
+          <SourceCanvas standing room="definitions" fit namedAtRest={schemaNamed(show)} handleName="__sourceSchemaGraph" cameraRoom={`${sourceCameraRoom(context)}:schema`} presentation={presentation} labels={schemaLabels} field={schemaField}
             selected={now.canvas.schemaSelected} reveal={null} insets={layout.camera} onSelect={chooseSchemaMark} onRemove={() => {}}
             onPositions={(moved, dropped) => change((s) => s.canvas.schema ? state.readSchema(s, moveSourceRecords(s.canvas.schema, moved, dropped)) : s)} /></div>}
         {schemaView && !schemaRead?.data && <p className="source-restore" role="status">{schemaRead?.error ? "schema unavailable" : "reading the schema…"}</p>}

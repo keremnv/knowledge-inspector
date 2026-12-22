@@ -78,3 +78,18 @@
 @media (max-width: 900px) {
   .copy-line { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* The marks page: a canvas takes the wheel, so the page itself never scrolls. */
+.controls-gallery--full { display: flex; flex-direction: column; height: 100vh; }
+.marks-gallery { display: grid; flex: 1; grid-template-columns: 250px minmax(0, 1fr); gap: var(--space-7); min-height: 0; }
+.marks-gallery__side { overflow-y: auto; }
+.marks-gallery__side h2 { margin: var(--space-6) 0 var(--space-3); color: var(--ink-muted); font-weight: var(--weight-regular); }
+.marks-gallery__choice:first-child h2 { margin-top: 0; }
+.marks-gallery__side ul { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.marks-gallery__side li { display: flex; align-items: center; gap: var(--space-4); }
+.marks-gallery__side li span { color: var(--ink-muted); }
+.marks-gallery .marks-gallery__side p { margin: 0 0 var(--space-4); color: var(--ink); }
+.marks-gallery__stage.world__stage { position: relative; inset: auto; border: 1px solid var(--rule); }
+@media (max-width: 700px) {
+  .marks-gallery { grid-template-columns: minmax(0, 1fr); grid-template-rows: 40% minmax(0, 1fr); }
+}

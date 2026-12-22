@@ -33,7 +33,7 @@ flowchart TB
 | `src/canvas` | The canvas in KI's own words: the scene, where names stand, what is in front, what light reaches. Also two overlays drawn over the canvas, the selection ring and lines passing beneath a mark | `design` |
 | `src/g6` | The only renderer. Turns a scene into AntV G6 and reports what a person did to it | `canvas`, `design`, `storage` |
 | `src/source` | The application: its state, its reads, its panels and what they say | Everything, `g6` only through its index |
-| `src/panels`, `src/ui` | Docks, bars, and the one drawing of each control | `design`, `storage` |
+| `src/panels`, `src/ui` | Docks, bars, and the one drawing of each control. `src/ui` also holds the development page at `/controls`, whose marks view uses `canvas` and `g6` | `design`, `storage` |
 | `src/api` | Requests to the service, and the shape of its answers | Nothing |
 | `src/storage.ts` | Everything kept in the browser, with a list of the keys | Nothing |
 | `src/sqlite` | A small structural page at `/sqlite`, kept for trying components on their own during development | `api` |
@@ -48,12 +48,12 @@ Four layers. Each reads only the ones before it.
 | --- | --- | --- |
 | **Values** | `greys.ts`, `sizes.ts`, `type.ts`, `motion.ts` | grey 12; a mark is 90 across; text is 9, 11, 13 or 16; arriving takes 210 ms |
 | **Roles** | `roles.ts` | ink, muted, rule, mark, in each of three rooms: light, dark, and the black one for definitions |
-| **Language** | `language.ts` | a row is a solid disc; an unverified reference is dashed |
+| **Language** | `language.ts` | a table is a square outline; an unverified reference is dashed |
 | **Adapters** | `css.ts`; `src/g6/toG6.ts` and `src/g6/motion.ts` | `--ink`, `--motion-emit-duration`; G6's node and edge styles |
 
 - **Ask by meaning.** A component asks for "a row, selected". It does not choose a disc, a grey or a dash.
 - **Numbers that follow from others are computed.** The room a mark keeps comes from its diameter.
-- **Every signal has one meaning.** The register is at the top of `language.ts`. It is decided further than it is drawn: the new marks (square for storage, outlines for kinds, tapered lines, beads) change `language.ts` and the scene, not the components.
+- **Every signal has one meaning.** The register is at the top of `language.ts`. All of it can be drawn, and `/controls#marks` draws it; the Source workspace still uses `markLookToday`, solid discs only.
 - **Reasons sit beside values.** The comments are the documentation of the design; move them with the value.
 
 **Stylesheets** state no design value: they read the custom properties that `css.ts` writes on the page root. No component imports a stylesheet. `src/styles/index.css` lists them all, in the order they apply.
@@ -108,6 +108,7 @@ Inside `src/g6`: `toG6.ts` is the translation, and the only place that writes G6
 | `scripts/check_field_laws.py` | Sizes, weights and durations in stylesheets come from their scales |
 | `tests/design.spec.ts` | Every name a stylesheet reads exists; every room uses the greys; words keep 4.5:1 as painted; no text is under 9 px |
 | `tests/source-workspace-state.spec.ts` | What each action does to the state, without a browser |
+| `tests/marks.spec.ts` | The register, and that the page draws it: beads, tapers, squares, the ring outside a mark |
 | The browser tests | Everything a person can see. CI runs all of them |
 
 ## Known debts

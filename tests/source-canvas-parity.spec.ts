@@ -37,11 +37,11 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
               // Compare the drawn mark to what its scene says, not a token mock.
               expect(await page.evaluate(async ({ id, keys, context }) => {
                 const at = (path: string) => import(/* @vite-ignore */ path);
-                const [{ sceneMark }, { toG6 }, { markLook }, { ROOMS }] = await Promise.all(
+                const [{ sceneMark }, { toG6 }, { markLookToday }, { ROOMS }] = await Promise.all(
                   ['/src/canvas/scene.ts', '/src/g6/toG6.ts', '/src/design/language.ts', '/src/design/roles.ts'].map(at));
                 const graph = (window as any).__sourceFieldGraph;
                 const n = graph.getNodeData(id), dark = document.querySelector('.product-shell')!.classList.contains('is-dark');
-                const mark = sceneMark(id, { x: n.style.x, y: n.style.y }, n.style.labelText, markLook('row', true), ROOMS[dark ? 'dark' : 'light']);
+                const mark = sceneMark(id, { x: n.style.x, y: n.style.y }, n.style.labelText, markLookToday(true), ROOMS[dark ? 'dark' : 'light']);
                 const expected = toG6({ marks: [mark], lines: [] }).nodes[0];
                 return keys.filter((key: string) => JSON.stringify(n.style[key]) !== JSON.stringify(expected.style[key]));
               }, { id: driver.recordId, keys: glyphKeys, context: driver.context })).toEqual([]);

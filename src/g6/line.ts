@@ -37,9 +37,10 @@ import {
   type BaseEdgeStyleProps,
   type Graph,
 } from "@antv/g6";
-import { Rect, type Group } from "@antv/g";
+import { Circle as GCircle, Rect, type Group } from "@antv/g";
 import type { LabelStyleProps, PathArray } from "@antv/g6";
-import type { LineNameStation } from "../canvas/lineNames";
+import { rimDistance, type LineNameStation } from "../canvas/lineNames";
+import { SQUARE_NODE } from "./mark";
 
 export const FILAMENT_EDGE = "world-filament";
 
@@ -84,6 +85,29 @@ export type FilamentFan = {
 };
 
 type Vec = [number, number];
+
+/**
+ * A line with a width at each end, as the outline of its body: along one side,
+ * and back along the other. A corner is given the width it is reached at, so a
+ * fanned line keeps tapering through its elbow.
+ */
+export function taperedPath(points: readonly Vec[], [from, to]: readonly [number, number]): PathArray {
+  const lengths = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]));
+  const total = lengths.reduce((sum, length) => sum + length, 0) || 1;
+  let along = 0;
+  const sides = points.map((point, i) => {
+    if (i) along += lengths[i - 1];
+    const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, half = (from + (to - from) * along / total) / 2;
+    const nx = -(b[1] - a[1]) / length * half, ny = (b[0] - a[0]) / length * half;
+    return [[point[0] + nx, point[1] + ny], [point[0] - nx, point[1] - ny]] as [Vec, Vec];
+  });
+  const outline = [...sides.map(([left]) => left), ...sides.map(([, right]) => right).reverse()];
+  return [...outline.map(([x, y], i) => [i ? "L" : "M", x, y]), ["Z"]] as unknown as PathArray;
+}
+
+/** What `toG6` states about an item folded onto a line. */
+type BeadStyle = { shape: "round" | "square"; size: number; reach: number } & Record<string, unknown>;
 
 function mix(from: number, to: number, amount: number) {
   return from + (to - from) * amount;
@@ -321,7 +345,13 @@ class Filament extends Line {
         this.fan.fromSource === true ? String(edge.source) : String(edge.target);
       const [x, y] = graph.getElementPosition(heldId);
       if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-      const radius = Math.hypot(held[0] - x, held[1] - y);
+      // A disc's rim is as far off in every direction. A square's is not: ask
+      // for it along the direction the stroke is being turned to.
+      const node = graph.getNodeData(heldId);
+      const radius = node?.type === SQUARE_NODE
+        ? rimDistance({ shape: "box", halfWidth: Number(node.style?.size) / 2, halfHeight: Number(node.style?.size) / 2 },
+          Math.cos(this.fan.angle), Math.sin(this.fan.angle))
+        : Math.hypot(held[0] - x, held[1] - y);
       return { x, y, radius: radius > 1 ? radius : 12 };
     } catch {
       return null;
@@ -427,6 +457,8 @@ class Filament extends Line {
     if (!ends) return [["M", 0, 0]] as PathArray;
     const [source, target] = ends;
     const points = this.vertices(attributes);
+    const taper = (attributes as { taper?: [number, number] }).taper;
+    if (taper) return taperedPath(points ? [points.src, points.elbow, points.tgt] : [source, target], taper);
     if (!points) {
       return [
         ["M", source[0], source[1]],
@@ -445,7 +477,10 @@ class Filament extends Line {
     // The stroke must not steal the pointer from discs or from a label sitting
     // beside it. The edge element stays in the picker tree; only the key path
     // opts out — see `getLabelStyle`.
-    return { ...strokeShade(style, attributes), pointerEvents: "none" as const };
+    const shade = strokeShade(style, attributes);
+    // A tapered line is a body, filled with the shade another line is drawn in.
+    const tapered = Boolean((attributes as { taper?: unknown }).taper);
+    return { ...shade, ...(tapered ? { fill: shade.stroke, lineWidth: 0 } : {}), pointerEvents: "none" as const };
   }
 
   protected getLabelStyle(
@@ -482,9 +517,28 @@ class Filament extends Line {
     attributes: Required<BaseEdgeStyleProps>,
     container: Group,
   ) {
+    this.drawBead(attributes, container);
     this.upsert("knockout", Rect, this.knockoutStyle(attributes), container);
     super.drawLabelShape(attributes, container);
     holdPlate(this.getShape<Label>("label"), Number((attributes as { labelDy?: unknown }).labelDy ?? 0));
+  }
+
+  /**
+   * The item folded onto this line, at its middle. Part of the line rather
+   * than a mark of its own, so it stays there through a drag and a fan. It is
+   * small, so a wider area nobody sees takes the press for it.
+   */
+  private drawBead(attributes: Required<BaseEdgeStyleProps>, container: Group) {
+    const bead = (attributes as { bead?: BeadStyle }).bead;
+    const ends = bead ? this.endpoints(attributes) : null;
+    if (!bead || !ends) return;
+    const bent = this.vertices(attributes);
+    const [x, y] = strokePointAt(bent ? [[bent.src, bent.elbow], [bent.elbow, bent.tgt]] : [ends], 0.5);
+    const { shape, size, reach, ...paint } = bead;
+    this.upsert("reach", GCircle, { cx: x, cy: y, r: reach / 2, fill: "transparent", pointerEvents: "all" as const, cursor: "pointer" as const }, container);
+    const body = { ...paint, pointerEvents: "none" as const };
+    if (shape === "square") this.upsert("bead", Rect, { x: x - size / 2, y: y - size / 2, width: size, height: size, ...body }, container);
+    else this.upsert("bead", GCircle, { cx: x, cy: y, r: size / 2, ...body }, container);
   }
 
   /**
@@ -509,7 +563,7 @@ class Filament extends Line {
       lineWidth: 0,
       pointerEvents: "none" as const,
     };
-    if (!(Number(attrs.labelOpacity) > 0.01)) return hidden;
+    if (!(Number(attrs.labelOpacity) > 0.01) || attrs.beside) return hidden;
     const fill = attrs.labelBackgroundFill;
     const opacity = Number(attrs.labelBackgroundOpacity);
     const w = Number(attrs.labelBackgroundWidth);

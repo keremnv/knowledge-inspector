@@ -335,3 +335,6 @@ button.ui-chip__words {
     transition: none;
   }
 }
+
+/* A mark in a line of words. */
+.ui-sign { flex: none; }
