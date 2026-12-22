@@ -22,7 +22,7 @@ KI already treats its design as code with reasons attached. The plan extends thi
 **Values that escape.**
 
 1. **Spacing has no scale.** 326 lengths, 68 different ones.
-2. **Washes and fades have none either.** Seven different ink mixtures; nine different partial opacities.
+2. **Washes and fades have none either.** Seven different colour mixtures; eight different partial opacities.
 3. **The check does not look at colour, spacing, opacity, layers or radius, or at TypeScript at all.**
 4. **Fallback times are stale.** 77 `var(--motion-…, 280ms)`-style fallbacks repeat old numbers. The kernel says 210, 142 and 68 ms; they say 280, 190 or 240, and 90. So does `base.css`. They show only where the shell's variables are missing.
 5. **Two sources for gravity:** 391 in `motion.ts`, an unused 220 in `graphDna.ts`.
@@ -49,7 +49,7 @@ KI already treats its design as code with reasons attached. The plan extends thi
 **Facts that change earlier proposals.**
 
 9. **Link names on the canvas are 7 px, not 9.** The visual identity said 9 was the smallest; that is true of panels only. Eleven would be a 57% increase, and their plates, spacing and stacking are tuned around 7. Canvas text also scales with zoom, so a floor needs a definition.
-10. **Muted text is too faint for its size.** On light: 3.15:1 on the canvas and 2.91:1 on panels. On dark: 3.68 and 3.43. The accessibility guideline (WCAG AA) asks for 4.5:1. It is used in 128 rules. The next readable grey in the same family (step 11) gives 5.2 to 9.1.
+10. **Muted text is too faint for its size.** On light: 3.15:1 on the canvas and 2.91:1 on panels. On dark: 3.68 and 3.43. The accessibility guideline (WCAG AA) asks for 4.5:1. It is used in about 128 places. The next readable grey in the same family (step 11) gives 5.2 to 9.1.
 11. **Numbers that depend on each other are written separately.** A mark's diameter is 90; the room it keeps is 52; the ring around it 190; names sit 52 along a line. Change one and the others are silently wrong. Squares add corners: a 90 px square reaches 64 px from its centre, not 45.
 12. **Circles are assumed, but not everywhere.** Selection, crossings and spacing assume a disc. Where a line meets a mark already handles both (`MarkRim` has *disc* and *plate*).
 13. **Little of this is guarded.** CI runs three browser test files and the installed-app tests; `source-canvas-parity.spec.ts`, which compares the drawn canvas with the design source, is not among them.
