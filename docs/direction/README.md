@@ -64,5 +64,6 @@ Proposed defaults for 3b and 3c, drawn mostly from Palantir: [the remaining ques
 - What remains of the [3a framing](STAGE_3A_FRAMING.md#7-to-decide): the definition canvas as a working set, the trust rule, grounding states. Then nodes, edges and properties (3b).
 - Where a person's own choices (labels, arrangement) are kept, and an identity for things that survives an edit to the documents (stage 4).
 - Partial acceptance: whether a document part KI cannot evaluate rejects only that part, shown as unsupported, or the whole input. Undecided; under today's all-or-nothing rule no real producer export loaded.
+- **Layouts and the forms the canvas can take** (tree, dependency graph, coverage matrix, regions by kind; overlaps and crossings). Marked by the owner: roadmap items [13 and 14](../ROADMAP.md), held on 2026-12-16 until the ontology interface "because layouts must be done considering ontology ui", and in the discussion this record grew from. Earlier research, with three directions: [CANVAS_PRESENTATION.md](../CANVAS_PRESENTATION.md), written for the record canvas only. To discuss after the visual identity; the prototype's simple placement decides nothing.
 - Authoring: whether KI ever edits knowledge. Not discussed since 2026-12-19.
 - The data plane: which databases, consistency of reads, credentials (stage 4).

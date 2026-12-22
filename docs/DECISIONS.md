@@ -655,3 +655,16 @@ From [things that belong to other things](direction/STAGE_3B_PARTS.md#7-a-judgme
 - **Open:** what a folded line looks like, for the [visual identity](direction/VISUAL_IDENTITY.md).
 
 **Status.** Decided; not applied.
+
+## 2026-12-22 · Round is meaning, square is storage
+
+From the [visual identity](direction/VISUAL_IDENTITY.md).
+
+- **Concepts and things are round; tables and rows are square,** with sharp corners.
+- **An outline is a kind; a solid mark is one of them.**
+- **So lines explain themselves:** round to round is a link, square to square a join, round to square a mapping to the data.
+- **A plain database is therefore square.** The owner agreed, and may change it after seeing it.
+- **Selection is a dotted ring outside the mark** for now, in the language already used. Whether the mark also turns hollow is for later.
+- **Open:** how "is a kind of" is drawn; small text at about 11 px instead of 9 is on trial.
+
+**Status.** Decided, subject to the prototype; not applied.

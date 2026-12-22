@@ -1,6 +1,6 @@
 # Visual identity
 
-For discussion, 2026-12-22. **Nothing here is decided.** The owner allows deep changes, with a rationale. It comes before the prototype.
+2026-12-22. The owner allows deep changes, with a rationale. **Decided, to be tried in the prototype:** the two rules (section 3), square rows and tables in a plain database, and selection as a dotted ring outside the mark. He may revisit the last two. **On trial:** larger small text. The rest is proposed.
 
 ## 1. The interface, zoomed out
 
@@ -31,12 +31,12 @@ Workspace
 
 Only marks that can share a canvas need to differ at a glance: a concept beside its tables; a thing beside a plain row.
 
-## 3. Proposal: two rules
+## 3. Two rules (decided)
 
 1. **Round is meaning, square is storage.** Concepts and things are round. Tables and rows are square.
 2. **Outline is a kind, solid is one of them.** Concepts and tables are outlines. Things and rows are solid.
 
-Four marks, no legend beyond two sentences, no colour. Most lines follow without a rule of their own:
+Corners are sharp, as in the rest of KI. Four marks, no legend beyond two sentences, no colour. Most lines follow without a rule of their own:
 
 | Between | It is |
 | --- | --- |
@@ -46,10 +46,26 @@ Four marks, no legend beyond two sentences, no colour. Most lines follow without
 
 The rest:
 
-- **Supertype:** the one line needing its own form. Proposed: ends in a hollow triangle, as in UML.
+- **Supertype ("is a kind of"):** the one line needing its own form. Open, section 3a.
 - **Folded item:** a small solid bead on the line.
 - **A concept with no things of its own:** a dashed outline, as in Palantir.
 - **Not connected, or can't be read:** said in words under the name, never by shape alone.
+
+## 3a. "Is a kind of"
+
+It needs its own form because it is not a link between things: it says that every judgment *is* a record. It also has a direction, and mistaking the ends reverses the meaning.
+
+The first proposal, UML's hollow triangle, was borrowed for familiarity and is **withdrawn**. KI already decided that arrows have one meaning per level (2026-12-07: a declared direction). A second arrow would break that.
+
+| | For | Against |
+| --- | --- | --- |
+| **A. Hollow triangle** | Known from UML | A second meaning for arrows |
+| **B. Tapered line**, wide at the broader kind | The wide end is the broader kind; no arrowhead; a study found tapering easier to read than arrowheads | New to most people; the thickest line on the canvas |
+| **C. Double line** | Clearly not a link | Says nothing about direction |
+| **D. Words in the mark**, no line | Nothing to learn; tidy with 32 subtypes | The connection can't be seen or followed on the canvas |
+| **E. Nesting** the narrower kind inside the broader | Direct | Fails when a kind has two supertypes: CTM's `Judgment` is both a `Record` and a `Citable` |
+
+**Proposed: B**, tried beside D in the prototype. The study is Holten and van Wijk (2009), on reading direction in graphs generally, not hierarchies; known here from later papers by the same authors and a summary, not read in full.
 
 ## 4. What this changes
 
@@ -65,7 +81,9 @@ The quiet field, names inside marks, thin lines, light that lifts and never dims
 
 ## 6. To settle
 
-1. The two rules.
-2. Square rows in a plain database.
-3. Selection as a ring outside.
+1. "Is a kind of" (section 3a).
+2. One level at a time, or definitions and things side by side.
+3. Whether a selected mark also turns hollow: the owner decides later.
 4. Then: type, density and the look of the panels.
+
+**Not here:** trees, layouts and other forms the canvas can take. They are their own discussion ([README](README.md#open)). A tree layout would also show "is a kind of" by position.
