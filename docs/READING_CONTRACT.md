@@ -21,7 +21,7 @@ Other formats (LinkML, Palantir, dbt, an Auto Ontology export, CTM's own declara
 
 ### 1.2 Supplying readings
 
-Readings are given at startup (`ki open STORE --reading PATH`, or `adapters/source/server.py --reading PATH`, once per reading). `PATH` is a mapping document, or a directory holding exactly one `*.mapping.{json,yaml,yml}`; the ontology and any semantic model are found through the mapping's `ontology_ref` and `semantic_model_ref`, beside it. JSON is always read; YAML needs PyYAML, which the installed application does not depend on. No endpoint accepts a reading, a path or SQL, as with Source. A session may hold several readings over one capture.
+Readings are given at startup (`ki open STORE --reading PATH`, or `adapters/source/server.py --reading PATH`, once per reading). `PATH` is a mapping document, or a directory holding exactly one `*.mapping.{json,yaml,yml}`; the ontology and any semantic model are found through the mapping's `ontology_ref` and `semantic_model_ref`, beside it. **An ontology may come without a mapping** (2026-12-22): `PATH` is then the ontology document, or a directory with one `*.ontology.*` and no mapping. All of it is definitions, each `not_mapped`. `ki open ONTOLOGY` opens one with no database at all. JSON is always read; YAML needs PyYAML, which the installed application does not depend on. No endpoint accepts a reading, a path or SQL, as with Source. A session may hold several readings over one capture.
 
 ### 1.3 Identity and origin
 
@@ -36,7 +36,7 @@ A reading is checked once, at load, and is **accepted** or **rejected** with dia
 1. Ossie schema and reference checks (fields, relationships, roles, concepts) across the three documents.
 2. **Role types:** the concept of every mapped object is the role's concept or a subtype of it. (Ossie's validator does not check this.)
 3. **Supported expressions:** `DATASET.FIELD`, optionally `WHERE ( condition )` where the condition is a conjunction of comparisons (`==`, `<>`, `<`, `<=`, `>`, `>=`) between fields of the same dataset and literals, and `IS NULL` / `IS NOT NULL`. Fields inside conditions are checked. All expressions of one object mapping, and of one path through a link-mapping tree, read one dataset.
-4. **Identifiers:** a concept's `identify_by`, followed to its columns through the mapping, is exactly a declared key of the dataset's table: its primary key, or a declared UNIQUE constraint. An entity type without `identify_by` must have subtypes that have one (as `Citable` in the CTM test reading).
+4. **Identifiers:** a concept's `identify_by`, followed to its columns through the mapping, is exactly a declared key of the dataset's table: its primary key, or a declared UNIQUE constraint. An entity type with no `identify_by`, of its own or through a subtype, cannot be mapped; unmapped, it is a definition like any other. (Until 2026-12-22 it had the whole reading refused, and with it every ontology converted from OWL that declares no keys. No producer export we have declares them all.)
 5. **Annotations** in the `ki:` namespace (§1.5) name relationships and roles that exist.
 
 Elements outside the evaluated subset are **accepted as definitions** and never evaluated: `derived_by`, `requires`, metrics, computed fields (any expression that is not a field reference), and `nonportable_dialects`-only expressions that are not plain column references. Each is served with `evaluation: "definition_only"`.

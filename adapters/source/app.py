@@ -17,6 +17,7 @@ Owner decision O19: a browser app with a small local companion service.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import mimetypes
@@ -24,6 +25,7 @@ import re
 import signal
 import sqlite3
 import sys
+import tempfile
 import threading
 import webbrowser
 from datetime import datetime
@@ -35,7 +37,7 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 from adapters.capture import CaptureError, SnapshotUnavailable
 from adapters.sqlite.server import request_allowed
-from adapters.reading.reading import ReadingLoadError, load as load_reading
+from adapters.reading.reading import SUFFIXES as ONTOLOGY_SUFFIXES, ReadingLoadError, load as load_reading
 from adapters.source.server import Handler, SessionManager, SourceHTTPServer
 
 SQLITE_HEADER = b"SQLite format 3\x00"
@@ -195,12 +197,31 @@ def check_database(path: Path) -> Path:
     return path.resolve()
 
 
+def is_ontology(path: Path) -> bool:
+    """What was given to open is an ontology and not a database: a document, or a directory of them."""
+    if path.is_dir():
+        return any(found.suffix in ONTOLOGY_SUFFIXES and found.stem.endswith((".ontology", ".mapping")) for found in path.iterdir())
+    return path.is_file() and path.suffix in ONTOLOGY_SUFFIXES
+
+
 def run(args: argparse.Namespace) -> int:
+    if not is_ontology(args.database):
+        return serve(args, args.database, [])
+    # An ontology on its own has nothing to be read from. The rest of KI is
+    # written over a capture, so it is given one of a database with no tables.
+    with tempfile.TemporaryDirectory(prefix="ki-no-database-") as directory:
+        empty = Path(directory) / "no database.sqlite"
+        with contextlib.closing(sqlite3.connect(empty)) as connection:
+            connection.execute("PRAGMA user_version = 1")
+        return serve(args, empty, [args.database])
+
+
+def serve(args: argparse.Namespace, opened: Path, alone: list[Path]) -> int:
     frontend = check_frontend(args.frontend, getattr(args, "frontend_hint", CHECKOUT_HINT),
                               getattr(args, "require_manifest", False))
-    database = check_database(args.database)
+    database = check_database(opened)
     try:
-        readings = [load_reading(path) for path in getattr(args, "reading", [])]
+        readings = [load_reading(path) for path in [*alone, *getattr(args, "reading", [])]]
     except ReadingLoadError as failure:
         raise LaunchError(f"cannot load reading: {failure}") from failure
     manager = server = None
@@ -214,7 +235,7 @@ def run(args: argparse.Namespace) -> int:
     signal.signal(signal.SIGTERM, terminate)
     signal.signal(signal.SIGINT, terminate)
     try:
-        print(f"capturing {database} …", flush=True)
+        print(f"reading {alone[0]} …" if alone else f"capturing {database} …", flush=True)
         try:
             manager = SessionManager(database, ttl_s=None, capture_deadline_s=args.capture_deadline,
                                      readings=readings)
@@ -226,8 +247,8 @@ def run(args: argparse.Namespace) -> int:
             server = AppServer(("127.0.0.1", args.port), manager, frontend)
         except OSError as failure:
             raise LaunchError(f"cannot listen on 127.0.0.1:{args.port}: {failure.strerror or failure}") from failure
-        url = f"http://127.0.0.1:{server.server_port}/source"
-        print(f"Knowledge Inspector: {url}\n  {database} (read-only capture)\n  Ctrl+C to stop", flush=True)
+        url = f"http://127.0.0.1:{server.server_port}/{'definitions' if alone else 'source'}"
+        print(f"Knowledge Inspector: {url}\n  {f'{alone[0]} (an ontology, no database)' if alone else f'{database} (read-only capture)'}\n  Ctrl+C to stop", flush=True)
         if not args.no_browser:
             threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
         server.serve_forever()
@@ -253,14 +274,14 @@ def main(argv: list[str] | None = None, *, frontend: Path | None = None, fronten
     if version:
         parser.add_argument("--version", action="version", version=f"ki {version}")
     commands = parser.add_subparsers(dest="command", required=True)
-    open_ = commands.add_parser("open", help="open one SQLite file in the browser")
-    open_.add_argument("database", type=Path, help="the SQLite file to inspect (never written)")
+    open_ = commands.add_parser("open", help="open one SQLite file, or an ontology, in the browser")
+    open_.add_argument("database", type=Path, help="the SQLite file to inspect (never written), or an Ossie ontology on its own")
     open_.add_argument("--port", type=int, default=0, help="loopback port (default: a free one)")
     open_.add_argument("--no-browser", action="store_true", help="print the address instead of opening a browser")
     open_.add_argument("--frontend", type=Path, default=frontend or _ROOT / "dist", help=argparse.SUPPRESS)
     open_.add_argument("--capture-deadline", type=float, default=120, help=argparse.SUPPRESS)
     open_.add_argument("--reading", type=Path, action="append", default=[], metavar="PATH",
-                       help="an Ossie reading of the database: a mapping document, or a directory holding one (repeatable)")
+                       help="an Ossie reading of the database: a mapping document, an ontology without one, or a directory holding either (repeatable)")
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
         parser.error("--port must be between 0 and 65535")

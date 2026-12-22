@@ -25,6 +25,8 @@ from adapters.source.model import framed
 # Ossie's built-in value types (spec 0.3): roles may name them undeclared.
 BUILTIN_VALUE_TYPES = {"String", "Integer", "Decimal", "Float", "Double", "Boolean", "Date", "DateTime",
                        "Time", "Timestamp", "Duration", "Binary", "Number"}
+# And its most general entity type: a role of it can be played by anything.
+BUILTIN_ENTITY_TYPES = {"Any"}
 ORIGIN_KINDS = {"producer", "reader", "extraction", "agent", "converted"}
 FUNCTIONAL = {"ManyToOne", "OneToOne"}
 MULTIPLICITIES = FUNCTIONAL | {"OneToMany", "ManyToMany"}
@@ -101,10 +103,14 @@ def canonical(document) -> bytes:
 
 
 def locate(path: Path) -> Path:
-    """The mapping document: the path itself, or the one `*.mapping.*` in a directory."""
+    """The document to begin with: the path itself, or in a directory the one
+    `*.mapping.*`, or, where there is none, the one `*.ontology.*`."""
     if path.is_dir():
-        found = sorted(p for p in path.iterdir() if p.is_file() and p.suffix in SUFFIXES
-                       and p.name.rsplit(".", 2)[-2:-1] == ["mapping"])
+        named = {kind: sorted(p for p in path.iterdir() if p.is_file() and p.suffix in SUFFIXES
+                              and p.name.rsplit(".", 2)[-2:-1] == [kind]) for kind in ("mapping", "ontology")}
+        found = named["mapping"]
+        if not found and len(named["ontology"]) == 1:
+            return named["ontology"][0]
         if len(found) != 1:
             raise ReadingLoadError("reading_mapping_not_unique",
                                    f"{path.name}: {len(found)} *.mapping documents; give one mapping file")
@@ -219,7 +225,7 @@ class LinkPath:
 class Reading:
     mapping_path: Path
     ontology: dict
-    mapping: dict
+    mapping: dict | None        # None: an ontology on its own
     semantic_model: dict | None
     digest: str
     name: str
@@ -326,15 +332,24 @@ class Reading:
 # ---- Loading ----------------------------------------------------------------------
 
 
+def is_ontology(document: dict) -> bool:
+    return "concept_mappings" not in document and "ontology_ref" not in document \
+        and isinstance(document.get("concepts", document.get("ontology")), list)
+
+
 def load(path: Path) -> Reading:
     """Read one reading. Raises ReadingLoadError when it cannot be read at all;
-    a reading that can be read but fails a check is returned with diagnostics."""
+    a reading that can be read but fails a check is returned with diagnostics.
+    An ontology given without a mapping is all definitions: nothing in it is
+    connected to a table."""
     mapping_path = locate(Path(path))
-    mapping = load_document(mapping_path)
-    ontology_path = referenced(mapping_path, mapping, "ontology_ref", required=True)
-    ontology = as_read(load_document(ontology_path))
-    model_path = referenced(mapping_path, mapping, "semantic_model_ref", required=False)
-    model = load_document(model_path) if model_path else None
+    mapping, model = load_document(mapping_path), None
+    if is_ontology(mapping):
+        ontology, mapping = as_read(mapping), None
+    else:
+        ontology = as_read(load_document(referenced(mapping_path, mapping, "ontology_ref", required=True)))
+        model_path = referenced(mapping_path, mapping, "semantic_model_ref", required=False)
+        model = load_document(model_path) if model_path else None
     digest = hashlib.sha256(canonical([ontology, mapping, model])).hexdigest()
     annotations = ontology.get("annotations") if isinstance(ontology.get("annotations"), dict) else {}
     reading = Reading(mapping_path=mapping_path, ontology=ontology, mapping=mapping, semantic_model=model,
@@ -374,6 +389,8 @@ class Checker:
             self.fail("invalid_origin", "ontology.annotations.ki:origin",
                       "kind is one of " + ", ".join(sorted(ORIGIN_KINDS)))
         for document, label in ((r.ontology, "ontology"), (r.mapping, "mapping")):
+            if document is None:
+                continue
             version = document.get("version")
             if version is None or not str(version).startswith("0.3"):
                 self.fail("unsupported_ossie_version", f"{label}.version", f"{version!r}; spec 0.3 is read")
@@ -381,8 +398,8 @@ class Checker:
         if self.out:
             return
         self.annotations()
-        self.mappings()
-        self.abstract_concepts()
+        if r.mapping is not None:
+            self.mappings()
 
     # -- ontology --------------------------------------------------------------
 
@@ -394,6 +411,8 @@ class Checker:
             return
         for name in BUILTIN_VALUE_TYPES:
             r.concepts[name] = Concept(name, "ValueType", [], None, {}, {}, None, None, [], builtin=True)
+        for name in BUILTIN_ENTITY_TYPES:
+            r.concepts[name] = Concept(name, "EntityType", [], None, {}, {}, None, None, [], builtin=True)
         for i, entry in enumerate(entries):
             at = f"ontology[{i}]"
             if not isinstance(entry, dict) or not isinstance(entry.get("concept"), str):
@@ -480,15 +499,6 @@ class Checker:
             description=rel.get("description") if isinstance(rel.get("description"), str) else None,
             iri=rel.get("iri") if isinstance(rel.get("iri"), str) else None,
             derived_by=rel.get("derived_by"))
-
-    def abstract_concepts(self):
-        """§1.4.4: an entity type without an identifier must have subtypes that have one."""
-        r = self.r
-        for name, concept in r.concepts.items():
-            if concept.type == "EntityType" and r.root(name) is None and not any(
-                    r.root(d) for d in r.descendants(name) if d != name):
-                self.fail("entity_without_identifier", f"ontology.{name}",
-                          "neither it nor any subtype declares identify_by")
 
     # -- KI annotations (§1.5) -------------------------------------------------------
 

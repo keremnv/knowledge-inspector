@@ -49,7 +49,7 @@ class Launch:
             self.lines.append(line)
             if line.startswith("Knowledge Inspector: "):
                 self.url = line.split(": ", 1)[1].strip()
-                self.origin = self.url.rsplit("/source", 1)[0]
+                self.origin = self.url.rsplit("/", 1)[0]
                 return
         self.process.kill()
         test.fail("ki did not report an address: " + "".join(self.lines) + self.process.stderr.read())
@@ -124,6 +124,22 @@ class TestApplication(AppFixture):
         self.assertIn("stopped; capture released", out)
         self.assertEqual(self.captures(), [])
         self.assertEqual(sha256(self.db), before)
+
+    def test_an_ontology_opens_on_its_own_and_leaves_nothing_behind(self):
+        given = Path(self.db).parent / "alone.ontology.json"
+        given.write_text(json.dumps({"version": "0.3.0", "name": "alone", "concepts": [{"name": "Well", "type": "EntityType"}]}))
+        app = Launch(self, str(given), "--no-browser", "--frontend", str(self.frontend), env=self.env)
+        try:
+            self.assertRegex(app.url, r"/definitions$")
+            session = json.loads(app.get("/source/v1/session")[2])
+            query = f"?session={session['session']}&generation={session['generation']}"
+            (reading,) = json.loads(app.get("/reading/v1/readings" + query)[2])["data"]["readings"]
+            self.assertEqual((reading["name"], reading["state"]), ("alone", "accepted"))
+        finally:
+            code, out, err = app.stop()
+        self.assertEqual(code, 0, err)
+        self.assertIn(f"reading {given}", out)
+        self.assertEqual(self.captures(), [])
 
     def test_the_same_gates_hold_for_the_pages_as_for_the_api(self):
         app = self.launch()
