@@ -4,14 +4,15 @@
  * line pressed, a folded item opened, a mark moved or removed.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { observeHostSize } from "../canvas/canvasHost";
 import type { Point } from "../canvas/fieldPlacement";
 import type { CameraInsets } from "../canvas/framing";
 import { orderScene } from "../canvas/paintOrder";
-import { SelectionRing } from "../canvas/SelectionRing";
+import { SelectionRing, type OwnEdge } from "../canvas/SelectionRing";
 import type { StationMemory } from "../canvas/stations";
 import { markNameCut } from "../canvas/text";
-import type { SquareFace } from "../design/language";
+import { markLook, type SquareFace } from "../design/language";
 import { ROOMS, type Room } from "../design/roles";
 import { openCanvas, type FieldCanvas } from "../g6";
 import { drawScene, type Drawing } from "./drawing";
@@ -50,12 +51,29 @@ export function DrawingCanvas({ drawing, room, face, selected, reveal, arrangeTo
     adopted.current = drawing;
     live.current = new Map(drawing.items.map((item) => [item.id, { x: item.at[0], y: item.at[1] }]));
   }
+  /**
+   * Marks that were selected and are dotted at rest. Each keeps its overlay
+   * until its dots lie where the canvas draws them (`moving`), and then until
+   * the canvas has drawn them (`still`), so there is never a frame with none.
+   */
+  const [settling, setSettling] = useState<ReadonlyMap<string, "moving" | "still">>(new Map());
+  const [was, setWas] = useState(selected);
+  if (was !== selected) {
+    setWas(selected);
+    const next = new Map(settling);
+    if (was && drawing.items.some((item) => item.id === was && markLook(item.is, item).edge)) next.set(was, "moving");
+    if (selected) next.delete(selected);
+    setSettling(next);
+  }
+  const stopped = (id: string) => setSettling((now) => now.get(id) === "moving" ? new Map(now).set(id, "still") : now);
+
   const drawn = useMemo(() => {
-    const now = drawScene(drawing, { positions: live.current, hovered, selected, memory: memory.current, face }, matter);
+    const now = drawScene(drawing, { positions: live.current, hovered, selected, memory: memory.current, face,
+      settling: new Set([...settling].flatMap(([id, how]) => how === "moving" ? [id] : [])) }, matter);
     orderScene(now.scene, new Map(), (id) => ({ selection: id === selected, hover: id === hovered, named: true, kind: 0 }));
     return now;
     // `measures` changes what a name measures without changing any input.
-  }, [drawing, hovered, selected, face, matter, measures]);
+  }, [drawing, hovered, selected, settling, face, matter, measures]);
   const now = { drawn, insets, drawing, hovered, ringed: drawn.ring(selected)?.id, onSelect, onOpen, onMoved, onRemove };
   const latest = useRef(now);
   latest.current = now;
@@ -114,10 +132,34 @@ export function DrawingCanvas({ drawing, room, face, selected, reveal, arrangeTo
   const revealId = reveal?.id, revealToken = reveal?.token ?? 0;
   useEffect(() => { if (canvas && revealId && revealToken) return canvas.reveal(revealId); }, [canvas, revealId, revealToken]);
 
+  // Handed back once the canvas has painted the dots itself, or the mark is gone.
+  useEffect(() => {
+    const still = [...settling].flatMap(([id, how]) => how === "still" ? [id] : []);
+    if (!still.length || !canvas) return;
+    let frame = 0;
+    const look = () => {
+      // The canvas paints in this same frame, so the overlay must be gone in it, not after it.
+      if (canvas.view.closed || still.every((id) => !drawn.positions.has(id) || canvas.view.hasEdge(id)))
+        return flushSync(() => setSettling((now) => new Map([...now].filter(([id, how]) => how !== "still" || !still.includes(id)))));
+      frame = requestAnimationFrame(look);
+    };
+    frame = requestAnimationFrame(look);
+    return () => cancelAnimationFrame(frame);
+  }, [canvas, drawn, settling]);
+
   const target = useMemo(() => drawn.ring(selected), [drawn, selected]);
+  const rings = [...new Set([...settling.keys(), ...(target?.around === "mark" ? [target.id] : [])])].flatMap((id) => {
+    const mark = drawn.ring(id);
+    return mark?.around === "mark" ? [mark] : [];
+  });
+  const resting = useRef(new Map<string, OwnEdge>());
+  for (const [id, edge] of drawn.edges) resting.current.set(id, edge);
   const gone = useCallback((id: string) => !latest.current.drawn.positions.has(id) && !latest.current.drawn.names.has(id), []);
   return <div className={`world__stage ${className}`} style={{ background: matter.field }}>
     <div className="world__surface" ref={host} />
-    <SelectionRing view={canvas?.view ?? null} target={target} color={matter.mark} traceToken={drawn} gone={gone} />
+    {/* One for each mark, so a mark taken up again goes on from where its dots had got to. */}
+    {rings.map((ring) => <SelectionRing key={ring.id} view={canvas?.view ?? null} target={ring} color={matter.mark} traceToken={drawn} gone={gone}
+      edge={resting.current.get(ring.id)} leaving={ring.id !== selected} onStill={() => stopped(ring.id)} />)}
+    <SelectionRing view={canvas?.view ?? null} target={target?.around === "name" ? target : null} color={matter.mark} traceToken={drawn} gone={gone} />
   </div>;
 }

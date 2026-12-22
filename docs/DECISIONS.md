@@ -665,7 +665,7 @@ The four names stay (`count`, `label`, `reading`, `title`), so going back, or gi
 
 - **Three places:** a catalogue (concepts as a tree by broader kind, then the tables they are read from), a canvas that is a working set, and a Reader for a concept, a link, a table, or the ontology itself.
 - **A small ontology is shown whole.** Above 28 concepts it starts with its 8 most connected, and says so. Both numbers are guesses to test.
-- **A mark says how many** things there are, or why that is not known: "not connected" when the documents do not say where the data is, "can't be read" when KI could not. Neither is 0. A broader kind has the count of its narrower ones, and is dashed because no table gives it things directly.
+- **A mark says how many** things there are, or why that is not known: "not connected" when the documents do not say where the data is, "can't be read" when KI could not. Neither is 0. A broader kind has the count of its narrower ones, and is dotted because no table gives it things directly.
 - **What is not shown is counted** on the marks it is tied to ("3,503 · +1").
 - **An item that only links two others starts folded,** judged from structure alone. Its bead opens it; taking it off puts it back on its line.
 - **Tables are asked for,** one concept at a time, and stand beside what is read from them.
@@ -680,5 +680,24 @@ The four names stay (`count`, `label`, `reading`, `title`), so going back, or gi
 **Not in it:** the way from a concept to its things on their own canvas; an ontology without a mapping, or with parts KI cannot read, which today's loader still refuses whole; relationships of three or more; keeping an arrangement through a refresh.
 
 **To review with the owner:** how an item folds and opens, its animation and its look in general (he asked to be reminded, 2026-12-22).
+
+**Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.
+
+## 2026-12-22 · Dotted, not dashed; and selecting sets the dots in motion
+
+**Decided by the owner,** in place of his earlier decision: what is stated with nothing recorded or verified behind it is **dotted**, round a mark, along a line, and in a panel's small signs. There is no dashed line any more. **Selected is dots that move.** One pattern, at rest or travelling.
+
+He asked that it make physical sense: the dots set off from where they are drawn, with no jump first. So:
+
+- **One formula places every dot,** for the canvas at rest and for the overlay in motion (`src/canvas/dots.ts`): the same number, size, and first dot. A dash pattern was not enough: the canvas and the browser measure a curve differently, and dots were up to 0.4 px apart at the change of hands. They are now within 0.1.
+- **They pick up speed** over 0.4 s and brighten where they stand, rather than starting at full speed.
+- **When the selection goes, they coast** to the next place where every dot lies where the canvas draws one, and stop there. It takes up to about a second; the brightness goes at once. Taken up again meanwhile, they go on from where they are.
+- **Never two sets, and never none.** The overlay does not move until the canvas has let go of its dots, and stays until the canvas has them back.
+- **Zooming and dragging do not disturb them.** How far a dot has got is counted in gaps, not in pixels. Before, a change of zoom moved every dot, on any selected mark.
+- **A square has a dot on each corner** at rest.
+
+**With less motion asked for,** dots cannot say "selected" by moving, so on the new canvases they are larger instead (2.5 px, not 1.5), as well as brighter.
+
+**The Source workspace changes in two ways:** an unverified reference is a dotted line, and the dots round what is selected pick up speed. Its marks are never dotted at rest.
 
 **Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.

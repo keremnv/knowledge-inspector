@@ -13,10 +13,10 @@ export function Sign({ look }: { look: MarkLook }) {
   // The same area as the disc, as on the canvas.
   const from = look.shape === "square" ? 1 : 0.5, side = SIZE - 2 * from;
   const inset = from + (solid ? 0 : EDGE / 2), inner = SIZE - 2 * inset;
-  // Six dashes: at this size a canvas dash would be most of a side.
-  const step = (look.shape === "square" ? 4 * inner : Math.PI * inner) / 12;
+  // Fewer than on the canvas, or they would run together: a gap as wide as a dot. A square has one on each corner.
+  const round = look.shape === "square" ? 4 * inner : Math.PI * inner, dots = look.shape === "square" ? 12 : 11;
   const paint = solid ? { fill: "currentColor" }
-    : { fill: "none", stroke: "currentColor", strokeWidth: EDGE, strokeDasharray: look.edge ? `${step} ${step}` : undefined };
+    : { fill: "none", stroke: "currentColor", strokeWidth: EDGE, ...(look.edge ? { strokeLinecap: "round" as const, strokeDasharray: `0 ${round / dots}` } : {}) };
   // A line inside a solid mark is a gap in it, so it shows on any ground.
   const parts = (cuts: number[]) => [from, ...cuts].map((start, i) => {
     const begin = i ? start + 1 : start;

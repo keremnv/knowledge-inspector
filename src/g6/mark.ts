@@ -24,6 +24,7 @@
 import { Circle, ExtensionCategory, Rect, register, type CircleStyleProps, type RectStyleProps } from "@antv/g6";
 import { Circle as GCircle, Path as GPath, Rect as GRect, Text as GText, type Group } from "@antv/g";
 import type { SceneFace } from "../canvas/squareFace";
+import { dotsPath } from "../canvas/dots";
 import { capitalCentring } from "../canvas/text";
 import { FACE, LINE, MARK } from "../design/sizes";
 import { FONT_MONO_FAMILY, FONT_SANS_FAMILY } from "../design/type";
@@ -35,7 +36,14 @@ export const SQUARE_NODE = "ki-square";
 type OwnStyle = {
   groundFill?: unknown; noteText?: unknown; noteFill?: unknown;
   insideRules?: SceneFace["rules"]; insideWords?: SceneFace["words"];
+  dotCount?: number; dotSize?: number; stroke?: unknown;
 };
+
+/** An edge of dots, over the body and in the shade of the edge it is. */
+function dotsStyle({ dotCount, dotSize, stroke }: OwnStyle, shape: "round" | "square", reach: number) {
+  return dotCount && reach > 0 ? { d: dotsPath(shape, { x: 0, y: 0 }, reach, dotCount), stroke: String(stroke), lineWidth: dotSize,
+    lineCap: "round" as const, pointerEvents: "none" as const } : false;
+}
 
 function noteStyle({ noteText, noteFill }: OwnStyle) {
   return typeof noteText === "string" && noteText ? { x: 0, y: MARK.note.drop + capitalCentring(MARK.note.size, MARK.name.weight), text: noteText, fill: String(noteFill),
@@ -53,6 +61,7 @@ class Disc extends Circle {
     // Upserted before the key, so the key paints over it.
     this.upsert("ground", GCircle, ground && { cx: cx ?? 0, cy: cy ?? 0, r: Number(r ?? 0), ...ground }, container);
     super.render(attributes, container);
+    this.upsert("dots", GPath, dotsStyle(attributes, "round", Number(r ?? 0)), container);
     this.upsert("words", GText, noteStyle(attributes), container);
   }
 }
@@ -63,6 +72,7 @@ class Square extends Rect {
     const { x, y, width, height } = this.getKeyStyle(attributes) as { x?: number; y?: number; width?: number; height?: number };
     this.upsert("ground", GRect, ground && { x: x ?? 0, y: y ?? 0, width: Number(width ?? 0), height: Number(height ?? 0), ...ground }, container);
     super.render(attributes, container);
+    this.upsert("dots", GPath, dotsStyle(attributes, "square", Number(width ?? 0) / 2), container);
     this.upsert("words", GText, noteStyle(attributes), container);
     this.drawInside(attributes, Number(width ?? 0) / MARK.side, container);
   }

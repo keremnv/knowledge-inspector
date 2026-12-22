@@ -118,11 +118,15 @@ export const LINE_NAME = {
   stackMax: 4,
 } as const;
 
+/** An edge or a line made of dots: from one to the next, and across one. As thick as an outline, so dots are an edge too. */
+export const DOTS = { gap: 4.5, size: MARK.edge } as const;
+
 export const SELECTION = {
-  /** The dots: how far apart, how thick, and how fast they travel (screen pixels a second). */
-  dotGap: 4.5,
-  line: 1.5,
+  /** How fast the dots travel, in screen pixels a second, and how long they take to reach it, in seconds. */
   speed: 8,
+  start: 0.4,
+  /** Across a dot that may not move, for a person who asked for less motion: larger, since stillness cannot say it. */
+  still: 2.5,
 } as const;
 
 /**

@@ -12,8 +12,8 @@ test("round is meaning and square is storage; an outline is a kind and a solid m
   expect(looks).toEqual(["round outline", "round solid", "square outline", "square solid"]);
 });
 
-test("dashed says one thing, on a mark and on a line; only a kind can be dashed", () => {
-  expect(markLook("concept", { recorded: false }).edge).toEqual(lineLook("unverified reference").pattern);
+test("dotted says one thing, on a mark and on a line; only a kind can be dotted", () => {
+  expect([markLook("concept", { recorded: false }).edge, lineLook("unverified reference").pattern, lineLook("unverified link").pattern]).toEqual(["dotted", "dotted", "dotted"]);
   expect(markLook("concept").edge).toBeNull();
   expect(markLook("thing", { recorded: false }).edge).toBeNull();
 });
@@ -131,11 +131,16 @@ for (const [id, shape, size] of [["leonie", "round", MARK.diameter], ["r:custome
     await open(page, "things");
     const mark = await at(page, id);
     await page.mouse.click(mark.x, mark.y);
-    const ring = page.locator(".ants__mark");
+    const ring = page.locator('.ants__mark[d^="M"]');
     await expect(ring).toBeVisible();
     const scale = await zoom(page);
     await expect.poll(async () => (await ring.evaluate((path: SVGPathElement) => path.getBBox().width)) / scale).toBeCloseTo(size, 0);
-    expect(await ring.evaluate((path) => /A/.test(path.getAttribute("d")!) ? "round" : "square")).toBe(shape);
+    // A square's dots stand on its corners; nothing of a disc comes near its box's.
+    const corner = await ring.evaluate((path: SVGPathElement) => {
+      const { x, y, width } = path.getBBox();
+      return Math.min(...[...path.getAttribute("d")!.matchAll(/M(-?[\d.]+) (-?[\d.]+)/g)].map((m) => Math.hypot(Number(m[1]) - x, Number(m[2]) - y))) / width;
+    });
+    expect(corner < 0.05 ? "square" : "round").toBe(shape);
     const body = await page.evaluate((id) => (window as unknown as { __marksGraph: Graph }).__marksGraph.context.element.getElement(id).getShape("key").attributes, id);
     expect(body.lineWidth).toBe(0);
   });

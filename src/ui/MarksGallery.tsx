@@ -51,11 +51,11 @@ export function MarksGallery({ mode }: { mode: Appearance }) {
       </ul>
       <h2>the rules</h2>
       <p>Round is meaning, square is storage. An outline is a kind, a solid mark is one of them.</p>
-      <p>Dashed: stated, with nothing recorded or checked behind it.</p>
+      <p>Dotted: stated, with nothing recorded or checked behind it.</p>
       <p>A hollow head: is a kind of. It points at the broader kind.</p>
       <p>An open head: which way a link or a join was declared.</p>
       <p>A bead: an item folded onto the line it joins. Press it to open the item.</p>
-      <p>Dots for an edge: selected. Press a mark to see it.</p>
+      <p>Dots that travel: selected. Press a mark to see it.</p>
     </aside>
     {/* The black room says "definitions", so only they are drawn in it. */}
     <DrawingCanvas key={drawing} className="marks-gallery__stage" drawing={shown} room={drawing === "definitions" ? "definitions" : mode} face={face}

@@ -1,7 +1,7 @@
 /**
  * What a meaning looks like. Layer 3 of the design, and the only place that
  * answers it: a component asks for "a row" or "an unverified reference",
- * never for a disc or a dash.
+ * never for a disc or a dotted line.
  *
  * The register (DECISIONS.md, 2026-12-22). Every signal has one meaning:
  *
@@ -9,8 +9,8 @@
  *   square         storage: a table, or a row in it
  *   outline        a kind
  *   solid          one of them
- *   dashed         stated, with nothing recorded or verified behind it
- *   dotted         selected: the mark's own edge, never a second one round it
+ *   dotted         stated, with nothing recorded or verified behind it
+ *   dots moving    selected: the mark's own edge, never a second one round it
  *   hollow head    is a kind of; it points at the broader kind
  *   open head      which way a link or a join was declared
  *   bead           an item folded onto the line it leads along
@@ -31,8 +31,8 @@ export type MarkShape = "round" | "square";
  */
 export type MarkBody = "solid" | "outline" | "open";
 
-/** Drawn, and left out, in pixels along the line; null is unbroken. */
-export type LinePattern = readonly [drawn: number, gap: number] | null;
+/** Made of dots (`DOTS` in `sizes.ts` says how large and how far apart), or, when null, unbroken. */
+export type LinePattern = "dotted" | null;
 
 /**
  * What a square does with the room inside it. A disc has only its name.
@@ -52,9 +52,6 @@ export type SquareFace = typeof SQUARE_FACES[number];
 /** `edge` is how an outline is drawn. A solid or open mark has none. */
 export type MarkLook = { shape: MarkShape; body: MarkBody; edge: LinePattern; face: SquareFace };
 
-/** Stated, with nothing recorded or verified behind it: the same on a line and round a mark. */
-const DASHED: LinePattern = [4, 4];
-
 export type MarkMeaning = "concept" | "thing" | "table" | "row";
 
 const MARKS: Record<MarkMeaning, { shape: MarkShape; body: "solid" | "outline" }> = {
@@ -72,7 +69,7 @@ const MARKS: Record<MarkMeaning, { shape: MarkShape; body: "solid" | "outline" }
 export function markLook(meaning: MarkMeaning, { recorded = true, selected = false, face = "plain" }:
   { recorded?: boolean; selected?: boolean; face?: SquareFace } = {}): MarkLook {
   const look = MARKS[meaning];
-  return { ...look, ...(selected ? { body: "open" } : {}), edge: look.body === "outline" && !recorded && !selected ? DASHED : null, face: look.shape === "square" ? face : "plain" };
+  return { ...look, ...(selected ? { body: "open" } : {}), edge: look.body === "outline" && !recorded && !selected ? "dotted" : null, face: look.shape === "square" ? face : "plain" };
 }
 
 /** The Source workspace's marks, for now. */
@@ -102,9 +99,9 @@ export type LineLook = { head: LineHead; pattern: LinePattern };
 /** A link, a join and a mapping are told apart by what they join, round or square. */
 const LINES: Record<LineMeaning, LineLook> = {
   reference: { head: "open", pattern: null },
-  "unverified reference": { head: "open", pattern: DASHED },
+  "unverified reference": { head: "open", pattern: "dotted" },
   link: { head: "open", pattern: null },
-  "unverified link": { head: "open", pattern: DASHED },
+  "unverified link": { head: "open", pattern: "dotted" },
   // Between a round mark and a square one, which end is the data is plain.
   mapping: { head: null, pattern: null },
   // The item points at both its ends, so neither is where the line goes.

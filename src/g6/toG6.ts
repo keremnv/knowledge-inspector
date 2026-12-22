@@ -8,9 +8,10 @@
  * and the next omits forces a full draw (`lifecycle.ts`).
  */
 import type { Scene, SceneEdge, SceneLineName, SceneMark, SceneStroke } from "../canvas/scene";
+import { dotsRound } from "../canvas/dots";
 import { capitalCentring } from "../canvas/text";
 import { premixedInk } from "../design/ink";
-import { LINE_NAME, MARK } from "../design/sizes";
+import { DOTS, LINE_NAME, MARK } from "../design/sizes";
 import { FONT_SANS_FAMILY } from "../design/type";
 import type { CanvasData, CanvasDatum } from "./lifecycle";
 import { FILAMENT_EDGE } from "./line";
@@ -23,17 +24,24 @@ export const toG6 = (scene: Scene): CanvasData => ({
 
 /**
  * An outline as one opaque shade, as strokes are: laid half over the body and
- * half over the field, a translucent one would show both. A dashed one is
- * stretched to come out whole, so no gap falls short where the ends meet.
+ * half over the field, a translucent one would show both. Dots are a dash of
+ * no length with round ends, spaced so the last gap is as long as the others.
  */
 function outline(edge: SceneEdge, ground: string, shape: SceneMark["shape"], size: number) {
   const round = shape === "square" ? 4 * size : Math.PI * size;
-  const step = edge.pattern ? edge.pattern[0] + edge.pattern[1] : 0;
-  const fit = step ? round / step / Math.max(1, Math.round(round / step)) : 1;
-  const dash = edge.pattern ? [edge.pattern[0] * fit, edge.pattern[1] * fit] : null;
-  return { stroke: premixedInk(edge.ink, ground, edge.strength), strokeOpacity: 1, lineWidth: edge.width,
-    // On a square, half a dash each side of a corner: a corner is where a square is told from a disc.
-    lineDash: dash ?? [], lineDashOffset: dash && shape === "square" ? dash[0] / 2 : 0 };
+  return { stroke: premixedInk(edge.ink, ground, edge.strength), strokeOpacity: 1, lineWidth: edge.width, lineCap: "round",
+    lineDash: edge.pattern ? [0, round / dotsRound(round, shape)] : [] };
+}
+
+/** Stated in full, so that taking an edge away and giving it back are restyles, done at once, and never a draw. */
+function markEdge({ edge, ground, shape, size }: SceneMark) {
+  const dotted = edge?.pattern === "dotted";
+  return {
+    stroke: edge ? premixedInk(edge.ink, ground, edge.strength) : "transparent", strokeOpacity: 1,
+    lineWidth: edge && !dotted ? edge.width : 0,
+    // Placed one by one (`mark.ts`), because the overlay takes these over.
+    dotCount: dotted ? dotsRound(shape === "square" ? 4 * size : Math.PI * size, shape) : 0, dotSize: edge?.width ?? 0,
+  };
 }
 
 function markNode(mark: SceneMark): CanvasDatum {
@@ -54,7 +62,7 @@ function markNode(mark: SceneMark): CanvasDatum {
       groundFill: mark.ground,
       // A mass has no edge: a stroke straddling the fill composites twice over
       // its inner half, so any dimming would grow a darker rim on every mark.
-      ...(mark.edge ? outline(mark.edge, mark.ground, mark.shape, mark.size) : { lineWidth: 0 }),
+      ...markEdge(mark),
       noteText: mark.note,
       noteFill: mark.name.ink,
       insideRules: mark.face.rules,
@@ -107,7 +115,7 @@ function strokeEdge(line: SceneStroke): CanvasDatum {
       strokeGround: line.ground,
       increasedLineWidthForHitTesting: 2,
       lineCap: "round",
-      ...(line.pattern ? { lineDash: [...line.pattern] } : {}),
+      ...(line.pattern ? { lineDash: [0, DOTS.gap] } : {}),
       // G6 draws edges after nodes, so a line through a mark sits on top of
       // it. The line is not a grab target; its name is, and a bead on it.
       pointerEvents: bead ? "auto" : "none",

@@ -60,6 +60,10 @@ export function createView(graph: Graph): FieldView {
       const at = graph.getElementPosition(id);
       return at && Number.isFinite(at[0]) && Number.isFinite(at[1]) ? point(at) : null;
     },
+    hasEdge: (id) => {
+      const mark = drawnElement(graph, id);
+      return Boolean(mark?.getShape?.("dots")) || Number(mark?.getShape?.("key")?.attributes?.lineWidth ?? 0) > 0;
+    },
     line: (id) => {
       const edge = graph.getEdgeData(id);
       const text = edge?.style?.labelText;

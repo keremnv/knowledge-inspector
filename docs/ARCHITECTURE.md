@@ -49,10 +49,10 @@ Four layers. Each reads only the ones before it.
 | --- | --- | --- |
 | **Values** | `greys.ts`, `sizes.ts`, `type.ts`, `motion.ts` | grey 12; a mark is 90 across; text is 9 or 11; arriving takes 210 ms |
 | **Roles** | `roles.ts` | ink, muted, rule, mark, in each of three rooms: light, dark, and the black one for definitions |
-| **Language** | `language.ts` | a table is a square outline; an unverified reference is dashed |
+| **Language** | `language.ts` | a table is a square outline; an unverified reference is dotted |
 | **Adapters** | `css.ts`; `src/g6/toG6.ts` and `src/g6/motion.ts` | `--ink`, `--motion-emit-duration`; G6's node and edge styles |
 
-- **Ask by meaning.** A component asks for "a row, selected". It does not choose a disc, a grey or a dash.
+- **Ask by meaning.** A component asks for "a row, selected". It does not choose a disc, a grey or a dotted line.
 - **Numbers that follow from others are computed.** The room a mark keeps comes from its diameter.
 - **Every signal has one meaning.** The register is at the top of `language.ts`. All of it can be drawn, and `/controls#marks` draws it; the Source workspace still uses `markLookToday`, solid discs only.
 - **Reasons sit beside values.** The comments are the documentation of the design; move them with the value.

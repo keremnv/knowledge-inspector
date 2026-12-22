@@ -17,6 +17,8 @@ export interface CanvasView {
   toScreen(at: Point): Point;
   /** Where a mark stands now, a drag in flight included. Null until it is drawn. */
   markAt(id: string): Point | null;
+  /** Whether the canvas has painted an edge round a mark, so an overlay that takes it over knows when to begin and when it may go. */
+  hasEdge(id: string): boolean;
   /** The two marks a line joins, and what it says. Null when there is no such line. */
   line(id: string): { from: string; to: string; text: string } | null;
   /** The box a line's name is painted in. Null when none is. */

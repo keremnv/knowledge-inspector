@@ -7,6 +7,13 @@
  * close they look and never how many are counted; when they would touch there
  * are fewer, because a solid outline means something else here.
  *
+ * They move as bodies do: they pick up speed when something is selected and
+ * keep it, whatever the camera does. A mark that is dotted at rest
+ * (`design/language.ts`) shows the same dots either way. So for it nothing
+ * appears: the ring lies exactly on what the canvas drew, brightens, and sets
+ * off from there; and when the selection goes, the dots coast to the next
+ * place where they lie on it again, and only then does the canvas take it back.
+ *
  * Two shapes, each tracing what is already drawn:
  *
  * - A mark, round or square: the dots are its edge. It is drawn open while they
@@ -17,10 +24,13 @@
  *   rectangle, and the eye reads that pair as a frame.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_MOTION_PLANS as MOTION, motionPoseKeyframes } from "../design/motion";
-import { MARK, SELECTION } from "../design/sizes";
+import { reflected } from "../design/light";
+import { DOTS, MARK, SELECTION } from "../design/sizes";
 import { useMotion } from "../styles/useMotion";
+import { dotsPath, dotsRound, restingPlace, settle, travel, type Travel } from "./dots";
+import type { Point } from "./fieldPlacement";
 import type { CanvasView } from "./view";
 
 /** What to draw round: a mark, or the name a line carries. */
@@ -28,7 +38,18 @@ export type RingTarget =
   | { around: "mark"; id: string; shape?: "round" | "square"; size?: number }
   | { around: "name"; id: string };
 
-type Traced = { d: string; screenLength: number; canvasLength: number };
+/**
+ * A mark's own edge, which the dots are standing in for. Without one they are
+ * as thick on the screen at any zoom, and fewer when they would touch.
+ */
+export type OwnEdge = {
+  /** On the canvas, so it is larger zoomed in, like the edge it replaces. */
+  width: number;
+  /** Set for a mark that is dotted at rest: how strongly the canvas draws its dots. */
+  resting: number | null;
+};
+
+type Traced = { d: string; screenLength: number; canvasLength: number; middle: Point; reach: number };
 
 /** Solid, expressed in the same two-number form the dotted pattern uses. */
 const SOLID_DASH = "100 0";
@@ -54,11 +75,12 @@ function trace(view: CanvasView, target: RingTarget): Traced | null {
     const r = (size / 2) * zoom;
     if (shape === "square") {
       const screenLength = 8 * r;
-      return { d: `M ${x - r} ${y - r} h ${2 * r} v ${2 * r} h ${-2 * r} Z`, screenLength, canvasLength: screenLength / zoom };
+      return { d: `M ${x - r} ${y - r} h ${2 * r} v ${2 * r} h ${-2 * r} Z`, screenLength, canvasLength: screenLength / zoom, middle: { x, y }, reach: r };
     }
     const screenLength = 2 * Math.PI * r;
-    return { d: `M ${x - r} ${y} A ${r} ${r} 0 1 0 ${x + r} ${y} A ${r} ${r} 0 1 0 ${x - r} ${y} Z`,
-      screenLength, canvasLength: screenLength / zoom };
+    // From the right, where a circle on the canvas begins.
+    return { d: `M ${x + r} ${y} A ${r} ${r} 0 1 0 ${x - r} ${y} A ${r} ${r} 0 1 0 ${x + r} ${y} Z`,
+      screenLength, canvasLength: screenLength / zoom, middle: { x, y }, reach: r };
   }
   const line = view.line(id);
   if (!line?.text || !view.markAt(line.from) || !view.markAt(line.to)) return null;
@@ -67,13 +89,20 @@ function trace(view: CanvasView, target: RingTarget): Traced | null {
   const a = view.toScreen(box.min), b = view.toScreen(box.max);
   const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
   const screenLength = 2 * (x1 - x0 + (y1 - y0));
-  return { d: `M ${x0} ${y0} H ${x1} V ${y1} H ${x0} Z`, screenLength, canvasLength: screenLength / zoom };
+  return { d: `M ${x0} ${y0} H ${x1} V ${y1} H ${x0} Z`, screenLength, canvasLength: screenLength / zoom, middle: { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, reach: 0 };
 }
 
-export function SelectionRing({ view, target, color, arrivalDelay = 0, traceToken, gone }: {
+const lessMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export function SelectionRing({ view, target, color, edge = null, leaving = false, onStill, arrivalDelay = 0, traceToken, gone }: {
   view: CanvasView | null;
   target: RingTarget | null;
   color: string;
+  edge?: OwnEdge | null;
+  /** No longer selected, and still here: the dots go on to where the canvas draws them, dim, and stop. */
+  leaving?: boolean;
+  /** They have. */
+  onStill?: () => void;
   /** Hold a new ring until the mark it names has finished arriving. */
   arrivalDelay?: number;
   /**
@@ -94,8 +123,31 @@ export function SelectionRing({ view, target, color, arrivalDelay = 0, traceToke
   const pathRef = useRef<SVGPathElement | null>(null);
   /** The dotted pattern as last written, so the morph has a real destination. */
   const dash = useRef(SOLID_DASH);
-  /** How long the march holds off, so it starts when the morph has landed. */
+  /** When the travel may start: once the morph has landed. */
   const march = useRef(0);
+  /** The traced path as last read: the camera, how many dots and from one to the next on the screen, and, for a mark, where it stands and how far it reaches. */
+  const spacing = useRef({ zoom: 1, gap: 0, count: 0, middle: { x: 0, y: 0 }, reach: 0, shape: "round" as "round" | "square" });
+  const going = useRef<Travel>({ at: 0, speed: 0 });
+  /** 0 as the canvas draws the mark at rest, 1 as what is selected. */
+  const glow = useRef(0);
+  const latest = useRef({ edge, onStill });
+  latest.current = { edge, onStill };
+
+  /** Put the dots where they have got to, as strong and as large as they are by now. */
+  const place = useCallback(() => {
+    const path = pathRef.current, { edge } = latest.current, { zoom, gap, count, middle, reach, shape } = spacing.current;
+    if (!path || !count) return;
+    const resting = edge?.resting ?? null, level = resting === null ? 1 : glow.current;
+    const drawn = edge ? edge.width * zoom : DOTS.size;
+    // Zoomed out, what is selected stays large enough to see, up to where its dots would touch.
+    const room = gap * 0.6, asked = edge && lessMotion() ? SELECTION.still * Math.max(1, zoom) : DOTS.size;
+    const full = edge ? Math.max(drawn, Math.min(asked, room)) : DOTS.size;
+    // As its own edge, each dot is placed where the canvas would place it.
+    if (edge) path.setAttribute("d", dotsPath(shape, middle, reach, count, going.current.at));
+    else path.style.strokeDashoffset = String(-(going.current.at % 1) * 100 / count);
+    path.style.strokeWidth = String(drawn + (full - drawn) * level);
+    path.style.strokeOpacity = String(resting === null ? 1 : reflected(resting, level));
+  }, []);
   const revealAt = useRef(0);
   /** Armed by an arrival, fired by the first `update` that has a pattern. */
   const morph = useRef(false);
@@ -174,7 +226,7 @@ export function SelectionRing({ view, target, color, arrivalDelay = 0, traceToke
      * continuous. Firing where the pattern is written costs nothing and means
      * the first painted frame is already the solid edge of the name's ground.
      */
-    march.current = MOTION.emit.durationMs;
+    march.current = performance.now() + MOTION.emit.durationMs;
     morph.current = true;
   }, [arrival, arrivalDelay, drawn, key, lifecycle]);
 
@@ -214,20 +266,19 @@ export function SelectionRing({ view, target, color, arrivalDelay = 0, traceToke
         return;
       }
       misses = 0;
-      // Counted on the canvas, not on the screen; the screen length only
-      // decides when they would touch.
-      const wanted = Math.max(
-        1,
-        Math.round(traced.canvasLength / SELECTION.dotGap),
-      );
-      const fits = Math.max(3, Math.floor(traced.screenLength / (SELECTION.line + 1)));
-      const beads = Math.min(wanted, fits);
-      const cycle = Math.max(0.25, traced.screenLength / SELECTION.speed);
-      path.setAttribute("d", traced.d);
+      const round = drawn.around === "mark" ? drawn.shape ?? "round" : "square";
+      // Counted on the canvas, not on the screen. Dots that are the mark's own
+      // edge shrink with it; others are fewer when they would touch.
+      const beads = latest.current.edge ? dotsRound(traced.canvasLength, round)
+        : Math.min(Math.max(1, Math.round(traced.canvasLength / DOTS.gap)), Math.max(3, Math.floor(traced.screenLength / (DOTS.size + 1))));
+      spacing.current = { zoom: view.zoom(), gap: traced.screenLength / beads, count: beads, middle: traced.middle, reach: traced.reach, shape: round };
       dash.current = `0 ${100 / beads}`;
-      path.setAttribute("stroke-dasharray", dash.current);
-      path.style.setProperty("--ants-cycle", `${cycle}s`);
-      path.style.setProperty("--ants-march-delay", `${march.current}ms`);
+      if (latest.current.edge) path.removeAttribute("stroke-dasharray");
+      else {
+        path.setAttribute("d", traced.d);
+        path.setAttribute("stroke-dasharray", dash.current);
+      }
+      place();
       // Cleared, not set to `visible`: an inline `visible` would show a ring on
       // a canvas that is itself hidden.
       path.style.visibility = "";
@@ -282,7 +333,49 @@ export function SelectionRing({ view, target, color, arrivalDelay = 0, traceToke
       classes.disconnect();
       if (retrace.current === schedule) retrace.current = null;
     };
-  }, [drawn, lifecycle, view]);
+  }, [drawn, lifecycle, place, view]);
+
+  /** The travel. Its own clock, so that zooming or dragging never makes a dot jump: the camera changes a path's length, and not how far round it a dot has got. */
+  useEffect(() => {
+    const id = drawn?.id;
+    if (!view || view.closed || !id) return;
+    if (lessMotion()) {
+      going.current = { at: 0, speed: 0 };
+      glow.current = leaving ? 0 : 1;
+      place();
+      if (leaving) latest.current.onStill?.();
+      return;
+    }
+    let last = performance.now(), rest: number | null = null, frame = 0;
+    const next = (now: number) => {
+      if (view.closed) return;
+      frame = requestAnimationFrame(next);
+      const seconds = Math.max(0, now - last) / 1000, { gap } = spacing.current;
+      last = now;
+      if (!gap || pathRef.current?.style.visibility === "hidden") {
+        // Left before the mark was ever drawn: there is nothing to bring to rest.
+        if (leaving) { cancelAnimationFrame(frame); latest.current.onStill?.(); }
+        return;
+      }
+      const cruise = SELECTION.speed / gap;
+      if (leaving) {
+        rest ??= restingPlace(going.current, cruise);
+        going.current = settle(going.current, seconds, cruise, rest);
+        glow.current = Math.max(0, glow.current - seconds * 1000 / MOTION.absorb.durationMs);
+      } else {
+        glow.current = Math.min(1, glow.current + seconds * 1000 / MOTION.emit.durationMs);
+        // Not before a name's edge has broken into dots, nor over dots the canvas has yet to let go of.
+        if (now >= march.current && !(latest.current.edge && view.hasEdge(id))) going.current = travel(going.current, seconds, cruise);
+      }
+      place();
+      if (leaving && going.current.at === rest && glow.current === 0) {
+        cancelAnimationFrame(frame);
+        latest.current.onStill?.();
+      }
+    };
+    frame = requestAnimationFrame(next);
+    return () => cancelAnimationFrame(frame);
+  }, [drawn, leaving, place, view]);
 
   // Only a retrace, scheduled past the canvas's own commit — the token
   // changes on every hover, so it must not rebuild the tracer.
@@ -304,7 +397,7 @@ export function SelectionRing({ view, target, color, arrivalDelay = 0, traceToke
         pathLength={100}
         fill="none"
         stroke="currentColor"
-        strokeWidth={SELECTION.line}
+        strokeWidth={DOTS.size}
         strokeLinecap="round"
         strokeDasharray="0 5"
         style={{ visibility: "hidden" }}

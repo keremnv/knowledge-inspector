@@ -10,7 +10,7 @@ import type { LineHead, LineLook, LinePattern, MarkLook } from "../design/langua
 import { premixedInk } from "../design/ink";
 import { reflected } from "../design/light";
 import type { Roles } from "../design/roles";
-import { BEAD, LINE, MARK } from "../design/sizes";
+import { BEAD, DOTS, LINE, MARK } from "../design/sizes";
 import { squareFace, type SceneFace } from "./squareFace";
 import type { Point } from "./fieldPlacement";
 import type { Rim } from "./lineNames";
@@ -147,7 +147,7 @@ export function lightMark(mark: SceneMark, lift: number): void {
  */
 export function sceneStroke(id: string, from: string, to: string, look: LineLook, matter: Matter, folded: MarkLook | null = null, strength: number = MARK.strength): SceneStroke {
   return { kind: "stroke", id, from, to, depth: PAINT_LAYER_STROKE, ink: matter.mark,
-    width: LINE.width, head: look.head,
+    width: look.pattern ? DOTS.size : LINE.width, head: look.head,
     strength, ground: matter.field, pattern: look.pattern,
     bead: folded && { shape: folded.shape, size: BEAD.size, reach: BEAD.reach,
       fill: folded.body === "solid" ? premixedInk(matter.mark, matter.field, MARK.strength) : matter.field,

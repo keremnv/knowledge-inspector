@@ -7,10 +7,12 @@ import type { Point } from "../canvas/fieldPlacement";
 import { hopsFromGraph } from "../canvas/hops";
 import { beadNameStation, lineNameStation, NAME_STEP, type LineEnd, type LineNameStation } from "../canvas/lineNames";
 import { lightMark, rimOf, sceneLineName, sceneMark, sceneStroke, type Matter, type Scene, type SceneMark } from "../canvas/scene";
+import type { OwnEdge } from "../canvas/SelectionRing";
 import { bondStation, type StationMemory } from "../canvas/stations";
 import { lineNameWidth } from "../canvas/text";
 import { lineLook, markLook, type LineMeaning, type MarkMeaning, type SquareFace } from "../design/language";
 import { lift } from "../design/light";
+import { MARK } from "../design/sizes";
 
 export type Item = {
   id: string; is: MarkMeaning; name: string; at: [x: number, y: number];
@@ -34,6 +36,8 @@ export type Looking = {
   hovered: string | null;
   /** A mark's id or a join's. */
   selected: string | null;
+  /** Marks no longer selected whose dots are still coming to rest: the overlay draws their edge until they have. */
+  settling?: ReadonlySet<string>;
   memory: StationMemory;
   face?: SquareFace;
 };
@@ -44,17 +48,25 @@ export const nameId = (join: string) => `name:${join}`;
 /** A line's name as it was placed, so a drag can place it again. */
 export type Placed = { from: string; to: string; station: (positions: ReadonlyMap<string, Point>) => LineNameStation };
 
-export function drawScene({ items, joins }: Drawing, { positions: now, hovered, selected, memory, face = "listed" }: Looking, matter: Matter) {
+export function drawScene({ items, joins }: Drawing, { positions: now, hovered, selected, settling, memory, face = "listed" }: Looking, matter: Matter) {
   const positions = new Map(items.map((item) => [item.id, now.get(item.id) ?? { x: item.at[0], y: item.at[1] }]));
   const near = new Map(items.map((item) => [item.id, new Set(joins.flatMap((join) =>
     join.from === item.id ? [join.to] : join.to === item.id ? [join.from] : []))]));
   const looked = [hovered, selected].find((id) => id && near.has(id));
   const hops = looked ? hopsFromGraph(near, looked) : null;
 
+  /** The edge the overlay draws in the canvas's place, for a mark that would be dotted if it were left alone. */
+  const edges = new Map<string, OwnEdge>();
   const marks = new Map<string, SceneMark>(items.map((item) => {
-    const mark = sceneMark(item.id, positions.get(item.id)!, item.name,
-      markLook(item.is, { recorded: item.recorded, selected: item.id === selected, face }), matter, item);
+    const draw = (selected: boolean) => sceneMark(item.id, positions.get(item.id)!, item.name, markLook(item.is, { recorded: item.recorded, selected, face }), matter, item);
+    const taken = item.id === selected || Boolean(settling?.has(item.id)), mark = draw(taken);
     if (hops) lightMark(mark, lift(hops.get(item.id) ?? null));
+    if (taken) {
+      const left = draw(false);
+      // As lit as it is without its selection: how it was drawn a moment ago, or will be in a moment.
+      lightMark(left, item.id === selected ? lift(hovered === item.id ? 0 : null) : lift(hops?.get(item.id) ?? null));
+      edges.set(item.id, { width: MARK.edge, resting: left.edge?.pattern ? left.edge.strength : null });
+    }
     return [item.id, mark];
   }));
   const scene: Scene = { marks: [...marks.values()], lines: [] };
@@ -82,5 +94,5 @@ export function drawScene({ items, joins }: Drawing, { positions: now, hovered, 
     return mark ? { around: "mark" as const, id: mark.id, shape: mark.shape, size: mark.size }
       : id && names.has(nameId(id)) ? { around: "name" as const, id: nameId(id) } : null;
   };
-  return { scene, positions, names, joinOf, ring };
+  return { scene, positions, names, joinOf, ring, edges };
 }
