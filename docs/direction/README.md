@@ -1,6 +1,6 @@
 # Direction: Knowledge Inspector with Ossie as its spine
 
-**To review where this stands, read [REVIEW.md](REVIEW.md) first.**
+**To review where this stands, read [REVIEW.md](REVIEW.md) first.** What is built and what is only on paper: [COMPONENTS.md](COMPONENTS.md).
 
 Running record of the design discussion that began 2026-12-19, and the place where its stages are written up. It does not replace [DECISIONS.md](../DECISIONS.md) or [ROADMAP.md](../ROADMAP.md): decisions settled here are copied into DECISIONS.md, and the roadmap is replaced when the plan is ready to schedule.
 
@@ -33,7 +33,7 @@ KI as it is today is a SQLite viewer that focuses on relations. It is evidence a
 | 1 | Purpose and representational boundaries | Settled (above) |
 | 2 | What information each Ossie layer makes available | [Done](STAGE_2_INVENTORY.md), with a census of real exports; open to revision |
 | 3 | Exploration operations: what a mark can be; nodes, edges and properties; following, expanding, moving between levels, comparing | In progress: [3a framing](STAGE_3A_FRAMING.md) |
-| — | Review; visual identity discussion; throwaway prototype of the definition canvas ([plan](REVIEW.md#7-order-from-here)) | Next |
+| — | Review; visual identity discussion; prototype of the definition canvas ([plan](REVIEW.md#7-order-from-here)) | In progress: built on Chinook 2026-12-22, `/definitions` on branch `prototype/definition-canvas`. Next: NPD's 342 concepts |
 | 4 | Architecture, components, data access | Pending |
 | 5 | Interface, navigation and canvas. **Before starting: remind the owner to try Palantir's free Developer Tier** (he asked, 2026-12-21), to see layout, crowding and counts first-hand | Pending |
 | 6 | Implement and evaluate | Pending |

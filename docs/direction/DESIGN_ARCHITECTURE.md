@@ -157,9 +157,9 @@ Each step can be reviewed by itself. Steps 1 to 5 must not change how KI looks.
 4. **The scene,** with G6 behind it. *Done:* only `src/g6` imports it.
 5. **The workspace's state,** then storage and stylesheets. *Done:* `src/source/workspaceState.ts`, `src/storage.ts`, `src/styles/index.css`.
 6. **Change values:** sizes, contrast, spacing. *Done and accepted by the owner 2026-12-22:* branch `design/values`, on top of the previous one.
-7. **The new marks,** first on the design page. *Drawn 2026-12-22, awaiting the owner's look:* `/controls#marks`, branch `design/marks`. Not yet used by the Source workspace; what that needs is listed in that branch's DECISIONS.
+7. **The new marks,** first on the design page. *Drawn 2026-12-22 and settled with the owner the same day:* `/controls#marks`, branch `design/marks`, used by the definition canvas prototype. Not yet used by the Source workspace; what that needs is listed in that branch's DECISIONS.
 8. **Transitions.**
 
-The prototype of the definition canvas can start now: it only needs the layers.
+The prototype of the definition canvas is built on these layers: branch `prototype/definition-canvas`, 2026-12-22.
 
 *Not proposed:* a design-token library or format. The Design Tokens format has been stable since October 2025 and is meant for exchange between tools. KI has one consumer, and its computed values matter more than exchange. Plain data can be exported to it later.

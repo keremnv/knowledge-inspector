@@ -29,7 +29,7 @@
 | 3 | The framing said concepts populated only through subtypes show no count; the later proposal said they do. | Fixed: they show a count |
 | 4 | "Label choice" was described as new. It exists: a person picks the naming column per table, for the length of a tab. | What is new is choosing it for a concept, and keeping it |
 | 5 | **No test data covers the hardest case:** a real-sized database, with an ontology and mappings, with nothing curated. | Plan in section 5 |
-| 6 | KI's own Chinook and CTM examples are in Ossie's old shape. | Update them when the new intake is written |
+| 6 | KI's own Chinook and CTM examples are in Ossie's old shape. | *2026-12-22:* KI reads both shapes, and a new Chinook demo is in the current one. The older two still work |
 
 ## 4. Two proposals to fill the gaps
 

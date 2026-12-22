@@ -1,6 +1,6 @@
 # Stage 3a: the definition canvas
 
-Proposal, 2026-12-21. Completes the [3a framing](STAGE_3A_FRAMING.md) (decisions 3 and 5 there). The owner had no prior view on this one and asked for ideas; **nothing here is decided yet.** It is about behaviour, not layout.
+Proposal, 2026-12-21. Completes the [3a framing](STAGE_3A_FRAMING.md) (decisions 3 and 5 there). The owner had no prior view on this one and asked for ideas; **nothing here was decided then;** sections 3 to 5 were built as a prototype on 2026-12-22 (`/definitions`) to be judged by using it. It is about behaviour, not layout.
 
 ## 1. What large ontologies look like
 
