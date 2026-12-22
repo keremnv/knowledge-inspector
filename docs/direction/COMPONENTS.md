@@ -29,6 +29,8 @@
 
 ## 3. Prototype: definitions (`/definitions`, branch `prototype/definition-canvas`)
 
+Its canvas is the same renderer as section 2's, wired a second time and less completely. The owner prefers section 2's: [where they differ](CANVAS_SURFACES.md).
+
 | Component | From | Designed in |
 | --- | --- | --- |
 | Marks: round, square, outline, solid, dotted, listed square; the arrowhead and the cup; the small signs in panels | A broken outline for "no data of its own": Palantir's interfaces. The cup: set theory | [Visual identity](VISUAL_IDENTITY.md) |
