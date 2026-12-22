@@ -2,6 +2,10 @@
 
 2026-12-22. The owner allows deep changes, with a rationale. **Decided, to be tried in the prototype:** the two rules (section 3), square rows and tables in a plain database, and selection as a dotted ring outside the mark. He may revisit the last two. **On trial, agreed:** three sizes, and small marks in the panels (section 5a). The owner saw the whole screen sketched and agreed with its layout. How this is encoded: [DESIGN_ARCHITECTURE.md](DESIGN_ARCHITECTURE.md), which also corrects two points here.
 
+**To look at:** every sign below is drawn at `/controls#marks`, on branch `design/marks`.
+
+**Reopened by the owner after seeing it (2026-12-22):** he prefers an arrow to the tapered line for "is a kind of" (section 3a, where arrows were set aside because they already mean a declared direction); and he wants the area inside a square used to tell it further from a disc. Both to be discussed.
+
 ## 1. The interface, zoomed out
 
 Three jobs, at two levels. Everything designed so far is one of these six places.
