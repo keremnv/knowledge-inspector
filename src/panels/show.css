@@ -1,4 +1,4 @@
-/* What the canvas shows: the `show` menu, and the schema's legend inside it. */
+/* What the canvas shows: the `show` menu. */
 
 .world-show__filter {
   --world-show-key-width: 12px;
@@ -97,9 +97,3 @@
   border: 1px solid var(--rule);
   text-align: center;
 }
-
-/* The schema view's legend, in its show band. */
-.source-legend { display: grid; gap: var(--space-3); margin: 0; text-align: left; }
-.source-legend > div { display: grid; gap: 1px; }
-.source-legend dt { color: var(--ink); }
-.source-legend dd { margin: 0; }

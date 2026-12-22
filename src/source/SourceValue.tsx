@@ -52,7 +52,7 @@ export function SourceValue({ value, detailed = false, block = false }: { value:
     {value.storage_class === "text" && !detailed ? <SourceText text={value.exact} block={block} /> : <code>{sourceValueText(value)}</code>}
     {!detailed && value.storage_class === "real" && !value.finite && <small>not a finite number</small>}
     {detailed && <small>SQLite {value.storage_class.toUpperCase()}
-      {/* How a REAL is shown is said once, in the schema view's legend (copy table A9); its exact bits stay here. */}
+      {/* A REAL is shown rounded; its exact bits are here. */}
       {value.storage_class === "real" && <> · bits <code>{value.ieee754_hex}</code>{!value.finite && " · not a finite number"}</>}
       {value.storage_class === "blob" && <>{value.sha256 ? <> · SHA-256 <code>{value.sha256}</code></> : " · SHA-256 not computed"}{value.reason && ` · ${value.reason}`}</>}
     </small>}

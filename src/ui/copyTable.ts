@@ -53,7 +53,6 @@ export const COPY_APPROVED = "2026-11-28";
 const FIRST_PASS = "prose cleanup, PR #14";
 /** Where the first pass built something slightly different from the approved row: said, so the row stays true. */
 const FIRST_PASS_REVISED: Record<string, string> = {
-  A6: "The legend says it; value details still label the stored class \"SQLite TEXT\", not \"stored as\".",
   A7: "Capture details stay in the table list and in the empty Reader, whose only content they are.",
   R1: "The \"repeated key\" label was already there; its sentence stays as the label's hover title, which repeats it.",
   W1: "\"ties unordered\" sits beside the footer's order as its own disclosure.",
@@ -93,32 +92,28 @@ export const COPY: CopyRow[] = [
     home: "the show band, after A1; the action is just \"hide connection\"",
   },
   {
-    id: "A3", area: "standing truths", kind: "A", fate: "once",
+    id: "A3", area: "standing truths", kind: "A", fate: "silence",
     current: "Source grounding supports addressability, not independent factual verification or semantic endorsement.",
     where: "every record's identity details (SourceDetails.tsx RecordDetails)",
-    proposed: "verified identity: the row is found again by its key in this capture. It says nothing about whether its values are true.",
-    home: "the schema view, in a short legend",
+    revised: [{ date: "2026-12-22", note: "The glossary under the schema's show is gone (owner). It said: verified identity: the row is found again by its key in this capture. It says nothing about whether its values are true." }],
   },
   {
-    id: "A4", area: "standing truths", kind: "A", fate: "once",
+    id: "A4", area: "standing truths", kind: "A", fate: "silence",
     current: "Resolution describes this capture under the checked SQLite parent-affinity and collation rules, not independent factual verification.",
     where: "every reference's details (SourceReferences.tsx ReferenceEvidence)",
-    proposed: "resolved: the referenced row was found in this capture, compared as SQLite compares the parent key. It says nothing about whether the link is true.",
-    home: "the schema view, in the legend after A3",
+    revised: [{ date: "2026-12-22", note: "The glossary under the schema's show is gone (owner). It said: resolved: the referenced row was found in this capture, compared as SQLite compares the parent key. It says nothing about whether the link is true." }],
   },
   {
-    id: "A5", area: "standing truths", kind: "A", fate: "once",
+    id: "A5", area: "standing truths", kind: "A", fate: "silence",
     current: "Historical enforcement is not established.",
     where: "every declaration's details (SourceDetails.tsx DeclarationDetails)",
-    proposed: "A declared foreign key says what the file declares, not that SQLite enforced it when the rows were written.",
-    home: "the schema view, in the legend",
+    revised: [{ date: "2026-12-22", note: "The glossary under the schema's show is gone (owner). It said: A declared foreign key says what the file declares, not that SQLite enforced it when the rows were written." }],
   },
   {
-    id: "A6", area: "standing truths", kind: "A", fate: "once",
+    id: "A6", area: "standing truths", kind: "A", fate: "silence",
     current: "Declared types are schema metadata; values can have other SQLite storage classes.",
     where: "every table's schema details (SourceDetails.tsx TableDetails)",
-    proposed: "A column's declared type is what the schema says; each value is stored as its own class, which may differ.",
-    home: "the schema view, in the legend; value details label the two \"declared type\" and \"stored as\"",
+    revised: [{ date: "2026-12-22", note: "The glossary under the schema's show is gone (owner). It said: A column's declared type is what the schema says; each value is stored as its own class, which may differ." }],
   },
   {
     id: "A7", area: "standing truths", kind: "A", fate: "once",
@@ -135,11 +130,10 @@ export const COPY: CopyRow[] = [
     home: "capture details, once, as A7",
   },
   {
-    id: "A9", area: "standing truths", kind: "A", fate: "once",
+    id: "A9", area: "standing truths", kind: "A", fate: "silence",
     current: "display text; identity is binary64 bits [hex]",
     where: "a REAL value's details (SourceValue.tsx)",
-    proposed: "A REAL is shown rounded for reading; its exact bits are under value details.",
-    home: "the schema view, in the legend; the bits stay in value details as \"bits · [hex]\"",
+    revised: [{ date: "2026-12-22", note: "The glossary under the schema's show is gone (owner). It said: A REAL is shown rounded for reading; its exact bits are under value details." }],
   },
 
   // ---------------------------------------------------- why rows cannot be placed

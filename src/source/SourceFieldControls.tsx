@@ -28,15 +28,6 @@ export function SourcePlacement({ placed, onShow, onRemove }: {
 }
 
 
-/** The schema view's legend (copy table A3–A6, A9): each standing truth about identity, declarations and values, once. */
-const SCHEMA_LEGEND: [string, string][] = [
-  ["verified identity", "The row is found again by its key in this capture. It says nothing about whether its values are true."],
-  ["resolved", "The referenced row was found in this capture, compared as SQLite compares the parent key. It says nothing about whether the link is true."],
-  ["declared foreign key", "What the file declares, not that SQLite enforced it when the rows were written."],
-  ["declared type", "What the schema says a column holds; each value is stored as its own class, which may differ."],
-  ["REAL", "Shown rounded for reading; its exact bits are under value details."],
-];
-
 /**
  * World's show filter, over what Source draws. World's keys are construction
  * origins, which Source data does not have; here they are connections and the
@@ -86,9 +77,6 @@ export function SourceShowBand({ show, tables, onShow, schema = false }: {
         return key(table, on, `${on ? "hide" : "show"} ${table} records on the canvas`, () => onShow((current) => ({ ...current,
           hiddenTables: on ? [...current.hiddenTables, table] : current.hiddenTables.filter((name) => name !== table) })), "source-table");
       })}</>}
-    </div>{schema
-      // The schema view's legend: what identity, resolution, declarations and values mean, said once (copy table A3–A6, A9).
-      ? <dl className="world-show__note source-legend" data-schema-legend>{SCHEMA_LEGEND.map(([term, sentence]) => <div key={term}><dt>{term}</dt><dd>{sentence}</dd></div>)}</dl>
-      : <p className="world-show__note" id="source-show-connections-note" data-canvas-connections>{CANVAS_CONNECTIONS} {HIDING_CONNECTIONS}</p>}</div>
+    </div>{!schema && <p className="world-show__note" id="source-show-connections-note" data-canvas-connections>{CANVAS_CONNECTIONS} {HIDING_CONNECTIONS}</p>}</div>
   </div>;
 }

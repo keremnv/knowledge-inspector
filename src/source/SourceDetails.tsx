@@ -153,8 +153,7 @@ export function RecordDetails({ row, relation, record, identity, columns, childr
           <small>declared type · {column ? column.declared_type || "none" : "unavailable"}{column?.generated && ` · generated ${column.generated}`}</small></dd></div>;
       })}</dl>
     </ReaderDisclosure>
-    {/* What "verified identity" means is said once, in the schema view's legend (copy table A3); a row
-        without one is said by its cause beside its position (I14–I16). */}
+    {/* A row without a verified identity is said by its cause beside its position (copy table I14–I16). */}
     {(state || record) && <ReaderDisclosure className="source-details" label="identity details">
       {state && <Identity identity={state} />}
       {record && <dl className="reader-metadata"><dt>registered handle</dt><dd><code>{record.record_id}</code></dd><dt>source</dt><dd>{record.grounding.schema}.{record.grounding.table}</dd>
