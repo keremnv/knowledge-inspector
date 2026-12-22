@@ -57,6 +57,11 @@ export const MARK = {
 export const FACE = {
   /** `listed`: the strip its name stands in, the air at the sides, and the lines of words under it. */
   strip: 22, side: 7, first: 10, step: 12.5, words: 4,
+  /**
+   * One size for the name and what is under it: the strip and the typeface already tell them
+   * apart. At a disc's 11 the lines are crowded and `InvoiceDate` is cut.
+   */
+  size: TYPE_SCALE.count,
   /** `key column`: how wide the column is. */
   key: 15,
 } as const;

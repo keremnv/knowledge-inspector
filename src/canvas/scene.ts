@@ -21,10 +21,10 @@ import { lineNameWidth } from "./text";
 export type Matter = Pick<Roles, "field" | "mark" | "onMark">;
 
 /** Where a name stands in its mark, from the middle, and the room it has. */
-export type NamePlace = { x: number; y: number; align: "left" | "center"; width: number; lines: number };
+export type NamePlace = { x: number; y: number; align: "left" | "center"; size: number; width: number; lines: number };
 
 /** In the middle. A square is narrower than a disc and has no curve to clear, so the same words fit both. */
-const MIDDLE: NamePlace = { x: 0, y: 0, align: "center", width: MARK.diameter * MARK.name.width, lines: MARK.name.lines };
+const MIDDLE: NamePlace = { x: 0, y: 0, align: "center", size: MARK.name.size, width: MARK.diameter * MARK.name.width, lines: MARK.name.lines };
 
 /** An outline, and how strongly it is laid over the ground. */
 export type SceneEdge = { ink: string; width: number; strength: number; pattern: LinePattern };

@@ -25,7 +25,7 @@ import { Circle, ExtensionCategory, Rect, register, type CircleStyleProps, type 
 import { Circle as GCircle, Path as GPath, Rect as GRect, Text as GText, type Group } from "@antv/g";
 import type { SceneFace } from "../canvas/squareFace";
 import { FACE, LINE, MARK } from "../design/sizes";
-import { FONT_SANS_FAMILY } from "../design/type";
+import { FONT_MONO_FAMILY, FONT_SANS_FAMILY } from "../design/type";
 
 export const DISC_NODE = "ki-disc";
 export const SQUARE_NODE = "ki-square";
@@ -74,7 +74,7 @@ class Square extends Rect {
     for (let i = 0; i < FACE.words; i++) {
       const word = insideWords[i];
       this.upsert(`word-${i}`, GText, word ? { x: word.at.x * scale, y: word.at.y * scale, text: word.text, fill: ink,
-        fillOpacity: MARK.name.strength, fontFamily: FONT_SANS_FAMILY, fontSize: MARK.note.size * scale, fontWeight: MARK.name.weight,
+        fillOpacity: MARK.name.strength, fontFamily: word.ours ? FONT_SANS_FAMILY : FONT_MONO_FAMILY, fontSize: FACE.size * scale, fontWeight: MARK.name.weight,
         textAlign: "left" as const, textBaseline: "middle" as const, pointerEvents: "none" as const } : false, container);
     }
   }

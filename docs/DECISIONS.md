@@ -631,7 +631,7 @@ Decided by the owner after seeing it:
 
 - **Arrows, not a tapered line, for "is a kind of".** Two heads, as in UML class diagrams: a closed hollow one for "is a kind of", pointing at the broader kind, and an open one, `->`, for which way a link or a join was declared. The taper is removed. A mapping has no head: between a round mark and a square one it is plain which end is the data. An item points at both things it joins, so its line has no head while it is folded, and two when it is open.
 - **Selection is never a second border.** The mark's own edge becomes the dots, whatever its shape; a solid mark opens so they can be seen, as the workspace already does. A ring standing 6 px outside was tried and refused.
-- **The room inside a square is used,** so that it differs from a disc by more than its corners. **Listed** was liked when described: its name in a strip along the top, and under it a table's columns or a row's values, with the rest counted. It is drawn beside two others (a name between two lines; a narrow key column at the left) and the plain square. **One is still to be chosen.**
+- **The room inside a square is used,** so that it differs from a disc by more than its corners. **Listed** was liked when described: its name in a strip along the top, and under it a table's columns or a row's values, with the rest counted. It is drawn beside two others (a name between two lines; a narrow key column at the left) and the plain square. He **leans to listed**, with one size of text for the name and what is under it, and the mono face for fields and values, "for now". Built at 9 px: at 11 the lines crowd and `InvoiceDate` is cut.
 
 Settled while drawing, and open to correction by looking:
 
@@ -643,7 +643,7 @@ Settled while drawing, and open to correction by looking:
 
 **Before the Source workspace uses them:** names on its lines must measure from a square's rim; lines passing beneath a mark must know a square and an outline; "is this name cut" and the space between marks must be checked for squares; a listed table's name has one line, so long names need an answer; and its small words should go when zoomed far out, leaving the strip. Also found: names in marks sit a pixel or so high, because the renderer ignores the nudge meant to centre them.
 
-**Status.** Built on branch `design/marks`. The face of a square is open.
+**Status.** Built on branch `design/marks`. The listed square is a lean, not settled.
 
 ## 2026-12-22 · The glossary under the schema's `show` is gone
 

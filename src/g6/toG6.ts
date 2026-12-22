@@ -72,9 +72,9 @@ function markNode(mark: SceneMark): CanvasDatum {
       // The visibility pass multiplies this rather than guessing it.
       labelFillOpacity: name.strength,
       labelFontFamily: FONT_SANS_FAMILY,
-      labelFontSize: name.size,
+      labelFontSize: place.size,
       labelFontWeight: name.weight,
-      labelLineHeight: name.size * name.leading,
+      labelLineHeight: place.size * name.leading,
       // Without effect: G6 moves a name by a transform, and the one stated above
       // replaces it. A name that stands elsewhere is given its place outright.
       labelOffsetY: name.nudge,

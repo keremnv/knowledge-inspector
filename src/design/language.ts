@@ -43,7 +43,8 @@ export type LinePattern = readonly [drawn: number, gap: number] | null;
  *   ruled       its name between two lines, as on ruled paper
  *   key column  a narrow column down the left, and its name beside it
  *
- * Being compared on `/controls#marks`; one of them stays.
+ * The owner leans to `listed` (2026-12-22). The others stay on `/controls#marks`
+ * until it is settled.
  */
 export const SQUARE_FACES = ["listed", "ruled", "key column", "plain"] as const;
 export type SquareFace = typeof SQUARE_FACES[number];

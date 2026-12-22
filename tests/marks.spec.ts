@@ -44,6 +44,8 @@ test("only a square has a face; what does not fit in a listed one is counted", a
   expect((await words(["a", "b", "c", "d"])).map((word) => word.text)).toEqual(["a", "b", "c", "d"]);
   const cut = await words(["a", "Theodor-Heuss-Straße 34", "c", "d", "e"]);
   expect(cut.map((word) => word.text)).toEqual(["a", expect.stringMatching(/^Theodor.*…$/), "c", "+ 2 more"]);
+  // Recorded characters are set in mono; the count is KI's own word.
+  expect(cut.map((word) => word.ours)).toEqual([false, false, false, true]);
   for (const { at } of cut) expect(Math.abs(at.y) + MARK.note.size / 2).toBeLessThan(MARK.side / 2);
 });
 
