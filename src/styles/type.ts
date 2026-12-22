@@ -82,28 +82,6 @@ export function typeCssVariables(
 }
 
 /**
- * The step a loose size belongs to.
- *
- * Kept because it is the argument for the collapse, not because anything
- * calls it at runtime: it is what mapped all seventeen values onto five, and
- * it is how you check a new number before adding it. If `nearestStep(x)`
- * returns a step whose size is within a hair of `x`, `x` did not need to
- * exist.
- */
-export function nearestStep(rem: number): TypeStep {
-  let best: TypeStep = "label";
-  let gap = Infinity;
-  for (const step of TYPE_STEPS) {
-    const distance = Math.abs(TYPE_SCALE[step] - rem);
-    if (distance < gap) {
-      gap = distance;
-      best = step;
-    }
-  }
-  return best;
-}
-
-/**
  * The weight scale — three named steps, for the same reason size has five.
  *
  * `font-weight` had no scale at all: the inspector stylesheets

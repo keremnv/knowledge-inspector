@@ -6,7 +6,7 @@ import { SourceJson } from "./SourceJson";
 import { sourceJson } from "./sourceJsonReading";
 import { ReaderDisclosure } from "../panels/ReaderDisclosure";
 import { TableAction } from "../panels/tableChrome";
-import { declarationCause, identityExplanation, readFailure, tableCause } from "./sourceExplain";
+import { declarationCause, readFailure, tableCause } from "./sourceExplain";
 
 type Relation = SourceCatalogue["relations"][number];
 
@@ -30,10 +30,6 @@ export function Problem({ error, onRetry, narrow }: { error: Error; onRetry?: ()
   </div>;
 }
 export function Loading() { return <p role="status">loading…</p>; }
-
-export function identityLimitation(identity?: SourceIdentity): string | null {
-  return identityExplanation(identity)?.short ?? null;
-}
 
 export function Identity({ identity }: { identity: SourceIdentity }) {
   return <dl className="reader-metadata">

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Graph } from "@antv/g6";
-import { GRAPH_DNA_INTERACTION, GRAPH_DNA_THEME, type ThemeMode } from "../styles/graphDna";
+import { FOCUS_THEME, GRAPH_DNA_INTERACTION, GRAPH_DNA_THEME, type ThemeMode } from "../styles/graphDna";
 import { DEFAULT_MOTION_PLANS, NODE_BIRTH_PLAN, NODE_COLLAPSE_PLAN } from "../styles/motion";
 import { SelectionAnts, type AntTarget } from "../styles/SelectionAnts";
 import { createCameraRecorder, type CameraRecorder } from "../canvas/cameraMemory";
@@ -26,7 +26,6 @@ import {
 } from "../canvas/fieldRenderer";
 import { ensureFilamentRegistered } from "../canvas/filaments";
 import { ensureDiscRegistered } from "../canvas/disc";
-import { FOCUS_THEME } from "../canvas/SchemaCanvas";
 import { discLabelTruncated, MARK_DEFAULTS, paintOf } from "../canvas/marks";
 import { stampLabelStrength, visibilityKindOf } from "../canvas/visibility";
 import type { Point } from "../canvas/fieldPlacement";
@@ -255,7 +254,7 @@ export function SourceCanvas({ field, members, arrangeToken = 0, mode, selected,
     );
   }, [labelRank]);
 
-  // World's schema fit (`SchemaCanvas` `fit`): the zoom bounded first, then the
+  // World's schema fit: the zoom bounded first, then the
   // painted bounds centred in the unobscured canvas.
   const fitRef = useRef(fit);
   fitRef.current = fit;

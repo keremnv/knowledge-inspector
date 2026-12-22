@@ -41,8 +41,6 @@ export const FOCUS_PAD = 48;
 /** What a closed TABLES dock still occupies: its handle. */
 export const TABLES_HANDLE_RESERVE = 44;
 
-export const TABLES_WIDTH_DEFAULT = 360;
-
 export type ShellOptions = {
   /** Vocabulary focus: the chrome tokens *become* the focus palette. */
   focus?: boolean;
@@ -84,42 +82,6 @@ export function shellStyle(
         }
       : {}),
   } as CSSProperties;
-}
-
-/**
- * How much of the field the docks are covering right now.
- *
- * Both surfaces frame marks against this, so both have to agree about what a
- * closed dock still takes.
- *
- * Covering, not open — the same distinction the bands make in
- * the shell styles, and it took the same correction. This used to read
- * `focus ? FOCUS_PAD : ...` on both sides, on the reasoning that a focus room
- * is the whole window. Only the left dock is actually withdrawn by focus, and
- * even that is undone on the world's default screen, where the vocabulary is
- * what the surface *is* and TABLES stays as the way onto the field. So focus
- * framed the ring against a window while an opaque 360px drawer stood on it,
- * and the left third of the vocabulary was drawn underneath.
- *
- * `unfielded` is that default screen. It only matters while `focus` is set.
- */
-export function canvasCameraInsets(dock: {
-  focus?: boolean;
-  unfielded?: boolean;
-  tablesOpen: boolean;
-  tablesWidth: number;
-  readerOpen: boolean;
-  readerWidth: number;
-}) {
-  const tablesShown = !dock.focus || Boolean(dock.unfielded);
-  return {
-    left: tablesShown
-      ? (dock.tablesOpen ? dock.tablesWidth : TABLES_HANDLE_RESERVE) + FOCUS_PAD
-      : FOCUS_PAD,
-    right: (dock.readerOpen ? dock.readerWidth : 0) + FOCUS_PAD,
-    top: FOCUS_PAD,
-    bottom: FOCUS_PAD,
-  };
 }
 
 /**

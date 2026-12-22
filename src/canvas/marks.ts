@@ -1,19 +1,14 @@
 /**
- * How World IR matter is drawn — one source, for every surface that draws it.
+ * How the canvas's matter is drawn: one source, for every surface that draws it.
  *
- * Two marks. A **disc** is a referent: something the world can name. A **chip**
- * is an assertion: one tuple of one named relation. A chip on a filament is a
- * binary tuple collapsed onto the bond it makes; the same chip standing on the
- * field with a spoke per role is a tuple that has more roles than a line can
- * carry. They are the same plate in two positions, and that is the whole claim
- * — so they are built here by the same function rather than by two surfaces
- * that happen to agree.
+ * Two marks. A **disc** is a referent: something that can be named. A **plate**
+ * is the name of a relation, sitting on the filament it makes between two
+ * discs. Geometry comes from `GRAPH_DNA_CHIP`; paint comes from the theme the
+ * caller is in.
  *
- * This module exists because the assertion board authored these marks and the
- * schema canvas draws them, and a copy in each is exactly the drift
- * `graphDna.ts` was written to stop. Geometry comes from `GRAPH_DNA_CHIP`;
- * paint comes from the theme the caller is in, so a stale relation can be
- * handed the provisional palette without this module knowing what stale means.
+ * Plates that stood alone on the field, with a spoke for each role and a shelf
+ * or crown for their origin, belonged to the removed World schema canvas and
+ * went with it (2026-12-22).
  */
 
 import { GRAPH_DNA_CHIP, GRAPH_DNA_GEOMETRY, radixValue } from "../styles/graphDna";
@@ -22,7 +17,6 @@ import { FONT_MONO_FAMILY, FONT_SANS_FAMILY } from "../styles/typography";
 import { WORLD_FILAMENT_EDGE, type RoleEnds } from "./filaments";
 import { DISC_NODE } from "./disc";
 import { premixedInk } from "../styles/premix";
-import { isUnstatedOrigin } from "./show";
 
 /**
  * The weight the product canvas draws node labels at.
@@ -204,22 +198,6 @@ export type ChipKind =
   | "adjudicated";
 
 /**
- * Which mark a relation gets, decided by how many of its roles are referents.
- *
- * Arity alone is the wrong question. `temperature_range(part, minimum_c,
- * maximum_c)` is a ternary, but two of its roles are numbers — it is one part
- * carrying a compound value, not three things meeting. What decides the
- * projection is how many referents are in the tuple: two make a bond, more
- * make a meeting, one makes a property of a single thing.
- */
-export function projectionOf(arity: number, referentArity: number) {
-  if (referentArity >= 3) return "assertion" as const;
-  if (referentArity === 2) return "bond" as const;
-  if (referentArity === 1 && arity === 2) return "field" as const;
-  return "property" as const;
-}
-
-/**
  * Whether a disc's name is longer than the disc will show.
  *
  * A referent's label wraps to `labelMaxLines` and ellipsises what is left, so
@@ -260,8 +238,8 @@ export function discNode(
       x,
       y,
       size: p.discDiameter,
-      // Presence, not brightness — see `spokeEdge` for the same split on a
-      // line. A disc's material is its fill, and it rests below full so the
+      // Presence, not brightness — see `filamentEdge` for the same split
+      // on a line. A disc's material is its fill, and it rests below full so the
       // light law has somewhere to take it. Sending `opacity` down instead
       // would take the label with it: a name is not lit, it is read.
       opacity: 1,
@@ -310,24 +288,6 @@ export function discNode(
 }
 
 /**
- * The plate a construction origin gets.
- *
- * `unresolved` is not reachable from here: it is a state of a claim, not an
- * account of who made it, so it is applied by whoever knows that — never by
- * reading an origin.
- */
-export function chipKindOf(origin: string | string[] | undefined): ChipKind {
-  const origins = Array.isArray(origin) ? origin : [origin];
-  // A mark has one visual treatment, while the inspector exposes every
-  // support-path origin. This ordering only keeps authored/human material
-  // visible when a proposition also has a mechanical support path.
-  if (origins.includes("ADJUDICATED")) return "adjudicated";
-  if (origins.includes("SEMANTIC")) return "semantic";
-  if (origins.every(isUnstatedOrigin)) return "unstated";
-  return "mechanical";
-}
-
-/**
  * Whether a plate is filled rather than outlined.
  *
  * Filled means a person authored the claim — the constructor for SEMANTIC, a
@@ -361,300 +321,6 @@ export function isAuthored(kind: ChipKind | undefined): boolean {
  * working, not the paint disagreeing.
  */
 
-/** The plate. One tuple of one relation, standing on the field. */
-export function chipNode(
-  id: string,
-  x: number,
-  y: number,
-  text: string,
-  kind: ChipKind,
-  paint: Paint,
-  p: MarkParams,
-) {
-  const filled = isAuthored(kind);
-  const outlined =
-    kind === "unresolved" || (kind === "mechanical" && p.mechanicalOutline);
-  return {
-    id,
-    type: "rect",
-    style: {
-      zIndex: PAINT_LAYER_MARK,
-      x,
-      y,
-      size: [chipWidth(text, p), p.chipHeight] as [number, number],
-      radius: p.chipRadius,
-      opacity: 1,
-      // A knockout, not a card: the plate is the field exactly, so filaments
-      // running under it stop being read rather than being covered by a
-      // second colour.
-      fill: filled ? paint.ink : paint.chip,
-      // Hollow stays hollow; everything else rests at the albedo. Both
-      // channels, because an outlined plate carries its meaning in the stroke
-      // and lighting only the fill would leave it dark while its neighbours
-      // brightened. A filled plate is the disc's own paint — see above.
-      fillOpacity: kind === "unresolved" ? 0 : p.nodeAlbedo,
-      stroke: paint.ink,
-      strokeOpacity: p.nodeAlbedo,
-      lineWidth: outlined ? p.chipLine : 0,
-      lineDash:
-        kind === "unresolved" ? ([0, p.dottedGap] as [number, number]) : undefined,
-      lineCap: "round" as const,
-      labelText: text,
-      labelPlacement: "center" as const,
-      labelTextAlign: "center" as const,
-      labelTextBaseline: "middle" as const,
-      labelTransform: [["scale", 1, 1]] as [["scale", number, number]],
-      labelTransformOrigin: "0px 0px",
-      labelFill: filled ? paint.field : paint.ink,
-      // The visibility system's base — G6's node default, stated — see
-      // `discNode`.
-      labelFillOpacity: 0.85,
-      labelFontFamily: FONT_SANS_FAMILY,
-      labelFontSize: p.chipLabelSize,
-      labelFontWeight: p.chipLabelWeight,
-      labelOffsetY: p.chipLabelNudge + capitalCentring(p.chipLabelSize, p.chipLabelWeight),
-    },
-  };
-}
-
-/**
- * Which side of the chip a rule sits on, and therefore what it means.
- *
- * `under` is the derived shelf: this rests on something. `over` is the
- * adjudicated crown: someone stood over this. The two are deliberately the
- * same shape mirrored, because they are the same claim about a chip pointed
- * in opposite directions — one names what the assertion leans on, the other
- * names who put it there.
- */
-export type RuleSide = "under" | "over";
-
-/**
- * Nodes that draw a mark's state rather than being a mark.
- *
- * The derived shelf and the adjudicated crown are separate nodes because a
- * rect cannot carry a second rule, but neither is a thing on the field: they
- * have no position of their own to harvest and nothing to select. Every guard
- * that cares — reading dragged positions back, resolving a click to a subject,
- * refusing a drag — asks this rather than testing prefixes, so the next piece
- * of chip furniture is one line here instead of a bug in whichever site was
- * missed. It lives beside `shelfNode` because that is what emits them.
- */
-const DECORATION = /^(shelf|crown):/;
-
-export function isDecoration(id: string): boolean {
-  return DECORATION.test(id);
-}
-
-/** Shelf and crown hanging off a chip, keyed from the chip's own id. */
-export function furnitureOf(id: string): string[] {
-  return [`shelf:${id}`, `crown:${id}`];
-}
-
-/**
- * The rule under a derived chip, or over an adjudicated one.
- *
- * Measured from the word, not from the plate: a rule the width of the box
- * reads as a second edge of the box, where the width of the name plus a little
- * air reads as the name resting on — or being held down by — something.
- *
- * A separate element rather than part of the plate, because the plate is a
- * `rect` and a second rule is a second shape. Both surfaces and both sides
- * place it through this function, so a shelf and a crown can only ever be
- * apart by the gap they are given.
- */
-export function shelfNode(
-  id: string,
-  x: number,
-  y: number,
-  text: string,
-  paint: Paint,
-  p: MarkParams,
-  side: RuleSide = "under",
-  /**
-   * The rule withdraws with its chip's fill: a selected plate under the hollow
-   * treatment opens into its marching boundary, and a solid rule left standing
-   * under — or over — an opened plate is a second mark for one fact. Always
-   * stated, so the restyle lane reads the change as a fade rather than a key
-   * coming back.
-   */
-  opacity = 1,
-) {
-  const width =
-    textWidth(text, p.chipLabelSize, p.chipLabelWeight) + p.shelfOverhang * 2;
-  const offset = p.chipHeight / 2 + p.shelfGap;
-  return {
-    id,
-    type: "rect",
-    style: {
-      zIndex: PAINT_LAYER_MARK,
-      x,
-      y: side === "under" ? y + offset : y - offset,
-      size: [Math.max(4, Math.round(width)), p.shelfLine] as [number, number],
-      radius: 0,
-      opacity,
-      fill: paint.ink,
-      lineWidth: 0,
-      labelText: "",
-      // Furniture is not a mark. It sits on the chip and would swallow the
-      // drag that belongs to the plate underneath.
-      pointerEvents: "none" as const,
-    },
-  };
-}
-
-export type SpokeOptions = {
-  role?: string;
-  showRole: boolean;
-  /** Placement along the spoke, 0 at the referent. */
-  labelPlacement?: number;
-  /**
-   * Graph-space shift of the plate, for spokes that share a station.
-   *
-   * Two roles of one relation filled by the same kind run the same route —
-   * `earlier_action` and `later_action` leave the same disc for the same chip
-   * — so a station alone puts both names on the same point. The same stack a
-   * filament gives parallel claims, for the same reason: see `bondLabelStep`.
-   */
-  labelOffsetX?: number;
-  labelOffsetY?: number;
-  /**
-   * How far along the spoke the plate stands, in pixels from its rim.
-   *
-   * Stated so the fan measures the draw's own station instead of a bond's:
-   * a role at 16px modelled at 52 is a pile the solver cannot see. Always
-   * the width rule before the midpoint guard — see `BondLabelLayout.along` —
-   * so the guard is the reader's, against the geometry in front of it.
-   */
-  bondAlong?: number;
-};
-
-/** A referent filling a role in an assertion. */
-export function spokeEdge(
-  id: string,
-  source: string,
-  target: string,
-  paint: Paint,
-  p: MarkParams,
-  options: SpokeOptions,
-) {
-  // A role's own metrics, not the chip's: the mono face at the same size,
-  // and `chipWidth` misstates it — see `roleWidth`.
-  const plateWidth = options.role ? roleWidth(options.role, p) : 0;
-  return {
-    id,
-    type: WORLD_FILAMENT_EDGE,
-    source,
-    target,
-    style: {
-      zIndex: PAINT_LAYER_NAME,
-      // Lineless: the stroke lives on the spoke's filament edge, a layer
-      // below — see `spokeFilament`. A spoke that drew its own line painted
-      // it over the plates of the spokes drawn before it, which is the same
-      // fault `filamentEdge` already fixed for bonds.
-      stroke: paint.ink,
-      lineWidth: 0,
-      // Presence without material: the name states its own strength below,
-      // and there is no stroke left for light to reflect off.
-      opacity: 1,
-      strokeOpacity: 0,
-      // G6's theme adds 2px of hit padding. A ghost spoke that still
-      // catches the pointer steals clicks from the plate sitting beside it.
-      increasedLineWidthForHitTesting: 0,
-      lineCap: "round" as const,
-      // G6 draws edges after nodes, so a spoke through a disc sits on top of
-      // it. The edge must not steal the drag; the role plate still takes
-      // the pointer when it is named.
-      pointerEvents: "none" as const,
-      labelPointerEvents: options.showRole ? "auto" as const : "none" as const,
-      labelText: options.role ?? "",
-      labelFontFamily: FONT_MONO_FAMILY,
-      labelFontSize: p.roleLabelSize,
-      labelFontWeight: p.roleLabelWeight,
-      labelFill: paint.ink,
-      // Stated, not inherited — and now actually so. A label left to take the
-      // edge's opacity is a name drawn at the strength of the line under it,
-      // which is backwards: the filament is quiet so the name can be read
-      // over it.
-      labelOpacity: options.showRole ? 1 : 0,
-      // The visibility system's channel: a losing name dims its ink while
-      // the ground stays opaque, so the whisper keeps its gap. See
-      // `visibility.ts`. Always stated — the lanes overwrite it per frame.
-      labelFillOpacity: 1,
-      labelBackground: true,
-      labelBackgroundOpacity: options.showRole ? 1 : 0,
-      labelBackgroundFill: paint.chip,
-      labelBackgroundLineWidth: 0,
-      labelBackgroundRadius: p.chipRadius,
-      // Stated, like a bond's: grown from the glyph box, the ground is a
-      // sliver the ink fills edge to edge, which knocks nothing out and
-      // separates nothing. A role still gets a role-sized card.
-      labelBackgroundWidth: plateWidth,
-      labelBackgroundHeight: p.chipHeight,
-      labelPadding: [p.chipPaddingY, p.chipPaddingX] as [number, number],
-      // One line, whatever the length of the edge: G6 otherwise wraps an edge
-      // label at 80% of it, inside a plate sized for the whole word.
-      labelWordWrap: false,
-      // Capitals centred in the plate; the plate is held at its station.
-      labelDy: capitalCentring(p.roleLabelSize, p.roleLabelWeight, FONT_MONO_FAMILY),
-      labelAutoRotate: false,
-      // Same as a bond: G6's BaseEdge default is 4px of unstated X, which
-      // shoved every role name off the spoke and made two of them look like
-      // they were fighting the plate rather than sitting on their own lines.
-      labelOffsetX: options.labelOffsetX ?? 0,
-      labelOffsetY: options.labelOffsetY ?? 0,
-      labelPlacement: options.labelPlacement ?? p.roleLabelAt,
-      // A spoke's own base station when unstated — never a bond's 52, which
-      // is the pile the fan could not see. Every lane states the resolved
-      // one; this is the shape a readerless edge keeps.
-      bondAlong: options.bondAlong ?? SPOKE_LABEL_ALONG_PX,
-    },
-  };
-}
-
-/**
- * A spoke's stroke, without its name.
- *
- * One per spoke, drawn before every plate alongside the bond filaments — see
- * the `filaments` collection in the field lane and `strokes` in the schema
- * lane. The name rides the lineless `spokeEdge` with the same ends, so the
- * two share one path through every drag and fan; a stroke drawn under every
- * plate can never sit on one.
- */
-export function spokeFilament(
-  id: string,
-  source: string,
-  target: string,
-  paint: Paint,
-  p: MarkParams,
-  options: { dotted?: boolean },
-) {
-  return {
-    id,
-    type: WORLD_FILAMENT_EDGE,
-    source,
-    target,
-    style: {
-      zIndex: PAINT_LAYER_STROKE,
-      stroke: paint.ink,
-      lineWidth: p.roleSpokeWidth,
-      opacity: 1,
-      strokeOpacity: p.roleSpokeOpacity,
-      // Drawn as the shade this ink makes over the field, opaque: see `strokeShade`.
-      strokeGround: paint.canvas,
-      increasedLineWidthForHitTesting: 2,
-      lineCap: "round" as const,
-      lineDash: options.dotted ? ([0, p.dottedGap] as [number, number]) : undefined,
-      // Same create-order problem as a bond's filament: the spoke is drawn
-      // through the disc, on top of it. The line is not a grab target; the
-      // role plate is.
-      pointerEvents: "none" as const,
-      labelText: "",
-      labelOpacity: 0,
-      roleEnds: null,
-    },
-  };
-}
-
 /**
  * How far a bond's plate sits from the rim of the referent that named it.
  *
@@ -683,31 +349,6 @@ export const BOND_LABEL_ALONG_PX = 52;
  * as much as its own width demands.
  */
 export const BOND_LABEL_RIM_GAP_PX = 18;
-
-/**
- * The same station for a spoke, which has far less room to hold it in.
- *
- * A bond runs disc to disc and its air is measured in hundreds of pixels; a
- * spoke runs from a disc to the plate standing beside it, and measured across
- * a populated field every one of its 66 spokes had a rim gap between 11 and
- * 73px — median 50. A 44px station does not fit *any* of them, so a role name
- * asked for one fell back to the midpoint every time, which is a ratio, which
- * is the thing this constant exists to avoid.
- *
- * 16px clears the disc's rim and still fits the gap outright on nine spokes in
- * ten. It is a distance for the same reason 44 is.
- */
-export const SPOKE_LABEL_ALONG_PX = 16;
-
-/**
- * The air a role plate keeps between its *near edge* and the disc it stands off.
- *
- * The bond's 18px is wrong here and not by a little: a spoke's whole rim gap
- * was measured between 11 and 73px, so demanding 18px of clearance plus half a
- * plate sends every role name wider than a few characters past the middle. 4px
- * is a plate not touching a disc, which is the whole claim being made.
- */
-export const SPOKE_LABEL_RIM_GAP_PX = 4;
 
 /**
  * Why there is no far-end allowance here, having measured for one.
@@ -741,25 +382,6 @@ export function roleWidth(text: string, p: MarkParams): number {
     textWidth(text, p.roleLabelSize, p.roleLabelWeight, FONT_MONO_FAMILY) +
       p.chipPaddingX * 2,
   );
-}
-
-/**
- * Where a role name stands off, and how far it may travel to get there.
- *
- * One place because two passes ask: the draw stations every spoke, and the
- * drag re-stations the ones that moved. A station the two compute differently
- * is a name that jumps the first time a mark is picked up — the same reason
- * the bond's half-plate is spelled out at both of its call sites.
- */
-export function spokeLabelStation(
-  role: string,
-  p: MarkParams,
-): { halfPlate: number; air: LabelAir } {
-  const halfPlate = roleWidth(role, p) / 2;
-  return {
-    halfPlate,
-    air: { rimGap: SPOKE_LABEL_RIM_GAP_PX },
-  };
 }
 
 /**
@@ -816,35 +438,12 @@ export type BondLabelLayout = {
    * The station in pixels from the near rim, before the midpoint guard.
    *
    * What `placement` was resolved from, unstated as a share so a reader can
-   * state it back: `spokeEdge` stores it as `bondAlong`, and the fan caps it
+   * state it back: `filamentEdge` stores it as `bondAlong`, and the fan caps it
    * against the filament it finds. When no end is named the plate stands
    * mid-filament and this is the width rule alone, measured from nowhere.
    */
   along: number;
 };
-
-/**
- * Unit perpendicular of a filament, locked so +offset is screen-up.
- *
- * Without the lock, reversing source/target flipped the stack and a pair of
- * plates would swap sides the moment someone hovered the other disc.
- */
-export function stableFilamentNormal(
-  source: { x: number; y: number },
-  target: { x: number; y: number },
-): { x: number; y: number } {
-  const dx = target.x - source.x;
-  const dy = target.y - source.y;
-  const len = Math.hypot(dx, dy);
-  if (!(len > 1)) return { x: 0, y: -1 };
-  let nx = -dy / len;
-  let ny = dx / len;
-  if (ny > 0 || (ny === 0 && nx < 0)) {
-    nx = -nx;
-    ny = -ny;
-  }
-  return { x: nx, y: ny };
-}
 
 /**
  * Where a mark's rim is, as the renderer will actually clip to it.
@@ -862,14 +461,6 @@ export type MarkRim =
 
 export function discRim(p: MarkParams): MarkRim {
   return { shape: "disc", radius: p.discDiameter / 2 };
-}
-
-export function plateRim(text: string, p: MarkParams): MarkRim {
-  return {
-    shape: "plate",
-    halfWidth: chipWidth(text, p) / 2,
-    halfHeight: p.chipHeight / 2,
-  };
 }
 
 /**
@@ -982,10 +573,7 @@ export function filamentLength(
 /**
  * What a label is allowed to hold clear at each end of the line it stands on.
  *
- * Absent means the bond's own tuned rim gap. A spoke states its own, because
- * 18px of clearance on a filament whose whole air can be 11px is not a gap,
- * it is a name at the midpoint — the ratio `SPOKE_LABEL_ALONG_PX` exists to
- * avoid.
+ * Absent means the bond's own tuned rim gap.
  */
 export type LabelAir = { rimGap?: number };
 
@@ -998,7 +586,7 @@ export type LabelAir = { rimGap?: number };
  * no plate past the midpoint — stays with the consumers, which apply it to
  * the geometry in front of them rather than to the geometry at draw time.
  * Stored as `bondAlong` on edges whose station a bond's 52px does not
- * describe, so the fan measures the draw's own answer — see `spokeEdge`.
+ * describe, so the fan measures the draw's own answer — see `filamentEdge`.
  */
 function labelStand(
   source: { x: number; y: number },
@@ -1201,10 +789,7 @@ export function filamentEdge(
   },
 ) {
   const named = options.named && Boolean(options.label);
-  // A bond's plate is the same plate, so it fills on the same rule. What it
-  // cannot carry is furniture: a label background has no side to hang a shelf
-  // or a crown from, so a derived or adjudicated binary is drawn detached —
-  // see `schemaGraph`, which takes exactly that exception.
+  // A plate a person authored is filled: see `isAuthored`.
   const filled = isAuthored(options.kind);
   const plateWidth = options.label ? chipWidth(options.label, p) : 0;
   return {
@@ -1219,9 +804,9 @@ export function filamentEdge(
       // it over the plates of the members drawn before it.
       stroke: paint.ink,
       lineWidth: 0,
-      // See `spokeEdge` for why these are two channels: presence, then
-      // material. A bond is quiet for the same reason a spoke is, and its
-      // name is legible for the same reason.
+      // Two channels: presence, then material. The name states its own
+      // strength below, and there is no stroke here for light to reflect off:
+      // the filament is quiet so the name can be read over it.
       opacity: 1,
       strokeOpacity: 0,
       // G6's theme adds 2px of hit padding. A ghost filament that still
@@ -1241,7 +826,9 @@ export function filamentEdge(
       labelOffsetX: options.labelOffsetX ?? 0,
       labelOffsetY: options.labelOffsetY ?? p.chipLabelNudge,
       labelOpacity: named ? 1 : 0,
-      // Visibility strength — see `spokeEdge`. Always stated.
+      // The visibility system's channel: a losing name dims its ink while the
+      // ground stays opaque, so the whisper keeps its gap. See `visibility.ts`.
+      // Always stated — the lanes overwrite it per frame.
       labelFillOpacity: 1,
       labelBackground: true,
       // The disc's composite, worn opaque so the line it breaks stays
@@ -1276,50 +863,6 @@ export function filamentEdge(
       bondAlong: options.bondAlong ?? BOND_LABEL_ALONG_PX,
       bondHalf: options.bondHalf ?? 0,
     },
-  };
-}
-
-/**
- * Where a bond's plate stands, clear of the role names at its ends.
- *
- * Both roles, not the near one: the plate's station can change end on hover
- * while the names stay put, and a plate that moved out only on one side would
- * slide under the other name the moment it changed ends.
- */
-export function bondPlateAlong(
-  relation: string,
-  roles: RoleEnds | null | undefined,
-  p: MarkParams,
-): number {
-  if (!roles) return BOND_LABEL_ALONG_PX;
-  const widest = Math.max(roles.source?.width ?? 0, roles.target?.width ?? 0);
-  if (!widest) return BOND_LABEL_ALONG_PX;
-  return Math.max(
-    BOND_LABEL_ALONG_PX,
-    roles.gap * 2 + widest + chipWidth(relation, p) / 2,
-  );
-}
-
-export function roleEnds(
-  roles: { source: string | null; target: string | null },
-  paint: Paint,
-  p: MarkParams,
-): RoleEnds {
-  const end = (text: string | null) =>
-    text ? { text, width: roleWidth(text, p) } : null;
-  return {
-    source: end(roles.source),
-    target: end(roles.target),
-    fontFamily: FONT_MONO_FAMILY,
-    fontSize: p.roleLabelSize,
-    fontWeight: p.roleLabelWeight,
-    fill: paint.ink,
-    ground: paint.chip,
-    height: p.chipHeight,
-    radius: p.chipRadius,
-    padding: [p.chipPaddingY, p.chipPaddingX],
-    gap: SPOKE_LABEL_RIM_GAP_PX,
-    dy: capitalCentring(p.roleLabelSize, p.roleLabelWeight, FONT_MONO_FAMILY),
   };
 }
 
@@ -1409,7 +952,7 @@ export function summaryEdge(
       labelOffsetX: options.offsetX ?? 0,
       labelOffsetY: options.offsetY ?? p.chipLabelNudge,
       labelOpacity: options.shown ? 1 : 0,
-      // Visibility strength — see `spokeEdge`. Always stated.
+      // Visibility strength — see `filamentEdge`. Always stated.
       labelFillOpacity: 1,
       labelBackground: true,
       labelBackgroundOpacity: options.shown ? 1 : 0,

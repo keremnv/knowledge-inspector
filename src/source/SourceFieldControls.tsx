@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { CANVAS_CONNECTIONS, HIDING_CONNECTIONS, referenceName } from "./SourceReferences";
+import { CANVAS_CONNECTIONS, HIDING_CONNECTIONS } from "./SourceReferences";
 import { ReaderAction, ReaderActions } from "../panels/ReaderChrome";
-import { placedRecordName, type PlacedReference, type PlacedRecord } from "./sourceField";
+import { type PlacedRecord } from "./sourceField";
 
 
 /**
@@ -26,31 +26,6 @@ export function SourcePlacement({ placed, onShow, onRemove }: {
   </div>;
 }
 
-
-/**
- * What on the canvas joins this record: World's "on this disc". Each line is
- * a connection drawn to the record, with its far end; choosing one selects it.
- * Only what is drawn, never what is merely declared — that is the sections above.
- */
-export function SourceOnCanvas({ element, records, references, onSelect }: {
-  element: string;
-  records: PlacedRecord[];
-  references: PlacedReference[];
-  onSelect: (elementId: string) => void;
-}) {
-  const incident = references.filter((reference) => reference.child === element || reference.parent === element);
-  if (!incident.length) return null;
-  return <section className="world-reader__section world-reader__section--list source-on-canvas" aria-label="on this disc"><h3>on this disc</h3>
-    <ul className="gm__list">{incident.map((reference) => {
-      const outgoing = reference.child === element;
-      const far = records.find((record) => record.elementId === (outgoing ? reference.parent : reference.child));
-      return <li key={reference.elementId}><button type="button" data-on-canvas={reference.elementId} onClick={() => onSelect(reference.elementId)}>
-        <span className="gm__list-name">{referenceName(reference.observation)}</span>
-        <span className="gm__list-meta">{outgoing ? "to" : "from"} {far ? placedRecordName(far) : "this record"}</span>
-      </button></li>;
-    })}</ul>
-  </section>;
-}
 
 /** What the canvas draws (O8.10): connections, and each table's records. */
 export type SourceShow = { connections: boolean; hiddenTables: string[]; /** The schema's "names" toggle (O12); on unless turned off. */ namedAtRest?: boolean };

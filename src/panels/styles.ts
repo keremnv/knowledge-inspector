@@ -8,7 +8,7 @@
  */
 import "./overlayChrome";
 import "./ProblemNotice.css";
-import "../canvas/SchemaCanvas";
+import "../styles/selectionAnts.css";
 import "./tableChrome";
 import "./Overlay";
 import "./ReaderChrome";

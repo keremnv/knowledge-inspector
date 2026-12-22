@@ -93,52 +93,6 @@ export const GRAPH_DNA_THEME: Record<ThemeMode, GraphDnaTheme> = {
 };
 
 /**
- * Muted matter — semantic material that is not yet settled.
- *
- * Unsettled material still has to stay legible; what it must never do is read
- * as settled. The move is
- * therefore *within* the scale rather than out of it: the field comes up one
- * step, matter comes down one or two, and the gap between them narrows.
- * Everything is still the same gray in the same room — the graph just has less
- * presence in it.
- *
- * Matter sat two to three steps down at first and read as fog rather than as a
- * state: legibility is the whole reason to open this surface, so the mute has
- * to be the smallest one that still cannot be mistaken for settled material.
- * It is a step gentler than it was.
- *
- * Done as a palette rather than as `opacity` on the stage, which is what this
- * replaced. Opacity fades a whole subtree including its labels and any focus
- * state drawn over it, so a lit answer on a construction came out fainter than
- * unlit matter on a settled World — the emphasis inverted. A palette moves
- * the resting look and leaves every state that is drawn *on top* at full
- * strength.
- */
-export const GRAPH_DNA_PROVISIONAL_THEME: Record<ThemeMode, GraphDnaTheme> = {
-  light: {
-    surface: token("gray", 4),
-    canvas: token("gray", 4),
-    filament: token("gray", 10),
-    node: token("gray", 11),
-    // The label sits inside the disc, so it tracks the field, not the ink.
-    nodeLabel: token("gray", 4),
-    chip: token("gray", 4),
-    lensLabel: token("gray", 9),
-    bondLabel: token("gray", 11),
-  },
-  dark: {
-    surface: token("slateDark", 2),
-    canvas: token("slateDark", 2),
-    filament: token("slateDark", 9),
-    node: token("slateDark", 10),
-    nodeLabel: token("slateDark", 2),
-    chip: token("slateDark", 2),
-    lensLabel: token("slateDark", 9),
-    bondLabel: token("slateDark", 11),
-  },
-};
-
-/**
  * Ledger focus is a separate reading state, not the ambient dark theme. The
  * field inverts so a subject set can be read as one bounded object while the
  * rest of the committed graph remains present as quiet context.
@@ -159,6 +113,18 @@ export const GRAPH_DNA_FOCUS: GraphDnaFocusTheme = {
   chip: token("black", 1),
   lensLabel: token("grayDark", 8),
   bondLabel: token("grayDark", 9),
+};
+
+/** The focus palette in the shape of a matter theme: what the schema view draws with. */
+export const FOCUS_THEME: GraphDnaTheme = {
+  surface: GRAPH_DNA_FOCUS.field,
+  canvas: GRAPH_DNA_FOCUS.field,
+  filament: GRAPH_DNA_FOCUS.lit,
+  node: GRAPH_DNA_FOCUS.lit,
+  nodeLabel: GRAPH_DNA_FOCUS.litLabel,
+  chip: GRAPH_DNA_FOCUS.chip,
+  lensLabel: GRAPH_DNA_FOCUS.lensLabel,
+  bondLabel: GRAPH_DNA_FOCUS.bondLabel,
 };
 
 /**
@@ -203,93 +169,6 @@ export const GRAPH_DNA_CHROME: Record<ThemeMode, GraphDnaChrome> = {
   },
 };
 
-/**
- * Muted chrome — the shell around unsettled semantic material.
- *
- * Same move as the matter palette and it has to be applied together: chrome
- * one step quieter under an unchanged map would read as a rendering fault
- * rather than as a state. Ink drops from the scale's text step to its readable
- * step, and the field rises, so the whole surface loses contrast without
- * anything becoming hard to read.
- */
-export const GRAPH_DNA_PROVISIONAL_CHROME: Record<ThemeMode, GraphDnaChrome> = {
-  light: {
-    canvas: token("gray", 4),
-    panel: token("gray", 5),
-    ink: token("gray", 11),
-    inkMuted: token("gray", 8),
-    rule: token("gray", 5),
-  },
-  dark: {
-    canvas: token("slateDark", 2),
-    panel: token("slateDark", 3),
-    ink: token("slateDark", 11),
-    inkMuted: token("slateDark", 8),
-    rule: token("slateDark", 5),
-  },
-};
-
-/**
- * The three things colour is allowed to mean.
- *
- * The map is monochrome because geometry and weight carry meaning there, so
- * colour would be decoration. A queue is not a map: which decisions are on fire
- * is the first thing an operator needs, and colour earns its place by encoding
- * a state that changes what you do. Three states, and adding a fourth is a
- * design decision that has to be made here.
- *
- * These lived as six hex literals inside an older review stylesheet, from when
- * Review was the only surface with status to report. Two things broke that:
- *
- *   The nav now reports the same "waiting for you" in the top bar. A value that
- *   means one thing in two places has to *be* one value, or it drifts into two
- *   — which is the failure `GRAPH_DNA_CHROME` was written for, after
- *   `--ink-muted` was declared as hex in one place and a Radix token in
- *   another and the workbench spent a release tuning a value nothing used.
- *
- *   Hand-mixed hex has no theme. The literals were picked against a light
- *   panel and never changed for dark, so a correction that runs one way ran the
- *   wrong way on half the product. Radix's step 11 is the readable-text step of
- *   its scale in both modes, which is exactly the guarantee that was missing.
- *
- * One step for fill and text alike. The old pair — a fill and a darkened form
- * of it for small type — existed because the two were mixed by hand and the
- * fill was unreadable at 0.6rem; a step engineered for text is legible as both,
- * and one token cannot disagree with itself.
- */
-export type GraphDnaStatus = {
-  /** Waiting on this operator. */
-  attention: RadixToken;
-  /** Something failed and is blocking. */
-  alarm: RadixToken;
-  /** Decided; no longer demanding. */
-  settled: RadixToken;
-};
-
-export const GRAPH_DNA_STATUS: Record<ThemeMode, GraphDnaStatus> = {
-  light: {
-    attention: token("orange", 11),
-    alarm: token("tomato", 11),
-    settled: token("jade", 11),
-  },
-  dark: {
-    attention: token("orangeDark", 11),
-    alarm: token("tomatoDark", 11),
-    settled: token("jadeDark", 11),
-  },
-};
-
-/** The status tokens as CSS custom properties, ready to spread onto a root. */
-export function statusCssVariables(
-  status: GraphDnaStatus,
-): Record<string, string> {
-  return {
-    "--attention": radixValue(status.attention),
-    "--alarm": radixValue(status.alarm),
-    "--settled": radixValue(status.settled),
-  };
-}
-
 /** The chrome tokens as CSS custom properties, ready to spread onto a root. */
 export function chromeCssVariables(
   chrome: GraphDnaChrome,
@@ -330,7 +209,6 @@ export function focusCssVariables(
  */
 export const GRAPH_DNA_GEOMETRY = {
   nodeDiameter: 90,
-  nodeLine: 1,
   labelSize: 11,
   /** Percentage of the node diameter the label may occupy. */
   labelMaxWidth: 80,
@@ -340,8 +218,6 @@ export const GRAPH_DNA_GEOMETRY = {
   labelLineHeight: 1.15,
   /** Lines a node label may wrap to before it is elided. */
   labelMaxLines: 2,
-  /** The disc itself. Below 1 the field shows through node matter. */
-  nodeFillOpacity: 1,
   /**
    * What a mark rests at, so that light has somewhere to take it.
    *
@@ -355,55 +231,16 @@ export const GRAPH_DNA_GEOMETRY = {
    * twelve, so equal numbers here would not be equal to a person.
    */
   nodeAlbedo: 0.78,
-  /** The name inside the disc, independent of the disc. */
-  nodeLabelOpacity: 1,
   edgeWidth: 1,
   edgeOpacity: 0.5,
-  edgeLabelSize: 9,
-  /** The relation chip on a lit edge, independent of the line under it. */
-  edgeLabelOpacity: 1,
-  /**
-   * What a spoke keeps at rest, as a fraction of the opacity it would have had.
-   * See `spokeDimOf` in the product canvas for why spokes are a class at all.
-   */
-  spokeRestOpacity: 0.05,
   dottedGap: 6.5,
 };
 
 /**
- * The assertion chip — how a relation tuple is drawn.
+ * The plate: a relation's name, sitting on its filament.
  *
- * The map has two marks now. A **disc** is a referent: a thing the world can
- * name. A **chip** is an assertion: one tuple of one named relation. Those are
- * different kinds of claim and they must not share a shape, or a ternary
- * `acceptable_replacement` reads as a fourth part.
- *
- * The chip is not new matter. It is the relation label that already appears on
- * a lit filament, promoted to something that can stand on its own. A binary
- * tuple keeps its chip on the line; a tuple with three or more roles cannot,
- * so the chip steps off and each role becomes its own spoke. Same word, same
- * plate, two positions — which is what makes "a binary edge is shorthand for an
- * assertion" a thing the reader watches happen rather than a rule they are
- * told. `chipPadding` therefore matches the edge label's, and moving one
- * without the other is how the two stop being the same object.
- *
- * Construction origin is geometry here, not colour. The map is monochrome
- * because weight and shape carry meaning on it; `GRAPH_DNA_STATUS` is spent on
- * an operator queue, and a World has no queue. So:
- *
- *   MECHANICAL   knockout chip — the field colour, ink text, quiet
- *   SEMANTIC     ink-filled chip, text knocked out — weight comes from fill,
- *                and an authored assertion is the expensive one
- *   DERIVED      a shelf under the chip: it visibly rests on its inputs, and
- *                the shelf is the handle that opens them
- *   UNRESOLVED   the chip's outline with nothing in it, and dotted spokes —
- *                the shape of the assertion exists, the content does not
- *
- * Staleness is deliberately absent from this list. It is a property of a whole
- * relation in the World storage layer (`is_stale(relation)`), not of one tuple, so a per-chip
- * mark would claim a precision the store does not have. A stale relation's
- * matter renders in `GRAPH_DNA_PROVISIONAL_THEME` instead — the palette that
- * already means "present, legible, not to be treated as settled".
+ * A **disc** is a referent: a thing that can be named. A **plate** is the name
+ * of a relation. Those are different kinds of claim and must not share a shape.
  */
 export const GRAPH_DNA_CHIP = {
   /** Chip plate height. Sized from the label, not the disc. */
@@ -447,8 +284,6 @@ export const GRAPH_DNA_CHIP = {
    * relates, which is exactly backwards: the referents are the matter.
    */
   chipLabelWeight: 400,
-  /** The plate's own outline, when it has one (mechanical, unresolved). */
-  chipLine: 1,
   /**
    * Optical centring for the word inside the plate, in pixels, added to the
    * measured correction.
@@ -460,28 +295,6 @@ export const GRAPH_DNA_CHIP = {
    * means the measurement is wrong, not the type.
    */
   chipLabelNudge: 0,
-  /**
-   * The shelf under a derived chip.
-   *
-   * Measured from the *word*, not from the plate: the shelf says "this rests on
-   * something", and it reads as support for the name rather than as a second
-   * edge of the box when it runs the length of the text plus a little air.
-   * `shelfOverhang` is that air, per side.
-   */
-  shelfGap: 2,
-  shelfLine: 0.5,
-  shelfOverhang: 2,
-  /**
-   * A role spoke: the filament from a referent to the assertion it fills a
-   * role in.
-   *
-   * Not the same class as `spokeRestOpacity`, which holds back structural
-   * noise at 0.05. A role spoke is the opposite of noise — it is the assertion's
-   * own anatomy, and an n-ary tuple drawn at 5% would be an unreadable claim.
-   * It is quieter than a filament at rest and no quieter than that.
-   */
-  roleSpokeWidth: 1,
-  roleSpokeOpacity: 0.5,
   /**
    * The role name on a focused spoke.
    *
@@ -495,38 +308,10 @@ export const GRAPH_DNA_CHIP = {
    * place to order roles below relations by thinning them.
    */
   roleLabelWeight: 400,
-  /**
-   * Where the role name sits along its spoke, 0 at the referent and 1 at the
-   * chip.
-   *
-   * A role is a slot in the assertion, which argues for the chip end. Three
-   * names converging there collide, which argues for the middle. Left at the
-   * middle until a real neighborhood says otherwise — this is the kind of value
-   * that only a crowded canvas can settle.
-   */
-  roleLabelAt: 0.5,
-  /**
-   * Whether a collapsed binary chip is legible before you touch anything.
-   *
-   * The ambient map hides relation names until focus, which is what keeps it a
-   * field rather than a diagram. A schema view is a dozen chips and naming
-   * them is the entire point. So this is decided by zoom level, not by a
-   * preference: false at referent zoom, true at schema zoom.
-   */
-  namedAtRest: false,
 };
 
 /** Approved physical/interaction defaults shared by lab and product canvas. */
 export const GRAPH_DNA_INTERACTION = {
-  hoverRadius: 140,
-  hoverResponse: 180,
-  gravityStrength: 220,
-  gravityTravel: 8.6,
-  absorbPull: 2.18,
-  gripScale: 0.9,
-  dragNodeRelief: 0.25,
-  dragEdgeLoad: 0.3,
-  dragEdgePresence: 0.08,
   selectionSpeed: 8,
   /**
    * The air between a disc and the beads that ring it.
@@ -573,108 +358,3 @@ export function radixValue(value: RadixToken): string {
   );
 }
 
-export type ResolvedGraphDna = Record<keyof GraphDnaTheme, string>;
-export type ResolvedGraphDnaFocus = Record<keyof GraphDnaFocusTheme, string>;
-
-export function resolveGraphDna(mode: ThemeMode = "light"): ResolvedGraphDna {
-  return Object.fromEntries(
-    Object.entries(GRAPH_DNA_THEME[mode]).map(([key, value]) => [
-      key,
-      radixValue(value as RadixToken),
-    ]),
-  ) as ResolvedGraphDna;
-}
-
-/** The provisional matter palette, resolved. Never a workbench knob: the
- * workbench authors the shipping look, and a construction is a state of a
- * graph rather than a second look to tune. */
-export function resolveGraphDnaProvisional(
-  mode: ThemeMode = "light",
-): ResolvedGraphDna {
-  return Object.fromEntries(
-    Object.entries(GRAPH_DNA_PROVISIONAL_THEME[mode]).map(([key, value]) => [
-      key,
-      radixValue(value as RadixToken),
-    ]),
-  ) as ResolvedGraphDna;
-}
-
-export function resolveGraphDnaFocus(): ResolvedGraphDnaFocus {
-  return Object.fromEntries(
-    Object.entries(GRAPH_DNA_FOCUS).map(([key, value]) => [
-      key,
-      radixValue(value as RadixToken),
-    ]),
-  ) as ResolvedGraphDnaFocus;
-}
-
-/**
- * Read a colour this module may have produced, not only one it was given.
- *
- * `mixHex` returns `rgb(r, g, b)`, and the graph styles legitimately nest it —
- * "the resting stroke, then tinted towards the bond ink". A hex-only reader
- * cannot read its own output: `hexToRgb("rgb(238, 238, 238)")` took `"rg"` and
- * `"b("` as hex digits and returned `[NaN, 11, …]`, so the mix came out as
- * `rgb(NaN, 11, 35)`.
- *
- * That failure was invisible in the worst way. Assigning an invalid colour to
- * a canvas `strokeStyle` is *silently ignored* — the context keeps whatever it
- * was last set to — so focus-mode edges were drawn in a stale near-black on a
- * near-black field rather than in `dimEdge`. Nothing threw, nothing warned, and
- * the map simply lost its filaments.
- *
- * Returns null rather than a guess: a colour we cannot read must not be
- * silently replaced by one we invented.
- */
-function readColor(value: string): [number, number, number] | null {
-  const text = value.trim();
-
-  const rgb = text.match(
-    /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i,
-  );
-  if (rgb) {
-    const channels = [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
-    if (channels.every(Number.isFinite)) {
-      return channels as [number, number, number];
-    }
-    return null;
-  }
-
-  if (!text.startsWith("#")) return null;
-  const digits = text.slice(1);
-  // #rgb, #rgba, #rrggbb, #rrggbbaa — alpha is dropped: these mixes are about
-  // ink, and opacity is carried separately by the renderer.
-  const full =
-    digits.length === 3 || digits.length === 4
-      ? digits
-          .slice(0, 3)
-          .split("")
-          .map((c) => c + c)
-          .join("")
-      : digits.slice(0, 6);
-  if (full.length !== 6 || !/^[0-9a-f]{6}$/i.test(full)) return null;
-  return [
-    parseInt(full.slice(0, 2), 16),
-    parseInt(full.slice(2, 4), 16),
-    parseInt(full.slice(4, 6), 16),
-  ];
-}
-
-/**
- * Blend two colours. Used to tint node matter without leaving the language.
- *
- * Named `mixHex` for its callers' sake, but it accepts anything `readColor`
- * reads — including its own `rgb(...)` output, which is what nested mixes hand
- * it. An unreadable input yields that input unchanged rather than a fabricated
- * colour, so a mistake shows up as "this did not tint" instead of as matter
- * drawn in a colour nobody chose.
- */
-export function mixHex(from: string, to: string, amount: number): string {
-  const a = readColor(from);
-  const b = readColor(to);
-  if (!a || !b) return from;
-  const t = Math.max(0, Math.min(1, amount));
-  return `rgb(${Math.round(a[0] + (b[0] - a[0]) * t)}, ${Math.round(
-    a[1] + (b[1] - a[1]) * t,
-  )}, ${Math.round(a[2] + (b[2] - a[2]) * t)})`;
-}

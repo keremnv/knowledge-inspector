@@ -18,7 +18,7 @@
 
 import { Graph } from "@antv/g6";
 import { keepRendererOutOfTabOrder } from "./rendererFocus";
-import { isDecoration, PAINT_LAYER_MARK } from "./marks";
+import { PAINT_LAYER_MARK } from "./marks";
 import { paintDepths, restackTop } from "./fieldDepth";
 import {
   convergeStrandedToFrame,
@@ -187,7 +187,7 @@ export function createFieldGraph(
         animation: false,
         enable: (event: unknown) => {
           const id = (event as { target?: { id?: unknown } })?.target?.id;
-          return typeof id === "string" && !isDecoration(id);
+          return typeof id === "string";
         },
       },
     ],
@@ -204,7 +204,6 @@ export function harvestFieldPositions(graph: Graph): Map<string, Point> {
   const out = new Map<string, Point>();
   for (const node of graph.getNodeData()) {
     const id = String(node.id);
-    if (isDecoration(id)) continue;
     const position = graph.getElementPosition(id);
     /**
      * `getElementPosition` answers `[null, null, 0]` for an element whose
@@ -472,9 +471,7 @@ export function createFieldLane(lane: FieldLaneOptions): () => void {
                 }
                 await centreStandingField(
                   graph,
-                  next.nodes
-                    .map((node) => node.id)
-                    .filter((id) => !isDecoration(id)),
+                  next.nodes.map((node) => node.id),
                   lane.insets(),
                 );
               }
@@ -617,9 +614,7 @@ export function createFieldLane(lane: FieldLaneOptions): () => void {
               if (!(await lane.recorder()?.restore(graph))) {
                 await centreStandingField(
                   graph,
-                  next.nodes
-                    .map((node) => node.id)
-                    .filter((id) => !isDecoration(id)),
+                  next.nodes.map((node) => node.id),
                   lane.insets(),
                 );
               }
@@ -836,7 +831,7 @@ export function createFieldContact(
     });
   };
   const engage = (id: string) => {
-    if (!options.material().contact || isDecoration(id)) return;
+    if (!options.material().contact) return;
     const next = updateContact({ type: "press", id });
     if (next.phase !== "pressed" || next.id !== id) return;
     void animateContact(

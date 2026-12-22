@@ -849,27 +849,6 @@ export function updateFilamentFans(graph: Graph, patches: FilamentFanPatch[]) {
   return updated;
 }
 
-/**
- * The drawn centre of an edge's name, or null when it cannot be read.
- *
- * Asked of the renderer rather than re-derived, because the fan is renderer
- * state: only the stroke knows where its elbow took the name. Null when the
- * edge is gone or its ends are unknown for this frame — the caller keeps
- * whatever seat the store gave the plate.
- */
-export function filamentLabelAnchor(
-  graph: Graph,
-  id: string,
-): { x: number; y: number } | null {
-  const edge = rendered.get(graph)?.get(id);
-  if (!edge || edge.destroyed) return null;
-  try {
-    return edge.labelAnchor();
-  } catch {
-    return null;
-  }
-}
-
 /** Put every stroke back on its chord, without waiting out an animation. */
 export function clearFilamentFans(graph: Graph) {
   const edges = rendered.get(graph);

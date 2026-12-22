@@ -396,14 +396,6 @@ export function sourceKeyText(key: SourceCell[]): string {
     `${cell.column}=${cell.storage_class === "real" ? `REAL binary64 0x${cell.ieee754_hex}` : sourceValueText(cell)}`).join("; ");
 }
 
-/** The persistent identity a placed mark carries: its table and verified key. */
-export function placedRecordName(record: PlacedRecord): string {
-  return `${record.table} · ${sourceKeyText(record.key)}`;
-}
-
-/** Display text only; the registered handle remains the record identity. */
-export function sourceRecordLabel(table: string, key: string): string { return `${table}\n${key}`; }
-
 /**
  * A record called by its key (O17): "Track 8" for one INTEGER key column,
  * `Genre "Rock"` for one TEXT key, and the column names otherwise, where a

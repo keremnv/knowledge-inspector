@@ -47,9 +47,6 @@ export function fontMonoFamily(id: FontMonoId = FONT_MONO): string {
 
 export const FONT_MONO_FAMILY = fontMonoFamily(FONT_MONO);
 
-/** Default G6 node label face — keep in sync with FONT_SANS_FAMILY. */
-export const FONT_NODE_LABEL_FAMILY = FONT_SANS_FAMILY;
-
 /**
  * Restate the CSS face vars from the tokens, once, at boot.
  *

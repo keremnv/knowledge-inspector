@@ -94,11 +94,3 @@ export function illuminateMaterial(
  */
 export const NAMING_HOPS = 1;
 
-export function lightCssVariables(
-  field: LightField = DEFAULT_LIGHT_FIELD,
-): Record<string, string> {
-  return {
-    "--light-lift": String(field.lift),
-    "--light-falloff": String(field.falloff),
-  };
-}
