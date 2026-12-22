@@ -58,6 +58,12 @@ list of what comes next.
    style rules, whose classes no code can produce. No behaviour or look changed: every element's computed style and
    the pixels were compared across 126 screens (light and dark, three widths). Kept though unused: parts of
    `motion.ts`, for the physics work.
+   Done 2026-12-22, the rest of this item ([ARCHITECTURE.md](ARCHITECTURE.md), DECISIONS.md "Boundaries in the code"):
+   the design in one module of four layers (`src/design`); the canvas as a scene in KI's words, with G6 only in
+   `src/g6`; the workspace's state as plain data outside React (`workspaceState.ts`; `SourceWorkspace.tsx` 1,252 → 893
+   lines, 55 → 15 pieces of state); one storage module; the stylesheets sorted by what they style and listed in one
+   file; four small dependencies dropped; every browser test in CI, and a script that holds the boundaries. Left: the
+   `world__` class names, and splitting the Reader's and the table's halves out of `SourceWorkspace.tsx`.
 11. **Keep all, reworked from the start.** Hidden for now (turned on with the local flag `ki.source.keepAll`; its
    tests turn it on). To decide again, from what it is for: where it lives (it no longer has a footer of its own),
    how a run in progress and its stop are shown, how its outcome is said ("stopped · kept 498 · 2 already on the
@@ -100,15 +106,19 @@ list of what comes next.
      discs each selected what was under the pointer. One fault, fixed: discs rest below full fill (`nodeAlbedo`), so
      they were tinted glass, and every stroke beneath showed through darkly while the pass-through drew the same
      crossing again in the label colour, the dark copy visible in the gap left for the name. Owner's choice: discs
-     are opaque. Each stands on a ground of the field's colour (`src/canvas/disc.ts`, node type `ki-disc`); light,
+     are opaque. Each stands on a ground of the field's colour (`src/g6/mark.ts`, node type `ki-disc`); light,
      motion and naming still act on the fill, and the pass-through is the one account of a crossing.
      Strokes too (owner, 2026-12-15): drawn at half strength, they compounded where they overlapped, so lines
      converging on a disc or lying along one another read darker, a weight nothing chose to say. A stroke is now
-     drawn as the opaque shade its ink makes over the field (`strokeShade` in `filaments.ts`); light and fades move
+     drawn as the opaque shade its ink makes over the field (`strokeShade` in `src/g6/line.ts`); light and fades move
      the shade, and where strokes cross one is simply on top.
    - Open: opening the Reader's references disclosure timed out (`openSourceReferences`, 10 s) in
      `source-ux-live.spec.ts:107` three times in one batch of six, while a 194 MB capture ran beside it; 36 later
      runs passed, with and without the opaque discs and on two pinned cores.
+   - Seen 2026-12-22 while comparing builds, on `main` as well, not fixed: after a quick drag the dropped mark
+     sometimes keeps its hover light once the pointer has left (about half the runs); which of two overlapping schema
+     names is in front differs from one launch to the next, because the tie is broken by an id that changes; and the
+     schema's legend under `show` squeezes into a column a few words wide.
 13. **Canvas presentation and layouts** (second priority after the ontology layer, decision of 2026-12-01): research
    and design for how information is arranged and located on the canvas (layouts, grouping, overlap handling, and
    revisiting `separate` and `reveal`, which are removed from the Source UI until then).

@@ -590,3 +590,21 @@ Discussed 2026-11-27 (a session held from the CTM folder, not recorded here unti
 - **What keeps it possible now:** roadmap item 16 (remove `d3-force`) and the architecture item (10): logic out of React components, G6 behind an interface of our own.
 
 **Status.** Long shot; nothing scheduled beyond item 16.
+
+## 2026-12-22 · Boundaries in the code: design, scene, state
+
+Roadmap item 10, finished. How it fits together now is in [ARCHITECTURE.md](ARCHITECTURE.md); this records what was chosen and why.
+
+- **The canvas is described in KI's own words, and one folder turns that into G6.** Fourteen files used G6 directly; now `src/g6` alone does. G6 stays for now. That folder is what a native renderer would replace.
+- **The visual language is one module in four layers:** values, roles, what each meaning looks like, and adapters. Components ask by meaning ("a row, selected"), so that a new kind of mark changes one file and no component. No design-token library or format: KI has one consumer, and its computed values matter more than exchange.
+- **The workspace's state is plain data with named changes, outside React.** Back had to put fourteen separate pieces right; now it restores one value. Going back never undoes what is on the canvas, which was already so and is now stated and tested.
+- **Browser storage goes through one module** that lists every key. What concerns an exploration stays in the tab; only preferences outlive it (O20).
+- **One file lists the stylesheets, in order.** Before, the order followed from which component loaded first.
+- **Every browser test runs in CI.** Three of 41 files did.
+- **Four small dependencies are gone:** two unused typefaces, `@radix-ui/colors` (its greys are copied, with its notice), and `@antv/util`.
+- **`/sqlite` stays,** as a development page for looking at components and data on their own (owner; an earlier proposal retired it).
+- **Scripts hold the boundaries** (`scripts/check_architecture.py`), so they do not depend on anyone remembering them.
+
+Nothing was meant to look or behave differently. Two things do, barely: in canvas find, an answer's highlight no longer fades, because a rule already said it should not and was being overridden; and pages outside the workspace, which still used old animation times, use the current ones. Changing sizes, contrast and spacing, and drawing the new marks, come after this and separately.
+
+**Status.** Applied.
