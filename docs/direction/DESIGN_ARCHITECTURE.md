@@ -148,7 +148,7 @@ Left alone on purpose: the reading level's interface (a draft, to be replaced by
 
 Each step can be reviewed by itself. Steps 1 to 5 must not change how KI looks.
 
-1. **Remove what is dead.** Branch `cleanup/unused-design-code`, from `main`.
+1. **Remove what is dead.** *Done 2026-12-22, awaiting the owner's review:* branch `cleanup/unused-design-code`, from `main`. About 5,300 lines, including 286 of 932 style rules. The whole browser suite passes (345 tests), and 126 screens were compared before and after. Seen on the way, not fixed: in the schema view the legend under *show* squeezes into a column a few words wide.
 2. **Run the whole test suite automatically.**
 3. **Move the design into the layers,** then widen the check to colour, spacing and canvas code.
 4. **The scene,** with G6 behind it.
