@@ -113,6 +113,13 @@ export const SELECTION = {
  */
 export const SPACES = [2, 4, 6, 8, 12, 16, 24, 32] as const;
 
+/**
+ * How wide the canvas's find is while in use, in CSS pixels: room for about
+ * twenty letters, two short names and the arrow between them. At rest it is as
+ * wide as its word.
+ */
+export const FIND_WIDTH = 160;
+
 /** Every control a panel puts on a line has one height: fields, chips, buttons, menus. In CSS pixels. */
 export const CONTROL_HEIGHT = 26;
 

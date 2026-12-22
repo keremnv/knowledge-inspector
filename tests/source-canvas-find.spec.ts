@@ -10,6 +10,7 @@ import { nameBy } from "./menu";
 import { sourceReader as reader, sourceTable as tables } from "./canvas-parity";
 import { canvasFindInput, canvasFindList, chooseSourceTable as choose, expectCanvasCounts, openCanvasFind, pickCanvasMark } from "./source-navigation";
 import { serveSource } from "./source-serve";
+import { FIND_WIDTH } from "../src/design/sizes";
 
 const SQL = `
 CREATE TABLE item(id INTEGER PRIMARY KEY, title TEXT, body TEXT, payload BLOB);
@@ -87,5 +88,34 @@ test("ranks name/table/key ahead of loaded cells, skips NULL and BLOB previews, 
     await expect(finder).toBeFocused();
 
     expect(requests.filter((u) => u.pathname.endsWith("/find"))).toHaveLength(0);
+  });
+});
+
+test("find is as wide as its word at rest, spaced like its neighbours, and opens to one width", async ({ page }) => {
+  await serveSource(db, async ({ origin }) => {
+    await page.goto(`${origin}/source`);
+    await choose(page, "item");
+    await tables(page).locator('[data-row-position="1"]').click();
+    const finder = canvasFindInput(page);
+    await expect(finder).toBeVisible();
+    const cells = () => page.locator(".instrument .instrument__group").evaluateAll((groups) => groups
+      .filter((group) => group.getClientRects().length && !group.closest(".world-filter__menu"))
+      .map((group) => { const box = group.getBoundingClientRect(); return { left: box.left, right: box.right, width: box.width }; })
+      .sort((a, b) => a.left - b.left));
+    const gaps = (all: { left: number; right: number }[]) => all.slice(1).map((cell, i) => Math.round(cell.left - all[i].right));
+    await page.mouse.move(5, 5);
+    const rest = await cells();
+    expect(rest.length).toBe(3);
+    expect(new Set(gaps(rest)).size).toBe(1);
+    expect(rest[0].width).toBeLessThan(70);
+
+    await finder.focus();
+    await expect.poll(async () => (await cells())[0].width).toBe(FIND_WIDTH + 2);
+    await finder.fill("a name much longer than the field has room to show at once");
+    expect((await cells())[0].width).toBe(FIND_WIDTH + 2);
+    expect(gaps(await cells())).toEqual(gaps(rest));
+    // Left with words in it, it shows them, and grows no further than in use.
+    await finder.blur();
+    expect((await cells())[0].width).toBeLessThanOrEqual(FIND_WIDTH + 2);
   });
 });

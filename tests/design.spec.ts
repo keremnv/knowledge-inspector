@@ -51,7 +51,7 @@ test("every design name a stylesheet reads is one the design writes", () => {
   const written = new Set(Object.keys(designVariables("light")));
   const listed = [...sheet("styles/index.css").matchAll(/@import "([^"]+)";/g)].map((match) => match[1].startsWith("../") ? match[1].slice(3) : `styles/${match[1].slice(2)}`);
   for (const path of listed) {
-    for (const [, name] of sheet(path).matchAll(/var\((--(?:canvas|panel|ink|rule|motion|type|lead|weight|font|tint|fade|layer|space|control-height)[\w-]*)/g)) {
+    for (const [, name] of sheet(path).matchAll(/var\((--(?:canvas|panel|ink|rule|motion|type|lead|weight|font|tint|fade|layer|space|control-height|find-width)[\w-]*)/g)) {
       expect(written.has(name), `${path} reads ${name}`).toBe(true);
     }
   }

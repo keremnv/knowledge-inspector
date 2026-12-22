@@ -618,6 +618,7 @@ The first step that changes how the application looks, after "Boundaries in the 
 - **Eight distances** (2, 4, 6, 8, 12, 16, 24, 32 px) replace about sixty lengths. A stylesheet can no longer write one of its own.
 - **Controls and table rows stay 26 px high.** The Reader's rows grew about 4 px with their text, so a long record scrolls a little sooner.
 - **Fixed with it:** the schema's legend under `show` was squeezed into a column a few words wide; the canvas's `find` prompt was close to invisible in the dark; Reader section headings came in two sizes.
+- **The canvas's `find`** is as wide as its word at rest, so the gaps along the bar are equal, and opens to one stated width, 160 px, about what it was.
 - **Not changed:** the size of marks, the space between them, and where names stand.
 
-**Status.** Applied on branch `design/values`, awaiting the owner's look.
+**Status.** Applied on branch `design/values`. Seen and accepted by the owner, 2026-12-22.

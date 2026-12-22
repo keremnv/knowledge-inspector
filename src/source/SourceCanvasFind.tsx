@@ -16,6 +16,8 @@ import type { SourceShow } from "./workspaceState";
 import { findOnCanvas, type CanvasFindItem } from "./sourceCanvasFind";
 import type { PlacedRecord, PlacedReference } from "./sourceField";
 
+const PROMPT = "find…";
+
 export function SourceCanvasFind({
   records,
   references,
@@ -128,7 +130,7 @@ export function SourceCanvasFind({
       type="text"
       role="combobox"
       aria-label="Find on canvas"
-      placeholder="find…"
+      placeholder={PROMPT}
       aria-expanded={open}
       aria-controls={listId}
       aria-autocomplete="list"
@@ -162,6 +164,7 @@ export function SourceCanvasFind({
         }
       }}
     />
+    <span className="nodefind__word" aria-hidden="true">{query || PROMPT}</span>
     {presence.mounted && <ul
       ref={listRef}
       id={listId}

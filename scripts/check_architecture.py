@@ -33,7 +33,7 @@ COLOUR_ALLOWED = {
     "styles/base.css": "the five typed colours painted before any script runs (tests/design.spec.ts)",
     "panels/appIcon.ts": "the browser tab's icon, drawn outside the page",
 }
-DESIGN_NAMES = r"--(?:canvas|panel|ink|ink-muted|rule|(?:space|motion|type|lead|weight|font|tint|fade|layer)-[\w-]+|control-height)"
+DESIGN_NAMES = r"--(?:canvas|panel|ink|ink-muted|rule|(?:space|motion|type|lead|weight|font|tint|fade|layer)-[\w-]+|control-height|find-width)"
 
 
 def name(path: Path) -> str:

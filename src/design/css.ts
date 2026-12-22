@@ -7,7 +7,7 @@
  */
 import { DEFAULT_MOTION_PLANS } from "./motion";
 import { FADES, ROOMS, TINTS, type Room } from "./roles";
-import { CONTROL_HEIGHT, LAYERS, SPACES } from "./sizes";
+import { CONTROL_HEIGHT, FIND_WIDTH, LAYERS, SPACES } from "./sizes";
 import { FONT_MONO_FAMILY, FONT_SANS_FAMILY, TYPE_LEADING, TYPE_SCALE, WEIGHT_SCALE } from "./type";
 
 export type CssVariables = Record<`--${string}`, string>;
@@ -53,5 +53,6 @@ export function designVariables(room: Room): CssVariables {
     ...named("layer", LAYERS),
     ...Object.fromEntries(SPACES.map((px, index) => [`--space-${index + 1}`, rem(px)])),
     "--control-height": `${CONTROL_HEIGHT}px`,
+    "--find-width": `${FIND_WIDTH}px`,
   };
 }

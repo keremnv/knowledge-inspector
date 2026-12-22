@@ -130,30 +130,75 @@
   }
 }
 
-/* The finder is a cell, so its own box is redundant: the strip draws the edge. */
+/* In the instrument bar the finder is a cell like the others: its word, with
+   the cell's air on each side, so the gaps along the bar are all the same. In
+   use it opens to one width (`FIND_WIDTH`), and its answers are never narrower
+   than it is.
+
+   The word is set twice in one place, once in the field and once unseen under
+   it, because a field cannot be as wide as what it says. */
 .instrument__group .nodefind {
-  display: grid;
-  place-items: center;
-  height: 100%;
+  /* Lets the width move between "as wide as the word" and a length. A browser
+     without it goes from one to the other at once. */
+  interpolate-size: allow-keywords;
+  justify-items: stretch;
+  width: max-content;
+  max-width: var(--find-width);
+  padding: 0;
+  transition: width var(--motion-emit-duration) var(--motion-emit-curve);
+}
+
+.instrument__group .nodefind:focus-within {
+  width: var(--find-width);
+}
+
+.instrument__group .nodefind__input,
+.instrument__group .nodefind__word {
+  box-sizing: border-box;
+  padding: 0 var(--space-5);
+  font: inherit;
+  font-size: var(--type-label);
+  letter-spacing: inherit;
 }
 
 .instrument__group .nodefind__input {
+  /* Out of the flow: a field has a width of its own, and the cell is as wide
+     as the word alone. */
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  width: 13ch;
-  padding: 0 var(--space-5);
+  /* A field sets its text half a pixel lower than a button does. */
+  padding-bottom: 1px;
   border: 0;
   background: transparent;
-  font-size: var(--type-label);
 }
 
 .instrument__group .nodefind__input:focus {
-  width: 20ch;
+  width: 100%;
   border: 0;
 }
 
-/* The finder's result list hangs *upward* now: the instrument is at the foot of
-   the window, so a list growing downward would open off-screen. */
+.instrument__group .nodefind__word {
+  min-width: 0;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: pre;
+}
+
+/* The answers hang upward: the instrument is at the foot of the window, so a
+   list growing downward would open off-screen. */
 .instrument__group .nodefind__list {
   top: auto;
   bottom: calc(100% + 0.4rem);
+  left: -1px;
+  min-width: calc(var(--find-width) + 2px);
+}
+
+@media (pointer: coarse) {
+  .instrument__group .nodefind__input,
+  .instrument__group .nodefind__word {
+    /* field-laws: allow: the browser's threshold again, for both, so they agree. */
+    font-size: 16px;
+  }
 }
