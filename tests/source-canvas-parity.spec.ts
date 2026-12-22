@@ -7,7 +7,7 @@ import { serveSource } from './source-serve';
 import { canvasState, canvasRest, canvasPoint, closeCanvasDocks,
   SourceCanvasDriver } from './canvas-parity';
 
-const glyphKeys = ['size', 'lineWidth', 'labelPlacement', 'labelTextAlign', 'labelTextBaseline', 'labelOffsetY',
+const glyphKeys = ['size', 'lineWidth', 'labelPlacement', 'labelTextAlign', 'labelTextBaseline', 'labelX', 'labelY',
   'labelFontFamily', 'labelFontSize', 'labelFontWeight', 'labelLineHeight', 'labelMaxLines', 'labelWordWrapWidth', 'labelTransform', 'labelTransformOrigin'];
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   for (const width of [900, 1440]) for (const colorScheme of ['light', 'dark'] as const) {

@@ -641,7 +641,7 @@ Settled while drawing, and open to correction by looking:
 - **A few words may stand under a name:** a count, or what is wrong ("not connected").
 - **In a panel** a mark is drawn small before the name of anything that can be placed (`src/ui/Sign.tsx`).
 
-**Before the Source workspace uses them:** names on its lines must measure from a square's rim; lines passing beneath a mark must know a square and an outline; "is this name cut" and the space between marks must be checked for squares; a listed table's name has one line, so long names need an answer; and its small words should go when zoomed far out, leaving the strip. Also found: names in marks sit a pixel or so high, because the renderer ignores the nudge meant to centre them.
+**Before the Source workspace uses them:** names on its lines must measure from a square's rim; lines passing beneath a mark must know a square and an outline; "is this name cut" and the space between marks must be checked for squares; a listed table's name has one line, so long names need an answer; and its small words should go when zoomed far out, leaving the strip. (Names in marks sat a pixel or so high, in the application too, because the renderer ignored the nudge meant to centre them. Fixed: every name is centred on its capitals, and what a listed square holds is centred in the room under its strip.)
 
 **Status.** Built on branch `design/marks`. The listed square is a lean, not settled.
 
@@ -651,10 +651,10 @@ Five definitions (verified identity, resolved, declared foreign key, declared ty
 
 **Status.** Applied on branch `design/marks`.
 
-## 2026-12-22 · On trial: two text sizes, 9 and 11
+## 2026-12-22 · Two text sizes, 9 and 11
 
-The owner is trying everything that was 13 or 16 at 11. What a panel is about is then said by weight and place, not size; values in the Reader are the size of a table's cells, so more of a record is on screen. This is flatter than KI has been: before today the sizes were about 9, 10, 11, 12 and 15.
+Everything that was 13 or 16 is 11. The owner tried it and prefers it. What a panel is about is then said by weight and place, not size; values in the Reader are the size of a table's cells, so more of a record is on screen. This is flatter than KI has been: before today the sizes were about 9, 10, 11, 12 and 15.
 
 The four names stay (`count`, `label`, `reading`, `title`), so going back, or giving one of them a size of its own, is one number in `src/design/type.ts`. Fields on a touch screen stay at 16, because a phone zooms the page into anything smaller.
 
-**Status.** On trial, branch `design/marks`. If it stays it replaces the four sizes above.
+**Status.** Decided 2026-12-22, applied on branch `design/marks`. It replaces the four sizes above.

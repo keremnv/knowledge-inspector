@@ -24,6 +24,7 @@
 import { Circle, ExtensionCategory, Rect, register, type CircleStyleProps, type RectStyleProps } from "@antv/g6";
 import { Circle as GCircle, Path as GPath, Rect as GRect, Text as GText, type Group } from "@antv/g";
 import type { SceneFace } from "../canvas/squareFace";
+import { capitalCentring } from "../canvas/text";
 import { FACE, LINE, MARK } from "../design/sizes";
 import { FONT_MONO_FAMILY, FONT_SANS_FAMILY } from "../design/type";
 
@@ -37,7 +38,7 @@ type OwnStyle = {
 };
 
 function noteStyle({ noteText, noteFill }: OwnStyle) {
-  return typeof noteText === "string" && noteText ? { x: 0, y: MARK.note.drop, text: noteText, fill: String(noteFill),
+  return typeof noteText === "string" && noteText ? { x: 0, y: MARK.note.drop + capitalCentring(MARK.note.size, MARK.name.weight), text: noteText, fill: String(noteFill),
     fillOpacity: MARK.name.strength, fontFamily: FONT_SANS_FAMILY, fontSize: MARK.note.size, fontWeight: MARK.name.weight,
     textAlign: "center" as const, textBaseline: "middle" as const, pointerEvents: "none" as const } : false;
 }
@@ -72,9 +73,9 @@ class Square extends Rect {
     this.upsert("rules", GPath, rules ? { d: rules, stroke: ink, strokeOpacity: LINE.strength, lineWidth: LINE.width,
       pointerEvents: "none" as const } : false, container);
     for (let i = 0; i < FACE.words; i++) {
-      const word = insideWords[i];
-      this.upsert(`word-${i}`, GText, word ? { x: word.at.x * scale, y: word.at.y * scale, text: word.text, fill: ink,
-        fillOpacity: MARK.name.strength, fontFamily: word.ours ? FONT_SANS_FAMILY : FONT_MONO_FAMILY, fontSize: FACE.size * scale, fontWeight: MARK.name.weight,
+      const word = insideWords[i], family = word?.ours ? FONT_SANS_FAMILY : FONT_MONO_FAMILY;
+      this.upsert(`word-${i}`, GText, word ? { x: word.at.x * scale, y: (word.at.y + capitalCentring(FACE.size, MARK.name.weight, family)) * scale, text: word.text, fill: ink,
+        fillOpacity: MARK.name.strength, fontFamily: family, fontSize: FACE.size * scale, fontWeight: MARK.name.weight,
         textAlign: "left" as const, textBaseline: "middle" as const, pointerEvents: "none" as const } : false, container);
     }
   }

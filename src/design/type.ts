@@ -1,7 +1,7 @@
 /**
  * Type: sizes, leading, weights and faces.
  *
- * Two sizes, on trial, for four jobs (DECISIONS.md, 2026-12-22). A stylesheet writes
+ * Two sizes for four jobs (DECISIONS.md, 2026-12-22). A stylesheet writes
  * `var(--type-label)` and never a number; `scripts/check_field_laws.py` holds
  * it to that.
  *
@@ -10,7 +10,7 @@
  *   reading  11 px   what a person came to read: values in the Reader, prose
  *   title    11 px   what a panel is about
  *
- * The last two were 13 and 16. The owner is trying them at 11, so what is a
+ * The last two were 13 and 16; the owner prefers them at 11. So what is a
  * title is said by weight and place alone. The four names stay, so either can
  * be given a size of its own again here, in one number.
  *

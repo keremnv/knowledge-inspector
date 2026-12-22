@@ -41,8 +41,6 @@ export const MARK = {
     lines: 2,
     /** Multiple of the size between wrapped lines. */
     leading: 1.15,
-    /** Optical centring inside the mark. */
-    nudge: 2,
     /** The ink's resting strength. */
     strength: 0.85,
   },
@@ -56,7 +54,7 @@ export const MARK = {
 /** Inside a square, for each face (`design/language.ts`). Distances from its edges. */
 export const FACE = {
   /** `listed`: the strip its name stands in, the air at the sides, and the lines of words under it. */
-  strip: 22, side: 7, first: 10, step: 12.5, words: 4,
+  strip: 22, side: 7, step: 12.5, words: 4,
   /**
    * One size for the name and what is under it: the strip and the typeface already tell them
    * apart. At a disc's 11 the lines are crowded and `InvoiceDate` is cut.

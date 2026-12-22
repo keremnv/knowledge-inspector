@@ -46,7 +46,7 @@ Four layers. Each reads only the ones before it.
 
 | Layer | Where | Example |
 | --- | --- | --- |
-| **Values** | `greys.ts`, `sizes.ts`, `type.ts`, `motion.ts` | grey 12; a mark is 90 across; text is 9 or 11 (on trial); arriving takes 210 ms |
+| **Values** | `greys.ts`, `sizes.ts`, `type.ts`, `motion.ts` | grey 12; a mark is 90 across; text is 9 or 11; arriving takes 210 ms |
 | **Roles** | `roles.ts` | ink, muted, rule, mark, in each of three rooms: light, dark, and the black one for definitions |
 | **Language** | `language.ts` | a table is a square outline; an unverified reference is dashed |
 | **Adapters** | `css.ts`; `src/g6/toG6.ts` and `src/g6/motion.ts` | `--ink`, `--motion-emit-duration`; G6's node and edge styles |

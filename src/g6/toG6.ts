@@ -75,11 +75,10 @@ function markNode(mark: SceneMark): CanvasDatum {
       labelFontSize: place.size,
       labelFontWeight: name.weight,
       labelLineHeight: place.size * name.leading,
-      // Without effect: G6 moves a name by a transform, and the one stated above
-      // replaces it. A name that stands elsewhere is given its place outright.
-      labelOffsetY: name.nudge,
+      // Its place outright, not an offset: G6 applies an offset by a transform,
+      // and the one stated above replaces it. Lowered so its capitals are centred.
       labelX: place.x,
-      labelY: place.y,
+      labelY: place.y + capitalCentring(place.size, name.weight),
       labelWordWrap: true,
       labelMaxWidth: place.width,
       labelMaxLines: place.lines,
