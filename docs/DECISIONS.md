@@ -679,7 +679,10 @@ From [the design architecture](direction/DESIGN_ARCHITECTURE.md), after an audit
 - **Definitions are shown on the black field,** as the schema view is.
 - **The smallest text is 9 px,** on the canvas (at 100% zoom) and in panels.
 - **Values live in one place, for the people building KI,** with a page to change them live. Users have light and dark; a settings page may come later.
-- **G6 stays for now, behind a boundary of our own.** A native app would replace it.
+- **G6 stays for now, behind a boundary of our own.** KI describes the canvas in its own words, and one folder turns that into G6. A native app would replace that folder.
+- **The workspace's state leaves the React component:** plain data with named changes.
+- **Also agreed:** one module for browser storage, stylesheets sorted and listed in one order, every browser test in CI, and small dependencies dropped.
+- **`/sqlite` stays,** as a development page for looking at components and data on their own.
 - **"Marks never move" will evolve with layouts;** it was written for a narrower scope.
 
-**Status.** Decided; removing dead code has started on its own branch.
+**Status.** Decided. Boundaries and cleanups are built on branch `architecture/scene-and-layers`, awaiting review; its own entry, "Boundaries in the code", has the details. New sizes, contrast and marks are not applied yet.

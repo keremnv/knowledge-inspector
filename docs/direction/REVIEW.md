@@ -88,6 +88,6 @@ What seems worth keeping: the quiet field, solid discs with their names inside, 
 
 1. The owner reviews sections 1 and 4.
 2. In parallel, an agent produces the AdventureWorks export.
-3. The visual identity discussion (agreed to trial), then [where it lives in the code](DESIGN_ARCHITECTURE.md).
+3. The visual identity discussion (agreed to trial), then [where it lives in the code](DESIGN_ARCHITECTURE.md) (built 2026-12-22, awaiting review).
 4. The prototype: the definition canvas, on NPD, AdventureWorks and the new export; and folding on the instance canvas, on CTM and Chinook.
 5. Stage 4.

@@ -1,6 +1,6 @@
 # Where the design lives in the code
 
-2026-12-22, after an audit of `src/` at `6f82ff4`. **Decided:** the register of signals, the black field for definitions, four sizes from 9 px, configurable for builders first (section 6), and removing dead code now. The four layers are the working plan. It answers the owner's request: make the visual language explicit and configurable in the code, agree that first, then implement, so that the new marks don't break rules the app already has.
+2026-12-22, after an audit of `src/` at `6f82ff4`. **Decided:** the register of signals, the black field for definitions, four sizes from 9 px, configurable for builders first (section 6), and removing dead code now. The four layers, the scene, the workspace's state and the other cleanups of section 5. **Built:** steps 1 to 5 of section 7, on branch `architecture/scene-and-layers`, awaiting the owner's review. On that branch, `docs/ARCHITECTURE.md` says how the code is put together now; this page keeps the audit and the reasons. It answers the owner's request: make the visual language explicit and configurable in the code, agree that first, then implement, so that the new marks don't break rules the app already has.
 
 ## 1. What exists, and is good
 
@@ -131,7 +131,7 @@ What would carry over to a native app is plain logic. What would not is React, G
 | 4 | **Styles depend on the order files load**, and still use World's names | Sort into sheets by component |
 | 5 | **Automatic checks run 3 of 41 browser test files, plus the installed-app tests.** The whole suite takes 13 minutes on two cores | Run all of it, before moving anything |
 | 6 | **Three dependencies do little:** two unused fonts; `@antv/util` for one type; `@radix-ui/colors` for grey values | Drop, copying the values used |
-| 7 | **`/sqlite` is a second small application**, with its own server and tests. The app uses one function of it | Retire, after moving that function |
+| 7 | **`/sqlite` is a second small application**, with its own server and tests. The app uses one function of it | **Stays,** as a development page for looking at components and data on their own (owner, 2026-12-22). First proposed to retire it |
 
 Left alone on purpose: the reading level's interface (a draft, to be replaced by the ontology interface), and the Python side, where Ossie's intake is stage 4.
 
@@ -148,15 +148,17 @@ Left alone on purpose: the reading level's interface (a draft, to be replaced by
 
 Each step can be reviewed by itself. Steps 1 to 5 must not change how KI looks.
 
+**Steps 2 to 5 were done 2026-12-22,** in six commits on `architecture/scene-and-layers`, which starts from the branch of step 1. What was compared with `main`: computed styles on 126 screens, everything handed to the renderer over 15 steps, the whole browser suite, and the installed application. One visible difference: an answer in canvas find no longer fades its highlight, which a rule already asked for.
+
 1. **Remove what is dead.** *Done 2026-12-22, awaiting the owner's review:* branch `cleanup/unused-design-code`, from `main`. About 5,300 lines, including 286 of 932 style rules. The whole browser suite passes (345 tests), and 126 screens were compared before and after. Seen on the way, not fixed: in the schema view the legend under *show* squeezes into a column a few words wide.
-2. **Run the whole test suite automatically.**
-3. **Move the design into the layers,** then widen the check to colour, spacing and canvas code.
-4. **The scene,** with G6 behind it.
-5. **The workspace's state,** then storage and stylesheets.
-6. **Change values:** sizes, contrast, spacing.
+2. **Run the whole test suite automatically.** *Done.*
+3. **Move the design into the layers,** then widen the check to colour, spacing and canvas code. *Done:* `src/design`, `scripts/check_architecture.py`. Spacing is held at the lengths in use, not yet reduced.
+4. **The scene,** with G6 behind it. *Done:* only `src/g6` imports it.
+5. **The workspace's state,** then storage and stylesheets. *Done:* `src/source/workspaceState.ts`, `src/storage.ts`, `src/styles/index.css`.
+6. **Change values:** sizes, contrast, spacing. *Next.*
 7. **The new marks,** first on the design page.
 8. **Transitions.**
 
-The prototype of the definition canvas can start after step 3, since it only needs the layers.
+The prototype of the definition canvas can start now: it only needs the layers.
 
 *Not proposed:* a design-token library or format. The Design Tokens format has been stable since October 2025 and is meant for exchange between tools. KI has one consumer, and its computed values matter more than exchange. Plain data can be exported to it later.
