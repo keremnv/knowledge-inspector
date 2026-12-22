@@ -670,3 +670,16 @@ From the [visual identity](direction/VISUAL_IDENTITY.md).
 - **Open:** small text at about 11 px instead of 9 is on trial.
 
 **Status.** Decided, subject to the prototype; not applied.
+
+## 2026-12-22 · One meaning per signal, and where the design lives
+
+From [the design architecture](direction/DESIGN_ARCHITECTURE.md), after an audit of the code.
+
+- **Every visual signal has one meaning,** kept in [one register](direction/DESIGN_ARCHITECTURE.md#the-register). *Dashed:* stated, with nothing recorded or verified behind it. *Dotted:* selected.
+- **Definitions are shown on the black field,** as the schema view is.
+- **The smallest text is 9 px,** on the canvas (at 100% zoom) and in panels.
+- **Values live in one place, for the people building KI,** with a page to change them live. Users have light and dark; a settings page may come later.
+- **G6 stays for now, behind a boundary of our own.** A native app would replace it.
+- **"Marks never move" will evolve with layouts;** it was written for a narrower scope.
+
+**Status.** Decided; removing dead code has started on its own branch.

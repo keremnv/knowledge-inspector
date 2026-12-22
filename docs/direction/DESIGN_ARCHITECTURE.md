@@ -1,6 +1,6 @@
 # Where the design lives in the code
 
-Proposal, 2026-12-22, after an audit of `src/` at `6f82ff4`. **Nothing here is decided and no product code has changed.** It answers the owner's request: make the visual language explicit and configurable in the code, agree that first, then implement, so that the new marks don't break rules the app already has.
+2026-12-22, after an audit of `src/` at `6f82ff4`. **Decided:** the register of signals, the black field for definitions, four sizes from 9 px, configurable for builders first (section 6), and removing dead code now. The four layers are the working plan. It answers the owner's request: make the visual language explicit and configurable in the code, agree that first, then implement, so that the new marks don't break rules the app already has.
 
 ## 1. What exists, and is good
 
@@ -117,25 +117,46 @@ The motion kernel moves into the layers unchanged. New behaviour needs choreogra
 
 To keep: an event names its intent in one table, as above, not in each component.
 
-## 5. Order
+## 5. Other cleanups in the same stage
 
-Each step can be reviewed by itself. Steps 1 to 3 must not change how KI looks.
+The owner sees this as an opportunity, and possibly a big stage, with a native app in mind. The limit: **G6 stays for now, where it is needed.** A native app would replace it.
 
-1. **Agree this page,** above all the register.
-2. **Remove what is dead** (findings 5 to 8).
-3. **Move into the layers,** proving nothing changed; then widen the check.
-4. **Change values:** three sizes, readable muted text, a spacing scale.
-5. **Add the new marks,** first on the design page.
-6. **Transitions.**
+What would carry over to a native app is plain logic. What would not is React, G6 and CSS. So each item moves logic out of those three.
 
-The prototype of the definition canvas can start once layers 1 to 3 exist as files, since it can read them without the app having moved.
+| | Finding | Change |
+| --- | --- | --- |
+| 1 | **All of the workspace's state sits in one React component:** 55 separate pieces in `SourceWorkspace.tsx` (1,252 lines). Back has to put fourteen of them right | One plain state with named changes, outside React. The largest gain, and needed before a second level doubles it |
+| 2 | **G6 is everywhere.** 14 files import it, using about 25 of its operations. `marks.ts` imports nothing, yet describes marks in G6's own words | A scene in KI's words (marks, lines, names, selection), and one folder that turns it into G6. This is layer 4 |
+| 3 | **Six files read and write browser storage directly** | One module. Also where a person's own choices would go (stage 4) |
+| 4 | **Styles depend on the order files load**, and still use World's names | Sort into sheets by component |
+| 5 | **Automatic checks run 3 of 41 browser test files, plus the installed-app tests.** The whole suite takes 13 minutes on two cores | Run all of it, before moving anything |
+| 6 | **Three dependencies do little:** two unused fonts; `@antv/util` for one type; `@radix-ui/colors` for grey values | Drop, copying the values used |
+| 7 | **`/sqlite` is a second small application**, with its own server and tests. The app uses one function of it | Retire, after moving that function |
+
+Left alone on purpose: the reading level's interface (a draft, to be replaced by the ontology interface), and the Python side, where Ossie's intake is stage 4.
+
+## 6. Decided 2026-12-22
+
+1. **One meaning per signal,** as in the register. Dashed: stated, with nothing recorded or verified behind it. Dotted: selected.
+2. **Definitions keep the black field.**
+3. **Configurable for builders first:** one place in the code, and a design page to change values live and see every mark. Users have light and dark. A settings page for users may come later, which layer 2 allows.
+4. **The smallest text is 9 px,** measured at 100% zoom on the canvas. It replaces the proposed 11. Link names grow from 7 to 9. The scale becomes four sizes: 9 for counts and link names, 11 for labels and marks, 13 for reading, 16 for titles. At 9 px, readable contrast matters more, so muted text gets darker.
+5. **"Marks never move" was written for a narrower scope** and will evolve with layouts. It holds until that discussion.
+6. **Spacing, colour and canvas code come under rules,** and dead code goes, now.
+
+## 7. Order
+
+Each step can be reviewed by itself. Steps 1 to 5 must not change how KI looks.
+
+1. **Remove what is dead.** Branch `cleanup/unused-design-code`, from `main`.
+2. **Run the whole test suite automatically.**
+3. **Move the design into the layers,** then widen the check to colour, spacing and canvas code.
+4. **The scene,** with G6 behind it.
+5. **The workspace's state,** then storage and stylesheets.
+6. **Change values:** sizes, contrast, spacing.
+7. **The new marks,** first on the design page.
+8. **Transitions.**
+
+The prototype of the definition canvas can start after step 3, since it only needs the layers.
 
 *Not proposed:* a design-token library or format. The Design Tokens format has been stable since October 2025 and is meant for exchange between tools. KI has one consumer, and its computed values matter more than exchange. Plain data can be exported to it later.
-
-## 6. To decide
-
-1. The register, above all *dashed* and *dotted*.
-2. Does the definition level keep its black field? It would be a second, strong signal of which level one is on.
-3. Configurable for builders, or for users too?
-4. Darker muted text: it will make panels look a little heavier.
-5. Permission to start on product code (step 2), which this research has so far left alone.
