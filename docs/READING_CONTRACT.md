@@ -12,7 +12,7 @@ Terms: a **capture** is Source's private, frozen copy of the database (generatio
 
 A reading is two [Apache Ossie](https://github.com/apache/ossie) documents, spec `0.3.0.dev0` or a compatible later version:
 
-- an **ontology** (concepts, relationships with roles and verbalisations, `identify_by`, annotations), and
+- an **ontology** (concepts, relationships with roles and verbalisations, `identify_by`, annotations), in either spelling Ossie has used for its list and names (`ontology`/`concept`, or `concepts`/`name` since), and
 - a **mapping** (concept mappings: object mappings and link-mapping trees) whose `semantic_model_ref` names the store's semantic model.
 
 The **semantic model** is KI's: written from the capture (tables, primary keys, declared unique keys, declared foreign keys), as [format-test/semantic_model_from_sqlite.py](format-test/semantic_model_from_sqlite.py) does. A reading may supply its own; it is then compared with KI's, and any table, field or key it names that the capture does not have is a load error. Descriptions and `ai_context` in a supplied semantic model are shown as the reading's.

@@ -19,7 +19,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from adapters.reading.reading import ReadingLoadError, load
+from adapters.reading.reading import ReadingLoadError, as_read, load
 from adapters.source.model import SourceError
 from adapters.source.server import SessionManager, dispatch
 
@@ -485,6 +485,15 @@ class TestRejection(ReadingFixture):
         doc = ontology()
         doc["annotations"]["ki:origin"]["kind"] = "oracle"
         self.assertIn("invalid_origin", self.rejected(ontology_doc=doc))
+
+    def test_both_spellings_of_an_ontology_are_one_reading(self):
+        older = ontology()
+        current = {**{k: v for k, v in older.items() if k != "ontology"},
+                   "concepts": [{("name" if k == "concept" else k): v for k, v in entry.items()} for entry in older["ontology"]]}
+        self.assertEqual(as_read(current), older)
+        self.assertEqual(as_read(older), older)
+        # A broken document is left for the checks to refuse, not repaired.
+        self.assertEqual(as_read({"concepts": "none"}), {"concepts": "none"})
 
     def test_unreadable_readings_fail_at_load(self):
         path = self.reading_dir()

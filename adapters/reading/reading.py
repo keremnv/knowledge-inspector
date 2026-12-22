@@ -82,6 +82,19 @@ def load_document(path: Path) -> dict:
     return document
 
 
+def as_read(ontology: dict) -> dict:
+    """Ossie renamed two keys of an ontology document: its list `ontology` became
+    `concepts`, and in it each `concept` became `name`. Both spellings are read
+    here, at intake, into the older one, which the rest of KI is written in."""
+    entries = ontology.get("concepts")
+    if "ontology" in ontology or not isinstance(entries, list):
+        return ontology
+    renamed = [{("concept" if key == "name" else key): value for key, value in entry.items()}
+               if isinstance(entry, dict) and "concept" not in entry else entry for entry in entries]
+    return {("ontology" if key == "concepts" else key): (renamed if key == "concepts" else value)
+            for key, value in ontology.items()}
+
+
 def canonical(document) -> bytes:
     return json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
                       allow_nan=False).encode("utf-8")
@@ -319,7 +332,7 @@ def load(path: Path) -> Reading:
     mapping_path = locate(Path(path))
     mapping = load_document(mapping_path)
     ontology_path = referenced(mapping_path, mapping, "ontology_ref", required=True)
-    ontology = load_document(ontology_path)
+    ontology = as_read(load_document(ontology_path))
     model_path = referenced(mapping_path, mapping, "semantic_model_ref", required=False)
     model = load_document(model_path) if model_path else None
     digest = hashlib.sha256(canonical([ontology, mapping, model])).hexdigest()
