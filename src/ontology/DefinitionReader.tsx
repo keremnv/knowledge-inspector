@@ -35,7 +35,8 @@ export function DefinitionReader({ definitions, set, id, client, reading, onChoo
     if (typeof part === "string") return <span key={i}>{part}</span>;
     // The ontology's words, with the concepts this link joins in them.
     const role = { ...relationship.roles[part], concept: part ? to : from }, known = definitions.concepts.has(role.concept);
-    const words = role.name ? `${role.concept} (${role.name})` : role.concept;
+    // A role named after the link itself says nothing more.
+    const words = role.name && role.name !== relationship.id.split(".").slice(1).join(".") ? `${role.concept} (${role.name})` : role.concept;
     return <span key={i}>{role.concept === ANYTHING ? "anything" : part === self || !known ? words : go(role.concept, words)}</span>;
   });
   if (concept) {

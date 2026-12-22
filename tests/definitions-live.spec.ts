@@ -133,6 +133,7 @@ test("links are drawn between what the data joins, and a property is read where 
     await catalogue(page).getByLabel("search definitions").fill("river");
     await row(page, "River").click();
     await expect(reader(page).getByRole("region", { name: "links" })).toContainText("River flows into Sea");
+    await expect(reader(page).getByRole("region", { name: "links" })).not.toContainText("(flows_into)");
     await expect(reader(page).getByRole("region", { name: "properties" })).toContainText("length as Line");
     await expect(reader(page).getByRole("region", { name: "properties" })).toContainText("river.length");
     // Told apart by three columns, and still its name is in one.
