@@ -665,6 +665,8 @@ From the [visual identity](direction/VISUAL_IDENTITY.md).
 - **So lines explain themselves:** round to round is a link, square to square a join, round to square a mapping to the data.
 - **A plain database is therefore square.** The owner agreed, and may change it after seeing it.
 - **Selection is a dotted ring outside the mark** for now, in the language already used. Whether the mark also turns hollow is for later.
-- **Open:** how "is a kind of" is drawn; small text at about 11 px instead of 9 is on trial.
+- **"Is a kind of" is a tapered line,** wide at the broader kind, with words inside the mark tested beside it. Not an arrow: arrows already mean a declared direction.
+- **One level at a time,** definitions or things, with a quick switch. Side by side would complicate a lot.
+- **Open:** small text at about 11 px instead of 9 is on trial.
 
 **Status.** Decided, subject to the prototype; not applied.

@@ -25,7 +25,7 @@ Workspace
                   heading, values with their row, linked groups shown in place, actions
 ```
 
-*Assumed, not decided:* one level is shown at a time, across all three places, as the schema view and record canvas already alternate.
+**Decided 2026-12-22:** one level is shown at a time, across all three places, with a quick switch, as the schema view and record canvas already alternate. Side by side would halve the space and complicate a lot. Accepted cost: a concept and its things are never seen together.
 
 ## 2. What has to be told apart
 
@@ -46,7 +46,7 @@ Corners are sharp, as in the rest of KI. Four marks, no legend beyond two senten
 
 The rest:
 
-- **Supertype ("is a kind of"):** the one line needing its own form. Open, section 3a.
+- **Supertype ("is a kind of"):** the one line needing its own form. A tapered line, section 3a.
 - **Folded item:** a small solid bead on the line.
 - **A concept with no things of its own:** a dashed outline, as in Palantir.
 - **Not connected, or can't be read:** said in words under the name, never by shape alone.
@@ -65,7 +65,7 @@ The first proposal, UML's hollow triangle, was borrowed for familiarity and is *
 | **D. Words in the mark**, no line | Nothing to learn; tidy with 32 subtypes | The connection can't be seen or followed on the canvas |
 | **E. Nesting** the narrower kind inside the broader | Direct | Fails when a kind has two supertypes: CTM's `Judgment` is both a `Record` and a `Citable` |
 
-**Proposed: B**, tried beside D in the prototype. The study is Holten and van Wijk (2009), on reading direction in graphs generally, not hierarchies; known here from later papers by the same authors and a summary, not read in full.
+**Decided 2026-12-22: B first**, with D tested beside it in the prototype. The study is Holten and van Wijk (2009), on reading direction in graphs generally, not hierarchies; known here from later papers by the same authors and a summary, not read in full.
 
 ## 4. What this changes
 
@@ -79,11 +79,30 @@ The quiet field, names inside marks, thin lines, light that lifts and never dims
 
 **Colour:** none for now. If the prototype shows a need, one accent with one meaning, never a colour per kind: an ontology can have 342 kinds.
 
+## 5a. Type, density and panels (proposed)
+
+**Three sizes instead of five.** Today: about 9, 10, 11, 12 and 15 px. 71 of the 118 places that set a size use the two smallest. With 11 px as the floor, the lowest three become one, so the scale simplifies rather than just growing:
+
+| Size | For |
+| --- | --- |
+| 11 px | Labels, counts, controls, table cells, text on marks |
+| 13 px | What is read: values in the Reader, prose |
+| 16 px | What a panel is about |
+
+Differences inside a size come from ink (full or muted) and one heavier weight. Jost for words, DM Mono only for identifiers and recorded characters.
+
+**Density.** Controls stay 26 px high. The added size is paid for by showing less at once, not by tighter rows: groups start closed when large.
+
+**Panels.** As now: flat, sharp, divided by thin lines, no cards, no shadows, words rather than icons. Two additions:
+
+1. **The marks appear in the panels.** A small circle or square, outlined or solid, stands before anything that can be placed: in the catalogue, in tables and in the Reader. The rule is learned once.
+2. **The bridge has a fixed place.** Every Reader ends with where it was read from, marked with a square. A value read from another row says so beside it.
+
+**Reader order:** what it is; what can be done; its values; its linked groups, opened in place; where it was read from.
+
 ## 6. To settle
 
-1. "Is a kind of" (section 3a).
-2. One level at a time, or definitions and things side by side.
-3. Whether a selected mark also turns hollow: the owner decides later.
-4. Then: type, density and the look of the panels.
+1. Type, density and panels (section 5a).
+2. Whether a selected mark also turns hollow: the owner decides later.
 
 **Not here:** trees, layouts and other forms the canvas can take. They are their own discussion ([README](README.md#open)). A tree layout would also show "is a kind of" by position.
