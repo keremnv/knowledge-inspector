@@ -1,6 +1,6 @@
 # Stage 3b: things that belong to other things
 
-For discussion, 2026-12-21. Fills the second gap in the [review](REVIEW.md). **Nothing here is decided.**
+For discussion, 2026-12-21. Fills the second gap in the [review](REVIEW.md). **Decided 2026-12-22:** linked things are shown in place (section 7), and items that only lead somewhere start folded (section 4). The rest is proposed.
 
 ## 1. The question
 
@@ -61,9 +61,9 @@ A relationship merely *named* "part of" is not enough: that would be guessing fr
 - **B. Marks like any other,** with a name that includes the owner.
 - **C. Drawn inside their owner.** Shows belonging directly. But a span is shared by hundreds of citations and a finding can cite another judgment's finding, so lines would cross borders constantly. It also needs "part of", which KI usually doesn't know.
 
-**Proposed: B, with two refinements.** The owner finds folding reasonable and wants to see it before deciding (2026-12-21).
+**Proposed: B, with two refinements.**
 
-1. **An item that only leads somewhere can become the line.** If nothing points at a thing and it links exactly two others, KI offers to fold it onto a line between them. This narrows the earlier rule, which looked only at the two links. Citations, order lines and invoice lines fold; findings and spans never do.
+1. **An item that only leads somewhere can become the line.** If nothing points at a thing and it links exactly two others, it is folded onto a line between them (decided 2026-12-22: folded from the start, unfolded on request). This narrows the earlier rule, which looked only at the two links. Citations, order lines and invoice lines fold; findings and spans never do.
 2. **A detail over time belongs in its owner's Reader,** as a short list. It can still be placed. It is recognised by having an owner in its identifier, nothing pointing at it, and no link to anything else.
 
 ## 5. Names
@@ -86,7 +86,7 @@ Two questions that were asked as one.
 
 **Is a finding a thing of its own?** The CTM capture says yes. It has its own address, and 4,995 of 15,973 citations (31%) point at a finding. It must be possible to place one, and to land on one from elsewhere.
 
-**How does its judgment show it?** Still open. Either as a count that leads elsewhere, or listed in place, each opening to show what it holds. There are 12,006 findings for 4,199 judgments, about three each, so a list is short on average; the largest number is not recorded here.
+**How does its judgment show it?** Either as a count that leads elsewhere, or listed in place, each opening to show what it holds. There are 12,006 findings for 4,199 judgments, about three each, so a list is short on average; the largest number is not recorded here.
 
 **What the references do:**
 
@@ -95,7 +95,7 @@ Two questions that were asked as one.
 - **Domain-driven design:** parts are reached only through their owner. That does not fit here, since other findings cite a finding directly.
 - **KI today:** [walk A](../TRAVERSAL_REVIEW.md) went from a judgment to its clause, two facts and their note sentences in 18 clicks, partly because every step replaced the last in the Reader. In walk B, the evidence row was a stop between a finding and its text.
 
-**Proposed:** a finding is a separate thing, listed in place in its judgment's Reader. The same rule serves every link: grouped, counted, previewed in place, openable by itself. It needs no curation. `ki:part_of`, where declared, only puts that group first and open.
+**Decided 2026-12-22:** a finding is a separate thing, listed in place in its judgment's Reader. The same rule serves every link: grouped, counted, previewed in place, openable by itself. It needs no curation. `ki:part_of`, where declared, only puts that group first and open.
 
 ## 8. Beside this
 

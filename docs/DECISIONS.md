@@ -635,3 +635,23 @@ From the [review](direction/REVIEW.md#4-two-proposals-to-fill-the-gaps).
 - **A mapping line can end on a link** as well as on a concept (`PlaylistTrack` grounds “Playlist includes Track”).
 
 **Status.** Decided; not applied.
+
+## 2026-12-22 · Linked things are shown in place
+
+From [things that belong to other things](direction/STAGE_3B_PARTS.md#7-a-judgments-findings-contents-or-separate-things).
+
+- **In the Reader, linked things are grouped by link, counted, and can be opened in place** or on their own. This holds for every link, not only for parts.
+- **A part is still a thing of its own.** It can be placed, and reached from elsewhere: 31% of CTM's citations point at a finding.
+- **`ki:part_of`, where declared, only puts that group first and open.** Nothing depends on it.
+- **Accepted cost:** a longer Reader; large groups start closed.
+
+**Status.** Decided; not applied.
+
+## 2026-12-22 · Items that only lead somewhere start folded
+
+- **A thing that links exactly two others, with nothing pointing at it, is drawn as the line between them** (a CTM citation, a Chinook invoice line). It is found from structure alone.
+- **Unfolding is one action,** and a folded line looks different from a plain one, because the item can hold values of its own (an invoice line's quantity).
+- **Why:** people pass through these on the way to something else, and Palantir's graph draws them the same way.
+- **Open:** what a folded line looks like, for the [visual identity](direction/VISUAL_IDENTITY.md).
+
+**Status.** Decided; not applied.

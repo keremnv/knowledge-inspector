@@ -6,7 +6,7 @@
 
 **Someone is handed an ontology and nothing else (NPD, 342 concepts).** KI opens on definitions. A searchable list holds all 342 as a tree (P). The canvas starts with the most connected few, and says that is why they are there: Company, Wellbore, Field, ProductionLicence, Discovery (P). Each says how many links aren't shown (P). They follow Field to Wellbore and open its Reader: description, properties, links, subtypes. Every concept reads "not connected", because no mapping was supplied; nothing reads 0 (P).
 
-**Someone asks why a patient was judged eligible (CTM).** KI opens on concepts such as Judgment, Finding and Citation. They open the table of judgments (P) and place one. It is one mark, although it is read from two rows (D). They follow "has Finding", then "rests on Citation". Citation can fold onto the line, so it reads Finding — cites — Span (P). The Reader shows each value with the row it came from (P), and the rows are one step away in tables (D).
+**Someone asks why a patient was judged eligible (CTM).** KI opens on concepts such as Judgment, Finding and Citation. They open the table of judgments (P) and place one. It is one mark, although it is read from two rows (D). They follow "has Finding", then "rests on Citation". Citation starts folded onto the line, so it reads Finding — cites — Span (D). The Reader shows each value with the row it came from (P), and the rows are one step away in tables (D).
 
 **Someone opens a plain database (AdventureWorks, 71 tables).** They never hear of Ossie (D). The definition canvas holds tables, starting with the most connected: Product, SalesOrderHeader, Person (P). A row is a mark (D). It is called "Product 776" with a preview of its values, until the person picks which column names a product (D). KI has always worked that way: a name is never inferred from a schema.
 
@@ -25,7 +25,7 @@
 | | Finding | Now |
 | --- | --- | --- |
 | 1 | **The link between levels has no design.** It is settled as crucial, yet the definition canvas proposal never says how a concept is shown to rest on its tables. | Decided, section 4 |
-| 2 | **Parts and lists were missed.** CTM is full of them: a span is part of a source, a citation is item *n* of a finding. | Under discussion |
+| 2 | **Parts and lists were missed.** CTM is full of them: a span is part of a source, a citation is item *n* of a finding. | Partly decided, section 4 |
 | 3 | The framing said concepts populated only through subtypes show no count; the later proposal said they do. | Fixed: they show a count |
 | 4 | "Label choice" was described as new. It exists: a person picks the naming column per table, for the length of a tab. | What is new is choosing it for a concept, and keeping it |
 | 5 | **No test data covers the hardest case:** a real-sized database, with an ontology and mappings, with nothing curated. | Plan in section 5 |
@@ -40,9 +40,7 @@
 - It works in reverse: from a table, *show what reads this*.
 - A mapping line can end on a link, not only on a concept (`PlaylistTrack` grounds "Playlist includes Track").
 
-**Parts and lists (P).**
-
-Under discussion in [things that belong to other things](STAGE_3B_PARTS.md).
+**Parts and lists (D, 2026-12-22).** Linked things are listed in place in the Reader, and items that only lead somewhere start folded. Names and details over time are still proposed: [things that belong to other things](STAGE_3B_PARTS.md).
 
 ## 5. Datasets
 
@@ -61,6 +59,8 @@ The missing one can be produced with the setup that already ran. By simple scali
 Until the prototype is done, keep the private downloads.
 
 ## 6. Before the prototype: the visual identity
+
+Proposal, with the interface zoomed out: [VISUAL_IDENTITY.md](VISUAL_IDENTITY.md).
 
 To discuss with the owner, who allows deep changes with a rationale. What the current look has to absorb:
 
@@ -89,5 +89,5 @@ What seems worth keeping: the quiet field, solid discs with their names inside, 
 1. The owner reviews sections 1 and 4.
 2. In parallel, an agent produces the AdventureWorks export.
 3. The visual identity discussion.
-4. The prototype: the definition canvas, on NPD, AdventureWorks and the new export; and folding on the instance canvas, on CTM and Chinook, since the owner wants to see it first.
+4. The prototype: the definition canvas, on NPD, AdventureWorks and the new export; and folding on the instance canvas, on CTM and Chinook.
 5. Stage 4.
