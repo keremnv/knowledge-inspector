@@ -13,7 +13,7 @@
 | Table header, search, footer, rows | The left panel's anatomy | `src/panels/tableChrome.tsx`, `table.css` |
 | Reader header, content, actions, disclosure | The right panel's anatomy | `src/panels/ReaderChrome.tsx`, `ReaderDisclosure.tsx` |
 | Bar | The canvas's verbs, at the foot | `src/panels/Instrument.tsx` |
-| Selection | A mark's own edge becomes moving dots | `src/canvas/SelectionRing.tsx` |
+| Selection | A mark's own edge becomes moving dots; a dotted one's own dots set off | `src/canvas/SelectionRing.tsx`, `src/canvas/dots.ts` |
 | Lines passing beneath a mark | Says a line goes on, not in | `src/canvas/PassThrough.tsx` |
 | Renderer | A scene drawn, dragged, animated; G6 inside | `src/g6` |
 | Design layers | Greys, sizes, type, motion, light, meanings | `src/design` |
@@ -31,7 +31,7 @@
 
 | Component | From | Designed in |
 | --- | --- | --- |
-| Marks: round, square, outline, solid, dashed, listed square; two arrowheads; the small signs in panels | Dashed for "no data of its own": Palantir's interfaces. Arrowheads: UML | [Visual identity](VISUAL_IDENTITY.md) |
+| Marks: round, square, outline, solid, dotted, listed square; two arrowheads; the small signs in panels | A broken outline for "no data of its own": Palantir's interfaces. Arrowheads: UML | [Visual identity](VISUAL_IDENTITY.md) |
 | Catalogue: a tree by broader kind, with search | The research on indented lists | [Definition canvas](STAGE_3A_DEFINITIONS.md) |
 | Definition canvas: a working set that starts with the whole, or the most connected | KC-Viz; van Ham and Perer | the same, section 3 |
 | "+3" on a mark: what is not shown | van Ham and Perer | the same |

@@ -82,8 +82,8 @@ The heart of layer 3: one table saying what every signal means, so that nothing 
 | --- | --- |
 | Round / square | Meaning / storage |
 | Outline / solid | A kind / one of them |
-| **Dashed** | **Stated, but KI has nothing recorded or verified behind it.** Covers today's unverified reference and a concept with no things of its own |
-| **Dotted** | **Selected**, and only that |
+| **Dotted** (dashed until later the same day) | **Stated, but KI has nothing recorded or verified behind it.** Covers today's unverified reference and a concept with no things of its own |
+| **Dots that move** | **Selected**, and only that |
 | Hollow arrowhead | Is a kind of (*changed 2026-12-22 from a tapered line*) |
 | Open arrowhead | Which way a link or a join was declared |
 | Bead on a line | A folded item |
@@ -138,7 +138,7 @@ Left alone on purpose: the reading level's interface (a draft, to be replaced by
 
 ## 6. Decided 2026-12-22
 
-1. **One meaning per signal,** as in the register. Dashed: stated, with nothing recorded or verified behind it. Dotted: selected.
+1. **One meaning per signal,** as in the register. Dotted: stated, with nothing recorded or verified behind it. Dots that move: selected. (Changed by the owner, 2026-12-22; it was dashed and dotted.)
 2. **Definitions keep the black field.**
 3. **Configurable for builders first:** one place in the code, and a design page to change values live and see every mark. Users have light and dark. A settings page for users may come later, which layer 2 allows.
 4. **The smallest text is 9 px,** measured at 100% zoom on the canvas. It replaces the proposed 11. Link names grow from 7 to 9. The scale becomes four sizes: 9 for counts and link names, 11 for labels and marks, 13 for reading, 16 for titles. At 9 px, readable contrast matters more, so muted text gets darker.
