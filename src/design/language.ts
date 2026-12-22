@@ -10,8 +10,9 @@
  *   outline        a kind
  *   solid          one of them
  *   dashed         stated, with nothing recorded or verified behind it
- *   dotted         selected
- *   tapered line   is a kind of; wide at the broader kind
+ *   dotted         selected: the mark's own edge, never a second one round it
+ *   hollow head    is a kind of; it points at the broader kind
+ *   open head      which way a link or a join was declared
  *   bead           an item folded onto the line it leads along
  *   light          near what a person touched
  *
@@ -25,16 +26,30 @@
 export type MarkShape = "round" | "square";
 /**
  * `solid` is a mass with no edge. `outline` is an edge round the field.
- * `open` is an outline drawn by something else: today's selected mark, whose
- * edge is the ring around it.
+ * `open` is a selected mark of either body: its edge is the travelling dots
+ * (`canvas/SelectionRing.tsx`), so no edge is drawn beneath them.
  */
 export type MarkBody = "solid" | "outline" | "open";
 
 /** Drawn, and left out, in pixels along the line; null is unbroken. */
 export type LinePattern = readonly [drawn: number, gap: number] | null;
 
+/**
+ * What a square does with the room inside it. A disc has only its name.
+ *
+ *   plain       its name, in the middle
+ *   listed      its name in a strip along the top, and under it what it holds:
+ *               a table's columns, a row's values
+ *   ruled       its name between two lines, as on ruled paper
+ *   key column  a narrow column down the left, and its name beside it
+ *
+ * Being compared on `/controls#marks`; one of them stays.
+ */
+export const SQUARE_FACES = ["listed", "ruled", "key column", "plain"] as const;
+export type SquareFace = typeof SQUARE_FACES[number];
+
 /** `edge` is how an outline is drawn. A solid or open mark has none. */
-export type MarkLook = { shape: MarkShape; body: MarkBody; edge: LinePattern };
+export type MarkLook = { shape: MarkShape; body: MarkBody; edge: LinePattern; face: SquareFace };
 
 /** Stated, with nothing recorded or verified behind it: the same on a line and round a mark. */
 const DASHED: LinePattern = [4, 4];
@@ -50,18 +65,18 @@ const MARKS: Record<MarkMeaning, { shape: MarkShape; body: "solid" | "outline" }
 
 /**
  * What a mark looks like. `recorded: false` is a kind that nothing is recorded
- * under directly, such as a concept that only has narrower kinds. Selection is
- * not asked for: it is a ring outside the mark, and what a thing is does not
- * change by being selected.
+ * under directly, such as a concept that only has narrower kinds. A selected
+ * mark's own edge becomes the dots; a solid one opens so they can be seen.
  */
-export function markLook(meaning: MarkMeaning, { recorded = true }: { recorded?: boolean } = {}): MarkLook {
+export function markLook(meaning: MarkMeaning, { recorded = true, selected = false, face = "plain" }:
+  { recorded?: boolean; selected?: boolean; face?: SquareFace } = {}): MarkLook {
   const look = MARKS[meaning];
-  return { ...look, edge: look.body === "outline" && !recorded ? DASHED : null };
+  return { ...look, ...(selected ? { body: "open" } : {}), edge: look.body === "outline" && !recorded && !selected ? DASHED : null, face: look.shape === "square" ? face : "plain" };
 }
 
 /** The Source workspace's marks, for now. */
 export const markLookToday = (selected: boolean): MarkLook =>
-  ({ shape: "round", body: selected ? "open" : "solid", edge: null });
+  ({ shape: "round", body: selected ? "open" : "solid", edge: null, face: "plain" });
 
 export type LineMeaning =
   /** Between tables, or rows. */
@@ -70,21 +85,32 @@ export type LineMeaning =
   | "link"
   /** From meaning to storage: where a concept or a thing is read from. */
   | "mapping"
+  /** From an item to one of the things it joins, drawn as one line while the item is folded onto it. */
+  | "folded"
   /** From the narrower kind to the broader one. */
   | "is a kind of";
 
-/** `tapered` widens toward the end the line goes to. */
-export type LineLook = { form: "even" | "tapered"; pattern: LinePattern };
+/**
+ * What stands at the end a line goes to. The two heads are the two of UML class
+ * diagrams: a closed, hollow one for "is a kind of", and an open one, `->`, for
+ * which way something was declared.
+ */
+export type LineHead = "hollow" | "open" | null;
+export type LineLook = { head: LineHead; pattern: LinePattern };
 
-const EVEN: LineLook = { form: "even", pattern: null };
-
-/** A link, a join and a mapping are told apart by what they join, round or square, and need no form of their own. */
+/** A link, a join and a mapping are told apart by what they join, round or square. */
 const LINES: Record<LineMeaning, LineLook> = {
-  reference: EVEN,
-  "unverified reference": { form: "even", pattern: DASHED },
-  link: EVEN,
-  mapping: EVEN,
-  "is a kind of": { form: "tapered", pattern: null },
+  reference: { head: "open", pattern: null },
+  "unverified reference": { head: "open", pattern: DASHED },
+  link: { head: "open", pattern: null },
+  // Between a round mark and a square one, which end is the data is plain.
+  mapping: { head: null, pattern: null },
+  // The item points at both its ends, so neither is where the line goes.
+  folded: { head: null, pattern: null },
+  "is a kind of": { head: "hollow", pattern: null },
 };
 
 export const lineLook = (meaning: LineMeaning): LineLook => LINES[meaning];
+
+/** The Source workspace's lines, for now: which way a reference goes is said in the Reader. */
+export const lineLookToday = (meaning: "reference" | "unverified reference"): LineLook => ({ ...LINES[meaning], head: null });

@@ -37,7 +37,8 @@ import {
   type BaseEdgeStyleProps,
   type Graph,
 } from "@antv/g6";
-import { Circle as GCircle, Rect, type Group } from "@antv/g";
+import { Circle as GCircle, Path as GPath, Rect, type Group } from "@antv/g";
+import { LINE, MARK } from "../design/sizes";
 import type { LabelStyleProps, PathArray } from "@antv/g6";
 import { rimDistance, type LineNameStation } from "../canvas/lineNames";
 import { SQUARE_NODE } from "./mark";
@@ -86,24 +87,13 @@ export type FilamentFan = {
 
 type Vec = [number, number];
 
-/**
- * A line with a width at each end, as the outline of its body: along one side,
- * and back along the other. A corner is given the width it is reached at, so a
- * fanned line keeps tapering through its elbow.
- */
-export function taperedPath(points: readonly Vec[], [from, to]: readonly [number, number]): PathArray {
-  const lengths = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]));
-  const total = lengths.reduce((sum, length) => sum + length, 0) || 1;
-  let along = 0;
-  const sides = points.map((point, i) => {
-    if (i) along += lengths[i - 1];
-    const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, half = (from + (to - from) * along / total) / 2;
-    const nx = -(b[1] - a[1]) / length * half, ny = (b[0] - a[0]) / length * half;
-    return [[point[0] + nx, point[1] + ny], [point[0] - nx, point[1] - ny]] as [Vec, Vec];
-  });
-  const outline = [...sides.map(([left]) => left), ...sides.map(([, right]) => right).reverse()];
-  return [...outline.map(([x, y], i) => [i ? "L" : "M", x, y]), ["Z"]] as unknown as PathArray;
+/** A head at the end of a line, its tip at the rim it points to. */
+export function headPath(kind: "hollow" | "open", from: Vec, tip: Vec): PathArray {
+  const { length, width } = LINE.head[kind], reach = Math.hypot(tip[0] - from[0], tip[1] - from[1]) || 1;
+  const ux = (tip[0] - from[0]) / reach, uy = (tip[1] - from[1]) / reach;
+  const back: Vec = [tip[0] - ux * length, tip[1] - uy * length];
+  return [["M", back[0] - uy * width / 2, back[1] + ux * width / 2], ["L", tip[0], tip[1]],
+    ["L", back[0] + uy * width / 2, back[1] - ux * width / 2], ...(kind === "hollow" ? [["Z"]] : [])] as unknown as PathArray;
 }
 
 /** What `toG6` states about an item folded onto a line. */
@@ -457,8 +447,6 @@ class Filament extends Line {
     if (!ends) return [["M", 0, 0]] as PathArray;
     const [source, target] = ends;
     const points = this.vertices(attributes);
-    const taper = (attributes as { taper?: [number, number] }).taper;
-    if (taper) return taperedPath(points ? [points.src, points.elbow, points.tgt] : [source, target], taper);
     if (!points) {
       return [
         ["M", source[0], source[1]],
@@ -477,10 +465,7 @@ class Filament extends Line {
     // The stroke must not steal the pointer from discs or from a label sitting
     // beside it. The edge element stays in the picker tree; only the key path
     // opts out — see `getLabelStyle`.
-    const shade = strokeShade(style, attributes);
-    // A tapered line is a body, filled with the shade another line is drawn in.
-    const tapered = Boolean((attributes as { taper?: unknown }).taper);
-    return { ...shade, ...(tapered ? { fill: shade.stroke, lineWidth: 0 } : {}), pointerEvents: "none" as const };
+    return { ...strokeShade(style, attributes), pointerEvents: "none" as const };
   }
 
   protected getLabelStyle(
@@ -517,10 +502,25 @@ class Filament extends Line {
     attributes: Required<BaseEdgeStyleProps>,
     container: Group,
   ) {
+    this.drawHead(attributes, container);
     this.drawBead(attributes, container);
     this.upsert("knockout", Rect, this.knockoutStyle(attributes), container);
     super.drawLabelShape(attributes, container);
     holdPlate(this.getShape<Label>("label"), Number((attributes as { labelDy?: unknown }).labelDy ?? 0));
+  }
+
+  /**
+   * The head at the end this line goes to, in the line's own shade. Over the
+   * line, so the hollow one is empty: its middle is the field, not the stroke.
+   */
+  private drawHead(attributes: Required<BaseEdgeStyleProps>, container: Group) {
+    const { head, headFill } = attributes as { head?: "hollow" | "open"; headFill?: string };
+    const ends = head ? this.endpoints(attributes) : null;
+    if (!head || !ends) return;
+    const bent = this.vertices(attributes), { stroke } = this.getKeyStyle(attributes) as { stroke?: string };
+    this.upsert("head", GPath, { d: headPath(head, bent ? bent.elbow : ends[0], bent ? bent.tgt : ends[1]), stroke,
+      lineWidth: head === "hollow" ? MARK.edge : LINE.width, lineJoin: "miter" as const, lineCap: "round" as const,
+      fill: head === "hollow" ? headFill : "none", pointerEvents: "none" as const }, container);
   }
 
   /**

@@ -108,7 +108,7 @@ Inside `src/g6`: `toG6.ts` is the translation, and the only place that writes G6
 | `scripts/check_field_laws.py` | Sizes, weights and durations in stylesheets come from their scales |
 | `tests/design.spec.ts` | Every name a stylesheet reads exists; every room uses the greys; words keep 4.5:1 as painted; no text is under 9 px |
 | `tests/source-workspace-state.spec.ts` | What each action does to the state, without a browser |
-| `tests/marks.spec.ts` | The register, and that the page draws it: beads, tapers, squares, the ring outside a mark |
+| `tests/marks.spec.ts` | The register, and that the page draws it: beads, arrowheads, squares, selection |
 | The browser tests | Everything a person can see. CI runs all of them |
 
 ## Known debts

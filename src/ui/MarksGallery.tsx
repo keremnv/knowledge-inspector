@@ -9,9 +9,8 @@ import type { Point } from "../canvas/fieldPlacement";
 import { orderScene } from "../canvas/paintOrder";
 import { SelectionRing } from "../canvas/SelectionRing";
 import type { StationMemory } from "../canvas/stations";
-import { markLook } from "../design/language";
+import { markLook, SQUARE_FACES, type SquareFace } from "../design/language";
 import { ROOMS, type Appearance } from "../design/roles";
-import { SELECTION } from "../design/sizes";
 import { openCanvas, type FieldCanvas } from "../g6";
 import { Button } from "./controls";
 import { DRAWINGS, marksScene, type DrawingName, type Shown } from "./marksScenes";
@@ -22,7 +21,8 @@ const TITLES: Record<DrawingName, string> = { signs: "every sign", definitions: 
 
 export function MarksGallery({ mode }: { mode: Appearance }) {
   const [drawing, setDrawing] = useState<DrawingName>("signs");
-  const [kinds, setKinds] = useState<Shown["kinds"]>("line");
+  const [kinds, setKinds] = useState<Shown["kinds"]>("arrow");
+  const [face, setFace] = useState<SquareFace>("listed");
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const folds = DRAWINGS[drawing].joins.flatMap((join) => join.folded ? [join.folded.id] : []);
   const allOpen = folds.every((id) => opened.has(id));
@@ -31,9 +31,11 @@ export function MarksGallery({ mode }: { mode: Appearance }) {
       <Choice name="drawing">{(Object.keys(TITLES) as DrawingName[]).map((name) =>
         <Button key={name} pressed={drawing === name} onClick={() => setDrawing(name)}>{TITLES[name]}</Button>)}</Choice>
       {drawing !== "things" && <Choice name="is a kind of">
-        <Button pressed={kinds === "line"} onClick={() => setKinds("line")}>line</Button>
+        <Button pressed={kinds === "arrow"} onClick={() => setKinds("arrow")}>arrow</Button>
         <Button pressed={kinds === "words"} onClick={() => setKinds("words")}>words</Button>
       </Choice>}
+      <Choice name="inside a square">{SQUARE_FACES.map((name) =>
+        <Button key={name} pressed={face === name} onClick={() => setFace(name)}>{name}</Button>)}</Choice>
       <Choice name="folded items">
         <Button pressed={!allOpen} onClick={() => setOpened(new Set())}>folded</Button>
         <Button pressed={allOpen} onClick={() => setOpened(new Set(folds))}>open</Button>
@@ -43,18 +45,19 @@ export function MarksGallery({ mode }: { mode: Appearance }) {
         <li><Sign look={markLook("concept")} /> concept <span>a kind of thing</span></li>
         <li><Sign look={markLook("concept", { recorded: false })} /> concept <span>nothing recorded under it</span></li>
         <li><Sign look={markLook("thing")} /> thing <span>one of them</span></li>
-        <li><Sign look={markLook("table")} /> table <span>a kind of row</span></li>
-        <li><Sign look={markLook("row")} /> row <span>one of them</span></li>
+        <li><Sign look={markLook("table", { face })} /> table <span>a kind of row</span></li>
+        <li><Sign look={markLook("row", { face })} /> row <span>one of them</span></li>
       </ul>
       <h2>the rules</h2>
       <p>Round is meaning, square is storage. An outline is a kind, a solid mark is one of them.</p>
       <p>Dashed: stated, with nothing recorded or checked behind it.</p>
-      <p>A line that widens: is a kind of. The wide end is the broader kind.</p>
+      <p>A hollow head: is a kind of. It points at the broader kind.</p>
+      <p>An open head: which way a link or a join was declared.</p>
       <p>A bead: an item folded onto the line it joins. Press it to open the item.</p>
-      <p>Dots round a mark: selected. Press a mark to see it.</p>
+      <p>Dots for an edge: selected. Press a mark to see it.</p>
     </aside>
     {/* The black room says "definitions", so only they are drawn in it. */}
-    <MarksCanvas key={drawing} drawing={drawing} room={drawing === "definitions" ? "definitions" : mode} kinds={kinds} opened={opened}
+    <MarksCanvas key={drawing} drawing={drawing} room={drawing === "definitions" ? "definitions" : mode} kinds={kinds} face={face} opened={opened}
       open={(id) => setOpened((now) => new Set([...now, id]))} />
   </div>;
 }
@@ -63,8 +66,8 @@ function Choice({ name, children }: { name: string; children: ReactNode }) {
   return <div className="marks-gallery__choice" role="group" aria-label={name}><h2>{name}</h2><div className="ui-row">{children}</div></div>;
 }
 
-function MarksCanvas({ drawing, room, kinds, opened, open }: {
-  drawing: DrawingName; room: keyof typeof ROOMS; kinds: Shown["kinds"]; opened: ReadonlySet<string>; open: (id: string) => void;
+function MarksCanvas({ drawing, room, kinds, face, opened, open }: {
+  drawing: DrawingName; room: keyof typeof ROOMS; kinds: Shown["kinds"]; face: SquareFace; opened: ReadonlySet<string>; open: (id: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [canvas, setCanvas] = useState<FieldCanvas | null>(null);
@@ -76,11 +79,11 @@ function MarksCanvas({ drawing, room, kinds, opened, open }: {
   const matter = ROOMS[room];
 
   const drawn = useMemo(() => {
-    const now = marksScene(DRAWINGS[drawing], { opened, kinds, positions: moved, hovered, selected: chosen, memory: memory.current }, matter);
+    const now = marksScene(DRAWINGS[drawing], { opened, kinds, face, positions: moved, hovered, selected: chosen, memory: memory.current }, matter);
     orderScene(now.scene, new Map(), (id) => ({ selection: id === chosen, hover: id === hovered, named: true, kind: 0 }));
     return now;
     // `measures` changes what a name measures without changing any input.
-  }, [drawing, opened, kinds, moved, hovered, chosen, matter, measures]);
+  }, [drawing, opened, kinds, face, moved, hovered, chosen, matter, measures]);
   const latest = useRef({ drawn, open });
   latest.current = { drawn, open };
   /** Where marks are, a drag in flight included. */
@@ -131,10 +134,7 @@ function MarksCanvas({ drawing, room, kinds, opened, open }: {
   }, [canvas, drawn]);
   useEffect(() => { canvas?.fan(chosen); }, [canvas, chosen]);
 
-  const target = useMemo(() => {
-    const ring = drawn.ring(chosen);
-    return ring && { ...ring, clear: SELECTION.clear };
-  }, [drawn, chosen]);
+  const target = useMemo(() => drawn.ring(chosen), [drawn, chosen]);
   const gone = useCallback((id: string) => !latest.current.drawn.positions.has(id), []);
   return <div className="marks-gallery__stage world__stage" style={{ background: matter.field }}>
     <div className="world__surface" ref={host} />

@@ -6,10 +6,11 @@
  * The one renderer is `src/g6`, which turns a scene into AntV G6's (`toG6.ts`).
  * A native app would replace that folder and keep this.
  */
-import type { LineLook, LinePattern, MarkLook } from "../design/language";
+import type { LineHead, LineLook, LinePattern, MarkLook } from "../design/language";
 import { reflected } from "../design/light";
 import type { Roles } from "../design/roles";
 import { BEAD, LINE, MARK } from "../design/sizes";
+import { squareFace, type SceneFace } from "./squareFace";
 import type { Point } from "./fieldPlacement";
 import type { Rim } from "./lineNames";
 import { PAINT_LAYER_MARK, PAINT_LAYER_NAME, PAINT_LAYER_STROKE } from "./fieldLayers";
@@ -18,6 +19,12 @@ import { lineNameWidth } from "./text";
 
 /** The greys a scene is drawn in: one room's roles for matter. */
 export type Matter = Pick<Roles, "field" | "mark" | "onMark">;
+
+/** Where a name stands in its mark, from the middle, and the room it has. */
+export type NamePlace = { x: number; y: number; align: "left" | "center"; width: number; lines: number };
+
+/** In the middle. A square is narrower than a disc and has no curve to clear, so the same words fit both. */
+const MIDDLE: NamePlace = { x: 0, y: 0, align: "center", width: MARK.diameter * MARK.name.width, lines: MARK.name.lines };
 
 /** An outline, and how strongly it is laid over the ground. */
 export type SceneEdge = { ink: string; width: number; strength: number; pattern: LinePattern };
@@ -37,7 +44,9 @@ export type SceneMark = {
   edge: SceneEdge | null;
   /** Paint order: higher is in front (`fieldLayers.ts`). */
   depth: number;
-  name: { text: string; ink: string };
+  name: { text: string; ink: string; place: NamePlace };
+  /** What a square shows inside it besides its name. */
+  face: SceneFace;
   /** A few words under the name. */
   note: string;
 };
@@ -56,12 +65,13 @@ export type SceneBead = { shape: MarkLook["shape"]; size: number; reach: number;
 export type SceneStroke = LineEnds & {
   kind: "stroke";
   ink: string;
-  /** At each end. A tapered line widens toward `to`. */
-  width: { from: number; to: number };
+  width: number;
   strength: number;
   /** What the stroke is mixed against, so crossing strokes do not darken. */
   ground: string;
   pattern: LinePattern;
+  /** At the end the line goes to. */
+  head: LineHead;
   bead: SceneBead | null;
 };
 
@@ -93,8 +103,10 @@ export const emptyScene = (): Scene => ({ marks: [], lines: [] });
 
 export const isLineName = (line: SceneLine): line is SceneLineName => line.kind !== "stroke";
 
-export function sceneMark(id: string, at: Point, name: string, look: MarkLook, matter: Matter, note = ""): SceneMark {
-  const solid = look.body === "solid";
+export function sceneMark(id: string, at: Point, name: string, look: MarkLook, matter: Matter,
+  { note = "", holds = [] }: { note?: string; holds?: readonly string[] } = {}): SceneMark {
+  const solid = look.body === "solid", ink = solid ? matter.onMark : matter.mark;
+  const { place = MIDDLE, ...face } = squareFace(look.face, holds);
   return {
     id,
     shape: look.shape,
@@ -108,7 +120,8 @@ export function sceneMark(id: string, at: Point, name: string, look: MarkLook, m
     ground: matter.field,
     edge: look.body === "outline" ? outlineOf(look, matter, MARK.edge) : null,
     depth: PAINT_LAYER_MARK,
-    name: { text: name, ink: solid ? matter.onMark : matter.mark },
+    name: { text: name, ink, place },
+    face,
     note,
   };
 }
@@ -129,7 +142,7 @@ export function lightMark(mark: SceneMark, lift: number): void {
 /** `folded` is the look of an item folded onto the line, if there is one. */
 export function sceneStroke(id: string, from: string, to: string, look: LineLook, matter: Matter, folded: MarkLook | null = null): SceneStroke {
   return { kind: "stroke", id, from, to, depth: PAINT_LAYER_STROKE, ink: matter.mark,
-    width: look.form === "tapered" ? { ...LINE.taper } : { from: LINE.width, to: LINE.width },
+    width: LINE.width, head: look.head,
     strength: LINE.strength, ground: matter.field, pattern: look.pattern,
     bead: folded && { shape: folded.shape, size: BEAD.size, reach: BEAD.reach,
       fill: folded.body === "solid" ? matter.mark : matter.field,

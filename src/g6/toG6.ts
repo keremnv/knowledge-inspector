@@ -33,11 +33,11 @@ function outline(edge: SceneEdge, ground: string, shape: SceneMark["shape"], siz
   const dash = edge.pattern ? [edge.pattern[0] * fit, edge.pattern[1] * fit] : null;
   return { stroke: premixedInk(edge.ink, ground, edge.strength), strokeOpacity: 1, lineWidth: edge.width,
     // On a square, half a dash each side of a corner: a corner is where a square is told from a disc.
-    ...(dash ? { lineDash: dash, lineDashOffset: shape === "square" ? dash[0] / 2 : 0 } : {}) };
+    lineDash: dash ?? [], lineDashOffset: dash && shape === "square" ? dash[0] / 2 : 0 };
 }
 
 function markNode(mark: SceneMark): CanvasDatum {
-  const { name } = MARK;
+  const { name } = MARK, { place } = mark.name;
   return {
     id: mark.id,
     type: mark.shape === "square" ? SQUARE_NODE : DISC_NODE,
@@ -55,10 +55,13 @@ function markNode(mark: SceneMark): CanvasDatum {
       // A mass has no edge: a stroke straddling the fill composites twice over
       // its inner half, so any dimming would grow a darker rim on every mark.
       ...(mark.edge ? outline(mark.edge, mark.ground, mark.shape, mark.size) : { lineWidth: 0 }),
-      ...(mark.note ? { noteText: mark.note, noteFill: mark.name.ink } : {}),
+      noteText: mark.note,
+      noteFill: mark.name.ink,
+      insideRules: mark.face.rules,
+      insideWords: mark.face.words,
       labelText: mark.name.text,
       labelPlacement: "center",
-      labelTextAlign: "center",
+      labelTextAlign: place.align,
       labelTextBaseline: "middle",
       // Contact scales the already-laid-out name with its body. Keeping a
       // canonical identity transform prevents G6 from inventing a transform
@@ -72,18 +75,21 @@ function markNode(mark: SceneMark): CanvasDatum {
       labelFontSize: name.size,
       labelFontWeight: name.weight,
       labelLineHeight: name.size * name.leading,
+      // Without effect: G6 moves a name by a transform, and the one stated above
+      // replaces it. A name that stands elsewhere is given its place outright.
       labelOffsetY: name.nudge,
+      labelX: place.x,
+      labelY: place.y,
       labelWordWrap: true,
-      // A square is narrower than a disc and has no curve to clear: the same words fit both.
-      labelMaxWidth: MARK.diameter * name.width,
-      labelMaxLines: name.lines,
+      labelMaxWidth: place.width,
+      labelMaxLines: place.lines,
       labelTextOverflow: "ellipsis",
     },
   };
 }
 
 function strokeEdge(line: SceneStroke): CanvasDatum {
-  const { bead } = line, tapered = line.width.from !== line.width.to;
+  const { bead } = line;
   return {
     id: line.id,
     type: FILAMENT_EDGE,
@@ -92,8 +98,8 @@ function strokeEdge(line: SceneStroke): CanvasDatum {
     style: {
       zIndex: line.depth,
       stroke: line.ink,
-      lineWidth: line.width.from,
-      ...(tapered ? { taper: [line.width.from, line.width.to] } : {}),
+      lineWidth: line.width,
+      ...(line.head ? { head: line.head, headFill: line.ground } : {}),
       ...(bead ? { bead: { shape: bead.shape, size: bead.size, reach: bead.reach, fill: bead.fill, fillOpacity: 1,
         ...(bead.edge ? outline(bead.edge, line.ground, bead.shape, bead.size) : { lineWidth: 0 }) } } : {}),
       opacity: 1,

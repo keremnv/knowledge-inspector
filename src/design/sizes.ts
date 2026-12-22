@@ -53,6 +53,14 @@ export const MARK = {
   note: { size: TYPE_SCALE.count, drop: 22 },
 } as const;
 
+/** Inside a square, for each face (`design/language.ts`). Distances from its edges. */
+export const FACE = {
+  /** `listed`: the strip its name stands in, the air at the sides, and the lines of words under it. */
+  strip: 22, side: 7, first: 10, step: 12.5, words: 4,
+  /** `key column`: how wide the column is. */
+  key: 15,
+} as const;
+
 /** An item folded onto a line, and how near a press must be to mean it. */
 export const BEAD = { size: 11, reach: 24, /** Between it and its name. */ gap: 3 } as const;
 
@@ -66,8 +74,8 @@ export const LINE = {
   width: 1,
   /** Quieter than a mark, so names read over it. */
   strength: 0.5,
-  /** A tapered line, at its two ends. The wide end is the broader kind. */
-  taper: { from: 1, to: 7 },
+  /** The two heads: along the line, and across it. The hollow one is larger, because it says more. */
+  head: { hollow: { length: 13, width: 13 }, open: { length: 7, width: 8 } },
 } as const;
 
 /** The name of a line, sitting on it. */
@@ -108,8 +116,6 @@ export const LINE_NAME = {
 } as const;
 
 export const SELECTION = {
-  /** Between a mark's rim and the dots round it. */
-  clear: 6,
   /** The dots: how far apart, how thick, and how fast they travel (screen pixels a second). */
   dotGap: 4.5,
   line: 1.5,

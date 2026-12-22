@@ -9,9 +9,8 @@
  *
  * Two shapes, each tracing what is already drawn:
  *
- * - A mark: the ring stands `clear` of its rim and follows its shape, so what
- *   the mark is stays as it was. With no clearance the ring is the rim, which
- *   is how the Source workspace still draws it: there a selected mark opens.
+ * - A mark, round or square: the dots are its edge. It is drawn open while they
+ *   are (`markLook`), so there is one edge and never one around another.
  * - A line is selected by its name, whose ground already has an edge. The dots
  *   take that edge over: they start solid, exactly on it, break into dots, and
  *   only then travel. A ring held off it would be a rectangle around a
@@ -26,7 +25,7 @@ import type { CanvasView } from "./view";
 
 /** What to draw round: a mark, or the name a line carries. */
 export type RingTarget =
-  | { around: "mark"; id: string; shape?: "round" | "square"; size?: number; clear?: number }
+  | { around: "mark"; id: string; shape?: "round" | "square"; size?: number }
   | { around: "name"; id: string };
 
 type Traced = { d: string; screenLength: number; canvasLength: number };
@@ -51,8 +50,8 @@ function trace(view: CanvasView, target: RingTarget): Traced | null {
     const at = view.markAt(id);
     if (!at) return null;
     const { x, y } = view.toScreen(at);
-    const { shape = "round", size = MARK.diameter, clear = 0 } = target;
-    const r = (size / 2 + clear) * zoom;
+    const { shape = "round", size = MARK.diameter } = target;
+    const r = (size / 2) * zoom;
     if (shape === "square") {
       const screenLength = 8 * r;
       return { d: `M ${x - r} ${y - r} h ${2 * r} v ${2 * r} h ${-2 * r} Z`, screenLength, canvasLength: screenLength / zoom };

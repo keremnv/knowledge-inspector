@@ -617,7 +617,7 @@ The first step that changes how the application looks, after "Boundaries in the 
 - **Muted text moves two steps darker** (step 11 of its scale; lighter in dark rooms). It was about 3:1 against its background and is now at least 4.5:1, measured as painted. The bars over the canvas rest at 90% rather than 72%, since more fading would undo it.
 - **Eight distances** (2, 4, 6, 8, 12, 16, 24, 32 px) replace about sixty lengths. A stylesheet can no longer write one of its own.
 - **Controls and table rows stay 26 px high.** The Reader's rows grew about 4 px with their text, so a long record scrolls a little sooner.
-- **Fixed with it:** the schema's legend under `show` was squeezed into a column a few words wide; the canvas's `find` prompt was close to invisible in the dark; Reader section headings came in two sizes.
+- **Fixed with it:** the schema's legend under `show` was squeezed into a column a few words wide (it has since been removed); the canvas's `find` prompt was close to invisible in the dark; Reader section headings came in two sizes.
 - **The canvas's `find`** is as wide as its word at rest, so the gaps along the bar are equal, and opens to one stated width, 160 px, about what it was.
 - **Not changed:** the size of marks, the space between them, and where names stand.
 
@@ -625,20 +625,28 @@ The first step that changes how the application looks, after "Boundaries in the 
 
 ## 2026-12-22 · The new marks, drawn first on a page of their own
 
-The register of signals (top of `src/design/language.ts`) was decided before it was drawn. It is now drawn by the application's own renderer at `/controls#marks`, to be judged there. **The Source workspace has not changed:** its rows and tables are still solid discs that open when selected.
+The register of signals (top of `src/design/language.ts`) was decided before it was drawn. It is now drawn by the application's own renderer at `/controls#marks`, to be judged there. **The Source workspace has not changed:** its rows and tables are still solid discs that open when selected, and its lines have no heads.
+
+Decided by the owner after seeing it:
+
+- **Arrows, not a tapered line, for "is a kind of".** Two heads, as in UML class diagrams: a closed hollow one for "is a kind of", pointing at the broader kind, and an open one, `->`, for which way a link or a join was declared. The taper is removed. A mapping has no head: between a round mark and a square one it is plain which end is the data. An item points at both things it joins, so its line has no head while it is folded, and two when it is open.
+- **Selection is never a second border.** The mark's own edge becomes the dots, whatever its shape; a solid mark opens so they can be seen, as the workspace already does. A ring standing 6 px outside was tried and refused.
+- **The room inside a square is used,** so that it differs from a disc by more than its corners. **Listed** was liked when described: its name in a strip along the top, and under it a table's columns or a row's values, with the rest counted. It is drawn beside two others (a name between two lines; a narrow key column at the left) and the plain square. **One is still to be chosen.**
 
 Settled while drawing, and open to correction by looking:
 
 - **A square is 80 across, a disc 90,** which gives them the same area. At equal width a square looks heavier, and rows would outweigh things.
-- **An outline is 1.5 px,** a line 1. A tapered line goes from 1 to 7.
+- **An outline is 1.5 px,** a line 1.
 - **A bead follows the same rules as the mark it stands for:** round or square, solid or outlined. It sits at the middle of its line. Its name stands beside it, not on the line, because it belongs to the item.
-- **Dots stand 6 px outside a selected mark** and follow its shape. The mark itself does not change.
 - **A few words may stand under a name:** a count, or what is wrong ("not connected").
-- **"Is a kind of" can be switched** between the tapered line and words under the narrower name, to compare them.
 - **In a panel** a mark is drawn small before the name of anything that can be placed (`src/ui/Sign.tsx`).
 
-**Before the Source workspace uses them:** names on its lines must measure from a square's rim; lines passing beneath a mark must know a square and an outline; and "is this name cut" and the space between marks must be checked for squares.
+**Before the Source workspace uses them:** names on its lines must measure from a square's rim; lines passing beneath a mark must know a square and an outline; "is this name cut" and the space between marks must be checked for squares; a listed table's name has one line, so long names need an answer; and its small words should go when zoomed far out, leaving the strip. Also found: names in marks sit a pixel or so high, because the renderer ignores the nudge meant to centre them.
 
-**The owner's first look (2026-12-22), to be discussed before anything is changed:** he prefers an arrow to the tapered line for "is a kind of"; and the area inside a square should be used to tell it further from a disc.
+**Status.** Built on branch `design/marks`. The face of a square is open.
 
-**Status.** Built on branch `design/marks`. Under discussion.
+## 2026-12-22 · The glossary under the schema's `show` is gone
+
+Five definitions (verified identity, resolved, declared foreign key, declared type, REAL) stood over the schema whenever `show` was opened. The owner asked for it to go. The menu keeps its one choice, `names`. The sentences are kept in the copy table (`/controls#copy`, A3 to A6 and A9); the interface no longer says them. Value details still give a REAL's exact bits and a column's declared type beside how a value is stored.
+
+**Status.** Applied on branch `design/marks`.

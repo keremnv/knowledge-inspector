@@ -105,6 +105,14 @@ export function lineNameWidth(text: string): number {
   return Math.round(textWidth(text, LINE_NAME.size, LINE_NAME.weight) + LINE_NAME.padding * 2);
 }
 
+/** The words, or as many of their letters as fit with an ellipsis after them. */
+export function fitted(text: string, size: number, weight: number, width: number): string {
+  if (textWidth(text, size, weight) <= width) return text;
+  let kept = text.length - 1;
+  while (kept > 1 && textWidth(`${text.slice(0, kept)}…`, size, weight) > width) kept -= 1;
+  return `${text.slice(0, kept).trimEnd()}…`;
+}
+
 /**
  * Whether a mark's name is longer than the mark will show.
  *

@@ -4,8 +4,8 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { beadNameStation } from "../src/canvas/lineNames";
-import { lineLook, markLook, markLookToday, type MarkMeaning } from "../src/design/language";
-import { BEAD, LINE, LINE_NAME, MARK, SELECTION } from "../src/design/sizes";
+import { lineLook, lineLookToday, markLook, markLookToday, type MarkMeaning } from "../src/design/language";
+import { BEAD, LINE_NAME, MARK } from "../src/design/sizes";
 
 test("round is meaning and square is storage; an outline is a kind and a solid mark one of them", () => {
   const looks = (["concept", "thing", "table", "row"] as MarkMeaning[]).map((meaning) => { const { shape, body } = markLook(meaning); return `${shape} ${body}`; });
@@ -18,18 +18,43 @@ test("dashed says one thing, on a mark and on a line; only a kind can be dashed"
   expect(markLook("thing", { recorded: false }).edge).toBeNull();
 });
 
-test("only 'is a kind of' has a form of its own", () => {
-  expect(lineLook("is a kind of").form).toBe("tapered");
-  for (const meaning of ["reference", "link", "mapping"] as const) expect(lineLook(meaning)).toEqual({ form: "even", pattern: null });
+test("two heads: a hollow one for 'is a kind of', an open one for a declared direction", () => {
+  expect(lineLook("is a kind of").head).toBe("hollow");
+  for (const meaning of ["reference", "unverified reference", "link"] as const) expect(lineLook(meaning).head).toBe("open");
+  for (const meaning of ["mapping", "folded"] as const) expect(lineLook(meaning).head).toBeNull();
+});
+
+test("a selected mark has no edge under its dots, whatever it is", () => {
+  for (const meaning of ["concept", "thing", "table", "row"] as const) {
+    expect(markLook(meaning, { selected: true, recorded: false })).toMatchObject({ body: "open", edge: null });
+    expect(markLook(meaning, { selected: true }).shape).toBe(markLook(meaning).shape);
+  }
+});
+
+test("only a square has a face; what does not fit in a listed one is counted", async ({ page }) => {
+  expect(markLook("concept", { face: "listed" }).face).toBe("plain");
+  expect(markLook("row", { face: "listed" }).face).toBe("listed");
+  // In a page, because words are measured by the browser.
+  await page.goto("/controls#marks");
+  const words = (holds: string[]) => page.evaluate(async (holds) => {
+    const module = "/src/canvas/squareFace.ts";
+    const { squareFace } = await import(/* @vite-ignore */ module) as typeof import("../src/canvas/squareFace");
+    return squareFace("listed", holds).words;
+  }, holds);
+  expect((await words(["a", "b", "c", "d"])).map((word) => word.text)).toEqual(["a", "b", "c", "d"]);
+  const cut = await words(["a", "Theodor-Heuss-Straße 34", "c", "d", "e"]);
+  expect(cut.map((word) => word.text)).toEqual(["a", expect.stringMatching(/^Theodor.*…$/), "c", "+ 2 more"]);
+  for (const { at } of cut) expect(Math.abs(at.y) + MARK.note.size / 2).toBeLessThan(MARK.side / 2);
 });
 
 test("a square has the area of a disc", () => {
   expect(Math.abs(MARK.side ** 2 / (Math.PI * (MARK.diameter / 2) ** 2) - 1)).toBeLessThan(0.02);
 });
 
-test("the Source workspace's marks have not changed yet", () => {
-  expect(markLookToday(false)).toEqual({ shape: "round", body: "solid", edge: null });
-  expect(markLookToday(true)).toEqual({ shape: "round", body: "open", edge: null });
+test("the Source workspace's marks and lines have not changed yet", () => {
+  expect(markLookToday(false)).toEqual({ shape: "round", body: "solid", edge: null, face: "plain" });
+  expect(markLookToday(true)).toEqual({ shape: "round", body: "open", edge: null, face: "plain" });
+  expect(lineLookToday("reference")).toEqual({ head: null, pattern: null });
 });
 
 test("a bead's name clears its line and its bead at every angle", () => {
@@ -81,7 +106,7 @@ test("pressing a bead opens the item in place, with its two lines", async ({ pag
   await page.mouse.click(bead.x, bead.y);
   await expect.poll(() => ids(page)).toContain("line1");
   const lines = await page.evaluate(() => (window as unknown as { __marksGraph: Graph }).__marksGraph.getEdgeData().map((edge) => edge.id));
-  expect(lines).toEqual(expect.arrayContaining(["stroke:invoice:line1", "stroke:line1:balls"]));
+  expect(lines).toEqual(expect.arrayContaining(["stroke:line1:invoice", "stroke:line1:balls"]));
   expect(lines).not.toContain("stroke:invoice:balls");
 });
 
@@ -100,31 +125,44 @@ test("a bead stays at the middle of its line while a mark is dragged", async ({ 
 });
 
 for (const [id, shape, size] of [["leonie", "round", MARK.diameter], ["r:customer", "square", MARK.side]] as const) {
-  test(`selecting a ${shape} mark puts dots outside it, in its shape, and leaves the mark solid`, async ({ page }) => {
+  test(`selecting a ${shape} mark turns its own edge to dots, in its shape, with no second edge`, async ({ page }) => {
     await open(page, "things");
     const mark = await at(page, id);
     await page.mouse.click(mark.x, mark.y);
     const ring = page.locator(".ants__mark");
     await expect(ring).toBeVisible();
     const scale = await zoom(page);
-    await expect.poll(async () => (await ring.evaluate((path: SVGPathElement) => path.getBBox().width)) / scale).toBeCloseTo(size + 2 * SELECTION.clear, 0);
+    await expect.poll(async () => (await ring.evaluate((path: SVGPathElement) => path.getBBox().width)) / scale).toBeCloseTo(size, 0);
     expect(await ring.evaluate((path) => /A/.test(path.getAttribute("d")!) ? "round" : "square")).toBe(shape);
     const body = await page.evaluate((id) => (window as unknown as { __marksGraph: Graph }).__marksGraph.context.element.getElement(id).getShape("key").attributes, id);
     expect(body.lineWidth).toBe(0);
   });
 }
 
-test("a tapered line is wide at the broader kind, and can be said in words instead", async ({ page }) => {
+test("a head points at the end its line goes to, and 'is a kind of' can be said in words instead", async ({ page }) => {
   await open(page, "definitions");
-  const widths = await page.evaluate(() => {
-    const path = (window as unknown as { __marksGraph: Graph }).__marksGraph.context.element.getElement("stroke:Customer:Person").getShape("key").attributes.d as unknown;
-    const points = (typeof path === "string" ? [...path.matchAll(/(-?[\d.]+)[ ,]+(-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])])
-      : (path as (string | number)[][]).filter((step) => step.length === 3).map((step) => [Number(step[1]), Number(step[2])]));
-    const across = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-    return { narrower: across(points[0], points[3]), broader: across(points[1], points[2]) };
-  });
-  expect(widths.narrower).toBeCloseTo(LINE.taper.from, 1);
-  expect(widths.broader).toBeCloseTo(LINE.taper.to, 1);
+  const head = (id: string) => page.evaluate((id) => {
+    const graph = (window as unknown as { __marksGraph: Graph }).__marksGraph, shape = graph.context.element.getElement(id).getShape("head");
+    const path = shape.attributes.d as unknown as (string | number)[][], [, x, y] = path[1] as [string, number, number];
+    const [cx, cy] = graph.getElementPosition(id.split(":").at(-1)!);
+    return { closed: path.length === 4, tipToMark: Math.hypot(x - cx, y - cy) };
+  }, id);
+  const kind = await head("stroke:Customer:Person"), link = await head("stroke:Customer:Invoice");
+  expect([kind.closed, link.closed]).toEqual([true, false]);
+  for (const { tipToMark } of [kind, link]) expect(Math.abs(tipToMark - MARK.diameter / 2)).toBeLessThan(1.5);
   await page.getByRole("button", { name: "words", exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __marksGraph: Graph }).__marksGraph.getEdgeData().map((edge) => edge.id))).not.toContain("stroke:Customer:Person");
+});
+
+test("changing what is inside a square leaves nothing of the last behind", async ({ page }) => {
+  await open(page, "things");
+  const inside = () => page.evaluate(() => {
+    const square = (window as unknown as { __marksGraph: Graph }).__marksGraph.context.element.getElement("r:customer");
+    return { rules: Boolean(square.getShape("rules")), words: [0, 1, 2, 3].filter((i) => square.getShape(`word-${i}`)).length, name: square.getShape("label").attributes.x };
+  });
+  await expect.poll(inside).toMatchObject({ rules: true, words: 4 });
+  await page.getByRole("button", { name: "ruled", exact: true }).click();
+  await expect.poll(inside).toEqual({ rules: true, words: 0, name: 0 });
+  await page.getByRole("button", { name: "plain", exact: true }).click();
+  await expect.poll(inside).toEqual({ rules: false, words: 0, name: 0 });
 });

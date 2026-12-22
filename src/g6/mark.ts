@@ -22,15 +22,19 @@
  * shape of their own, so they keep one height however the name wraps.
  */
 import { Circle, ExtensionCategory, Rect, register, type CircleStyleProps, type RectStyleProps } from "@antv/g6";
-import { Circle as GCircle, Rect as GRect, Text as GText, type Group } from "@antv/g";
-import { MARK } from "../design/sizes";
+import { Circle as GCircle, Path as GPath, Rect as GRect, Text as GText, type Group } from "@antv/g";
+import type { SceneFace } from "../canvas/squareFace";
+import { FACE, LINE, MARK } from "../design/sizes";
 import { FONT_SANS_FAMILY } from "../design/type";
 
 export const DISC_NODE = "ki-disc";
 export const SQUARE_NODE = "ki-square";
 
 /** `noteText` rather than `note`: G6 hands each part of a mark the keys that begin with its name. */
-type OwnStyle = { groundFill?: unknown; noteText?: unknown; noteFill?: unknown };
+type OwnStyle = {
+  groundFill?: unknown; noteText?: unknown; noteFill?: unknown;
+  insideRules?: SceneFace["rules"]; insideWords?: SceneFace["words"];
+};
 
 function noteStyle({ noteText, noteFill }: OwnStyle) {
   return typeof noteText === "string" && noteText ? { x: 0, y: MARK.note.drop, text: noteText, fill: String(noteFill),
@@ -59,6 +63,20 @@ class Square extends Rect {
     this.upsert("ground", GRect, ground && { x: x ?? 0, y: y ?? 0, width: Number(width ?? 0), height: Number(height ?? 0), ...ground }, container);
     super.render(attributes, container);
     this.upsert("words", GText, noteStyle(attributes), container);
+    this.drawInside(attributes, Number(width ?? 0) / MARK.side, container);
+  }
+
+  /** The lines and words of its face, at the size the square is drawn at while it arrives or leaves. */
+  private drawInside({ noteFill, insideRules = [], insideWords = [] }: OwnStyle, scale: number, container: Group) {
+    const ink = String(noteFill), rules = insideRules.map(([a, b]) => ["M", a.x * scale, a.y * scale, "L", b.x * scale, b.y * scale].join(" ")).join(" ");
+    this.upsert("rules", GPath, rules ? { d: rules, stroke: ink, strokeOpacity: LINE.strength, lineWidth: LINE.width,
+      pointerEvents: "none" as const } : false, container);
+    for (let i = 0; i < FACE.words; i++) {
+      const word = insideWords[i];
+      this.upsert(`word-${i}`, GText, word ? { x: word.at.x * scale, y: word.at.y * scale, text: word.text, fill: ink,
+        fillOpacity: MARK.name.strength, fontFamily: FONT_SANS_FAMILY, fontSize: MARK.note.size * scale, fontWeight: MARK.name.weight,
+        textAlign: "left" as const, textBaseline: "middle" as const, pointerEvents: "none" as const } : false, container);
+    }
   }
 }
 

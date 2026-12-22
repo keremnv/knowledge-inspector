@@ -12,7 +12,7 @@ import { lightMark, sceneCount, sceneLineName, sceneMark, sceneStroke, type Matt
 import { bondStation, type StationMemory, type StationSubjects } from '../canvas/stations';
 import { lineNameWidth } from '../canvas/text';
 import type { Point } from '../canvas/fieldPlacement';
-import { lineLook, markLookToday } from '../design/language';
+import { lineLookToday, markLookToday } from '../design/language';
 import { lift, NAMING_HOPS } from '../design/light';
 import type { PlacedReference, SourceField } from './sourceField';
 import type { SourcePresentation } from './sourcePresentation';
@@ -112,7 +112,7 @@ export function sourceScene(field: SourceField, options: {
     const half = Math.max(...group.map((ref) => lineNameWidth(texts(ref).reserved) / 2));
     // One line per pair: unverified only when nothing it carries is a verified declaration.
     const meaning = group.every(unverifiedDeclaration) ? 'unverified reference' : 'reference';
-    lines.push(sceneStroke(sourceCarrierId(first), from, to, lineLook(meaning), matter));
+    lines.push(sceneStroke(sourceCarrierId(first), from, to, lineLookToday(meaning), matter));
     for (const ref of plan.group) {
       const id = ref.elementId;
       memory.set(id, near);

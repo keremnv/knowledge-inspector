@@ -1,18 +1,35 @@
-/** A mark, small, for a line of words: the same shape and body as on the canvas (`design/language.ts`). */
-import type { MarkLook } from "../design/language";
+/** A mark, small, for a line of words: the same shape, body and face as on the canvas (`design/language.ts`). */
+import type { MarkLook, SquareFace } from "../design/language";
 
 const SIZE = 11, EDGE = 1.25;
 
+/** Where the lines inside a square stand, across the top or down the left, on an 11 px sign. No words fit. */
+const LINES: Record<SquareFace, { across: number[]; down: number[] }> = {
+  plain: { across: [], down: [] }, listed: { across: [4], down: [] }, ruled: { across: [4, 7], down: [] }, "key column": { across: [], down: [4] },
+};
+
 export function Sign({ look }: { look: MarkLook }) {
-  const inset = look.body === "solid" ? 0.5 : 0.5 + EDGE / 2, side = SIZE - 2 * inset;
-  const round = look.shape === "square" ? 4 * (side - 1) : Math.PI * side;
-  // Six dashes whatever the shape: at this size a canvas dash would be most of a side.
-  const dash = look.edge ? `${round / 12} ${round / 12}` : undefined;
-  const paint = look.body === "solid" ? { fill: "currentColor" } : { fill: "none", stroke: "currentColor", strokeWidth: EDGE, strokeDasharray: dash };
+  const solid = look.body === "solid", { across, down } = LINES[look.face];
+  // The same area as the disc, as on the canvas.
+  const from = look.shape === "square" ? 1 : 0.5, side = SIZE - 2 * from;
+  const inset = from + (solid ? 0 : EDGE / 2), inner = SIZE - 2 * inset;
+  // Six dashes: at this size a canvas dash would be most of a side.
+  const step = (look.shape === "square" ? 4 * inner : Math.PI * inner) / 12;
+  const paint = solid ? { fill: "currentColor" }
+    : { fill: "none", stroke: "currentColor", strokeWidth: EDGE, strokeDasharray: look.edge ? `${step} ${step}` : undefined };
+  // A line inside a solid mark is a gap in it, so it shows on any ground.
+  const parts = (cuts: number[]) => [from, ...cuts].map((start, i) => {
+    const begin = i ? start + 1 : start;
+    return { begin, length: (cuts[i] ?? from + side) - begin };
+  });
   return <svg className="ui-sign" width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
-    {look.shape === "square"
-      // The same area as the disc, as on the canvas.
-      ? <rect x={inset + 0.5} y={inset + 0.5} width={side - 1} height={side - 1} {...paint} />
-      : <circle cx={SIZE / 2} cy={SIZE / 2} r={side / 2} {...paint} />}
+    {look.shape === "round" ? <circle cx={SIZE / 2} cy={SIZE / 2} r={inner / 2} {...paint} />
+      : solid ? parts(across).flatMap((row) => parts(down).map((column) =>
+        <rect key={`${row.begin}:${column.begin}`} x={column.begin} y={row.begin} width={column.length} height={row.length} {...paint} />))
+        : <>
+          <rect x={inset} y={inset} width={inner} height={inner} {...paint} />
+          {across.map((y) => <rect key={y} x={from} y={y} width={side} height={1} fill="currentColor" />)}
+          {down.map((x) => <rect key={x} x={x} y={from} width={1} height={side} fill="currentColor" />)}
+        </>}
   </svg>;
 }

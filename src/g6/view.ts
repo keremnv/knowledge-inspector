@@ -42,16 +42,6 @@ function legsOf(path: unknown): [Point, Point][] {
   return points.slice(1).flatMap((to, i) => finite(points[i]) && finite(to) ? [[points[i], to] as [Point, Point]] : []);
 }
 
-/** The middle of a tapered line's body, whose legs go out along one side and back along the other. */
-function spineOf(legs: [Point, Point][]): [Point, Point][] {
-  const outline = [...legs.map(([from]) => from), ...legs.slice(-1).map(([, to]) => to)];
-  const middle = outline.slice(0, outline.length / 2).map((left, i) => {
-    const right = outline[outline.length - 1 - i];
-    return { x: (left.x + right.x) / 2, y: (left.y + right.y) / 2 };
-  });
-  return middle.slice(1).map((to, i) => [middle[i], to]);
-}
-
 export type FieldView = CanvasView & {
   /** Something moved that G6 does not announce: a fan writes straight into the drawn lines. */
   announce: () => void;
@@ -94,8 +84,7 @@ export function createView(graph: Graph): FieldView {
       // Its stage sets a leaving line's opacity to 0 at once; the stroke the
       // eye sees fades on the key shape.
       const opacity = Math.min(Number(edge.style?.opacity ?? 1), Number(key?.attributes?.opacity ?? 1));
-      const drawn = opacity >= 0.5 ? legsOf(key?.attributes?.d) : [];
-      const legs = edge.style?.taper ? spineOf(drawn) : drawn;
+      const legs = opacity >= 0.5 ? legsOf(key?.attributes?.d) : [];
       return legs.length ? [{ id, from: String(edge.source), to: String(edge.target), legs }] : [];
     }),
     onPainted: (changed) => {
