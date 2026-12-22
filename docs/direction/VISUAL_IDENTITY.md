@@ -8,7 +8,7 @@
 
 - **"Is a kind of" is an arrow** with a closed, hollow head. An open head, `->`, says which way a link or a join was declared. Two heads as in UML, so an arrow does not get two meanings, which was the objection in section 3a.
 - **Selection is never a second border.** The mark's own edge becomes the dots, so section 4's ring outside the mark is withdrawn.
-- **The room inside a square is used,** so storage differs by more than its corners. The listed square (name on top; columns or values below) is drawn beside two others; one is to be chosen.
+- **The room inside a square is used,** so storage differs by more than its corners. The listed square (name on top; columns or values below) is drawn beside two others. The owner leans to it, with one text size and mono for fields, for now.
 
 ## 1. The interface, zoomed out
 
