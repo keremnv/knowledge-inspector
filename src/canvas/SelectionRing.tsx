@@ -22,7 +22,6 @@ import { DEFAULT_MOTION_PLANS as MOTION, motionPoseKeyframes } from "../design/m
 import { MARK, SELECTION } from "../design/sizes";
 import { useMotion } from "../styles/useMotion";
 import type { CanvasView } from "./view";
-import "./selectionRing.css";
 
 /** What to draw round: a mark, or the name a line carries. */
 export type RingTarget = { around: "mark" | "name"; id: string };

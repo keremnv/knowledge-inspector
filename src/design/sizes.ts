@@ -93,3 +93,22 @@ export const SELECTION = {
   line: 1.5,
   speed: 8,
 } as const;
+
+/** Every control a panel puts on a line has one height: fields, chips, buttons, menus. In CSS pixels. */
+export const CONTROL_HEIGHT = 26;
+
+/**
+ * What stands in front of what, back to front. Only things that can overlap
+ * across the page: how a component stacks its own parts is its own business.
+ */
+export const LAYERS = {
+  /** Over the canvas: the first invitation, what a restore says, lines passing beneath a mark, the selection. */
+  quiet: 1, note: 2, pass: 7, ring: 8,
+  /** Lists and menus opened from the instrument bar, inside it. */
+  list: 20,
+  panel: 30,
+  /** Reads have stopped: over the panels, under the bars. */
+  stopped: 35,
+  bar: 40,
+  menu: 60,
+} as const;

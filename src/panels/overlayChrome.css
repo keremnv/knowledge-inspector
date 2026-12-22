@@ -62,10 +62,10 @@
      knobs ride the one law, so the box and the ink recede as one movement
      rather than as two things that happen to overlap. */
   transition:
-    opacity var(--motion-absorb-duration, 240ms)
-      var(--motion-absorb-curve, ease-in),
-    --chrome-box var(--motion-absorb-duration, 240ms)
-      var(--motion-absorb-curve, ease-in),
+    opacity var(--motion-absorb-duration)
+      var(--motion-absorb-curve),
+    --chrome-box var(--motion-absorb-duration)
+      var(--motion-absorb-curve),
     visibility 0s;
 }
 
@@ -98,8 +98,8 @@
 .chrome:focus-within {
   --chrome-box: 1;
   opacity: 1;
-  transition-duration: var(--motion-emit-duration, 280ms);
-  transition-timing-function: var(--motion-emit-curve, ease-out);
+  transition-duration: var(--motion-emit-duration);
+  transition-timing-function: var(--motion-emit-curve);
 }
 
 /* Taken away outright. `visibility` as well as opacity so nothing here is
@@ -110,11 +110,11 @@
   visibility: hidden;
   pointer-events: none;
   transition:
-    opacity var(--motion-absorb-duration, 240ms)
-      var(--motion-absorb-curve, ease-in),
-    --chrome-box var(--motion-absorb-duration, 240ms)
-      var(--motion-absorb-curve, ease-in),
-    visibility 0s linear var(--motion-absorb-duration, 240ms);
+    opacity var(--motion-absorb-duration)
+      var(--motion-absorb-curve),
+    --chrome-box var(--motion-absorb-duration)
+      var(--motion-absorb-curve),
+    visibility 0s linear var(--motion-absorb-duration);
 }
 
 /* A layer is content, not chrome: it is dismissed, never dimmed. Hiding the

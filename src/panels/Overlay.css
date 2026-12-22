@@ -37,7 +37,7 @@
     calc(100cqi - var(--ov-reserve, 0px) - var(--ov-handle) - var(--ov-float) - 3rem)
   );
   position: absolute;
-  z-index: 30;
+  z-index: var(--layer-panel);
   /* Hang under the shell band — full remaining
      height with no dead pad inside the drawer body. The instrument sits
      above this dock (z-index), so Find and the lenses stay reachable
@@ -52,8 +52,8 @@
      from and is captured there. Opening is its time reverse — see `.is-open`.
      The transition declared on a state governs the move *into* that state, so
      the two laws live one on each. `motion-dna.md`, "Intent rules". */
-  transition: transform var(--motion-absorb-duration, 240ms)
-    var(--motion-absorb-curve, ease-in);
+  transition: transform var(--motion-absorb-duration)
+    var(--motion-absorb-curve);
 }
 
 /* Each side puts the handle on the map-facing edge, so the tab is always
@@ -77,8 +77,8 @@
      home. The impulse is fully spent at rest, so the drawer arrives without a
      bounce it would have had to borrow from somewhere. */
   transform: translate(0, 0);
-  transition-duration: var(--motion-emit-duration, 280ms);
-  transition-timing-function: var(--motion-emit-curve, ease-out);
+  transition-duration: var(--motion-emit-duration);
+  transition-timing-function: var(--motion-emit-curve);
 }
 
 .ov__body {
@@ -98,7 +98,7 @@
   /* A platform scrollbar lands on the panel's own edge and reads as a second,
      heavier border. Thin, and drawn in the panel's own ink. */
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
+  scrollbar-color: var(--tint-scrollbar) transparent;
 }
 
 /* Only the map-facing edge is drawn: the other three are the window. */
@@ -156,15 +156,15 @@
   background: transparent;
   content: "";
   /* Reached for, then released: the same two laws as the drawer itself. */
-  transition: background var(--motion-absorb-duration, 240ms)
-    var(--motion-absorb-curve, ease-in);
+  transition: background var(--motion-absorb-duration)
+    var(--motion-absorb-curve);
 }
 
 .ov__resize:hover::after,
 html.is-panel-resizing .ov__resize::after {
   background: var(--ink-muted);
-  transition-duration: var(--motion-emit-duration, 280ms);
-  transition-timing-function: var(--motion-emit-curve, ease-out);
+  transition-duration: var(--motion-emit-duration);
+  transition-timing-function: var(--motion-emit-curve);
 }
 
 .ov__resize:focus-visible::after {
@@ -229,22 +229,22 @@ html.is-panel-resizing .ov__resize::after {
      sets rather than adding to it — the recession properties have to be
      restated here or the handle's box would snap while everything else eased. */
   transition:
-    transform var(--motion-absorb-duration, 240ms)
-      var(--motion-absorb-curve, ease-in),
-    opacity var(--motion-absorb-duration, 240ms)
-      var(--motion-absorb-curve, ease-in),
-    --chrome-box var(--motion-absorb-duration, 240ms)
-      var(--motion-absorb-curve, ease-in),
-    color var(--motion-absorb-duration, 240ms)
-      var(--motion-absorb-curve, ease-in),
-    border-color var(--motion-absorb-duration, 240ms)
-      var(--motion-absorb-curve, ease-in);
+    transform var(--motion-absorb-duration)
+      var(--motion-absorb-curve),
+    opacity var(--motion-absorb-duration)
+      var(--motion-absorb-curve),
+    --chrome-box var(--motion-absorb-duration)
+      var(--motion-absorb-curve),
+    color var(--motion-absorb-duration)
+      var(--motion-absorb-curve),
+    border-color var(--motion-absorb-duration)
+      var(--motion-absorb-curve);
 }
 
 .ov.is-open > .ov__handle {
   transform: none;
-  transition-duration: var(--motion-emit-duration, 280ms);
-  transition-timing-function: var(--motion-emit-curve, ease-out);
+  transition-duration: var(--motion-emit-duration);
+  transition-timing-function: var(--motion-emit-curve);
 }
 
 /* The library tab sits flush to the window edge.

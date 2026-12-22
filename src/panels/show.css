@@ -1,0 +1,104 @@
+/* What the canvas shows: the `show` menu, and the schema's legend inside it. */
+
+.world-show__filter {
+  --world-show-key-width: 12px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.world-filter {
+  position: relative;
+}
+
+.world-filter__menu {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  z-index: var(--layer-list);
+  display: none;
+  justify-content: center;
+  /* A pad, not a gap: the pointer has to be able to travel from the cell
+     onto the keys without leaving the hover target. 0.55rem is the notice's
+     own step (`.world__notice`), one rung up from the 0.4rem that sat the
+     menu on the cell — a little air, from a value already on this page. */
+  padding-bottom: 0.55rem;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.world-filter.is-open .world-filter__menu {
+  display: flex;
+}
+
+/* Keys parked: the options read as names alone until the symbols earn their
+   place back. Nothing is deleted — the spans stay in the markup and every
+   rule below stays written; this one line hides them, and the pressed dim
+   moves to the name (the key's own 0.28) so on and off still read. */
+.world-show__filter .world-show__key {
+  display: none;
+}
+
+.world-show__filter[aria-pressed="false"] .world-show__name {
+  opacity: var(--fade-off);
+}
+
+.world-show__key {
+  position: relative;
+  display: block;
+  width: var(--world-show-key-width);
+  height: 6px;
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  background: transparent;
+  opacity: 1;
+  transition:
+    opacity var(--motion-hold-duration)
+      var(--motion-hold-curve),
+    transform var(--motion-hold-duration)
+      var(--motion-hold-curve);
+}
+
+.world-show__filter[data-layer="names"] .world-show__key {
+  width: auto;
+  height: auto;
+  border: 0;
+  font-size: var(--type-caption);
+  line-height: 1;
+}
+
+.world-show__filter[data-layer="names"] .world-show__key::before {
+  content: "ab";
+}
+
+.world-show__filter[aria-pressed="false"] .world-show__key {
+  opacity: var(--fade-off);
+  transform: scale(0.86);
+}
+
+/* What the canvas's connections are (CANVAS_CONNECTIONS), under the record
+   canvas's show keys: the restore notice's type and frame, read with the keys. */
+.source-show .world-filter__menu {
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 4px;
+}
+
+.world-show__note {
+  max-width: 34ch;
+  margin: 0;
+  padding: 4px 10px;
+  font-size: var(--type-label);
+  line-height: 1.35;
+  color: var(--ink-muted);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  text-align: center;
+}
+
+/* The schema view's legend, in its show band. */
+.source-legend { display: grid; gap: 6px; margin: 0; text-align: left; }
+.source-legend > div { display: grid; gap: 1px; }
+.source-legend dt { color: var(--ink); }
+.source-legend dd { margin: 0; }

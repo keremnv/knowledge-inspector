@@ -1,12 +1,13 @@
 /**
- * The design as CSS custom properties: the panels' adapter (layer 4). A
- * stylesheet reads these names and states no value of its own.
+ * The design as CSS custom properties: the panels' adapter. A stylesheet reads
+ * these names and states no value of its own (`scripts/check_architecture.py`).
  *
- * `base.css` repeats the light room's values for the moment before this runs;
- * `scripts/check_design.py` fails if the two disagree.
+ * `main.tsx` writes the light room on the document, and a page writes its own
+ * room on its root.
  */
 import { DEFAULT_MOTION_PLANS } from "./motion";
-import { ROOMS, type Room } from "./roles";
+import { FADES, ROOMS, TINTS, type Room } from "./roles";
+import { CONTROL_HEIGHT, LAYERS } from "./sizes";
 import { FONT_MONO_FAMILY, FONT_SANS_FAMILY, TYPE_LEADING, TYPE_SCALE, WEIGHT_SCALE } from "./type";
 
 export type CssVariables = Record<`--${string}`, string>;
@@ -23,19 +24,16 @@ function motionVariables(): CssVariables {
 
 /** `--type-<step>`, `--lead-<step>`, `--weight-<step>` and the two faces. */
 function typeVariables(): CssVariables {
-  const variables: CssVariables = { "--font-sans": FONT_SANS_FAMILY, "--font-mono": FONT_MONO_FAMILY };
-  for (const [step, size] of Object.entries(TYPE_SCALE)) variables[`--type-${step}`] = `${size}rem`;
-  for (const [step, lead] of Object.entries(TYPE_LEADING)) variables[`--lead-${step}`] = String(lead);
-  for (const [step, weight] of Object.entries(WEIGHT_SCALE)) variables[`--weight-${step}`] = String(weight);
-  return variables;
+  return { "--font-sans": FONT_SANS_FAMILY, "--font-mono": FONT_MONO_FAMILY,
+    ...named("type", TYPE_SCALE, (size) => `${size}rem`), ...named("lead", TYPE_LEADING), ...named("weight", WEIGHT_SCALE) };
 }
 
+const named = <T extends string | number>(prefix: string, values: Record<string, T>, say: (value: T) => string = String): CssVariables =>
+  Object.fromEntries(Object.entries(values).map(([name, value]) => [`--${prefix}-${name}`, say(value)]));
+
 /**
- * Everything a page root needs to paint in one room.
- *
- * Written on the element rather than chosen by a class, because the canvas
- * reads the computed values off it: a class it cannot see would leave the
- * field in one room's palette and the panels around it in another's.
+ * Everything a page root needs to paint in one room. The canvas takes the same
+ * room's roles directly, so a page states its room once for both.
  */
 export function designVariables(room: Room): CssVariables {
   const roles = ROOMS[room];
@@ -47,5 +45,10 @@ export function designVariables(room: Room): CssVariables {
     "--ink": roles.ink,
     "--ink-muted": roles.muted,
     "--rule": roles.rule,
+    // Mixed where they are declared, so from this room's ink.
+    ...named("tint", TINTS, (percent) => `color-mix(in srgb, var(--ink) ${percent}%, transparent)`),
+    ...named("fade", FADES),
+    ...named("layer", LAYERS),
+    "--control-height": `${CONTROL_HEIGHT}px`,
   };
 }

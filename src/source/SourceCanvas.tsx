@@ -17,7 +17,6 @@ import { openCanvas, type FieldCanvas } from "../g6";
 import { sourceConnectionName, sourceKeyLabel, type SourceField } from "./sourceField";
 import type { SourcePresentation } from "./sourcePresentation";
 import { movedNames, sourceAttention, sourceCarrierReference, sourceScene, type NamePose } from "./sourceScene";
-import "../canvas/fieldStage.css";
 
 /** A callback that is always the newest one given, for a renderer that is handed it once. */
 function useLatest<T>(value: T): { readonly current: T } {

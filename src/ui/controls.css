@@ -10,7 +10,6 @@
    `[data-show]` forces a state for the controls gallery (/controls) only. */
 
 :root {
-  --control-height: 26px;
   --control-pad: 9px;
   --control-gap: 6px;
 }
@@ -49,9 +48,9 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    color var(--motion-hold-duration, 90ms) linear,
-    border-color var(--motion-hold-duration, 90ms) linear,
-    box-shadow var(--motion-hold-duration, 90ms) linear;
+    color var(--motion-hold-duration) linear,
+    border-color var(--motion-hold-duration) linear,
+    box-shadow var(--motion-hold-duration) linear;
 }
 
 .ui-button--icon {
@@ -72,7 +71,7 @@
 }
 
 :is(.ui-button, .table__bar button, .table__search button:not(.ui-field__clear), .table__foot button):is(:disabled, [aria-disabled="true"]) {
-  opacity: 0.42;
+  opacity: var(--fade-disabled);
   cursor: default;
 }
 
@@ -106,7 +105,7 @@
 
 .ui-menu {
   position: fixed;
-  z-index: 60;
+  z-index: var(--layer-menu);
   box-sizing: border-box;
   max-height: min(18rem, calc(100vh - 16px));
   margin: 0;
@@ -129,7 +128,7 @@
 
 /* Opening over its button, it rises from below rather than falling from above. */
 .ui-menu--above.motion-layer--rise:not(.is-in) {
-  transform: translateY(var(--motion-travel, 8.6px));
+  transform: translateY(var(--motion-travel));
 }
 
 .ui-menu__item {
@@ -142,8 +141,8 @@
   cursor: pointer;
   outline: none;
   transition:
-    color var(--motion-hold-duration, 90ms) linear,
-    background-color var(--motion-hold-duration, 90ms) linear;
+    color var(--motion-hold-duration) linear,
+    background-color var(--motion-hold-duration) linear;
 }
 
 .ui-menu__item--separated {
@@ -153,7 +152,7 @@
 /* A list item: a tint of ink over whatever surface it is on (2026-11-27). */
 .ui-menu__item:is(:hover, :focus, [data-show="hover"]):not([aria-disabled="true"]) {
   color: var(--ink);
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  background: var(--tint-hover);
 }
 
 .ui-menu__item[aria-checked="true"] {
@@ -161,7 +160,7 @@
 }
 
 .ui-menu__item[aria-disabled="true"] {
-  opacity: 0.42;
+  opacity: var(--fade-disabled);
   cursor: default;
 }
 
@@ -200,7 +199,7 @@
   color: var(--ink);
   font: inherit;
   font-size: var(--type-body);
-  transition: border-color var(--motion-hold-duration, 90ms) linear;
+  transition: border-color var(--motion-hold-duration) linear;
 }
 
 .ui-field input::placeholder {
@@ -237,7 +236,7 @@
   color: var(--ink-muted);
   font: inherit;
   cursor: pointer;
-  transition: color var(--motion-hold-duration, 90ms) linear;
+  transition: color var(--motion-hold-duration) linear;
 }
 
 .ui-field__clear:hover {
@@ -264,14 +263,14 @@
   border: 1px solid transparent;
   color: var(--ink);
   font-size: var(--type-label);
-  transition: border-color var(--motion-absorb-duration, 190ms) var(--motion-absorb-curve, ease-in);
+  transition: border-color var(--motion-absorb-duration) var(--motion-absorb-curve);
 }
 
 /* Focus lifts it only when focus is shown (keyboard), not after a press. */
 .ui-chip:is(:hover, :has(:focus-visible), [data-show="hover"], [data-show="focus"]) {
   border-color: var(--rule);
-  transition-duration: var(--motion-emit-duration, 280ms);
-  transition-timing-function: var(--motion-emit-curve, ease-out);
+  transition-duration: var(--motion-emit-duration);
+  transition-timing-function: var(--motion-emit-curve);
 }
 
 .ui-chip__words,
@@ -310,7 +309,7 @@ button.ui-chip__words {
   padding: 0;
   color: var(--ink-muted);
   cursor: pointer;
-  transition: color var(--motion-hold-duration, 90ms) linear;
+  transition: color var(--motion-hold-duration) linear;
 }
 
 .ui-chip__remove:hover,

@@ -5,7 +5,6 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { sqliteApi, type SQLiteRows, type SQLiteSchema } from "../api/sqlite";
-import "./SQLiteTablesPage.css";
 
 const PAGE_SIZE = 50;
 

@@ -1,4 +1,3 @@
-import "./panels/styles";
 import { IconPreview } from "./panels/IconPreview";
 import { SQLiteTablesPage } from "./sqlite/SQLiteTablesPage";
 import { SourceWorkspace } from "./source/SourceWorkspace";

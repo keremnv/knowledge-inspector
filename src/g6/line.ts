@@ -504,7 +504,7 @@ class Filament extends Line {
       y: 0,
       width: 0,
       height: 0,
-      fill: "#000000",
+      fill: "transparent",
       fillOpacity: 0,
       lineWidth: 0,
       pointerEvents: "none" as const,

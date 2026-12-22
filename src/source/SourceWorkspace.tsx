@@ -63,9 +63,6 @@ import { useFocusRequest } from "./useFocusRequest";
 import { useBulkRuns } from "./useBulkRuns";
 import { rereadStoredField } from "./sourceRestore";
 import { childRelation, declaredStructureNote, placeableTable, placedRelation, type Relation } from "./sourceRelations";
-import "../panels/shell.css";
-import "../panels/reader.css";
-import "./SourceWorkspace.css";
 
 const PAGE = 50;
 type RecordSubject = Pick<PlacedRecord, "recordId" | "table" | "key">;

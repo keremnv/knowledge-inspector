@@ -1,39 +1,7 @@
-:root {
-  color-scheme: light;
-  --canvas: #f9f9f9;
-  --ink: #202020;
-  --ink-muted: #8d8d8d;
-  --panel: #f0f0f0;
-  --rule: #d9d9d9;
-
-  /* First-paint face defaults; `design/css.ts` restates these at
-     boot, so switch faces in `design/type.ts`, not here. */
-  --font-sans: Jost, "Helvetica Neue", Helvetica, sans-serif;
-  --font-mono: "DM Mono", ui-monospace, Menlo, Consolas, monospace;
-
-  /* One height for every control a panel puts on a line: fields, chips, buttons, selects. */
-  --control-height: 26px;
-
-  /* Motion DNA: emitted, absorbed, released, continuously flowing, held. */
-  --motion-emit-duration: 280ms;
-  --motion-emit-curve: cubic-bezier(0.333333, 0.666667, 0.666667, 1);
-  --motion-absorb-duration: 190ms;
-  --motion-absorb-curve: cubic-bezier(0.333333, 0, 0.666667, 0.333333);
-  --motion-settle-duration: 320ms;
-  --motion-settle-curve: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --motion-hold-duration: 90ms;
-  --motion-flow-curve: linear;
-  --motion-travel: 8.6px;
-
-  font-family: var(--font-sans);
-  line-height: 1.4;
-  /* Literal fallback for the same reason `.route-loading` below carries one:
-     this paints before the shell mounts and writes `--weight-regular`. */
-  font-weight: var(--weight-regular, 400);
-  color: var(--ink);
-  background: var(--panel);
-}
-
+/* The design's values are custom properties written on the page root by
+   `design/css.ts`. These five are also declared here, so that a colour can ease
+   from one room to another, and so the page is painted before any script runs.
+   `tests/design.spec.ts` holds them equal to the light room. */
 @property --canvas {
   syntax: "<color>";
   inherits: true;
@@ -62,6 +30,16 @@
   syntax: "<color>";
   inherits: true;
   initial-value: #d9d9d9;
+}
+
+/* The page. */
+:root {
+  color-scheme: light;
+  font-family: var(--font-sans);
+  line-height: 1.4;
+  font-weight: var(--weight-regular);
+  color: var(--ink);
+  background: var(--panel);
 }
 
 *,
@@ -108,10 +86,6 @@ button {
   background: transparent;
   color: inherit;
   cursor: pointer;
-}
-
-button:disabled {
-  cursor: default;
 }
 
 /* The same bug, in the control the button reset did not reach.
@@ -163,22 +137,4 @@ html {
 code,
 pre {
   font-family: var(--font-mono);
-}
-
-/* Visible to a screen reader, to nothing else.
-
-   This lived inside an older toolbar stylesheet, so deleting that
-   block deleted the only definition and every `sr-only` label in the product
-   became visible text. A utility used by more than one surface belongs to the
-   base, not to whichever component happened to need it first. */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
 }

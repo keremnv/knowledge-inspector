@@ -32,7 +32,6 @@
    mark available and this is the lightest thing on screen" — and then a
    duplicate two hundred lines down reinstated `background: var(--canvas)`. The
    reasoning lost to a paste. One authoring now (§2.13). */
-
 @property --chrome-inset-left {
   syntax: "<length>";
   inherits: true;
@@ -47,20 +46,20 @@
 
 .product-shell.is-motion-ready {
   transition:
-    --canvas var(--motion-emit-duration, 280ms)
-      var(--motion-emit-curve, ease-out),
-    --panel var(--motion-emit-duration, 280ms)
-      var(--motion-emit-curve, ease-out),
-    --ink var(--motion-emit-duration, 280ms) var(--motion-emit-curve, ease-out),
-    --ink-muted var(--motion-emit-duration, 280ms)
-      var(--motion-emit-curve, ease-out),
-    --rule var(--motion-emit-duration, 280ms) var(--motion-emit-curve, ease-out),
+    --canvas var(--motion-emit-duration)
+      var(--motion-emit-curve),
+    --panel var(--motion-emit-duration)
+      var(--motion-emit-curve),
+    --ink var(--motion-emit-duration) var(--motion-emit-curve),
+    --ink-muted var(--motion-emit-duration)
+      var(--motion-emit-curve),
+    --rule var(--motion-emit-duration) var(--motion-emit-curve),
     --chrome-inset-left
-      var(--chrome-left-duration, var(--motion-absorb-duration, 240ms))
-      var(--chrome-left-curve, var(--motion-absorb-curve, ease-in)),
+      var(--chrome-left-duration, var(--motion-absorb-duration))
+      var(--chrome-left-curve, var(--motion-absorb-curve)),
     --chrome-inset-right
-      var(--chrome-right-duration, var(--motion-absorb-duration, 240ms))
-      var(--chrome-right-curve, var(--motion-absorb-curve, ease-in));
+      var(--chrome-right-duration, var(--motion-absorb-duration))
+      var(--chrome-right-curve, var(--motion-absorb-curve));
 }
 
 /* A drag is hold: the bar tracks the separator this frame, it does not ease
@@ -174,10 +173,9 @@ html.is-panel-resizing .product-shell {
    One rule governs everything else: **the floating header owns the top band in
    the middle, and the docks own the edges.** Nothing has to be ordered against
    anything else, because the two never occupy the same column. */
-
 .product-shell__top {
   position: absolute;
-  z-index: 40;
+  z-index: var(--layer-bar);
   top: 0;
   right: var(--chrome-inset-right);
   left: calc(var(--chrome-inset-left) + var(--shell-inset-left, 0px));
@@ -267,8 +265,8 @@ html.is-panel-resizing .product-shell {
 
 .product-shell__utils > * {
   transition:
-    color var(--motion-emit-duration, 280ms) var(--motion-emit-curve, ease-out),
-    box-shadow var(--motion-emit-duration, 280ms) var(--motion-emit-curve, ease-out);
+    color var(--motion-emit-duration) var(--motion-emit-curve),
+    box-shadow var(--motion-emit-duration) var(--motion-emit-curve);
 }
 
 .product-shell__utils > *:hover {
@@ -319,11 +317,10 @@ html.is-panel-resizing .product-shell {
 
    The band is a *slot*: the shell owns where it is, and the surface owns what is
    in it, filled through a portal so page state stays in the page. */
-
 .product-shell__instrument {
   position: absolute;
   /* Above OverlayPanel (30): the reader used to swallow the bar. */
-  z-index: 40;
+  z-index: var(--layer-bar);
   right: var(--chrome-inset-right);
   bottom: 0;
   left: calc(var(--chrome-inset-left) + var(--shell-inset-left, 0px));
@@ -417,9 +414,9 @@ html.is-panel-resizing .product-shell {
   text-decoration: none;
   cursor: pointer;
   transition:
-    color var(--motion-emit-duration, 280ms) var(--motion-emit-curve, ease-out),
-    box-shadow var(--motion-emit-duration, 280ms) var(--motion-emit-curve, ease-out),
-    opacity var(--motion-absorb-duration, 190ms) var(--motion-absorb-curve, ease-in);
+    color var(--motion-emit-duration) var(--motion-emit-curve),
+    box-shadow var(--motion-emit-duration) var(--motion-emit-curve),
+    opacity var(--motion-absorb-duration) var(--motion-absorb-curve);
 }
 
 .instrument__group > *:hover:not(:disabled):not(.gm__reading) {
@@ -427,7 +424,7 @@ html.is-panel-resizing .product-shell {
 }
 
 .instrument__group > *:disabled {
-  opacity: 0.42;
+  opacity: var(--fade-disabled);
   cursor: default;
 }
 
@@ -523,4 +520,14 @@ html.is-panel-resizing .product-shell {
     padding-inline: 0.95rem;
   }
 }
+
 .instrument > section { min-width: 0; max-width: 100%; }
+
+/* Absorb on the way out, emit on the way back — the same two laws the drawers
+   ride, so the product receding and the field inverting are one movement. */
+.product-shell__top {
+  transition:
+    opacity var(--motion-emit-duration)
+      var(--motion-emit-curve),
+    visibility 0s;
+}

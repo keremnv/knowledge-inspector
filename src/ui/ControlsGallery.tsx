@@ -10,7 +10,6 @@ import { useBrowserTheme } from "../styles/useBrowserTheme";
 import { usePresence } from "../styles/usePresence";
 import { Button, Chip, Field, Menu, MenuButton, type MenuItem } from "./controls";
 import { CopyReview } from "./CopyReview";
-import "./ControlsGallery.css";
 
 type Mode = "light" | "dark";
 

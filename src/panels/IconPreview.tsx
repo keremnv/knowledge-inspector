@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useAppIcon } from "./useAppIcon";
 import { useBrowserTheme } from "../styles/useBrowserTheme";
 import { appIconPattern, appIconUrl } from "./appIcon";
-import "./IconPreview.css";
 
 export function IconPreview() {
   const browserMode = useBrowserTheme();

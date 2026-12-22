@@ -18,10 +18,10 @@
   /* Reached for, then released — the same two laws every other approachable
      thing on the surface rides. */
   transition:
-    inset var(--motion-absorb-duration, 240ms)
-      var(--motion-absorb-curve, ease-in),
-    background var(--motion-absorb-duration, 240ms)
-      var(--motion-absorb-curve, ease-in);
+    inset var(--motion-absorb-duration)
+      var(--motion-absorb-curve),
+    background var(--motion-absorb-duration)
+      var(--motion-absorb-curve);
 }
 
 .panel-divider:hover::after {

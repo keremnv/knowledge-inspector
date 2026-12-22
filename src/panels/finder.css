@@ -18,9 +18,9 @@
      matched nothing else on the surface — see `styles/motion.ts`, which is the
      one place a duration or a curve is allowed to be decided. */
   transition:
-    width var(--motion-emit-duration, 280ms) var(--motion-emit-curve, ease-out),
-    border-color var(--motion-emit-duration, 280ms)
-      var(--motion-emit-curve, ease-out);
+    width var(--motion-emit-duration) var(--motion-emit-curve),
+    border-color var(--motion-emit-duration)
+      var(--motion-emit-curve);
 }
 
 /* Widen only while in use — the toolbar is shared, and an idle search box has
@@ -44,7 +44,7 @@
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  z-index: 20;
+  z-index: var(--layer-list);
   min-width: 28ch;
   max-width: 46ch;
   max-height: 46vh;
@@ -62,8 +62,8 @@
   gap: 1px;
   padding: 5px 8px;
   cursor: pointer;
-  transition: background var(--motion-hold-duration, 90ms)
-    var(--motion-hold-curve, linear);
+  transition: background var(--motion-hold-duration)
+    var(--motion-hold-curve);
 }
 
 .nodefind__row--active {
@@ -123,4 +123,32 @@
     justify-content: center;
     padding: 6px 10px;
   }
+}
+
+/* The finder is a cell, so its own box is redundant: the strip draws the edge. */
+.instrument__group .nodefind {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+
+.instrument__group .nodefind__input {
+  height: 100%;
+  width: 13ch;
+  padding: 0 0.65rem;
+  border: 0;
+  background: transparent;
+  font-size: var(--type-subject);
+}
+
+.instrument__group .nodefind__input:focus {
+  width: 20ch;
+  border: 0;
+}
+
+/* The finder's result list hangs *upward* now: the instrument is at the foot of
+   the window, so a list growing downward would open off-screen. */
+.instrument__group .nodefind__list {
+  top: auto;
+  bottom: calc(100% + 0.4rem);
 }

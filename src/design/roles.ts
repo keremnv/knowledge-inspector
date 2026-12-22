@@ -69,3 +69,13 @@ export const ROOMS: Record<Room, Roles> = {
     onMark: grayDark[1],
   },
 };
+
+/**
+ * Ink laid thinly over whatever is beneath, in percent, so it shows on the
+ * field and on a panel alike. A tint says something about a control; light on
+ * the canvas is a different thing (`light.ts`).
+ */
+export const TINTS = { hover: 7, selected: 12, found: 14, scrollbar: 30 } as const;
+
+/** How strongly something is drawn that is there and not in use: a control that cannot be pressed, a choice that is off. */
+export const FADES = { disabled: 0.42, off: 0.28 } as const;

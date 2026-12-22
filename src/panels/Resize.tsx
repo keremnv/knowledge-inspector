@@ -3,7 +3,6 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from "react";
 import { keep, recall } from "../storage";
-import "./Resize.css";
 
 type ResizableDividerProps = {
   label: string;

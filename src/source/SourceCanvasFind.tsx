@@ -15,7 +15,6 @@ import { usePresence } from "../styles/usePresence";
 import type { SourceShow } from "./SourceFieldControls";
 import { findOnCanvas, type CanvasFindItem } from "./sourceCanvasFind";
 import type { PlacedRecord, PlacedReference } from "./sourceField";
-import "../panels/finder.css";
 
 export function SourceCanvasFind({
   records,

@@ -18,7 +18,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { usePresence } from "../styles/usePresence";
-import "./controls.css";
 
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ");
 
