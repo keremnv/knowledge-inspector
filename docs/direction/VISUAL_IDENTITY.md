@@ -89,7 +89,7 @@ The quiet field, names inside marks, thin lines, light that lifts and never dims
 
 ## 5a. Type, density and panels (agreed to trial)
 
-*Changed 2026-12-22: the smallest size is 9 px, not 11, giving four sizes (9, 11, 13, 16). See [the architecture](DESIGN_ARCHITECTURE.md#6-decided-2026-12-22).*
+*Changed 2026-12-22: the smallest size is 9 px, not 11, giving four sizes (9, 11, 13, 16). Later the same day, on trial: only 9 and 11. See [the architecture](DESIGN_ARCHITECTURE.md#6-decided-2026-12-22).*
 
 **Three sizes instead of five.** Today: about 9, 10, 11, 12 and 15 px. 71 of the 118 places that set a size use the two smallest. With 11 px as the floor, the lowest three become one, so the scale simplifies rather than just growing:
 
