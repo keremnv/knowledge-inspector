@@ -83,7 +83,7 @@ html.is-panel-resizing .product-shell {
   /* The left/right gutter the floating rows keep clear of a drawer handle.
      Both bars are centred on the *canvas remainder*, so this air sits inside
      the dock insets rather than being the insets themselves. */
-  --chrome-air: 0.5rem;
+  --chrome-air: var(--space-4);
   --chrome-gutter: calc(
     var(--ov-float, 10px) + var(--ov-handle, 34px) + var(--chrome-air)
   );
@@ -231,12 +231,12 @@ html.is-panel-resizing .product-shell {
   min-width: 0;
   height: 100%;
   margin: 0;
-  padding: 0 0.7rem;
+  padding: 0 var(--space-5);
   border: 0;
   background: none;
   color: var(--ink-muted);
   font: inherit;
-  font-size: var(--type-body);
+  font-size: var(--type-label);
   font-weight: var(--weight-regular);
   letter-spacing: 0.01em;
   text-decoration: none;
@@ -349,7 +349,7 @@ html.is-panel-resizing .product-shell {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 0.45rem 0.7rem;
+  gap: var(--space-4) var(--space-5);
   max-width: 100%;
   min-width: 0;
   pointer-events: none;
@@ -397,18 +397,18 @@ html.is-panel-resizing .product-shell {
 .instrument__group > * {
   display: grid;
   grid-auto-flow: column;
-  gap: 0.4rem;
+  gap: var(--space-3);
   place-items: center;
   min-width: 0;
   height: 100%;
   margin: 0;
-  padding: 0 0.7rem;
+  padding: 0 var(--space-5);
   border: 0;
   border-radius: 0;
   background: none;
   color: var(--ink-muted);
   font: inherit;
-  font-size: var(--type-body);
+  font-size: var(--type-label);
   letter-spacing: 0.01em;
   white-space: nowrap;
   text-decoration: none;
@@ -457,7 +457,7 @@ html.is-panel-resizing .product-shell {
 
   .product-shell__bar > *,
 .product-shell__utils > * {
-    padding: 0 0.5rem;
+    padding: 0 var(--space-4);
   }
 }
 
@@ -506,7 +506,7 @@ html.is-panel-resizing .product-shell {
      the horizontal half of the target rather than a taller box. */
   .product-shell__bar > *,
 .product-shell__utils > * {
-    padding: 0 0.95rem;
+    padding: 0 var(--space-6);
   }
 
   /* The instrument cells were given height by the rule above and left at
@@ -517,7 +517,7 @@ html.is-panel-resizing .product-shell {
      changes nothing for a cell that is already wider. */
   .instrument__group > * {
     min-width: 44px;
-    padding-inline: 0.95rem;
+    padding-inline: var(--space-6);
   }
 }
 

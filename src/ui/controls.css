@@ -10,8 +10,8 @@
    `[data-show]` forces a state for the controls gallery (/controls) only. */
 
 :root {
-  --control-pad: 9px;
-  --control-gap: 6px;
+  --control-pad: var(--space-4);
+  --control-gap: var(--space-3);
 }
 
 .ui-row {
@@ -98,7 +98,6 @@
 
 .ui-menubutton--empty .ui-menubutton__value {
   font-style: normal;
-  opacity: 0.8;
 }
 
 /* -------------------------------------------------------------------- Menu */
@@ -136,7 +135,7 @@
   align-items: center;
   box-sizing: border-box;
   min-height: var(--control-height);
-  padding: 0 14px 0 6px;
+  padding: 0 var(--space-6) 0 var(--space-3);
   white-space: nowrap;
   cursor: pointer;
   outline: none;
@@ -165,7 +164,7 @@
 }
 
 .ui-menu__note {
-  padding: 6px 14px 6px calc(6px + 1.3em);
+  padding: var(--space-3) var(--space-6) var(--space-3) calc(var(--space-3) + 1.3em);
   color: var(--ink-muted);
   white-space: nowrap;
 }
@@ -192,13 +191,13 @@
   box-sizing: border-box;
   height: var(--control-height);
   margin: 0;
-  padding: 0 7px;
+  padding: 0 var(--space-4);
   border: 1px solid var(--rule);
   border-radius: 0;
   background: var(--canvas);
   color: var(--ink);
   font: inherit;
-  font-size: var(--type-body);
+  font-size: var(--type-label);
   transition: border-color var(--motion-hold-duration) linear;
 }
 
@@ -286,8 +285,8 @@
 
 .ui-chip__words {
   min-width: 0;
-  /* With its border, the words start where a field's text does (1 + 7px). */
-  padding: 0 5px 0 7px;
+  /* With its border, the words start where a field's text does. */
+  padding: 0 var(--space-3) 0 var(--space-4);
   color: inherit;
   text-align: left;
   overflow-wrap: anywhere;

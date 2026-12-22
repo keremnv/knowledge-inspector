@@ -12,8 +12,8 @@
 6.  Colours are the greys of src/design/greys.ts; no other file writes one.
 7.  Stylesheets are imported once, in order, by src/styles/index.css.
 8.  A stylesheet does not repeat a design value beside its name, invent a layer
-    for the page, or add a spacing length to those already in use. (There are
-    too many of those. The list is here to shrink.)
+    for the page, or write a distance: margins, paddings and gaps are
+    `--space-N`, an `em` that follows the word beside it, or a 1px hairline.
 """
 from __future__ import annotations
 
@@ -33,13 +33,7 @@ COLOUR_ALLOWED = {
     "styles/base.css": "the five typed colours painted before any script runs (tests/design.spec.ts)",
     "panels/appIcon.ts": "the browser tab's icon, drawn outside the page",
 }
-SPACING = {
-    "em": {0.06, 0.15, 0.18, 0.2, 0.4, 0.75, 1.3},
-    "px": {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 30, 32, 34, 44, 60, 64, 96},
-    "rem": {0.1, 0.12, 0.15, 0.2, 0.25, 0.3, 0.34, 0.35, 0.4, 0.43, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.72, 0.75,
-            0.8, 0.85, 0.9, 0.95, 1.0, 1.1, 1.25, 1.3, 2.0},
-}
-DESIGN_NAMES = r"--(?:canvas|panel|ink|ink-muted|rule|(?:motion|type|lead|weight|font|tint|fade|layer)-[\w-]+|control-height)"
+DESIGN_NAMES = r"--(?:canvas|panel|ink|ink-muted|rule|(?:space|motion|type|lead|weight|font|tint|fade|layer)-[\w-]+|control-height)"
 
 
 def name(path: Path) -> str:
@@ -115,9 +109,9 @@ def main() -> int:
             if int(match.group(1)) > 6:
                 breach(path, text, match.start(), f"z-index {match.group(1)}: name it in LAYERS (src/design/sizes.ts)")
         for match in re.finditer(r"(?<![\w-])(?:margin|padding|gap|row-gap|column-gap)(?:-[a-z-]+)?\s*:\s*([^;}]+)", text):
-            for number, unit in re.findall(r"(?<![\w.-])-?(\d*\.?\d+)(px|rem|em)\b", match.group(1)):
-                if float(number) not in SPACING[unit]:
-                    breach(path, text, match.start(), f"{number}{unit} is a new spacing length: use one already there")
+            for number, unit in re.findall(r"(?<![\w.-])-?(\d*\.?\d+)(px|rem)\b", match.group(1)):
+                if float(number) and (number, unit) != ("1", "px"):
+                    breach(path, text, match.start(), f"writes the distance {number}{unit}: use a --space step (src/design/sizes.ts)")
 
     for line in found:
         print(line)

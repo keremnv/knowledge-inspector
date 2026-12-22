@@ -6,6 +6,8 @@
  * In canvas pixels: what is drawn at 100% zoom.
  */
 
+import { TYPE_SCALE } from "./type";
+
 export const MARK = {
   /** Across the disc. */
   diameter: 90,
@@ -23,7 +25,7 @@ export const MARK = {
    */
   strength: 0.78,
   name: {
-    size: 11,
+    size: TYPE_SCALE.label,
     /** Regular, not semibold: Jost at 400 is already the sharp geometric face. */
     weight: 400,
     /** The share of the diameter a name may occupy. */
@@ -54,10 +56,11 @@ export const LINE = {
 /** The name of a line, sitting on it. */
 export const LINE_NAME = {
   /**
-   * Below a mark's name, not beside it. Relation names are long, and a plate
-   * wide enough to hold one at 10px starts competing with the marks.
+   * Below a mark's name, not beside it: relation names are long, and a large
+   * one competes with the marks. It was 7, which was smaller than anything in a
+   * panel and hard to read at 100% zoom; 9 is the smallest text KI has.
    */
-  size: 7,
+  size: TYPE_SCALE.count,
   /** Not heavier than a mark's name: the marks are the matter. */
   weight: 400,
   /**
@@ -65,7 +68,7 @@ export const LINE_NAME = {
    * read under it. Stated outright rather than grown from the word, so nothing
    * pads it a second time.
    */
-  height: 10,
+  height: 13,
   /** Air beside the word, per side. */
   padding: 4,
   /**
@@ -93,6 +96,22 @@ export const SELECTION = {
   line: 1.5,
   speed: 8,
 } as const;
+
+/**
+ * The distances between things in a panel, `--space-1` to `--space-8`, in CSS
+ * pixels at the browser's default text size (written as rem, so they grow with
+ * the text). Every margin, padding and gap is one of these, an `em` that follows
+ * the word it sits beside, or a 1px hairline.
+ *
+ * There were about sixty lengths in use, many a fraction of a pixel apart. The
+ * steps widen as they grow, because the eye reads distances by ratio: 2 and 4
+ * are different, 14 and 16 are not.
+ *
+ *   1 2 3   inside a line: a word and its count, a control's own parts
+ *   4 5     between lines and controls; the edge of a panel's rows
+ *   6 7 8   between blocks; a panel's own margins
+ */
+export const SPACES = [2, 4, 6, 8, 12, 16, 24, 32] as const;
 
 /** Every control a panel puts on a line has one height: fields, chips, buttons, menus. In CSS pixels. */
 export const CONTROL_HEIGHT = 26;

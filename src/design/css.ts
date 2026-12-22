@@ -7,7 +7,7 @@
  */
 import { DEFAULT_MOTION_PLANS } from "./motion";
 import { FADES, ROOMS, TINTS, type Room } from "./roles";
-import { CONTROL_HEIGHT, LAYERS } from "./sizes";
+import { CONTROL_HEIGHT, LAYERS, SPACES } from "./sizes";
 import { FONT_MONO_FAMILY, FONT_SANS_FAMILY, TYPE_LEADING, TYPE_SCALE, WEIGHT_SCALE } from "./type";
 
 export type CssVariables = Record<`--${string}`, string>;
@@ -25,8 +25,10 @@ function motionVariables(): CssVariables {
 /** `--type-<step>`, `--lead-<step>`, `--weight-<step>` and the two faces. */
 function typeVariables(): CssVariables {
   return { "--font-sans": FONT_SANS_FAMILY, "--font-mono": FONT_MONO_FAMILY,
-    ...named("type", TYPE_SCALE, (size) => `${size}rem`), ...named("lead", TYPE_LEADING), ...named("weight", WEIGHT_SCALE) };
+    ...named("type", TYPE_SCALE, rem), ...named("lead", TYPE_LEADING), ...named("weight", WEIGHT_SCALE) };
 }
+
+const rem = (px: number) => `${px / 16}rem`;
 
 const named = <T extends string | number>(prefix: string, values: Record<string, T>, say: (value: T) => string = String): CssVariables =>
   Object.fromEntries(Object.entries(values).map(([name, value]) => [`--${prefix}-${name}`, say(value)]));
@@ -49,6 +51,7 @@ export function designVariables(room: Room): CssVariables {
     ...named("tint", TINTS, (percent) => `color-mix(in srgb, var(--ink) ${percent}%, transparent)`),
     ...named("fade", FADES),
     ...named("layer", LAYERS),
+    ...Object.fromEntries(SPACES.map((px, index) => [`--space-${index + 1}`, rem(px)])),
     "--control-height": `${CONTROL_HEIGHT}px`,
   };
 }

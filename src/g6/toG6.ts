@@ -134,7 +134,7 @@ function nameEdge(line: SceneLineName): CanvasDatum {
       labelBackgroundLineWidth: 0,
       labelBackgroundRadius: 0,
       // Stated, not grown from the glyph box: G6 otherwise paints an 8px rule
-      // around a 7px word, and the selection ring traces a 10px one.
+      // around a small word, and the selection ring traces the ground.
       labelBackgroundWidth: line.width,
       labelBackgroundHeight: LINE_NAME.height,
       labelPadding: [0, LINE_NAME.padding],

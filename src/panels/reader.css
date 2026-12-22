@@ -13,15 +13,15 @@
 .world-reader__header {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: var(--space-4);
   min-width: 0;
-  padding: 1rem var(--reader-inset) 0.9rem;
+  padding: var(--space-6) var(--reader-inset) var(--space-6);
 }
 
 /* Tighter under the name when facts follow it: they are one block, and a full
    header pad between them opened a gap that read as a missing section. */
 .world-reader__header:not(:last-child) {
-  padding-bottom: 0.5rem;
+  padding-bottom: var(--space-4);
 }
 
 /* The name and its type share one visual centre. The chip is a compact box and
@@ -34,7 +34,7 @@
 .world-reader__title {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: var(--space-4);
   min-width: 0;
   flex: 0 1 auto;
   overflow: hidden;
@@ -68,7 +68,7 @@
 .world-reader__heading {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: var(--space-5);
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -76,7 +76,7 @@
 .world-reader__heading h2 {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: var(--reader-size);
+  font-size: var(--type-title);
   font-weight: var(--weight-strong);
   letter-spacing: -0.02em;
   line-height: 1.25;
@@ -104,7 +104,7 @@
   min-width: 5ch;
   margin: 0;
   color: var(--ink-muted);
-  font-size: var(--type-body);
+  font-size: var(--type-label);
   line-height: 1.35;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -149,17 +149,17 @@
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
-  padding: 0.95rem var(--reader-inset) 1.25rem;
+  padding: var(--space-6) var(--reader-inset) var(--space-7);
   overflow-y: auto;
   overscroll-behavior: contain;
-  font-size: var(--type-subject);
+  font-size: var(--type-reading);
   line-height: 1.52;
   scrollbar-width: thin;
   scrollbar-color: var(--tint-scrollbar) transparent;
 }
 
 .world-reader__section {
-  margin-top: 1.3rem;
+  margin-top: var(--space-7);
 }
 
 /* The first thing under the rule starts at the rule. The margin exists to
@@ -168,11 +168,11 @@
   margin-top: 0;
 }
 
-.world-reader__section h3,
-.world-reader__content > h3 {
-  margin: 0 0 0.45rem;
+.world-reader__content h3,
+.world-reader__section > h4 {
+  margin: 0 0 var(--space-4);
   color: var(--ink);
-  font-size: var(--type-body);
+  font-size: var(--type-label);
   font-weight: var(--weight-emphasis);
   letter-spacing: 0;
   text-transform: none;
@@ -193,7 +193,7 @@
 
 /* One left edge down the whole panel.
 
-   `--reader-inset` is 1.15rem and `.gm__list button` was padded 0.9rem, so the
+   `.gm__list button` once had a padding of its own beside `--reader-inset`, so the
    expansion rows started 4px inside every other line in the reader — the roles
    above them, the section headings, the meta. The rows still bleed to the
    panel's edges (that is what `--list` negates the inset for, so the hover and
@@ -206,8 +206,8 @@
 .world-reader__section--list .gm__list button {
   flex-direction: row;
   align-items: baseline;
-  gap: 0.8rem;
-  padding: 0.43rem var(--reader-inset);
+  gap: var(--space-5);
+  padding: var(--space-4) var(--reader-inset);
 }
 
 .world-reader__section--list .gm__list-name {
@@ -236,7 +236,7 @@
   justify-content: center;
   width: auto;
   min-height: 2.65rem;
-  padding: 0 0.8rem;
+  padding: 0 var(--space-5);
   color: var(--ink-muted);
   text-align: center;
 }
@@ -258,10 +258,10 @@
 
 /* Zero is information about this reading, not a control. */
 .world-reader__absent {
-  margin: 0.55rem 0 0;
+  margin: var(--space-4) 0 0;
   /* Inside a list section, whose rows run to the panel edge. */
   padding: 0 var(--reader-inset);
-  font-size: var(--type-body);
+  font-size: var(--type-reading);
 }
 
 .world-reader__actions:empty { display: none; }
@@ -274,21 +274,12 @@
    The dock owns the edge, the width and the rule. Neighbours first, then
    the name and the body. `--canvas`, not `--panel`.
 
-   Type comes from `design/type.ts` — see `--reader-size` below. The node's
-   name is that size at 600, and markdown headings do not outrank it: weight
-   only. */
+   What the panel is about is the one large word in it (`--type-title`). */
 .node-reader {
-  /* On the scale. The argument that used to sit above this — that the reader
-     runs its own register, "Ask's claim, not GitHub's article scale" — was
-     written before there was a scale to be off. `subject` is what this is:
-     what the panel is about, and the prose that answers it. */
-  --reader-size: var(--type-subject);
-  --reader-leading: 1.62;
   /* One inset, one block. Numerals live in that column — they do not
      hang left of Origin, the title, or the body. */
-  --reader-inset: 1.15rem;
-  --reader-block: 0.85rem;
-  --reader-menu-size: 0.72rem;
+  --reader-inset: var(--space-6);
+  --reader-block: var(--space-6);
   --reader-menu-row: 2rem;
   --reader-menu-pad: var(--reader-block);
   display: flex;
@@ -307,8 +298,8 @@
   flex: 0 0 auto;
   align-items: center;
   box-sizing: border-box;
-  height: calc(1.25 * var(--reader-size));
-  padding: 0 0.34rem;
+  height: calc(1.25 * var(--type-title));
+  padding: 0 var(--space-3);
   border: 1px solid var(--rule);
   color: var(--ink-muted);
   font-family: var(--font-sans);
@@ -322,7 +313,7 @@
 .node-reader__link {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-3);
   width: 100%;
   min-height: var(--reader-menu-row);
   box-sizing: border-box;
@@ -332,7 +323,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: var(--reader-menu-size);
+  font-size: var(--type-label);
   line-height: 1.3;
   text-align: left;
   cursor: pointer;
@@ -361,7 +352,7 @@
 .gm__list {
   list-style: none;
   margin: 0;
-  padding: 0 0 0.45rem;
+  padding: 0 0 var(--space-4);
   display: flex;
   flex-direction: column;
 }
@@ -369,9 +360,9 @@
 .gm__list button {
   display: flex;
   flex-direction: column;
-  gap: 0.12rem;
+  gap: var(--space-1);
   width: 100%;
-  padding: 0.5rem 0.9rem;
+  padding: var(--space-4) var(--space-6);
   border: 0;
   background: none;
   box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--rule) 70%, transparent);
@@ -399,21 +390,21 @@
 }
 
 .gm__list-name {
-  font-size: var(--type-subject);
+  font-size: var(--type-reading);
   overflow-wrap: anywhere;
 }
 
 .gm__list-name em {
   font-style: normal;
-  font-size: var(--type-label);
+  font-size: var(--type-count);
   letter-spacing: 0.08em;
   color: var(--ink-muted);
-  margin-left: 0.4rem;
+  margin-left: var(--space-3);
 }
 
 .gm__list-meta {
   font-family: var(--font-sans);
-  font-size: var(--type-label);
+  font-size: var(--type-count);
   color: var(--ink-muted);
 }
 

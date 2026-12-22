@@ -47,9 +47,9 @@
      and fills go, and what stays is the lettering. */
   --chrome-box: 0;
   /* How present the *type* is at rest. Not 1 — chrome should not compete with
-     a node — but well above the contrast floor, because a control you cannot
-     read is a control you have to already know about. */
-  --chrome-ink: 0.72;
+     a node, and no lower than this: muted words keep 4.5:1 down to 0.9, and a
+     control you cannot read is a control you have to already know about. */
+  --chrome-ink: 0.9;
   /* How far from a cluster the pointer counts as approaching it. */
   --chrome-reach: 26px;
 }

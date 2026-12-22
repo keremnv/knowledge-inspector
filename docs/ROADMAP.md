@@ -117,8 +117,8 @@ list of what comes next.
      runs passed, with and without the opaque discs and on two pinned cores.
    - Seen 2026-12-22 while comparing builds, on `main` as well, not fixed: after a quick drag the dropped mark
      sometimes keeps its hover light once the pointer has left (about half the runs); which of two overlapping schema
-     names is in front differs from one launch to the next, because the tie is broken by an id that changes; and the
-     schema's legend under `show` squeezes into a column a few words wide.
+     names is in front differs from one launch to the next, because the tie is broken by an id that changes.
+     (A third, the schema's legend squeezed into a narrow column, is fixed.)
 13. **Canvas presentation and layouts** (second priority after the ontology layer, decision of 2026-12-01): research
    and design for how information is arranged and located on the canvas (layouts, grouping, overlap handling, and
    revisiting `separate` and `reveal`, which are removed from the Source UI until then).

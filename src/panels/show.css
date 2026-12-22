@@ -5,7 +5,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: var(--space-3);
 }
 
 .world-filter {
@@ -20,10 +20,8 @@
   display: none;
   justify-content: center;
   /* A pad, not a gap: the pointer has to be able to travel from the cell
-     onto the keys without leaving the hover target. 0.55rem is the notice's
-     own step (`.world__notice`), one rung up from the 0.4rem that sat the
-     menu on the cell — a little air, from a value already on this page. */
-  padding-bottom: 0.55rem;
+     onto the keys without leaving the hover target. */
+  padding-bottom: var(--space-4);
   transform: translateX(-50%);
   pointer-events: auto;
 }
@@ -64,7 +62,7 @@
   width: auto;
   height: auto;
   border: 0;
-  font-size: var(--type-caption);
+  font-size: var(--type-count);
   line-height: 1;
 }
 
@@ -80,15 +78,18 @@
 /* What the canvas's connections are (CANVAS_CONNECTIONS), under the record
    canvas's show keys: the restore notice's type and frame, read with the keys. */
 .source-show .world-filter__menu {
+  /* Its own width: placed from the middle of a small cell, it would otherwise
+     be squeezed into what is left of the cell. */
+  width: max-content;
   flex-direction: column-reverse;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
 }
 
 .world-show__note {
   max-width: 34ch;
   margin: 0;
-  padding: 4px 10px;
+  padding: var(--space-2) var(--space-5);
   font-size: var(--type-label);
   line-height: 1.35;
   color: var(--ink-muted);
@@ -98,7 +99,7 @@
 }
 
 /* The schema view's legend, in its show band. */
-.source-legend { display: grid; gap: 6px; margin: 0; text-align: left; }
+.source-legend { display: grid; gap: var(--space-3); margin: 0; text-align: left; }
 .source-legend > div { display: grid; gap: 1px; }
 .source-legend dt { color: var(--ink); }
 .source-legend dd { margin: 0; }

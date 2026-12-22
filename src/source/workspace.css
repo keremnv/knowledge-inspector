@@ -14,14 +14,14 @@
 /* The two canvases: the one not in view is parked, never unmounted. */
 .source-layer { position: absolute; inset: 0; }
 .source-layer.is-parked { visibility: hidden; pointer-events: none; }
-.source-schema-problem { position: absolute; left: 50%; top: calc(var(--top-chrome, 48px) + 40px); transform: translateX(-50%); z-index: var(--layer-note); padding: 8px 12px; background: var(--panel); border: 1px solid var(--rule); }
+.source-schema-problem { position: absolute; left: 50%; top: calc(var(--top-chrome, 48px) + 40px); transform: translateX(-50%); z-index: var(--layer-note); padding: var(--space-4) var(--space-5); background: var(--panel); border: 1px solid var(--rule); }
 .source-canvas:focus-visible { outline: 1px solid var(--ink); outline-offset: -3px; }
 /* The first invitation uses the shared presence law, only until a table is chosen. */
-.source-quiet { position: absolute; z-index: var(--layer-quiet); top: 0; bottom: 0; display: grid; place-items: center; padding: 2rem; text-align: center; color: var(--ink-muted); }
-.source-quiet h1 { margin: 0; font-size: var(--type-subject); font-weight: var(--weight-regular); }
-.source-quiet__hidden { display: grid; justify-items: center; gap: .5rem; pointer-events: auto; }
+.source-quiet { position: absolute; z-index: var(--layer-quiet); top: 0; bottom: 0; display: grid; place-items: center; padding: var(--space-8); text-align: center; color: var(--ink-muted); }
+.source-quiet h1 { margin: 0; font-size: var(--type-reading); font-weight: var(--weight-regular); }
+.source-quiet__hidden { display: grid; justify-items: center; gap: var(--space-4); pointer-events: auto; }
 .source-quiet__hidden p { margin: 0; }
-.source-start, .source-fatal { padding: 2rem; color: var(--ink); background: var(--canvas); }
+.source-start, .source-fatal { padding: var(--space-8); color: var(--ink); background: var(--canvas); }
 .source-fatal { position: absolute; inset: 4rem 2rem auto; z-index: var(--layer-stopped); border: 1px solid var(--rule); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -29,4 +29,4 @@
   .source-workspace.is-motion-ready { transition-duration: 1ms; }
 }
 
-.source-restore { position: absolute; left: 50%; top: calc(var(--top-chrome, 48px) + 8px); transform: translateX(-50%); margin: 0; padding: 4px 10px; font-size: var(--type-label); color: var(--ink-muted); background: var(--panel); border: 1px solid var(--rule); pointer-events: none; z-index: var(--layer-note); }
+.source-restore { position: absolute; left: 50%; top: calc(var(--top-chrome, 48px) + 8px); transform: translateX(-50%); margin: 0; padding: var(--space-2) var(--space-5); font-size: var(--type-label); color: var(--ink-muted); background: var(--panel); border: 1px solid var(--rule); pointer-events: none; z-index: var(--layer-note); }

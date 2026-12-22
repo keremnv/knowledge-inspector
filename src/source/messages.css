@@ -1,20 +1,20 @@
 /* How the Source workspace says something went wrong, or why something is not offered. Used in every panel, so after their own rules. */
 
-.source-problem { white-space: pre-wrap; border-left: 2px solid var(--ink); padding-left: .7rem; }
-.source-retry { margin: .1rem 0 .6rem .7rem; }
+.source-problem { white-space: pre-wrap; border-left: 2px solid var(--ink); padding-left: var(--space-5); }
+.source-retry { margin: var(--space-1) 0 var(--space-4) var(--space-5); }
 .source-note, .source-limitation { font-size: var(--type-label); color: var(--ink-muted); }
 /* What came back from the last visit (O8.8), until the canvas next changes. */
-.source-outcome { margin: 4px 0 6px; }
-.source-outcome p { margin: 2px 0; }
+.source-outcome { margin: var(--space-2) 0 var(--space-3); }
+.source-outcome p { margin: var(--space-1) 0; }
 /* A restore that could not read: its choices must be pressable, unlike the restore's notes. */
 .source-restore--problem { pointer-events: auto; max-width: min(36rem, calc(100% - 2rem)); }
-.source-restore--problem p { margin: 0 0 .35rem; }
+.source-restore--problem p { margin: 0 0 var(--space-3); }
 /* Prose cleanup (DECISIONS 2026-11-28): a cause is its label; its one sentence is under the label's own disclosure. */
-.source-cause { margin: .35rem 0; font-size: var(--type-label); }
+.source-cause { margin: var(--space-3) 0; font-size: var(--type-label); }
 .source-cause > summary { color: var(--ink-muted); }
 .source-cause[open] > summary { color: var(--ink); }
-.source-cause > p { margin: .25rem 0 0; }
+.source-cause > p { margin: var(--space-2) 0 0; }
 .source-problem > p { margin: 0; }
 .source-problem__code { color: var(--ink-muted); }
-.source-problem__details { margin-top: .25rem; }
-.source-problem__details > p { margin: .2rem 0; }
+.source-problem__details { margin-top: var(--space-2); }
+.source-problem__details > p { margin: var(--space-2) 0; }

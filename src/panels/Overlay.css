@@ -86,9 +86,9 @@
   display: flex;
   width: var(--ov-width);
   flex-direction: column;
-  gap: 0.7rem;
+  gap: var(--space-5);
   min-width: 0;
-  padding: 0.72rem 0.8rem;
+  padding: var(--space-5) var(--space-5);
   border: 1px solid var(--rule);
   background: var(--panel);
   overflow-y: auto;
@@ -196,7 +196,7 @@ html.is-panel-resizing .ov__resize::after {
   min-width: var(--ov-handle);
   align-items: center;
   justify-content: center;
-  padding: 0.85rem 0;
+  padding: var(--space-6) 0;
   /* All four sides. The shared edge is removed below, and only while the panel
      it would be shared with is actually on screen.
 
@@ -216,7 +216,7 @@ html.is-panel-resizing .ov__resize::after {
   );
   color: var(--ink-muted);
   font: inherit;
-  font-size: var(--type-body);
+  font-size: var(--type-label);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -314,7 +314,7 @@ html.is-panel-resizing .ov__resize::after {
 .ov__handle-text {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: var(--space-4);
   /* The tab is as long as its text, up to a limit. "Graphs" is six characters;
      a node title is however long the author made it, and an unbounded tab would
      run the full height of the window and stop reading as a tab at all. */
@@ -345,7 +345,7 @@ html.is-panel-resizing .ov__resize::after {
   border: 1px solid currentcolor;
   color: var(--ink);
   font-style: normal;
-  font-size: var(--type-label);
+  font-size: var(--type-count);
   letter-spacing: 0;
   /* The tab is rotated; its badge is not. A rotated digit is unreadable and a
      rotated dot is a smear. */

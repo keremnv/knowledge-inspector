@@ -608,3 +608,16 @@ Roadmap item 10, finished. How it fits together now is in [ARCHITECTURE.md](ARCH
 Nothing was meant to look or behave differently. Two things do, barely: in canvas find, an answer's highlight no longer fades, because a rule already said it should not and was being overridden; and pages outside the workspace, which still used old animation times, use the current ones. Changing sizes, contrast and spacing, and drawing the new marks, come after this and separately.
 
 **Status.** Applied.
+
+## 2026-12-22 · Four text sizes, readable muted text, one spacing scale
+
+The first step that changes how the application looks, after "Boundaries in the code". The sizes and the contrast were decided by the owner; how they fall on each piece of text is below, to be judged by looking.
+
+- **Four sizes, in place of five:** 9 px for a count beside a name and for a name on a line; 11 for controls, table cells, captions and a mark's name; 13 for what is read (values in the Reader, prose); 16 for what a panel is about. Nothing is smaller than 9. Names on lines were 7.
+- **Muted text moves two steps darker** (step 11 of its scale; lighter in dark rooms). It was about 3:1 against its background and is now at least 4.5:1, measured as painted. The bars over the canvas rest at 90% rather than 72%, since more fading would undo it.
+- **Eight distances** (2, 4, 6, 8, 12, 16, 24, 32 px) replace about sixty lengths. A stylesheet can no longer write one of its own.
+- **Controls and table rows stay 26 px high.** The Reader's rows grew about 4 px with their text, so a long record scrolls a little sooner.
+- **Fixed with it:** the schema's legend under `show` was squeezed into a column a few words wide; the canvas's `find` prompt was close to invisible in the dark; Reader section headings came in two sizes.
+- **Not changed:** the size of marks, the space between them, and where names stand.
+
+**Status.** Applied on branch `design/values`, awaiting the owner's look.

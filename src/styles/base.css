@@ -23,7 +23,7 @@
 @property --ink-muted {
   syntax: "<color>";
   inherits: true;
-  initial-value: #8d8d8d;
+  initial-value: #646464;
 }
 
 @property --rule {

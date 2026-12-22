@@ -46,7 +46,7 @@ Four layers. Each reads only the ones before it.
 
 | Layer | Where | Example |
 | --- | --- | --- |
-| **Values** | `greys.ts`, `sizes.ts`, `type.ts`, `motion.ts` | grey 12; a mark is 90 across; arriving takes 210 ms |
+| **Values** | `greys.ts`, `sizes.ts`, `type.ts`, `motion.ts` | grey 12; a mark is 90 across; text is 9, 11, 13 or 16; arriving takes 210 ms |
 | **Roles** | `roles.ts` | ink, muted, rule, mark, in each of three rooms: light, dark, and the black one for definitions |
 | **Language** | `language.ts` | a row is a solid disc; an unverified reference is dashed |
 | **Adapters** | `css.ts`; `src/g6/toG6.ts` and `src/g6/motion.ts` | `--ink`, `--motion-emit-duration`; G6's node and edge styles |
@@ -104,16 +104,15 @@ Inside `src/g6`: `toG6.ts` is the translation, and the only place that writes G6
 
 | Check | What it holds |
 | --- | --- |
-| `scripts/check_architecture.py` | The boundaries above; colours only in `greys.ts`; no stale copy of a design value in a stylesheet; no new spacing length |
+| `scripts/check_architecture.py` | The boundaries above; colours only in `greys.ts`; no stale copy of a design value in a stylesheet; distances only from the spacing scale |
 | `scripts/check_field_laws.py` | Sizes, weights and durations in stylesheets come from their scales |
-| `tests/design.spec.ts` | Every name a stylesheet reads exists; every room uses the greys |
+| `tests/design.spec.ts` | Every name a stylesheet reads exists; every room uses the greys; words keep 4.5:1 as painted; no text is under 9 px |
 | `tests/source-workspace-state.spec.ts` | What each action does to the state, without a browser |
 | The browser tests | Everything a person can see. CI runs all of them |
 
 ## Known debts
 
-- **Spacing has no scale.** About sixty lengths are in use. The check refuses new ones; reducing them changes how things look, so it is its own step.
-- **Muted text is about 3:1 against its background,** below the 4.5:1 that WCAG AA asks for. Decided to darken it, not done.
+- **A choice that is off in the `show` menu is drawn at 28%,** below the contrast the rest of the text keeps. It is the only sign that it is off; the new marks should give it a better one.
 - **Class names from an earlier interface** (`world-reader`, `node-reader`, `gm__list`) remain. The sheets are sorted; the names are not.
 - **Motion has parts nothing uses yet,** kept for the work on transitions.
 - **`SourceWorkspace.tsx` is still about 890 lines,** mostly what the panels show. Its Reader and table halves could become components.

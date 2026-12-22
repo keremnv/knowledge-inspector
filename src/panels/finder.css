@@ -7,15 +7,15 @@
 
 .nodefind__input {
   width: 15ch;
-  padding: 3px 8px;
+  padding: var(--space-2) var(--space-4);
   border: 1px solid var(--rule);
   background: var(--canvas);
   color: var(--ink);
   font: inherit;
-  font-size: var(--type-subject);
+  font-size: var(--type-label);
   /* Emit: the field opens under the caret with the released impulse, spent
      exactly at its authored width. `120ms ease` was a hand-picked number that
-     matched nothing else on the surface — see `styles/motion.ts`, which is the
+     matched nothing else on the surface — see `design/motion.ts`, which is the
      one place a duration or a curve is allowed to be decided. */
   transition:
     width var(--motion-emit-duration) var(--motion-emit-curve),
@@ -31,8 +31,13 @@
   outline: none;
 }
 
+.nodefind__input::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
 .nodefind__input:disabled {
-  opacity: 0.5;
+  opacity: var(--fade-disabled);
 }
 
 .nodefind__input:focus-visible {
@@ -49,7 +54,7 @@
   max-width: 46ch;
   max-height: 46vh;
   margin: 0;
-  padding: 4px;
+  padding: var(--space-2);
   overflow-y: auto;
   border: 1px solid var(--rule);
   background: var(--panel);
@@ -60,7 +65,7 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: 5px 8px;
+  padding: var(--space-3) var(--space-4);
   cursor: pointer;
   transition: background var(--motion-hold-duration)
     var(--motion-hold-curve);
@@ -73,13 +78,13 @@
 .nodefind__row--empty {
   color: var(--ink-muted);
   cursor: default;
-  font-size: var(--type-subject);
+  font-size: var(--type-reading);
 }
 
 .nodefind__label {
   overflow: hidden;
   color: var(--ink);
-  font-size: var(--type-subject);
+  font-size: var(--type-reading);
   line-height: 1.3;
   /* The anchor below already cuts; the label cut with nothing would print
      past the list's edge on a long unbroken name. */
@@ -90,7 +95,7 @@
 .nodefind__anchor {
   overflow: hidden;
   color: var(--ink-muted);
-  font-size: var(--type-body);
+  font-size: var(--type-label);
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -121,7 +126,7 @@
   .nodefind__row {
     min-height: 48px;
     justify-content: center;
-    padding: 6px 10px;
+    padding: var(--space-3) var(--space-5);
   }
 }
 
@@ -135,10 +140,10 @@
 .instrument__group .nodefind__input {
   height: 100%;
   width: 13ch;
-  padding: 0 0.65rem;
+  padding: 0 var(--space-5);
   border: 0;
   background: transparent;
-  font-size: var(--type-subject);
+  font-size: var(--type-label);
 }
 
 .instrument__group .nodefind__input:focus {

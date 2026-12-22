@@ -1,65 +1,34 @@
 /**
  * Type: sizes, leading, weights and faces.
  *
- * The scale is the third thing that is code rather than a habit.
+ * Four sizes, each for one job (DECISIONS.md, 2026-12-22). A stylesheet writes
+ * `var(--type-label)` and never a number; `scripts/check_field_laws.py` holds
+ * it to that.
  *
- * Motion has a spine and light has a field, so neither can drift: a stylesheet
- * cannot write a duration, and it cannot write an opacity ramp. Type had
- * neither. Five live stylesheets carried **seventeen** distinct font sizes
- * between 0.54rem and 1.10rem — 0.60 and 0.62 next to each other, 0.66 and
- * 0.68 next to each other, differences of a third of a pixel that no reader
- * can see and no author chose. That is not a scale, it is a record of every
- * time somebody typed a number.
+ *   count     9 px   a number beside a name; a name on a line, on the canvas
+ *   label    11 px   controls, table cells, captions, a mark's name
+ *   reading  13 px   what a person came to read: values in the Reader, prose
+ *   title    16 px   what a panel is about
  *
- * Four steps of roughly 1.1, and then a break:
+ * There were five, of about 9, 10, 11, 12 and 15 px, and most text sat at the
+ * two smallest. Neighbours a pixel apart were not told apart by anybody, so
+ * they said nothing. Difference inside a size comes from ink, full or muted,
+ * and from one heavier weight.
  *
- * ```text
- * caption  0.56rem   the smallest legend — a key, an axis, a count
- * label    0.62rem   the workhorse: control labels, metadata, chips
- * body     0.68rem   running prose and row subjects
- * subject  0.76rem   what a card or a panel is about
- * display  0.96rem   a page's own name
- * ```
- *
- * The ratio between the first four is 1.107, 1.097, 1.118 — near enough to
- * one step of a ladder that a reader reads them as one system. `display`
- * breaks it on purpose at 1.26: a page heading is a different register, not
- * the next rung, and pretending otherwise produced the 1.10rem that started
- * this.
- *
- * **The scale is the only place a size exists.** A stylesheet writes
- * `var(--type-label)`, never `0.62rem` — same rule as the motion spine, for
- * the same reason. `scripts/check_field_laws.py` enforces both, in CI.
+ * Nothing is smaller than 9. At that size contrast matters more, which is why
+ * muted words are no longer as faint as they were (`roles.ts`).
  */
 
-export type TypeStep = "caption" | "label" | "body" | "subject" | "display";
+export type TypeStep = "count" | "label" | "reading" | "title";
 
-/** rem, because the product respects the reader's root size. */
-export const TYPE_SCALE: Record<TypeStep, number> = {
-  caption: 0.56,
-  label: 0.62,
-  body: 0.68,
-  subject: 0.76,
-  display: 0.96,
-};
+/** In CSS pixels at the browser's default text size. Written as rem, so a reader's own size is respected. */
+export const TYPE_SCALE: Record<TypeStep, number> = { count: 9, label: 11, reading: 13, title: 16 };
+
+/** Multiples of the size: small type needs more air for its size than large type does. */
+export const TYPE_LEADING: Record<TypeStep, number> = { count: 1.45, label: 1.45, reading: 1.5, title: 1.25 };
 
 /**
- * Leading, per step rather than one global multiple.
- *
- * Small type needs proportionally more air than large type — the same 1.5
- * that makes `caption` readable makes `display` look loose. These are the
- * multipliers, not lengths, so a step that changes size keeps its rhythm.
- */
-export const TYPE_LEADING: Record<TypeStep, number> = {
-  caption: 1.45,
-  label: 1.45,
-  body: 1.5,
-  subject: 1.3,
-  display: 1.2,
-};
-
-/**
- * The weight scale — three named steps, for the same reason size has five.
+ * The weight scale: three named steps, for the same reason size has four.
  *
  * `font-weight` had no scale at all: the inspector stylesheets
  * alone carried 400, 500 and 600 with no name for any of them, chosen per

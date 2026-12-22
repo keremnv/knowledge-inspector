@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  font-size: var(--type-body);
+  font-size: var(--type-label);
 }
 
 /* One row, always.
@@ -20,9 +20,9 @@
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-5);
   min-width: 0;
-  padding: 7px 12px;
+  padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -37,7 +37,7 @@
   display: flex;
   flex: 1 1 0;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--space-5);
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -56,6 +56,7 @@
 .table__bar h2 { margin: 0; font: inherit; }
 
 .table__bar b, .table__bar h2 {
+  font-size: var(--type-title);
   font-weight: var(--weight-emphasis);
 }
 
@@ -97,7 +98,7 @@
 .table__subjects,
 .table__actions {
   display: flex;
-  gap: var(--control-gap, 6px);
+  gap: var(--control-gap, var(--space-3));
 }
 
 .table__scroll {
@@ -116,9 +117,9 @@
 .table__foot {
   display: flex;
   justify-content: flex-start;
-  gap: var(--control-gap, 6px);
-  /* Every row of controls in a panel: 7px above and below, 12px at the sides. */
-  padding: 7px 12px;
+  gap: var(--control-gap, var(--space-3));
+  /* Every row of controls in a panel has the same air above, below and beside it. */
+  padding: var(--space-4) var(--space-5);
   border-top: 1px solid var(--rule);
 }
 
@@ -135,7 +136,7 @@
   right: 0;
   display: grid;
   align-items: center;
-  padding: 0 12px;
+  padding: 0 var(--space-5);
   border-bottom: 1px solid var(--rule);
   color: var(--ink);
 }
@@ -164,7 +165,7 @@
 }
 
 .table__row span {
-  padding-right: 8px;
+  padding-right: var(--space-4);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -180,8 +181,8 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--control-gap, 6px);
-  padding: 7px 12px;
+  gap: var(--control-gap, var(--space-3));
+  padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--rule);
   flex-shrink: 0;
 }
@@ -197,12 +198,12 @@
   color: var(--ink);
   background: var(--panel);
   border: 1px solid var(--rule);
-  padding: 4px 6px;
+  padding: var(--space-2) var(--space-3);
 }
 
-.table__filters label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.table__filters label { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
 .table__filters > span { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
-.table__empty { margin: 0; padding: 12px; color: var(--ink-muted); }
+.table__empty { margin: 0; padding: var(--space-5); color: var(--ink-muted); }
 
 .table__filters select:focus-visible, .table__row:focus-visible {
   outline: 1px solid var(--ink);
@@ -230,10 +231,10 @@
 .table__catalogue .table__row .table__origin { font-size: var(--type-label); }
 .table__data { border-collapse: collapse; width: max-content; min-width: 100%; font: inherit; }
 .table__data th { position: sticky; top: 0; z-index: 1; background: var(--panel); color: var(--ink-muted); font-size: var(--type-label); font-weight: var(--weight-regular); }
-.table__data th, .table__data td { height: 26px; box-sizing: border-box; padding: 0 8px 0 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: middle; }
-.table__data th { height: auto; padding-block: 6px; }
-.table__data th:first-child, .table__data td:first-child { padding-left: 12px; }
-.table__data th:last-child, .table__data td:last-child { padding-right: 12px; }
+.table__data th, .table__data td { height: 26px; box-sizing: border-box; padding: 0 var(--space-4) 0 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: middle; }
+.table__data th { height: auto; padding-block: var(--space-3); }
+.table__data th:first-child, .table__data td:first-child { padding-left: var(--space-5); }
+.table__data th:last-child, .table__data td:last-child { padding-right: var(--space-5); }
 .table__data td { max-width: 28ch; min-width: 8ch; overflow-wrap: anywhere; }
 .table__data td:first-child, .table__data th:first-child { min-width: 0; width: 1%; }
 .table__data button[data-row] { padding: 0; border: 0; background: none; color: var(--ink-muted); font: inherit; font-size: var(--type-label); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }

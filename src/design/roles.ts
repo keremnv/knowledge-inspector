@@ -22,7 +22,11 @@ export type Roles = {
   panel: string;
   /** Words. */
   ink: string;
-  /** Words that are not the point: labels, counts, what a control says at rest. */
+  /**
+   * Words that are not the point: labels, counts, what a control says at rest.
+   * Quieter than ink, and still easy to read: at least 4.5:1 against the field
+   * and the panel (WCAG AA, held by `tests/design.spec.ts`). It was about 3:1.
+   */
   muted: string;
   /** Hairlines. */
   rule: string;
@@ -44,7 +48,7 @@ export const ROOMS: Record<Room, Roles> = {
     field: gray[2],
     panel: gray[3],
     ink: gray[12],
-    muted: gray[9],
+    muted: gray[11],
     rule: gray[6],
     mark: gray[12],
     onMark: gray[2],
@@ -53,7 +57,7 @@ export const ROOMS: Record<Room, Roles> = {
     field: slateDark[1],
     panel: slateDark[2],
     ink: slateDark[12],
-    muted: slateDark[9],
+    muted: slateDark[11],
     rule: slateDark[6],
     mark: slateDark[11],
     onMark: slateDark[1],
@@ -63,7 +67,7 @@ export const ROOMS: Record<Room, Roles> = {
     field: BLACK,
     panel: BLACK,
     ink: grayDark[12],
-    muted: grayDark[10],
+    muted: grayDark[11],
     rule: grayDark[4],
     mark: grayDark[12],
     onMark: grayDark[1],
