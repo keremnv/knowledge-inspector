@@ -1,4 +1,5 @@
 import { FOCUS_PAD } from "../panels/chrome";
+import type { Dock } from "./workspaceState";
 
 /** The interactive canvas a desktop source workspace always keeps clear. */
 export const SOURCE_CANVAS_MIN = 320;
@@ -7,8 +8,6 @@ export const SOURCE_DOCK_MIN = 280;
 export const SOURCE_DOCK_MAX = 720;
 /** Below this width the workspace shows one dock at a time. */
 export const SOURCE_COMPACT_BELOW = 900;
-
-export type SourceDock = "tables" | "reader";
 
 /**
  * What a closed dock still covers, as drawn: both handles stand flush to their
@@ -26,7 +25,7 @@ export function measuredHandles(root: Element = document.documentElement): Sourc
   return { left: handle, right: handle };
 }
 
-export type SourceDockLayout = {
+export type DockLayout = {
   compact: boolean;
   tables: { open: boolean; width: number; maxWidth: number };
   reader: { open: boolean; width: number; maxWidth: number };
@@ -65,8 +64,8 @@ export function sourceDockLayout(stage: number, docks: {
   readerOpen: boolean;
   tablesWidth: number;
   readerWidth: number;
-  primary: SourceDock;
-}, handles: SourceHandles = SOURCE_HANDLES_FINE): SourceDockLayout {
+  primary: Dock;
+}, handles: SourceHandles = SOURCE_HANDLES_FINE): DockLayout {
   const compact = stage < SOURCE_COMPACT_BELOW;
   const clamp = (width: number, max: number) => Math.max(SOURCE_DOCK_MIN, Math.min(width, max, SOURCE_DOCK_MAX));
   let tablesOpen = docks.tablesOpen;
@@ -85,7 +84,7 @@ export function sourceDockLayout(stage: number, docks: {
   let readerMax = clamp(SOURCE_DOCK_MAX, readerSingle);
   if (tablesOpen && readerOpen) {
     const budget = stage - SOURCE_CANVAS_MIN;
-    const yielding: SourceDock = docks.primary === "tables" ? "reader" : "tables";
+    const yielding: Dock = docks.primary === "tables" ? "reader" : "tables";
     if (tables + reader > budget) {
       if (yielding === "reader") {
         reader = Math.max(SOURCE_DOCK_MIN, budget - tables);

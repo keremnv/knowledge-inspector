@@ -7,7 +7,7 @@
  * everything on the canvas, in placement order.
  */
 import type { SourceCell } from "../api/source";
-import type { SourceShow } from "./SourceFieldControls";
+import type { SourceShow } from "./workspaceState";
 import { sourceConnectionName, sourceKeyLabel, sourceKeyText, type PlacedRecord, type PlacedReference } from "./sourceField";
 
 export type CanvasFindRecord = {

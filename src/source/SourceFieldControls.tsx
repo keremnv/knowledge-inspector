@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CANVAS_CONNECTIONS, HIDING_CONNECTIONS } from "./SourceReferences";
 import { ReaderAction, ReaderActions } from "../panels/ReaderChrome";
 import { type PlacedRecord } from "./sourceField";
+import { schemaNamed, type SourceShow } from "./workspaceState";
 
 
 /**
@@ -26,12 +27,6 @@ export function SourcePlacement({ placed, onShow, onRemove }: {
   </div>;
 }
 
-
-/** What the canvas draws (O8.10): connections, and each table's records. */
-export type SourceShow = { connections: boolean; hiddenTables: string[]; /** The schema's "names" toggle (O12); on unless turned off. */ namedAtRest?: boolean };
-/** The owner wants schema names on by default (O12, 2026-10-25); World starts with them off. */
-export const schemaNamed = (show: SourceShow) => show.namedAtRest ?? true;
-export const SOURCE_SHOW_DEFAULT: SourceShow = { connections: true, hiddenTables: [] };
 
 /** The schema view's legend (copy table A3–A6, A9): each standing truth about identity, declarations and values, once. */
 const SCHEMA_LEGEND: [string, string][] = [

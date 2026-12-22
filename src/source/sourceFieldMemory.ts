@@ -15,6 +15,7 @@
 import type { SourceCell, SourceContext } from "../api/source";
 import { keep, recall } from "../storage";
 import type { RememberedField, SourceField } from "./sourceField";
+import type { SourceNaming, SourceShow } from "./workspaceState";
 
 export type StoredSourceField = RememberedField & {
   version: 1;
@@ -55,8 +56,7 @@ export function readSourceField(context: SourceContext): StoredSourceField | nul
   return stored as StoredSourceField;
 }
 
-/** Which column names each table's records (O17), as the person chose it, for this capture. */
-export type SourceNaming = Readonly<Record<string, string>>;
+/** Which column names each table's records (O17), for this capture. */
 export function readSourceNaming(context: SourceContext): SourceNaming {
   const stored = recall("tab", keyOf("naming", context));
   return stored && typeof stored === "object" && !Array.isArray(stored) &&
@@ -66,7 +66,6 @@ export const writeSourceNaming = (context: SourceContext, naming: SourceNaming):
   keep("tab", keyOf("naming", context), naming);
 
 /** The show filter kept for this capture (O8.10). */
-export type SourceShow = { connections: boolean; hiddenTables: string[]; namedAtRest?: boolean };
 export function readSourceShow(context: SourceContext): SourceShow | null {
   const stored = recall("tab", keyOf("show", context)) as Partial<SourceShow> | null;
   return stored && typeof stored.connections === "boolean" && Array.isArray(stored.hiddenTables) &&

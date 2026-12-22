@@ -3,19 +3,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TableSearch } from "../panels/tableChrome";
 import type { SourceColumn, SourceCondition, SourceCount, SourceSearchKey, SourceSearchRequest } from "../api/source";
 import { featureShown } from "../storage";
+import { emptySourceFind, type SourceFindDraft } from "./sourceFindDraft";
 import { SourceFilterChips } from "./SourceFilterChips";
 
-export type SourceFindDraft = {
-  mode: "literal" | "primary_key"; text: string; column: string;
-  values: Record<string, SourceSearchKey>; precise?: boolean;
-  /** Precise lookup's "match case": the exact rule instead of ignoring case (O11). */
-  matchCase?: boolean;
-  /** Column conditions, all of which must hold (decision of 2026-11-28); the text is one more. */
-  conditions?: SourceCondition[];
-};
 /** A table's filter runs as typing pauses, as the catalogue's search does. */
 export const FILTER_PAUSE_MS = 300;
-export const emptySourceFind: SourceFindDraft = { mode: "literal", text: "", column: "", values: {} };
 
 /** Controlled presentation: outgoing Swap snapshots retain their own draft. */
 export function SourceFind({ name, columns, draft, onDraft, onEdit, onSubmit, onClear, notCompared, origin, filterBy }: {

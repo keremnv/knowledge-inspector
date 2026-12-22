@@ -15,14 +15,12 @@ import { TableAction, TableFooter, TableHeader } from "../panels/tableChrome";
 import { ReaderDisclosure } from "../panels/ReaderDisclosure";
 import { Loading, Problem } from "./SourceDetails";
 import { useSourceRead } from "./useSourceRead";
+import type { ThingSubject } from "./workspaceState";
 
 const PAGE = 50;
 const LINKS_PAGE = 20;
 /** Characters of context shown on each side of a selection. */
 const EXCERPT = 160;
-
-/** What a person needs to open a thing in the Reader. */
-export type ThingSubject = { id: string; concept: string; name: string };
 
 const ORIGIN: Record<string, string> = {
   producer: "written by the store's producer", reader: "written by a reader", extraction: "extracted",

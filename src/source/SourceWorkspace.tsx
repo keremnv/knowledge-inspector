@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { SourceCell, SourceSearch, SourceSearchRequest, SourceContext, SourceIdentity, SourceOrder, SourceRecordWindow, SourceRecord, SourceRow, SourceFKObservation,
-  SourceFKDeclaration, SourceIncomingCount, SourceIncomingGroup } from "../api/source";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { SourceCell, SourceSearch, SourceContext, SourceRecordWindow, SourceRecord, SourceRow, SourceFKObservation,
+  SourceFKDeclaration, SourceIncomingGroup } from "../api/source";
 import { sourceClient, sourceContextKey, sourceSession, sourceGrounded, SourceReadError } from "../api/sourceClient";
 import { readingClient, type ReadingBacking, type Thing } from "../api/reading";
-import { BackedBy, ReadingDock, ThingDetails, useReadingCatalogue, type ThingSubject } from "./SourceReading";
+import { BackedBy, ReadingDock, ThingDetails, useReadingCatalogue } from "./SourceReading";
 import { Swap } from "../styles/Swap";
 import { OverlayPanel } from "../panels/Overlay";
 import { PanelBack } from "../panels/panelChrome";
 import { Chip, MenuButton } from "../ui/controls";
 import { TableAction, TableFooter, TableHeader, TableSearch } from "../panels/tableChrome";
 import { usePresence } from "../styles/usePresence";
-import { readStoredPanelSize, storePanelSize } from "../panels/Resize";
 import { useBrowserTheme } from "../styles/useBrowserTheme";
 import { useNavigationFocus } from "../panels/useNavigationFocus";
 import { chromeDockVars } from "../panels/chrome";
@@ -20,69 +19,36 @@ import { CaptureDetails, Cause, Loading, Problem, RecordDetails, TableDetails } 
 import { ReaderDisclosure } from "../panels/ReaderDisclosure";
 import { SourceReaderPanel, useSourceScroll, type SourceScrollPosition } from "./SourcePanel";
 import { featureShown } from "../storage";
-import { SourceFind, emptySourceFind, type SourceFindDraft } from "./SourceFind";
+import { SourceFind } from "./SourceFind";
 import { SourceRowsView } from "./SourceRowsView";
 import { BulkOutcomeNote } from "./SourceOutcome";
 import { identityBlocksPlacement, identityExplanation, readFailure, stoppedRecovery, tableCause } from "./sourceExplain";
 import { IncomingLedger, IncomingReferences, OutgoingReferences, ReferenceActions, ReferenceDetails, addressableReference, incomingColumns, incomingCountText, referenceName } from "./SourceReferences";
 import { DISCOVERY_PAGE, useIncomingDiscovery, useOutgoingDiscovery } from "./useReferenceDiscovery";
-import { sourcePresentation, sourceRecordLink } from "./sourcePresentation";
+import { sourcePresentation } from "./sourcePresentation";
 import { SourceCanvas } from "./SourceCanvas";
 import { sourceCarrierId, sourceSummaryId } from "./sourceScene";
-import { schemaNamed, SOURCE_SHOW_DEFAULT, SourcePlacement, SourceShowBand, type SourceShow } from "./SourceFieldControls";
+import { SourcePlacement, SourceShowBand } from "./SourceFieldControls";
 import { SourceCanvasFind } from "./SourceCanvasFind";
 import { schemaElement, sourceSchemaField } from "./sourceSchemaField";
 import { Instrument } from "../panels/Instrument";
 import {
-  emptySourceField,
-  moveSourceRecords,
-  placedRecord,
-  placeSourceRecord,
-  removeSourceRecord,
-  removeSourceTable,
-  clearSourceField,
-  adoptSourceRecords,
-  contributeSourceRecords,
-  expandSourceGroup,
-  expansionKey,
-  expansionShown,
-  placeSourceRecords,
-  retractSourceExpansion,
-  restoreSourceField,
-  showSourceReference,
-  hideSourceReference,
-  sourceKeyText,
-  sourceRecordName,
-  type PlacedRecord,
-  type SourceField,
+  clearSourceField, contributeSourceRecords, emptySourceField, expandSourceGroup, expansionKey, expansionShown, hideSourceReference,
+  moveSourceRecords, placedRecord, placeSourceRecord, placeSourceRecords, removeSourceRecord, removeSourceTable, retractSourceExpansion,
+  sourceKeyText, sourceRecordName, type PlacedRecord,
 } from "./sourceField";
-import { measuredHandles, sourceDockLayout, SOURCE_DOCK_MIN, SOURCE_HANDLES_FINE, type SourceDock } from "./sourceLayout";
+import { SOURCE_DOCK_MIN } from "./sourceLayout";
+import { useDockLayout } from "./useDockLayout";
+import { useKeptCanvas } from "./useKeptCanvas";
+import { useRecordLink } from "./useRecordLink";
+import { useRecordMemory } from "./useRecordMemory";
 import { useSourceRead } from "./useSourceRead";
-import { readSourceField, readSourceNaming, readSourceShow, sourceCameraRoom, writeSourceField, writeSourceNaming, writeSourceShow, type SourceNaming } from "./sourceFieldMemory";
+import { readSourceField, readSourceNaming, readSourceShow, sourceCameraRoom, writeSourceNaming, writeSourceShow } from "./sourceFieldMemory";
 import { useFocusRequest } from "./useFocusRequest";
 import { useBulkRuns } from "./useBulkRuns";
-import { rereadStoredField } from "./sourceRestore";
 import { childRelation, declaredStructureNote, placeableTable, placedRelation, type Relation } from "./sourceRelations";
-
-const PAGE = 50;
-type RecordSubject = Pick<PlacedRecord, "recordId" | "table" | "key">;
-type ObservationSubject = { childId: string; declarationId: string; observationId: string };
-type BrowseState = { relation: Relation | null; offset: number; limit: number; window: number };
-/** The child table read as "rows referencing this record through FK k". The
- * count is the Reader's, from this same capture; the rows are read anew. */
-type IncomingSubject = { parent: RecordSubject; declaration: SourceFKDeclaration; count: SourceIncomingCount };
-/**
- * The workspace a move leaves (decision 4): both panels' subjects, the table's
- * scope with its Find, sort and window, the selection, and which dock leads.
- * One Back restores all of it.
- */
-type WorkspaceStep = { browse: BrowseState; draft: SourceFindDraft; search: SourceSearchRequest | null | undefined; sort: SourceOrder | null;
-  searchPage: { offset: number; limit: number }; incoming: IncomingSubject | null; catalogueVisible: boolean;
-  row: SourceRow | null; placed: RecordSubject | null; observation: ObservationSubject | null; readerOpen: boolean; primary: SourceDock;
-  /** The reading level (roadmap 15): the thing open in the Reader, and whether the dock shows the reading. */
-  thing: ThingSubject | null; level: "tables" | "reading" };
-/** Steps kept for Back. */
-const HISTORY = 50;
+import * as state from "./workspaceState";
+import { PAGE, schemaNamed, subjectOf, type IncomingSubject, type ThingSubject } from "./workspaceState";
 
 const FOCUS_TARGETS = {
   readerPanel: 'source-reader', tablePanel: 'source-tables',
@@ -102,16 +68,27 @@ function Workspace({ context }: { context: SourceContext }) {
   const { hidden } = useOverlayChrome();
   const contextKey = sourceContextKey(context);
   const [presentation] = useState(() => sourcePresentation(window.location.search));
-  // The cells of every verified record read, by handle: a record's name is
-  // read from them (O17), so naming needs no read of its own.
-  const [recordCells, setRecordCells] = useState(new Map<string, readonly SourceCell[]>());
-  const rememberDisplay = useCallback((record: SourceRecord) => {
-    if (record.identity.status !== "verified") return;
-    setRecordCells((current) => current.get(record.record_id) === record.cells ? current : new Map([...current, [record.record_id, record.cells]]));
-  }, []);
-  // Which column names each table's records: the person's choice, kept for this capture (O17).
-  const [naming, setNaming] = useState<SourceNaming>(() => readSourceNaming(context));
+  // What the person is looking at, and the canvas they have built: plain data,
+  // changed only by the named changes of `workspaceState.ts`.
+  const [now, change] = useState(() => state.openWorkspace(contextKey, {
+    naming: readSourceNaming(context), show: readSourceShow(context),
+    // The schema is what an empty canvas shows (O12, changed 2026-10-25). It
+    // gives way to the first record placed and comes back when the last one
+    // leaves. A canvas about to be restored opens on its records, never on the
+    // schema first.
+    schemaView: !readSourceField(context),
+  }));
+  const { at, history, tablesOpen, naming, hiddenColumns } = now;
+  const { browse, search, sort, incoming, catalogueVisible, row, readerOpen, primary, level,
+    record: recordSubject, observation: observationSubject, thing: thingSubject } = at;
+  const { field, show, schemaView, schema: schemaField, reveal } = now.canvas;
+  const { relation } = browse;
+  /** The state now, for work that waited on a read. */
+  const nowRef = useRef(now);
+  nowRef.current = now;
   useEffect(() => writeSourceNaming(context, naming), [context, naming]);
+  useEffect(() => writeSourceShow(context, show), [context, show]);
+  const { cells: recordCells, tableRows, learnRows, rememberCells, learn, forget } = useRecordMemory();
   const nameOf = useCallback((table: string, key: SourceCell[], recordId: string | null, cells?: readonly SourceCell[]) =>
     sourceRecordName(table, key, (recordId ? recordCells.get(recordId) : undefined) ?? cells, naming[table]), [recordCells, naming]);
   const api = useMemo(() => sourceClient(context), [context]);
@@ -131,8 +108,6 @@ function Workspace({ context }: { context: SourceContext }) {
   const reading = readings?.data?.find((item) => item.reading_id === readingId)
     ?? readings?.data?.find((item) => item.state === "accepted") ?? readings?.data?.[0] ?? null;
   const readingCatalogue = useReadingCatalogue(readingApi, reading?.state === "accepted" ? reading.reading_id : null);
-  const [level, setLevel] = useState<"tables" | "reading">("tables");
-  const [thingSubject, setThingSubject] = useState<ThingSubject | null>(null);
   // The thing open in the Reader, once read: its rows are what "show on canvas" places.
   const [thingRead, setThingRead] = useState<Thing | null>(null);
   const readRecord = useCallback((recordId: string, signal: AbortSignal) => api.record(recordId, signal), [api]);
@@ -148,14 +123,9 @@ function Workspace({ context }: { context: SourceContext }) {
     (placementFilter === "all" || placeableTable(item) === (placementFilter === "placeable")) &&
     item.name.toLowerCase().includes(catalogueQuery.trim().toLowerCase())), [catalogue?.data, placementFilter, catalogueQuery]);
   // The schema view (O8.12): every table of the capture and its declared
-  // foreign keys, on its own canvas. Read whole, page after page, when first
-  // asked for; the record canvas stays as it was underneath.
-  // World's vocabulary (O12, changed 2026-10-25): the schema is what an empty
-  // canvas shows, as World's default screen. It gives way to the first record
-  // placed and comes back when the last one leaves; with records on the
-  // canvas it is entered on purpose and left with "clear" or Escape. A canvas
-  // about to be restored opens on its records, never on the schema first.
-  const [schemaView, setSchemaView] = useState(() => !readSourceField(context));
+  // foreign keys, on its own canvas, read whole, page after page. The record
+  // canvas stays as it was underneath. With records on the canvas it is
+  // entered on purpose and left with "clear" or Escape.
   const loadSchema = useCallback(async (signal: AbortSignal) => {
     const relations: Relation[] = [];
     for (let offset: number | null = 0; offset !== null;) {
@@ -169,41 +139,17 @@ function Workspace({ context }: { context: SourceContext }) {
   // What the file declares, said once at the start when it changes what can be
   // done: no keys, nothing can be placed; no references, nothing can be followed.
   const declarationNote = useMemo(() => declaredStructureNote(schemaRead?.data), [schemaRead?.data]);
-  const [schemaField, setSchemaField] = useState<SourceField | null>(null);
-  useEffect(() => { if (schemaRead?.data) setSchemaField(sourceSchemaField(contextKey, schemaRead.data)); }, [schemaRead?.data, contextKey]);
+  useEffect(() => { if (schemaRead?.data) change((s) => state.readSchema(s, sourceSchemaField(contextKey, schemaRead.data!))); }, [schemaRead?.data, contextKey]);
   useEffect(() => {
     if (!readingsReady && overview && catalogue && schemaRead && featureShown("readingLevel")) setReadingsReady(true);
   }, [readingsReady, overview, catalogue, schemaRead]);
   const schemaLabels = useMemo(() => new Map((schemaRead?.data ?? []).map((item) => [schemaElement(item.name), item.name])), [schemaRead?.data]);
-  // A window sequence is local UI ownership, never a source record identity.
-  const [browse, setBrowse] = useState<BrowseState>({ relation: null, offset: 0, limit: PAGE, window: 0 });
-  const { relation } = browse;
-  const [catalogueVisible, setCatalogueVisible] = useState(true);
-  // undefined = browsing; null = unsubmitted draft; object = submitted search.
-  const [findDraft, setFindDraft] = useState(emptySourceFind);
-  const [search, setSearch] = useState<SourceSearchRequest | null | undefined>();
-  const [searchPage, setSearchPage] = useState({ offset: 0, limit: PAGE });
-  const [incoming, setIncoming] = useState<IncomingSubject | null>(null);
-  // World's sort: one column, by the database, for the table on show.
-  const [sort, setSort] = useState<SourceOrder | null>(null);
-  // Columns hidden per table: a display setting in this tab, kept across visits to the table, not a Back step.
-  const [hiddenColumns, setHiddenColumns] = useState<Record<string, string[]>>({});
   // "filter by …" from a column's menu: opens a new condition on that column (the nonce makes a repeat a new request).
   const [filterBy, setFilterBy] = useState<{ column: string; nonce: number } | null>(null);
-  const { offset, limit } = search === undefined ? browse : searchPage;
+  const { offset, limit } = search === undefined ? browse : at.searchPage;
   // The set on show is the rows referencing one record through one declaration.
   const referencing = search?.mode === "reference" && incoming && search.record === incoming.parent.recordId &&
     search.fk === incoming.declaration.declaration_id ? incoming : null;
-  const [row, setRow] = useState<SourceRow | null>(null);
-  // The canvas field: verified records placed in this complete context only.
-  const [field, setField] = useState(() => emptySourceField(contextKey));
-  // The renderer is created by the first explicit placement, then kept so the
-  // last removal can withdraw its mark; the quiet opening has no canvas at all.
-  const [canvasMounted, setCanvasMounted] = useState(false);
-  // A Reader subject chosen from the canvas, independent of the table window.
-  const [placedSubject, setPlacedSubject] = useState<RecordSubject | null>(null);
-  const [observationSubject, setObservationSubject] = useState<ObservationSubject | null>(null);
-  const [history, setHistory] = useState<WorkspaceStep[]>([]);
   const placementOwner = useRef<{ sequence: number; controller?: AbortController }>({ sequence: 0 });
   const [placementRead, setPlacementRead] = useState<{ subject: string; pending: boolean; error?: Error } | null>(null);
   const cancelPlacement = () => {
@@ -211,9 +157,6 @@ function Workspace({ context }: { context: SourceContext }) {
     placementOwner.current.controller?.abort();
     setPlacementRead(null);
   };
-  /** Leaving the Reader subject: an observation open in it closes, and a placement on its way stops. */
-  const leaveSubject = () => { setObservationSubject(null); setThingSubject(null); cancelPlacement(); };
-  const [reveal, setReveal] = useState<{ id: string; token: number } | null>(null);
   const loadRows = useCallback(async (signal: AbortSignal) => {
     if (!relation || relation.read_status !== "available") return null;
     if (search === null) return null;
@@ -224,8 +167,8 @@ function Workspace({ context }: { context: SourceContext }) {
   }, [api, relation?.name, relation?.read_status, limit, offset, browse.window, search, sort]);
   const windowResult = useSourceRead(loadRows, onFailure, !fatal);
   const windowRows = windowResult?.data;
-  const readerTable = placedSubject?.table ?? relation?.name ?? null;
-  const handle = placedSubject ? placedSubject.recordId : row?.record_id;
+  const readerTable = recordSubject?.table ?? relation?.name ?? null;
+  const handle = recordSubject ? recordSubject.recordId : row?.record_id;
   const grounded = useCallback((record: SourceRecord) =>
     sourceGrounded(context, record.grounding), [context]);
   // A record a follow has just read, handed to the Reader it opens in, so the same record is not read
@@ -242,12 +185,12 @@ function Workspace({ context }: { context: SourceContext }) {
     return record;
   }, [api, handle, readerTable, grounded]);
   const recordResult = useSourceRead(loadRecord, onFailure, !fatal);
-  useEffect(() => { if (recordResult?.data) rememberDisplay(recordResult.data); }, [recordResult?.data, rememberDisplay]);
+  useEffect(() => { if (recordResult?.data) rememberCells(recordResult.data); }, [recordResult?.data, rememberCells]);
   useEffect(() => { if (recordResult) handedRecord.current = null; }, [recordResult]);
-  const readerRelation = placedSubject
-    ? catalogue?.data?.relations.find((item) => item.name === placedSubject.table) ?? placedRelation(placedSubject.table, recordResult?.data ?? undefined)
+  const readerRelation = recordSubject
+    ? catalogue?.data?.relations.find((item) => item.name === recordSubject.table) ?? placedRelation(recordSubject.table, recordResult?.data ?? undefined)
     : relation;
-  const readerRecordSubject = Boolean(row || placedSubject);
+  const readerRecordSubject = Boolean(row || recordSubject);
   // Placement needs the verified record in hand, read in this context.
   const record = recordResult?.data && recordResult.data.record_id === handle ? recordResult.data : null;
 
@@ -276,54 +219,16 @@ function Workspace({ context }: { context: SourceContext }) {
   useEffect(() => {
     if (!fatal) return;
     cancelPlacement();
-    setObservationSubject(null); setHistory([]); setFocusRequest(null); setIncoming(null);
-    setField(emptySourceField(contextKey));
-    setPlacedSubject(null);
-    setReveal(null);
-    setCanvasMounted(false); setRecordCells(new Map());
+    setFocusRequest(null);
+    change((s) => state.stopWorkspace(s, contextKey));
+    forget();
   }, [fatal, contextKey]);
 
-  const [tablesOpen, setTablesOpen] = useState(true);
-  const [readerOpen, setReaderOpen] = useState(false);
-  const [primary, setPrimary] = useState<SourceDock>("tables");
-  const [tablesWidth, setTablesWidth] = useState(() => readStoredPanelSize("ki.source.tables.width", 420));
-  const [readerWidth, setReaderWidth] = useState(() => readStoredPanelSize("ki.source.reader.width", 380));
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [stageWidth, setStageWidth] = useState(() => window.innerWidth);
-  const [handles, setHandles] = useState(SOURCE_HANDLES_FINE);
-  useLayoutEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const measure = () => {
-      // A narrowing viewport keeps the dock that holds focus: in the compact
-      // arrangement it is the one drawn, and at desktop width the other yields.
-      const focused = document.activeElement?.closest("#source-tables, #source-reader")?.id;
-      if (focused) setPrimary(focused === "source-tables" ? "tables" : "reader");
-      setStageWidth(Math.round(stage.getBoundingClientRect().width));
-      setHandles((current) => {
-        const next = measuredHandles(stage);
-        return current.left === next.left && current.right === next.right ? current : next;
-      });
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, []);
-  // One geometry for the drawn docks, the canvas insets and the camera.
-  const layout = sourceDockLayout(stageWidth, { tablesOpen, readerOpen, tablesWidth, readerWidth, primary }, handles);
-  const openReader = () => { setReaderOpen(true); setPrimary("reader"); };
-  const openTables = () => { setTablesOpen(true); setPrimary("tables"); };
+  const { stageRef, motionReady, layout, resizeDock } = useDockLayout({ tablesOpen, readerOpen, primary }, (dock) => change((s) => state.leadWith(s, dock)));
+  const closeTables = () => change(state.closeTables);
   const browserTheme = useBrowserTheme();
   const [localTheme, setLocalTheme] = useState<"light" | "dark" | null>(null);
   const mode = localTheme ?? browserTheme;
-  // As in World: palette and dock insets ease only after the first frame, so
-  // the opening appearance is not itself a transition.
-  const [motionReady, setMotionReady] = useState(false);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setMotionReady(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
   const dismissReader = () => {
     cancelPlacement();
     // Compact hands the one dock back to Tables: return keyboard focus to the
@@ -332,10 +237,10 @@ function Workspace({ context }: { context: SourceContext }) {
       setFocusRequest(['.source-canvas-find .nodefind__input',
         '#source-tables .motion-swap__is button[aria-pressed="true"][data-row]', "#source-tables .source-table-slot .motion-swap__is h2"]);
     }
-    setReaderOpen(false);
+    change(state.closeReader);
   };
   useDismissableLayer(layout.reader.open && !fatal, OVERLAY_RANK.reader, dismissReader);
-  useDismissableLayer(layout.tables.open && !fatal, OVERLAY_RANK.drawer, () => setTablesOpen(false));
+  useDismissableLayer(layout.tables.open && !fatal, OVERLAY_RANK.drawer, closeTables);
   const tableSubject = JSON.stringify([contextKey, catalogueVisible ? ["catalogue"] : ["table", relation?.name ?? null]]);
   const readerSubject = JSON.stringify([contextKey, thingSubject?.id ?? null, observationSubject?.observationId ?? null, readerTable, readerRecordSubject ? handle ?? ["window", browse.window, row ? windowRows?.rows.indexOf(row) : null] : "schema"]);
   const currentSubjectRef = useRef(readerSubject);
@@ -359,123 +264,51 @@ function Workspace({ context }: { context: SourceContext }) {
   const readerScroll = scrollFor(readerSubject);
   const catalogueViewport = useSourceScroll(catalogueScroll);
   const targets = fatal ? { ...FOCUS_TARGETS, reader: ".source-fatal h2", table: ".source-fatal h2", fallback: ".source-fatal h2" }
-    : placedSubject || observationSubject ? FIELD_FOCUS_TARGETS : FOCUS_TARGETS;
+    : recordSubject || observationSubject ? FIELD_FOCUS_TARGETS : FOCUS_TARGETS;
   const navigation = useNavigationFocus({ reader: fatal ? "stopped" : readerSubject, table: `${tableSubject}:${catalogueOffset}`, readerOpen: Boolean(fatal) || layout.reader.open, tablesOpen: layout.tables.open }, targets);
   // Explicit focus for a control that a removal takes away: after the navigation hook, so its effect runs later.
   const setFocusRequest = useFocusRequest();
-  // Filtering refines the set in place: it is not a step Back returns to.
-  const changeSearch = (next: SourceSearchRequest | null | undefined) => {
-    leaveSubject();
-    setSearch(next); setSearchPage({ offset: 0, limit: PAGE }); setIncoming(null);
-    setBrowse((current) => ({ ...current, window: current.window + 1 }));
-    setRow(null);
-  };
-  // Opening the catalogue from a table is a move: Back returns to that table,
-  // with its filter, sort and page.
-  const showCatalogue = () => { cancelPlacement(); if (relation && !catalogueVisible) remember(); setCatalogueVisible(true); openTables(); };
-  // The workspace as it stands, read at the moment of the move: a follow that
-  // waited for a read remembers what was open when it was asked for.
-  // The catalogue is a step like any other: Back after choosing a table in it
-  // returns to the catalogue, and Back from there to the table behind it.
-  const snapshot = (): WorkspaceStep => ({ browse, draft: findDraft, search, sort, searchPage, incoming, catalogueVisible: catalogueVisible || !relation,
-    row, placed: placedSubject, observation: observationSubject, readerOpen, primary, thing: thingSubject, level });
-  const snapshotRef = useRef(snapshot);
-  snapshotRef.current = snapshot;
-  /** Record the workspace a move is about to leave (decision 4). */
-  const remember = () => { const step = snapshotRef.current(); setHistory((steps) => [...steps.slice(-(HISTORY - 1)), step]); };
-  /** One Back for both panels: the Reader subject, the table's scope, its Find, sort and window, and the selection. */
+  /** A change that leaves the Reader's subject also stops a placement on its way. */
+  const move = (next: (s: state.WorkspaceState) => state.WorkspaceState) => { cancelPlacement(); change(next); };
+  const changeSearch = (next: typeof search) => move((s) => state.filterRows(s, next));
   const goBack = (keyboard = false) => {
     const previous = history.at(-1);
     if (!previous) return;
-    cancelPlacement();
-    setBrowse(previous.browse); setFindDraft(previous.draft); setSearch(previous.search); setSearchPage(previous.searchPage);
-    setIncoming(previous.incoming); setSort(previous.sort); setCatalogueVisible(previous.catalogueVisible);
-    // A window-only occurrence is not an identity that can be restored into a fresh read.
-    setRow(previous.row?.record_id ? previous.row : null);
-    setPlacedSubject(previous.placed); setObservationSubject(previous.observation);
-    setReaderOpen(previous.readerOpen); setPrimary(previous.primary);
-    setThingSubject(previous.thing); setLevel(previous.level);
-    setHistory((steps) => steps.slice(0, -1));
+    move(state.goBack);
     if (keyboard) setFocusRequest([previous.readerOpen ? FOCUS_TARGETS.reader : FOCUS_TARGETS.table]);
   };
   const choose = (item: Relation, keyboard = false) => {
-    setCatalogueVisible(false);
     if (relation?.name === item.name) {
-      // Choosing the table the catalogue was opened from returns to it: the step
-      // the catalogue recorded is used up, so Back does not repeat it.
-      const top = history.at(-1);
-      if (top && !top.catalogueVisible && top.browse.relation?.name === item.name) setHistory((steps) => steps.slice(0, -1));
+      change((s) => state.openTable(s, item));
       if (keyboard) setFocusRequest([FOCUS_TARGETS.table]);
       return;
     }
-    remember();
-    leaveSubject();
-    setFindDraft(emptySourceFind);
-    setSearch(undefined); setSearchPage({ offset: 0, limit: PAGE }); setIncoming(null); setSort(null);
-    setBrowse((current) => ({ relation: item, offset: 0, limit: PAGE, window: current.window + 1 }));
-    setRow(null); setPlacedSubject(null); setReaderOpen(true);
-    if (keyboard) { openReader(); setFocusRequest([FOCUS_TARGETS.reader]); }
-  };
-  // Ascending, descending, unsorted: World's header cycle. A new order is a
-  // new table, so the window starts again at its first page.
-  const reorder = (next: SourceOrder | null) => {
-    leaveSubject(); setSort(next); setRow(null);
-    setSearchPage((current) => ({ ...current, offset: 0 }));
-    setBrowse((current) => ({ ...current, offset: 0, window: current.window + 1 }));
-  };
-  // Paging moves through the set in place: not a step.
-  const page = (nextOffset: number, nextLimit: number) => {
-    leaveSubject();
-    if (search === undefined) setBrowse((current) => ({ ...current, offset: nextOffset, limit: nextLimit, window: current.window + 1 }));
-    else {
-      setSearchPage({ offset: nextOffset, limit: nextLimit });
-      setBrowse((current) => ({ ...current, window: current.window + 1 }));
-    }
-    setRow(null); setReaderOpen(true);
+    move((s) => state.openTable(s, item));
+    if (keyboard) { change(state.openReader); setFocusRequest([FOCUS_TARGETS.reader]); }
   };
   // Referenced by: the child table, narrowed to rows whose FK resolves to the
-  // Reader's record. The Reader keeps that record, read by its handle.
+  // Reader's record.
   const openIncoming = (group: SourceIncomingGroup, keyboard = false) => {
     if (!record || group.declaration.validation.status !== "verified_declaration") return;
     const fk = group.declaration;
-    const parent: RecordSubject = placedRecord(field, record.record_id) ?? { recordId: record.record_id, table: record.name, key: record.key };
-    if (!catalogueVisible && relation?.name === fk.child_table && incoming?.declaration.declaration_id === fk.declaration_id &&
-        incoming.parent.recordId === record.record_id) {
-      openTables();
-      if (keyboard) setFocusRequest([FOCUS_TARGETS.table]);
-      return;
-    }
-    cancelPlacement();
-    remember();
-    setCatalogueVisible(false);
-    setFindDraft(emptySourceFind);
-    setSearch({ mode: "reference", record: record.record_id, fk: fk.declaration_id }); setSearchPage({ offset: 0, limit: PAGE });
-    setIncoming({ parent, declaration: fk, count: group.count });
-    if (relation?.name !== fk.child_table) setSort(null);
-    setBrowse((current) => ({ relation: catalogue?.data?.relations.find((item) => item.name === fk.child_table) ?? childRelation(fk.child_table),
-      offset: 0, limit: PAGE, window: current.window + 1 }));
-    setRow(null); setPlacedSubject(parent);
-    openTables();
+    if (!state.showsReferencing(at, record.record_id, fk)) cancelPlacement();
+    change((s) => state.openReferencing(s, { parent: subjectOf(s.canvas.field, record.record_id, record.name, record.key), declaration: fk, count: group.count },
+      catalogue?.data?.relations.find((item) => item.name === fk.child_table) ?? childRelation(fk.child_table)));
     if (keyboard) setFocusRequest([FOCUS_TARGETS.table]);
   };
   // A row chosen from a set opens in the Reader. With direct placement it is
   // placed; chosen from the rows referencing a record, the exact observation
   // joining it to that record is drawn, wherever the Reader has been since.
   const select = (next: SourceRow) => {
-    remember(); leaveSubject(); setRow(next); setPlacedSubject(null); openReader();
+    move((s) => state.openRow(s, next));
     if (presentation.placement !== "direct" || !next.record_id) return;
     if (referencing) void drawFromSet(next.record_id, referencing);
     else setDirectRow(next.record_id);
   };
-  // A thing opens in the Reader, as a record does; Back returns to what was open.
-  const openThing = (subject: ThingSubject) => {
-    remember(); leaveSubject(); setRow(null); setPlacedSubject(null); setThingSubject(subject); openReader();
-  };
+  const openThing = (subject: ThingSubject) => move((s) => state.openThing(s, subject));
   // A backing row opens at the Source level: the record itself, exactly as a record link opens it.
-  const openBacking = (backing: ReadingBacking) => {
-    if (!backing.record_id) return;
-    remember(); leaveSubject(); setRow(null);
-    setPlacedSubject({ recordId: backing.record_id, table: backing.table, key: backing.key as SourceCell[] }); openReader();
+  const openBacking = ({ record_id: recordId, table, key }: ReadingBacking) => {
+    if (recordId) move((s) => state.openRecord(s, { recordId, table, key: key as SourceCell[] }));
   };
   const shownPlaced = placedRecord(field, handle);
   // A thing on the canvas is the rows it is read from (roadmap item 9): the
@@ -498,13 +331,8 @@ function Workspace({ context }: { context: SourceContext }) {
       let placed: ReturnType<typeof placeSourceRecords>;
       try { placed = placeSourceRecords(field, contextKey, records, grounded); }
       catch { throw new SourceReadError("source_record_unplaceable", 409); }
-      for (const record of records) { rememberDisplay(record); learnRows(record.name, record.identity); }
-      setField(adoptSourceRecords(placed.field, placed.elementIds));
-      setCanvasMounted(true);
-      const tables = new Set(records.map((record) => record.name));
-      if (show.hiddenTables.some((table) => tables.has(table))) setShow((current) => ({ ...current, hiddenTables: current.hiddenTables.filter((table) => !tables.has(table)) }));
-      setSchemaView(false);
-      setReveal((current) => ({ id: placed.elementIds[0], token: (current?.token ?? 0) + 1 }));
+      records.forEach(learn);
+      change((s) => state.standRecords(s, placed.field, placed.elementIds, records.map((record) => record.name)));
       setPlacementRead(null);
     } catch (error) {
       if (!owns()) return;
@@ -514,19 +342,12 @@ function Workspace({ context }: { context: SourceContext }) {
     }
   };
   const removeThing = () => {
-    cancelPlacement();
-    setField((current) => thingMarks.reduce((next, mark) => removeSourceRecord(next, mark.elementId), current));
+    move((s) => state.changeField(s, (current) => thingMarks.reduce((next, mark) => removeSourceRecord(next, mark.elementId), current)));
     setFocusRequest(['#source-reader .motion-swap__is [data-placement="show"]', FOCUS_TARGETS.reader]);
   };
-  // What the table panel marks as on the canvas, as World's did: each placed
-  // record's row, and each table whose every row is placed. A table's size is
-  // the exact count its verified key read reported; no other count is claimed.
-  const [tableRows, setTableRows] = useState(new Map<string, number>());
-  const learnRows = useCallback((table: string, identity?: SourceIdentity | null) => {
-    const rows = identity?.status === "verified" ? identity.verified_rows : null;
-    if (typeof rows === "number") setTableRows((known) => known.get(table) === rows ? known : new Map([...known, [table, rows]]));
-  }, []);
   useEffect(() => { if (windowRows) learnRows(windowRows.name, windowRows.identity); }, [windowRows, learnRows]);
+  // What the table panel marks as on the canvas: each placed record's row, and
+  // each table whose every row is placed.
   const placedHandles = useMemo(() => new Set(field.records.map((placed) => placed.recordId)), [field.records]);
   const wholeTables = useMemo(() => {
     const counts = new Map<string, number>();
@@ -536,8 +357,7 @@ function Workspace({ context }: { context: SourceContext }) {
   const tablesOnCanvas = useMemo(() => new Set(field.records.map((placed) => placed.table)), [field.records]);
   // O8.10: what the canvas draws. Hidden records stay in the field and on its
   // list; only the drawing leaves them out, with the connections drawn to them.
-  const [show, setShow] = useState<SourceShow>(() => readSourceShow(context) ?? SOURCE_SHOW_DEFAULT);
-  useEffect(() => writeSourceShow(context, show), [context, show]);
+  const setShow = (next: (current: state.SourceShow) => state.SourceShow) => change((s) => state.showOnCanvas(s, next(s.canvas.show)));
   const shownField = useMemo(() => {
     if (show.connections && !show.hiddenTables.length) return field;
     const hidden = new Set(show.hiddenTables);
@@ -553,101 +373,17 @@ function Workspace({ context }: { context: SourceContext }) {
   const fieldMembers = useMemo(() => new Set([...field.positions.keys(),
     ...field.references.flatMap((reference) => [reference.elementId, sourceCarrierId(reference), sourceSummaryId(reference)])]),
   [field.positions, field.references]);
-  // O8.8: the canvas left on this identical capture comes back, every record
-  // and connection read and verified again first. A record is found by its
-  // handle when the generation is unchanged, otherwise by its table and key.
-  // Nothing is written back until that read ends, so an empty opening never
-  // erases what was kept; and a person who starts placing first keeps theirs.
-  // A read that could pass (busy, unreachable, a server fault, a limit) is no
-  // answer about a record: then nothing is stood, nothing kept is written over,
-  // and the person chooses to try again or to start without it.
-  const [restore, setRestore] = useState<{ reading: boolean; field?: SourceField; restored?: number; lost?: number;
-    unplaceable?: number; lostConnections?: number; unread?: Error }>(() => ({ reading: !!readSourceField(context) }));
-  const [restoreAttempt, setRestoreAttempt] = useState(0);
-  useEffect(() => {
-    const stored = readSourceField(context);
-    if (!stored) return;
-    const controller = new AbortController();
-    void (async () => {
-      const read = await rereadStoredField(api, stored, context.generation, controller.signal, onFailure);
-      if (!read || controller.signal.aborted) return;
-      if ("unread" in read) { setRestore({ reading: false, unread: read.unread }); return; }
-      const { records, observations, unplaceable, lostConnections } = read;
-      let { lost } = read;
-      let restored: SourceField;
-      try { restored = restoreSourceField(contextKey, stored, records, observations, grounded); }
-      catch { restored = emptySourceField(contextKey); lost = stored.records.length; }
-      for (const record of records.values()) { learnRows(record.name, record.identity); rememberDisplay(record); }
-      setField((current) => current.records.length ? current : restored);
-      if (restored.records.length) setCanvasMounted(true);
-      setRestore({ reading: false, field: restored, restored: restored.records.length, lost, unplaceable, lostConnections });
-    })();
-    return () => controller.abort();
-  }, [restoreAttempt]);
-  const retryRestore = () => { setRestore({ reading: true }); setRestoreAttempt((count) => count + 1); };
-  // A record asked for by the address (`?record_table=&record_key=`), followed
-  // once per page load after any restore: looked up only by the exact
-  // primary-key search, then opened in the Reader as a found record is. A key
-  // that matches no verified row opens nothing and says so.
-  const [recordLink] = useState(() => sourceRecordLink(window.location.search));
-  const [linkNote, setLinkNote] = useState<string | null>(() =>
-    recordLink && "problem" in recordLink ? `link not opened · ${recordLink.problem}` : null);
-  // A lookup refused only because the service was busy can be asked again.
-  const [linkRetry, setLinkRetry] = useState(false);
-  const [linkAttempt, setLinkAttempt] = useState(0);
-  const linkFollowed = useRef(false);
-  useEffect(() => {
-    if (!recordLink || !("link" in recordLink) || linkFollowed.current || restore.reading || fatal) return;
-    linkFollowed.current = true; setLinkRetry(false);
-    const { table, key } = recordLink.link;
-    const controller = new AbortController();
-    let settled = false;
-    (async () => {
-      try {
-        const page = await api.search(table, { mode: "primary_key", key }, 2, 0, controller.signal);
-        settled = true;
-        const exact = page.rows.filter((item) => item.key.length === key.length && item.key.every((cell, index) =>
-          cell.column === key[index].column && cell.storage_class === key[index].storage_class &&
-          "exact" in cell && cell.exact === key[index].exact));
-        if (page.name !== table || exact.length !== 1) {
-          setLinkNote(exact.length ? "link not opened · several rows have that key" : "link not found");
-          return;
-        }
-        const found = exact[0];
-        if (!found.record_id) { setLinkNote("linked row has no record identity"); return; }
-        // The first restorable state: nothing before it to go back to.
-        leaveSubject();
-        setPlacedSubject({ recordId: found.record_id, table, key: found.key }); setRow(null); openReader();
-        if (presentation.placement === "direct") setDirectRow(found.record_id);
-        setLinkNote(null);
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        setLinkNote(`link not opened · ${readFailure(error instanceof Error ? error : new Error(String(error))).label}`);
-        if (error instanceof SourceReadError && readFailure(error).recovery === "retry") { linkFollowed.current = false; setLinkRetry(true); }
-      }
-    })();
-    // A lookup abandoned before it answered (an effect run again, as React's
-    // development mode does) has not followed the link: the next run asks again.
-    return () => { if (!controller.signal.aborted) { controller.abort(); if (!settled) linkFollowed.current = false; } };
-  }, [restore.reading, fatal, linkAttempt]);
-  // Writing back waits for the restore to end, and for a person's choice when it could not read.
-  useEffect(() => {
-    if (restore.reading || restore.unread || fatal) return;
-    const timer = window.setTimeout(() => writeSourceField(context, field), 250);
-    return () => window.clearTimeout(timer);
-  }, [field, restore.reading, restore.unread, fatal, context]);
+  const { restore, retry: retryRestore, startWithout } = useKeptCanvas({ context, api, field, stopped: !!fatal, grounded, onFailure, onRead: learn,
+    onRestored: (restored) => change((s) => state.restoreField(s, restored)) });
+  const link = useRecordLink({ api, ready: !restore.reading && !fatal, onFound: (found) => {
+    move((s) => state.arriveAtRecord(s, found));
+    if (presentation.placement === "direct") setDirectRow(found.recordId);
+  } });
   const showOnCanvas = () => {
     if (!record || fatal) return;
     learnRows(record.name, record.identity);
     const placed = placeSourceRecord(field, contextKey, record, grounded);
-    // Opened individually: no expansion takes it back any more (O8.9).
-    setField(adoptSourceRecords(placed.field, [placed.elementId]));
-    setCanvasMounted(true);
-    // Shown, so in view: a table `show` hides is shown again (as canvas find
-    // does), and the schema gives way to the records canvas it is placed on.
-    if (show.hiddenTables.includes(record.name)) setShow((current) => ({ ...current, hiddenTables: current.hiddenTables.filter((table) => table !== record.name) }));
-    setSchemaView(false);
-    setReveal((current) => ({ id: placed.elementId, token: (current?.token ?? 0) + 1 }));
+    change((s) => state.standRecords(s, placed.field, [placed.elementId], [record.name]));
   };
   // Direct placement (the default, O1): selecting a row also places its record once
   // the verified exact read is in hand. A row without a handle stays in its table.
@@ -659,75 +395,41 @@ function Workspace({ context }: { context: SourceContext }) {
     setDirectRow(null);
     showOnCanvas();
   });
-  // A connection's removal hides only it; a record's takes it and its connections.
   const removeMark = (elementId: string, focus?: string) => {
-    cancelPlacement();
-    setField((current) => current.references.some((reference) => reference.elementId === elementId)
-      ? hideSourceReference(current, elementId) : removeSourceRecord(current, elementId));
+    move((s) => state.removeMark(s, elementId));
     if (focus) setFocusRequest([focus]);
   };
   const removeFromList = (elementId: string) => {
     removeMark(elementId, ".source-canvas");
   };
-  // Picking from canvas find (DECISIONS 2026-11-29): if the mark is hidden by
-  // `show`, unhide what was hiding it so revealing actually brings it into view.
+  /** Picking from canvas find (DECISIONS 2026-11-29): what hides the mark is shown again, so it can come into view. */
   const pickFromCanvasFind = (elementId: string, keyboard: boolean) => {
-    const reference = field.references.find((item) => item.elementId === elementId);
-    if (reference) {
-      const child = field.records.find((item) => item.elementId === reference.child);
-      const parent = field.records.find((item) => item.elementId === reference.parent);
-      const hiddenEndpoints = new Set([child?.table, parent?.table].filter((name): name is string => Boolean(name)));
-      if (!show.connections || show.hiddenTables.some((table) => hiddenEndpoints.has(table))) {
-        setShow((current) => ({
-          ...current,
-          connections: true,
-          hiddenTables: current.hiddenTables.filter((table) => !hiddenEndpoints.has(table)),
-        }));
-      }
-    } else {
-      const placed = field.records.find((item) => item.elementId === elementId);
-      if (placed && show.hiddenTables.includes(placed.table)) {
-        setShow((current) => ({ ...current, hiddenTables: current.hiddenTables.filter((table) => table !== placed.table) }));
-      }
-    }
-    selectMark(elementId, true);
+    move((s) => state.selectMark(state.unhideMark(s, elementId), elementId, true));
     if (keyboard) setFocusRequest([FOCUS_TARGETS.reader]);
   };
-  // World's right press in the tables: a marked row's record, or every
-  // record of a table, leaves the canvas.
+  // A right press in the tables takes a marked row's record, or every record of
+  // a table, off the canvas.
   const takeOffRecord = (recordId: string) => {
     const placed = placedRecord(field, recordId);
     if (placed) removeMark(placed.elementId);
   };
   const takeOffTable = (table: string) => {
-    cancelPlacement(); setField((current) => removeSourceTable(current, table));
+    move((s) => state.changeField(s, (current) => removeSourceTable(current, table)));
     setOutcomes((current) => new Map([...current].filter(([, outcome]) => outcome.table !== table)));
   };
-  // World's catalogue "clear".
-  const clearCanvas = () => { cancelPlacement(); setField(clearSourceField); setOutcomes(new Map()); };
-  const fieldRef = useRef(field);
-  fieldRef.current = field;
+  const clearCanvas = () => { move((s) => state.changeField(s, clearSourceField)); setOutcomes(new Map()); };
   const tableShown = JSON.stringify([relation?.name ?? null, search ?? null, sort]);
-  // A record to bring into view once it stands on the canvas: its element id
-  // is only known after the placement lands.
-  const [revealRecord, setRevealRecord] = useState<string | null>(null);
-  useEffect(() => {
-    const placed = revealRecord ? placedRecord(field, revealRecord) : undefined;
-    if (!placed) return;
-    setRevealRecord(null);
-    setReveal((current) => ({ id: placed.elementId, token: (current?.token ?? 0) + 1 }));
-  }, [field, revealRecord]);
   const { bulk, outcomes, setOutcomes, setOutcome, stopBulk, runBulk } = useBulkRuns({
-    fatal, tableShown, isPlaced: (recordId) => !!placedRecord(fieldRef.current, recordId), onFailure,
-    placed: (first) => { setCanvasMounted(true); if (first) setRevealRecord(first); },
+    fatal, tableShown, isPlaced: (recordId) => !!placedRecord(nowRef.current.canvas.field, recordId), onFailure,
+    placed: (first) => change((s) => first ? state.revealRecord(state.markDrawn(s), first) : state.markDrawn(s)),
   });
   // Every page is checked whole before it is placed: one bad record places none.
   // What the set introduces is noted under its key, so "remove set" takes off only that.
   const contributePage = (key: string, records: SourceRecord[]) => {
     try { placeSourceRecords(emptySourceField(contextKey), contextKey, records, grounded); }
     catch { throw new SourceReadError("source_context_mismatch", 409); }
-    for (const placed of records) { learnRows(placed.name, placed.identity); rememberDisplay(placed); }
-    setField((current) => contributeSourceRecords(current, contextKey, key, records, grounded));
+    records.forEach(learn);
+    change((s) => state.changeField(s, (current) => contributeSourceRecords(current, contextKey, key, records, grounded)));
   };
   /** Every row referencing `parentId` through `fk`, each with its connection: the whole group. */
   const expandGroup = async (parentId: string, fk: SourceFKDeclaration, total: number | null) => {
@@ -740,13 +442,13 @@ function Workspace({ context }: { context: SourceContext }) {
       const members = page.records.map((entry) => ({ record: entry.record, observation: entry.observation! }));
       try { expandSourceGroup(emptySourceField(contextKey), contextKey, key, parent!, members, grounded); }
       catch { throw new SourceReadError("source_reference_mismatch", 409); }
-      for (const member of [parent!, ...members.map((entry) => entry.record)]) { learnRows(member.name, member.identity); rememberDisplay(member); }
-      setField((current) => expandSourceGroup(current, contextKey, key, parent!, members, grounded));
+      [parent!, ...members.map((entry) => entry.record)].forEach(learn);
+      change((s) => state.changeField(s, (current) => expandSourceGroup(current, contextKey, key, parent!, members, grounded)));
     }, total);
   };
   /** Take off exactly what one set placement contributed. */
   const removeSet = (key: string) => {
-    cancelPlacement(); setField((current) => retractSourceExpansion(current, key)); setOutcome(key, null);
+    move((s) => state.changeField(s, (current) => retractSourceExpansion(current, key))); setOutcome(key, null);
   };
   // A table read with verified keys, or one that should verify: the rows decide.
   const canAddAll = !!relation && !identityBlocksPlacement(windowRows?.identity) && (windowRows?.identity?.status === "verified" || placeableTable(relation));
@@ -767,48 +469,22 @@ function Workspace({ context }: { context: SourceContext }) {
     void runBulk("add", key, key, table, (at) => api.recordWindow(table, request, 100, at),
       (window) => contributePage(key, window.records.map((entry) => entry.record)), setTotal);
   };
-  const selectMark = (elementId: string | null, travel = false) => {
-    if (elementId || row || placedSubject || observationSubject) remember();
-    leaveSubject();
-    const reference = field.references.find((item) => item.elementId === elementId);
-    if (reference) {
-      const childMark = field.records.find((item) => item.elementId === reference.child)!;
-      setPlacedSubject(childMark);
-      // Exact child read is still owned by the workspace; never synthesize a record.
-      setObservationSubject({ childId: childMark.recordId,
-        declarationId: reference.observation.declaration.declaration_id, observationId: reference.observation.observation_id });
-      openReader();
-      if (travel) setReveal((current) => ({ id: reference.elementId, token: (current?.token ?? 0) + 1 }));
-      return;
-    }
-    if (!elementId) { setPlacedSubject(null); setRow(null); return; }
-    const placed = field.records.find((item) => item.elementId === elementId);
-    if (!placed) return;
-    setPlacedSubject(placed); setRow(null); openReader();
-    if (travel) setReveal((current) => ({ id: elementId, token: (current?.token ?? 0) + 1 }));
-  };
+  const selectMark = (elementId: string | null) => move((s) => state.selectMark(s, elementId));
 
   const inspectReference = (next: SourceFKObservation) => {
     if (!record || next.child_record_id !== record.record_id) return;
     // Inspecting audits the reference: it leaves the canvas alone (decision 4).
-    remember(); leaveSubject();
-    setObservationSubject({ childId: record.record_id, declarationId: next.declaration.declaration_id, observationId: next.observation_id });
-    openReader();
+    move((s) => state.openObservation(s, { childId: record.record_id, declarationId: next.declaration.declaration_id, observationId: next.observation_id }));
   };
   const openParent = () => {
     if (!observation || !addressableReference(observation)) return;
-    remember(); leaveSubject();
     const parent = observation.parent!;
-    setPlacedSubject(placedRecord(field, parent.record_id) ?? { recordId: parent.record_id!, table: parent.name, key: parent.key });
-    openReader();
+    move((s) => state.openRecord(s, subjectOf(s.canvas.field, parent.record_id!, parent.name, parent.key), "kept"));
   };
   /** The record holding the reference: the other end of a connection. */
   const openChild = () => {
     if (!observation) return;
-    remember(); leaveSubject();
-    setPlacedSubject(placedRecord(field, observation.child_record_id) ??
-      { recordId: observation.child_record_id, table: observation.grounding.table, key: observation.grounding.key });
-    openReader();
+    move((s) => state.openRecord(s, subjectOf(s.canvas.field, observation.child_record_id, observation.grounding.table, observation.grounding.key), "kept"));
   };
   const showReference = async () => {
     if (!observation || !record) return;
@@ -828,19 +504,7 @@ function Workspace({ context }: { context: SourceContext }) {
       const parent = await api.record(observation.parent!.record_id!, controller.signal);
       if (!owns()) return false;
       if (parent.name !== observation.declaration.parent_table) throw new SourceReadError("source_reference_mismatch", 409);
-      // Validate before entering a React updater so a rejected payload is a
-      // contained read failure, never an exception during rendering.
-      try { showSourceReference(field, contextKey, observation, record, parent, grounded); }
-      catch { throw new SourceReadError("source_reference_mismatch", 409); }
-      rememberDisplay(parent);
-      learnRows(record.name, record.identity); learnRows(parent.name, parent.identity);
-      setField((current) => {
-        const shown = showSourceReference(current, contextKey, observation, record, parent, grounded);
-        return adoptSourceRecords(shown.field, [...[record.record_id, parent.record_id].map((id) => placedRecord(shown.field, id)!.elementId), shown.elementId]);
-      });
-      setCanvasMounted(true);
-      // The field update is atomic. Reveal is resolved against its latest identities below.
-      setReferenceReveal(observation.observation_id);
+      if (!drawFollowed(observation, record, parent)) throw new SourceReadError("source_reference_mismatch", 409);
       setPlacementRead(null);
       return parent;
     } catch (error) {
@@ -852,22 +516,16 @@ function Workspace({ context }: { context: SourceContext }) {
     }
   };
   /**
-   * Draw one followed observation between two verified records already read:
-   * both are placed if absent, and both and the connection become the
-   * person's own, so no set placement takes them back. False when it cannot stand.
+   * Draw one followed observation between two verified records already read.
+   * False when it cannot stand, checked before the change so that a refused
+   * payload is a contained read failure and never an exception while rendering.
    */
   const drawFollowed = (observation: SourceFKObservation, child: SourceRecord, parent: SourceRecord): boolean => {
     if (fatal || !addressableReference(observation)) return false;
-    try { showSourceReference(fieldRef.current, contextKey, observation, child, parent, grounded); } catch { return false; }
-    for (const end of [child, parent]) { rememberDisplay(end); learnRows(end.name, end.identity); }
-    setField((current) => {
-      try {
-        const shown = showSourceReference(current, contextKey, observation, child, parent, grounded);
-        return adoptSourceRecords(shown.field, [...[child.record_id, parent.record_id].map((id) => placedRecord(shown.field, id)!.elementId), shown.elementId]);
-      } catch { return current; }
-    });
-    setCanvasMounted(true);
-    setReferenceReveal(observation.observation_id);
+    const draw = (s: state.WorkspaceState) => state.drawReference(s, contextKey, observation, child, parent, grounded);
+    try { draw(nowRef.current); } catch { return false; }
+    learn(child); learn(parent);
+    change((s) => { try { return draw(s); } catch { return s; } });
     return true;
   };
   // The placement last asked for, so one that failed on the way can be asked again.
@@ -921,11 +579,9 @@ function Workspace({ context }: { context: SourceContext }) {
     followController.current = null; setFollowing(null);
     if (handleRef.current !== parent.record_id) return;
     if (!only) { openIncoming(group, keyboard); return; }
-    remember(); leaveSubject();
     const child = only.record;
     handedRecord.current = child;
-    setPlacedSubject(placedRecord(fieldRef.current, child.record_id) ?? { recordId: child.record_id, table: child.name, key: child.grounding.key });
-    setRow(null); openReader();
+    move((s) => state.openRecord(s, subjectOf(s.canvas.field, child.record_id, child.name, child.grounding.key)));
     if (keyboard) setFocusRequest([FOCUS_TARGETS.reader]);
     if (presentation.placement === "direct") drawFollowed(only.observation!, child, parent);
   };
@@ -937,11 +593,9 @@ function Workspace({ context }: { context: SourceContext }) {
     lastPlacement.current = () => void reachReference(next);
     const read = presentation.placement === "direct" ? await placeReference(next, record) : null;
     if (read === false) return;
-    remember(); leaveSubject();
     const parent = next.parent!;
     if (read) handedRecord.current = read;
-    setPlacedSubject(placedRecord(fieldRef.current, parent.record_id!) ?? { recordId: parent.record_id!, table: parent.name, key: parent.key });
-    openReader();
+    move((s) => state.openRecord(s, subjectOf(s.canvas.field, parent.record_id!, parent.name, parent.key), "kept"));
   };
   // Each FK column of a resolved reference, with every reference it takes part
   // in: one makes the value a way to its record, several offer a choice.
@@ -958,13 +612,6 @@ function Workspace({ context }: { context: SourceContext }) {
   }, [outgoing?.items]);
   // The full references list waits behind a closed disclosure, kept open once opened.
   const [referencesOpen, setReferencesOpen] = useState(false);
-  const [referenceReveal, setReferenceReveal] = useState<string | null>(null);
-  useEffect(() => {
-    if (!referenceReveal) return;
-    const reference = field.references.find((item) => item.observation.observation_id === referenceReveal);
-    if (reference) setReveal((current) => ({ id: reference.elementId, token: (current?.token ?? 0) + 1 }));
-    setReferenceReveal(null);
-  }, [field.references, referenceReveal]);
   const shownReference = observationSubject ? field.references.find((item) => item.observation.observation_id === observationSubject.observationId) : undefined;
   const selectedElement = observationSubject ? shownReference?.elementId ?? null : shownPlaced?.elementId ?? null;
   const activePlacement = placementRead?.subject === readerSubject ? placementRead : null;
@@ -975,7 +622,7 @@ function Workspace({ context }: { context: SourceContext }) {
       // World's: Escape leaves the schema room; on the empty canvas there is no room to leave.
       if (event.key === "Escape" && schemaView && field.records.length && !event.defaultPrevented &&
           !(event.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable='true'], .ov")) {
-        event.preventDefault(); setSchemaView(false); return;
+        event.preventDefault(); change((s) => state.viewSchema(s, false)); return;
       }
       if (event.key !== "Delete" && event.key !== "Backspace") return;
       if ((event.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable='true']")) return;
@@ -989,19 +636,18 @@ function Workspace({ context }: { context: SourceContext }) {
 
   // A table chosen on the schema opens in the Tables dock, as one chosen in the
   // catalogue does; a chosen declaration is only selected.
-  const [schemaSelected, setSchemaSelected] = useState<string | null>(null);
   const chooseSchemaMark = (elementId: string | null) => {
-    setSchemaSelected(elementId);
+    change((s) => state.selectDefinition(s, elementId));
     const item = schemaRead?.data?.find((candidate) => schemaElement(candidate.name) === elementId);
-    if (item) { choose(item); openTables(); }
+    if (item) { choose(item); change(state.openTables); }
   };
   const hasRecords = field.records.length > 0;
   // Each placed record's name, by mark (O17): canvas discs and the records list.
   const recordNames = useMemo(() => new Map(field.records.map((placed) => [placed.elementId, nameOf(placed.table, placed.key, placed.recordId)])),
     [field.records, nameOf]);
-  // On the crossing, as World does (`setVocabularyFocus(!hasField)`), once any
+  // The first record in and the last one out swap the two canvases, once any
   // remembered canvas has been read back.
-  useEffect(() => { if (!restore.reading) setSchemaView(!hasRecords); }, [hasRecords, restore.reading]);
+  useEffect(() => { if (!restore.reading) change((s) => state.viewSchema(s, !hasRecords)); }, [hasRecords, restore.reading]);
 
   const counts = overview?.data?.counts;
   // The table panel shows the result of the action it offers: add all for this
@@ -1009,7 +655,7 @@ function Workspace({ context }: { context: SourceContext }) {
   const dockOutcome = setKey ? outcomes.get(setKey) : undefined;
   const setShown = !!setKey && expansionShown(field, setKey);
   const readerTitle = thingSubject ? thingSubject.concept : observationSubject ? "reference" : readerTable ?? "reader";
-  const readerKey = placedSubject?.key ?? row?.key;
+  const readerKey = recordSubject?.key ?? row?.key;
   // A table's or a row's cause is said beside it, in the one label it has everywhere (copy table I2, I14, I16).
   const readerCause = tableCause(readerRelation?.kind, windowRows?.identity ?? readerRelation?.identity)?.short;
   const readerCaption = thingSubject ? thingSubject.name : observationSubject ? observation ? referenceName(observation) : "loading…"
@@ -1024,7 +670,7 @@ function Workspace({ context }: { context: SourceContext }) {
         cancelPlacement(); setFocusRequest(['#source-reader .motion-swap__is .source-reference-actions [data-reference-show]', FOCUS_TARGETS.reader]);
       }} onShow={() => void showReference()} onHide={() => {
         cancelPlacement();
-        if (shownReference) setField((current) => hideSourceReference(current, shownReference.elementId));
+        if (shownReference) change((s) => state.changeField(s, (current) => hideSourceReference(current, shownReference.elementId)));
         setFocusRequest(['#source-reader .motion-swap__is .source-reference-actions [data-reference-show]', FOCUS_TARGETS.reader]);
       }} />
 
@@ -1085,7 +731,7 @@ function Workspace({ context }: { context: SourceContext }) {
     const filtering = target.closest(".source-find");
     // Escape in a condition being built cancels that condition, and goes no further.
     const clearsFilter = event.key === "Escape" && filtering && (target.closest(".source-condition-editor") || target.matches('input[type="search"]') &&
-      Boolean(findDraft.text || findDraft.column || findDraft.mode === "primary_key"));
+      Boolean(at.draft.text || at.draft.column || at.draft.mode === "primary_key"));
     if (event.key !== "Escape" || clearsFilter) setFocusRequest(null);
     if ((filtering && (event.key !== "Escape" || clearsFilter)) ||
         ((event.key === "Enter" || event.key === " ") && target.closest('[aria-label="Row windows"]'))) navigation.onPointerDownCapture();
@@ -1099,8 +745,8 @@ function Workspace({ context }: { context: SourceContext }) {
       <section className="source-canvas" tabIndex={-1} aria-label="Source canvas" data-unobscured={layout.canvas} data-camera-insets={JSON.stringify(layout.camera)}
         data-field-records={field.records.length} data-field-references={field.references.length} data-selected-mark={selectedElement ?? undefined}>
         {!schemaView && restore.reading && <p className="source-restore" role="status">restoring…</p>}
-        {linkNote && <div className="source-restore source-restore--problem" role="alert" data-record-link-problem><p>{linkNote}</p>
-          {linkRetry && <TableAction className="source-retry" data-retry onClick={() => { setLinkNote(null); setLinkAttempt((count) => count + 1); }}>try again</TableAction>}</div>}
+        {link.note && <div className="source-restore source-restore--problem" role="alert" data-record-link-problem><p>{link.note}</p>
+          {link.retry && <TableAction className="source-retry" data-retry onClick={link.retry}>try again</TableAction>}</div>}
         {/* A restore that brought everything back is silent: the canvas shows it. Only what did not come back is said. */}
         {!schemaView && restore.field && restore.field === field && (restore.lost || restore.unplaceable || restore.lostConnections) ? <p className="source-restore" role="status">
           restore incomplete{restore.lost ? ` · ${restore.lost} not found` : ""}{restore.unplaceable ? ` · ${restore.unplaceable} cannot be placed` : ""}
@@ -1109,20 +755,20 @@ function Workspace({ context }: { context: SourceContext }) {
           <p>restore pending · {readFailure(restore.unread).label}
             <small className="source-problem__code"> · <code>{(restore.unread as SourceReadError).code}</code></small></p>
           <TableAction className="source-retry" onClick={retryRestore}>try again</TableAction>
-          <TableAction onClick={() => setRestore({ reading: false })}>start without it</TableAction></div>}
+          <TableAction onClick={startWithout}>start without it</TableAction></div>}
         {/* Both canvases stay mounted once drawn, the one not in view parked,
             as World keeps its field and its schema. */}
-        {!fatal && canvasMounted && <div className={`source-layer${schemaView ? " is-parked" : ""}`} inert={schemaView || undefined}>
+        {!fatal && now.canvas.drawn && <div className={`source-layer${schemaView ? " is-parked" : ""}`} inert={schemaView || undefined}>
           <SourceCanvas passThrough cameraRoom={sourceCameraRoom(context)} standing={!!restore.field && restore.field === field} presentation={presentation} labels={recordNames} field={shownField} members={fieldMembers} room={mode} marks="row" handleName="__sourceFieldGraph" selected={selectedElement} reveal={reveal} insets={layout.camera}
           onSelect={(elementId) => selectMark(elementId)} onRemove={(elementId) => removeMark(elementId)}
-          onPositions={(moved, dropped) => setField((current) => moveSourceRecords(current, moved, dropped))} /></div>}
+          onPositions={(moved, dropped) => change((s) => state.changeField(s, (current) => moveSourceRecords(current, moved, dropped)))} /></div>}
         {!fatal && schemaField && <div className={`source-layer source-schema${schemaView ? "" : " is-parked"}`} inert={!schemaView || undefined} data-schema-tables={schemaField.records.length} data-schema-references={schemaField.references.length}>
           {/* Table names are the labels: a schema disc has no key to show. The
               schema arrives whole, so it stands rather than being born: centred,
               or framed as last left. */}
           <SourceCanvas standing room="definitions" marks="table" fit namedAtRest={schemaNamed(show)} handleName="__sourceSchemaGraph" cameraRoom={`${sourceCameraRoom(context)}:schema`} presentation={presentation} labels={schemaLabels} field={schemaField}
-            selected={schemaSelected} reveal={null} insets={layout.camera} onSelect={chooseSchemaMark} onRemove={() => {}}
-            onPositions={(moved, dropped) => setSchemaField((current) => current && moveSourceRecords(current, moved, dropped))} /></div>}
+            selected={now.canvas.schemaSelected} reveal={null} insets={layout.camera} onSelect={chooseSchemaMark} onRemove={() => {}}
+            onPositions={(moved, dropped) => change((s) => s.canvas.schema ? state.readSchema(s, moveSourceRecords(s.canvas.schema, moved, dropped)) : s)} /></div>}
         {schemaView && !schemaRead?.data && <p className="source-restore" role="status">{schemaRead?.error ? "schema unavailable" : "reading the schema…"}</p>}
         {schemaView && schemaRead?.error && <div className="source-schema-problem"><Problem error={schemaRead.error} onRetry={schemaRead.retry} /></div>}
         {invitation.mounted && <div className={`source-quiet motion-layer motion-layer--fade${invitation.shown ? " is-in" : ""}`} aria-hidden={!invitation.shown} inert={!invitation.shown || undefined} style={canvasStyle}><h1 tabIndex={-1}>choose a table to inspect</h1></div>}
@@ -1135,29 +781,29 @@ function Workspace({ context }: { context: SourceContext }) {
           {/* World's: nothing to press on the empty canvas, whose screen the schema
               is; with records, "schema" enters it and "clear" leaves. */}
           {hasRecords && (schemaView
-            ? <div className="instrument__group" role="group" aria-label="Clear focus"><button type="button" onClick={() => setSchemaView(false)} title="back to the records on the canvas">clear</button></div>
-            : <div className="instrument__group" role="group" aria-label="View"><button type="button" onClick={() => setSchemaView(true)} title="every table and its declared foreign keys">schema</button></div>)}
+            ? <div className="instrument__group" role="group" aria-label="Clear focus"><button type="button" onClick={() => change((s) => state.viewSchema(s, false))} title="back to the records on the canvas">clear</button></div>
+            : <div className="instrument__group" role="group" aria-label="View"><button type="button" onClick={() => change((s) => state.viewSchema(s, true))} title="every table and its declared foreign keys">schema</button></div>)}
           {schemaView ? <SourceShowBand schema show={show} tables={[]} onShow={setShow} />
             : hasRecords && <SourceShowBand show={show} tables={[...tablesOnCanvas]} onShow={setShow} />}
         </Instrument>}
       </section>
       {fatal ? <div className="source-fatal"><h2 tabIndex={-1} data-focus-subject>reads stopped</h2><Problem error={fatal} /><p data-stopped-recovery>Nothing was read from another capture or the original file, and the canvas was cleared. {stoppedRecovery(fatal)}</p></div> : <>
-        <OverlayPanel id="source-tables" title="tables" open={layout.tables.open} onToggle={(open) => open ? openTables() : setTablesOpen(false)} handleWhen="closed" width={layout.tables.width} onWidthChange={(size) => { setTablesWidth(size); setPrimary("tables"); storePanelSize("ki.source.tables.width", size); }} minWidth={SOURCE_DOCK_MIN} maxWidth={layout.tables.maxWidth} reserve={layout.right} flush surface="panel">
+        <OverlayPanel id="source-tables" title="tables" open={layout.tables.open} onToggle={(open) => change(open ? state.openTables : state.closeTables)} handleWhen="closed" width={layout.tables.width} onWidthChange={(size) => resizeDock("tables", size)} minWidth={SOURCE_DOCK_MIN} maxWidth={layout.tables.maxWidth} reserve={layout.right} flush surface="panel">
           <div className="table source-dock">
           {reading && <nav className="source-levels" aria-label="level">
-            <button type="button" aria-pressed={level === "tables"} data-level="tables" onClick={() => setLevel("tables")}>tables</button>
+            <button type="button" aria-pressed={level === "tables"} data-level="tables" onClick={() => change((s) => state.showLevel(s, "tables"))}>tables</button>
             {readings!.data!.length > 1 ? readings!.data!.map((item) => <button type="button" key={item.reading_id} data-level="reading"
               aria-pressed={level === "reading" && item.reading_id === reading.reading_id} title={item.description ?? item.name}
-              onClick={() => { setReadingId(item.reading_id); setLevel("reading"); }}>{item.name}</button>)
-              : <button type="button" aria-pressed={level === "reading"} data-level="reading" title={reading.description ?? reading.name} onClick={() => setLevel("reading")}>{reading.name}</button>}
+              onClick={() => { setReadingId(item.reading_id); change((s) => state.showLevel(s, "reading")); }}>{item.name}</button>)
+              : <button type="button" aria-pressed={level === "reading"} data-level="reading" title={reading.description ?? reading.name} onClick={() => change((s) => state.showLevel(s, "reading"))}>{reading.name}</button>}
           </nav>}
           {level === "reading" && reading ? <div className="source-table-slot"><Swap id={JSON.stringify([contextKey, "reading", reading.reading_id])} className="motion-swap--fill">
             <ReadingDock key={reading.reading_id} client={readingApi} reading={reading} catalogue={readingCatalogue} selected={thingSubject?.id ?? null}
-              onOpen={openThing} onClose={() => setTablesOpen(false)} />
+              onOpen={openThing} onClose={closeTables} />
           </Swap></div> :
           <div className="source-table-slot"><Swap id={tableSubject} className="motion-swap--fill">
             {catalogueVisible ? <div className="source-table-view">
-              <TableHeader className="source-catalogue-heading" title="tables" heading onClose={() => setTablesOpen(false)}
+              <TableHeader className="source-catalogue-heading" title="tables" heading onClose={closeTables}
                 meta={counts ? `${counts.tables} tables · ${counts.views} views${counts.unsupported_virtual_or_shadow ? ` · ${counts.unsupported_virtual_or_shadow} unsupported objects` : ""}${declarationNote ? ` · ${declarationNote.label}` : ""}` : undefined}
                 subjects={history.length > 0 && <nav className="table__subjects" aria-label="table navigation"><PanelBack onBack={(event) => goBack(event.detail === 0)} /></nav>} />
               {/* The search stands where a table's filter stands: moving from the catalogue to a table keeps the panel's structure. */}
@@ -1186,19 +832,18 @@ function Workspace({ context }: { context: SourceContext }) {
               <TableFooter className="table__foot source-canvas-clear"><button type="button" disabled={!field.records.length} onClick={clearCanvas} title="Clear the canvas">clear</button></TableFooter>
             </div> : relation ? <div className="source-table-view">
               <TableHeader className="source-table-heading" title={relation.name} heading
-                meta={tableCause(relation.kind, windowRows?.identity ?? relation.identity)?.short /* the table's cause, beside its name (copy table I1–I10) */} onClose={() => setTablesOpen(false)} subjects={<nav className="table__subjects" aria-label="table navigation">
-                <TableAction data-catalogue onClick={showCatalogue}>tables</TableAction>
+                meta={tableCause(relation.kind, windowRows?.identity ?? relation.identity)?.short /* the table's cause, beside its name (copy table I1–I10) */} onClose={closeTables} subjects={<nav className="table__subjects" aria-label="table navigation">
+                <TableAction data-catalogue onClick={() => move(state.openCatalogue)}>tables</TableAction>
                 {history.length > 0 && <PanelBack onBack={(event) => goBack(event.detail === 0)} />}
               </nav>} actions={<>
                 <TableAction data-table-info onClick={() => {
-                if (readerRecordSubject || observationSubject) remember();
-                leaveSubject(); setRow(null); setPlacedSubject(null); openReader();
+                move(state.openTableInfo);
               }}>table info</TableAction></>} />
-              {relation.read_status === "available" && <SourceFind filterBy={filterBy} draft={findDraft} onDraft={setFindDraft} name={relation.name} columns={relation.columns ?? []} onEdit={() => changeSearch(null)} onSubmit={changeSearch} onClear={() => changeSearch(undefined)}
+              {relation.read_status === "available" && <SourceFind filterBy={filterBy} draft={at.draft} onDraft={(draft) => change((s) => state.draftFilter(s, draft))} name={relation.name} columns={relation.columns ?? []} onEdit={() => changeSearch(null)} onSubmit={changeSearch} onClear={() => changeSearch(undefined)}
                 notCompared={(windowRows as { filter?: SourceSearch["filter"] } | null | undefined)?.filter?.not_compared}
                 origin={referencing && <Chip className="source-chip source-chip--origin" removeLabel="whole table" onRemove={(event) => {
                     // Widening the set is a move: Back recovers the narrowed set.
-                    remember(); changeSearch(undefined);
+                    move((s) => state.filterRows(state.remember(s), undefined));
                     if (event.detail === 0) setFocusRequest(['#source-tables .source-table-slot .motion-swap__is .source-find input[type="search"]', FOCUS_TARGETS.table]);
                   }}>
                   {/* The set's origin, first in the sentence (World's "mentioning"); its × is World's
@@ -1207,15 +852,13 @@ function Workspace({ context }: { context: SourceContext }) {
                     <b>{nameOf(referencing.parent.table, referencing.parent.key, referencing.parent.recordId)}</b>{" "}
                     through {incomingColumns(referencing.declaration)}{referencing.count.status !== "exact" && ` · ${incomingCountText(referencing.count)}`}</span>
                 </Chip>} />}
-              {relation.read_status === "available" ? search === null ? <p className="source-find-prompt" role="status">press enter to filter</p> : <SourceRowsView searching={search !== undefined} named={naming[relation.name]} name={relation.name} rows={windowRows} error={windowResult?.error} onRetry={windowResult?.retry} selected={row} placed={placedHandles} onTakeOff={takeOffRecord} order={sort} onSort={reorder}
-                onName={canAddAll ? (column) => { const table = relation.name;
-                  // O17: the person names this table's records by one of its columns, or by key (null).
-                  setNaming((current) => { const next = { ...current }; if (column) next[table] = column; else delete next[table]; return next; }); } : undefined}
+              {relation.read_status === "available" ? search === null ? <p className="source-find-prompt" role="status">press enter to filter</p> : <SourceRowsView searching={search !== undefined} named={naming[relation.name]} name={relation.name} rows={windowRows} error={windowResult?.error} onRetry={windowResult?.retry} selected={row} placed={placedHandles} onTakeOff={takeOffRecord} order={sort} onSort={(next) => move((s) => state.sortRows(s, next))}
+                onName={canAddAll ? (column) => change((s) => state.nameRecordsBy(s, relation.name, column)) : undefined}
                 hidden={hiddenColumns[relation.name] ?? []}
-                onHide={(column) => setHiddenColumns((current) => ({ ...current, [relation.name]: [...(current[relation.name] ?? []), column] }))}
-                onShow={(columns) => setHiddenColumns((current) => ({ ...current, [relation.name]: (current[relation.name] ?? []).filter((column) => !columns.includes(column)) }))}
+                onHide={(column) => change((s) => state.hideColumn(s, relation.name, column))}
+                onShow={(columns) => change((s) => state.showColumns(s, relation.name, columns))}
                 onFilterBy={referencing ? undefined : (column) => setFilterBy((current) => ({ column, nonce: (current?.nonce ?? 0) + 1 }))}
-                rowName={(item) => item.record_id ? nameOf(relation.name, item.key, item.record_id, item.cells) : null} offset={offset} limit={limit} onPage={page} onSelect={select} scroll={tableScroll}
+                rowName={(item) => item.record_id ? nameOf(relation.name, item.key, item.record_id, item.cells) : null} offset={offset} limit={limit} onPage={(nextOffset, nextLimit) => move((s) => state.turnPage(s, nextOffset, nextLimit))} onSelect={select} scroll={tableScroll}
                 actions={featureShown("keepAll") && (canAddAll || setShown || bulk?.key === setKey || blockedCause) && <span className="source-bulk__actions">
                   {/* Where rows cannot be placed there is nothing to keep: no button, and no sentence about one.
                       The cause is said once in this panel: above the rows when the row window already names it
@@ -1235,7 +878,7 @@ function Workspace({ context }: { context: SourceContext }) {
             </div> : <div />}
           </Swap></div>}</div>
         </OverlayPanel>
-        <OverlayPanel id="source-reader" title="reader" side="right" open={layout.reader.open} onToggle={(open) => open ? openReader() : dismissReader()} handleWhen="closed" width={layout.reader.width} onWidthChange={(size) => { setReaderWidth(size); setPrimary("reader"); storePanelSize("ki.source.reader.width", size); }} minWidth={SOURCE_DOCK_MIN} maxWidth={layout.reader.maxWidth} reserve={layout.left} flush>
+        <OverlayPanel id="source-reader" title="reader" side="right" open={layout.reader.open} onToggle={(open) => open ? change(state.openReader) : dismissReader()} handleWhen="closed" width={layout.reader.width} onWidthChange={(size) => resizeDock("reader", size)} minWidth={SOURCE_DOCK_MIN} maxWidth={layout.reader.maxWidth} reserve={layout.left} flush>
           <Swap id={readerSubject} className="motion-swap--fill">
             <SourceReaderPanel title={readerTitle} caption={readerCaption} onClose={dismissReader} onBack={history.length > 0 ? () => goBack() : undefined} scroll={readerScroll} ready={readerReady} actions={readerActions}>{readerBody}</SourceReaderPanel>
           </Swap>

@@ -12,7 +12,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { SourceCell } from "../api/source";
 import { still } from "../design/motion";
 import { usePresence } from "../styles/usePresence";
-import type { SourceShow } from "./SourceFieldControls";
+import type { SourceShow } from "./workspaceState";
 import { findOnCanvas, type CanvasFindItem } from "./sourceCanvasFind";
 import type { PlacedRecord, PlacedReference } from "./sourceField";
 
