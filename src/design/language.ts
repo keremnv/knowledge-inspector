@@ -11,7 +11,8 @@
  *   solid          one of them
  *   dotted         stated, with nothing recorded or verified behind it
  *   dots moving    selected: the mark's own edge, never a second one round it
- *   hollow head    is a kind of; it points at the broader kind
+ *   cup            is a kind of, as in A ⊂ B: it opens toward the broader kind.
+ *                  With the line run into it, as in a ∈ B, is one of
  *   open head      which way a link or a join was declared
  *   bead           an item folded onto the line it leads along
  *   light          near what a person touched
@@ -86,19 +87,16 @@ export type LineMeaning =
   /** From an item to one of the things it joins, drawn as one line while the item is folded onto it. */
   | "folded"
   /** From the narrower kind to the broader one. */
-  | "is a kind of";
+  | "is a kind of"
+  /** From a thing to its concept. The two are never on one canvas (decided 2026-12-22), so only the marks page draws it. */
+  | "is one of";
 
 /**
- * What stands at the end a line goes to. The two heads are the two of UML class
- * diagrams: a closed, hollow one for "is a kind of", and an open one, `->`, for
- * which way something was declared.
+ * What stands at the end a line goes to. An arrowhead, `->`, only for which way
+ * something was declared. For kinds, the signs of set theory: a cup open toward
+ * the larger set (owner, 2026-12-22, in place of UML's hollow arrowhead).
  */
-/**
- * On trial beside them (owner, 2026-12-22; `/controls#marks`): the signs of set
- * theory. `subset`, a cup open toward the broader kind, as in A ⊂ B, and
- * `member`, the same cup with the line run into it, as in a ∈ B, for "is one of".
- */
-export type LineHead = "hollow" | "open" | "subset" | "member" | null;
+export type LineHead = "open" | "subset" | "member" | null;
 export type LineLook = { head: LineHead; pattern: LinePattern };
 
 /** A link, a join and a mapping are told apart by what they join, round or square. */
@@ -111,7 +109,8 @@ const LINES: Record<LineMeaning, LineLook> = {
   mapping: { head: null, pattern: null },
   // The item points at both its ends, so neither is where the line goes.
   folded: { head: null, pattern: null },
-  "is a kind of": { head: "hollow", pattern: null },
+  "is a kind of": { head: "subset", pattern: null },
+  "is one of": { head: "member", pattern: null },
 };
 
 export const lineLook = (meaning: LineMeaning): LineLook => LINES[meaning];

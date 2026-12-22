@@ -107,7 +107,7 @@ function strokeEdge(line: SceneStroke): CanvasDatum {
       aside: line.aside ?? 0,
       stroke: line.ink,
       lineWidth: line.width,
-      ...(line.head ? { head: line.head, headFill: line.ground } : {}),
+      ...(line.head ? { head: line.head } : {}),
       ...(bead ? { bead: { shape: bead.shape, size: bead.size, reach: bead.reach, fill: bead.fill, fillOpacity: 1,
         ...(bead.edge ? outline(bead.edge, line.ground, bead.shape, bead.size) : { lineWidth: 0 }) } } : {}),
       opacity: 1,

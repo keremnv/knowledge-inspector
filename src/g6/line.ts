@@ -28,6 +28,7 @@
  * `canvas/fan.ts` is the geometry that decides the angles.
  */
 
+import type { LineHead } from "../design/language";
 import { premixedInk } from "../design/ink";
 import {
   ExtensionCategory,
@@ -38,7 +39,7 @@ import {
   type Graph,
 } from "@antv/g6";
 import { Circle as GCircle, Path as GPath, Rect, type Group } from "@antv/g";
-import { LINE, MARK } from "../design/sizes";
+import { LINE } from "../design/sizes";
 import type { LabelStyleProps, PathArray } from "@antv/g6";
 import { rimDistance, type LineNameStation } from "../canvas/lineNames";
 import { SQUARE_NODE } from "./mark";
@@ -88,11 +89,10 @@ export type FilamentFan = {
 type Vec = [number, number];
 
 /** A head at the end of a line, its tip at the rim it points to. */
-export function headPath(kind: "hollow" | "open" | "subset" | "member", from: Vec, tip: Vec): PathArray {
-  const cup = kind === "subset" || kind === "member";
-  const { length, width } = LINE.head[kind === "hollow" || kind === "open" ? kind : "cup"], reach = Math.hypot(tip[0] - from[0], tip[1] - from[1]) || 1;
+export function headPath(kind: Exclude<LineHead, null>, from: Vec, tip: Vec): PathArray {
+  const { length, width } = LINE.head[kind === "open" ? kind : "cup"], reach = Math.hypot(tip[0] - from[0], tip[1] - from[1]) || 1;
   const ux = (tip[0] - from[0]) / reach, uy = (tip[1] - from[1]) / reach;
-  if (cup) {
+  if (kind !== "open") {
     // Two arms and a round back: the line arrives at the back, and the open side faces the mark.
     const r = width / 2, at = (along: number, across: number) => [tip[0] - ux * along - uy * across, tip[1] - uy * along + ux * across];
     const { gap } = LINE.head.cup, turn = gap + length - r;
@@ -100,7 +100,7 @@ export function headPath(kind: "hollow" | "open" | "subset" | "member", from: Ve
   }
   const back: Vec = [tip[0] - ux * length, tip[1] - uy * length];
   return [["M", back[0] - uy * width / 2, back[1] + ux * width / 2], ["L", tip[0], tip[1]],
-    ["L", back[0] + uy * width / 2, back[1] - ux * width / 2], ...(kind === "hollow" ? [["Z"]] : [])] as unknown as PathArray;
+    ["L", back[0] + uy * width / 2, back[1] - ux * width / 2]] as unknown as PathArray;
 }
 
 /** What `toG6` states about an item folded onto a line. */
@@ -476,7 +476,7 @@ class Filament extends Line {
     ];
   }
 
-  /** Where the stroke ends: at the mark, or at the back of a cup, or level with its arms. */
+  /** Where the stroke ends: at the mark, or on the back of a cup, where the two are one line, or level with its arms. */
   private stopped(from: Vec, tip: Vec, attributes: Required<BaseEdgeStyleProps>): Vec {
     const { head } = attributes as { head?: string }, { gap, length } = LINE.head.cup;
     const short = head === "subset" ? gap + length : head === "member" ? gap : 0, reach = Math.hypot(tip[0] - from[0], tip[1] - from[1]);
@@ -534,16 +534,16 @@ class Filament extends Line {
 
   /**
    * The head at the end this line goes to, in the line's own shade. Over the
-   * line, so the hollow one is empty: its middle is the field, not the stroke.
+   * line and as thick as it: a head is the line's own end, not a thing put on it.
    */
   private drawHead(attributes: Required<BaseEdgeStyleProps>, container: Group) {
-    const { head, headFill } = attributes as { head?: "hollow" | "open" | "subset" | "member"; headFill?: string };
+    const { head } = attributes as { head?: LineHead };
     const ends = head ? this.endpoints(attributes) : null;
     if (!head || !ends) return;
     const bent = this.vertices(attributes), { stroke } = this.getKeyStyle(attributes) as { stroke?: string };
     this.upsert("head", GPath, { d: headPath(head, bent ? bent.elbow : ends[0], bent ? bent.tgt : ends[1]), stroke,
-      lineWidth: head === "open" ? LINE.width : MARK.edge, lineJoin: "miter" as const, lineCap: "round" as const,
-      fill: head === "hollow" ? headFill : "none", pointerEvents: "none" as const }, container);
+      lineWidth: LINE.width, lineJoin: "miter" as const, lineCap: "round" as const,
+      fill: "none", pointerEvents: "none" as const }, container);
   }
 
   /**

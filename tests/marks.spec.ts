@@ -18,8 +18,8 @@ test("dotted says one thing, on a mark and on a line; only a kind can be dotted"
   expect(markLook("thing", { recorded: false }).edge).toBeNull();
 });
 
-test("two heads: a hollow one for 'is a kind of', an open one for a declared direction", () => {
-  expect(lineLook("is a kind of").head).toBe("hollow");
+test("an arrowhead only for a declared direction; a cup for kinds", () => {
+  expect([lineLook("is a kind of").head, lineLook("is one of").head]).toEqual(["subset", "member"]);
   for (const meaning of ["reference", "unverified reference", "link"] as const) expect(lineLook(meaning).head).toBe("open");
   for (const meaning of ["mapping", "folded"] as const) expect(lineLook(meaning).head).toBeNull();
 });
@@ -164,34 +164,32 @@ for (const [id, shape, size] of [["leonie", "round", MARK.diameter], ["r:custome
   });
 }
 
-test("a head points at the end its line goes to, and 'is a kind of' can be said in words instead", async ({ page }) => {
+test("an arrowhead points at the end its line goes to", async ({ page }) => {
   await open(page, "definitions");
-  const head = (id: string) => page.evaluate((id) => {
-    const graph = (window as unknown as { __marksGraph: Graph }).__marksGraph, shape = graph.context.element.getElement(id).getShape("head");
-    const path = shape.attributes.d as unknown as (string | number)[][], [, x, y] = path[1] as [string, number, number];
-    const [cx, cy] = graph.getElementPosition(id.split(":").at(-1)!);
-    return { closed: path.length === 4, tipToMark: Math.hypot(x - cx, y - cy) };
-  }, id);
-  const kind = await head("stroke:Customer:Person"), link = await head("stroke:Customer:Invoice");
-  expect([kind.closed, link.closed]).toEqual([true, false]);
-  for (const { tipToMark } of [kind, link]) expect(Math.abs(tipToMark - MARK.diameter / 2)).toBeLessThan(1.5);
-  await page.getByRole("button", { name: "words", exact: true }).click();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __marksGraph: Graph }).__marksGraph.getEdgeData().map((edge) => edge.id))).not.toContain("stroke:Customer:Person");
+  const tipToMark = await page.evaluate(() => {
+    const graph = (window as unknown as { __marksGraph: Graph }).__marksGraph, path = graph.context.element.getElement("stroke:Customer:Invoice").getShape("head").attributes.d as unknown as (string | number)[][];
+    const [cx, cy] = graph.getElementPosition("Invoice"), [, x, y] = path[1] as [string, number, number];
+    return Math.hypot(x - cx, y - cy);
+  });
+  expect(Math.abs(tipToMark - MARK.diameter / 2)).toBeLessThan(1.5);
 });
 
-test("the cup on trial opens toward the broader kind, clear of it, and the line stops at its back; for 'is one of' the line runs in", async ({ page }) => {
+test("a cup opens toward the broader kind, clear of it, as thick as its line, which ends on the middle of its back; for 'is one of' the line runs in", async ({ page }) => {
   await open(page, "definitions");
-  await page.getByRole("button", { name: "⊂", exact: true }).click();
   const cup = (id: string) => page.evaluate((id) => {
     const graph = (window as unknown as { __marksGraph: Graph }).__marksGraph, edge = graph.context.element.getElement(id);
     const [cx, cy] = graph.getElementPosition(id.split(":").at(-1)!), off = (at: unknown[]) => Math.hypot(Number(at.at(-2)) - cx, Number(at.at(-1)) - cy);
     const head = edge.getShape("head").attributes.d as unknown as unknown[][], line = edge.getShape("key").attributes.d as unknown as unknown[][];
-    return { steps: head.length, arms: [off(head[0]), off(head.at(-1)!)], back: off(head[1]), line: off(line.at(-1)!) };
+    return { steps: head.length, arms: [off(head[0]), off(head.at(-1)!)], back: off(head[1]), line: off(line.at(-1)!), widths: [edge.getShape("head").attributes.lineWidth, edge.getShape("key").attributes.lineWidth],
+      apart: Math.abs(off(head[0]) - off(head.at(-1)!)) };
   }, id);
   await expect.poll(async () => (await cup("stroke:Customer:Person")).steps).toBe(4);
-  const { arms, back, line } = await cup("stroke:Customer:Person"), rim = MARK.diameter / 2, { length, gap } = LINE.head.cup;
+  const { arms, back, line, widths, apart } = await cup("stroke:Customer:Person"), rim = MARK.diameter / 2, { length, gap } = LINE.head.cup;
   for (const arm of arms) { expect(arm).toBeGreaterThan(rim + 2); expect(arm).toBeLessThan(back); }
   expect(line).toBeCloseTo(rim + gap + length, 0);
+  expect(widths[0]).toBe(widths[1]);
+  // Both arms equally far from the mark's middle: the cup is square to its line, and its line meets the middle of it.
+  expect(apart).toBeLessThan(0.05);
   await page.getByRole("button", { name: "every sign", exact: true }).click();
   await expect.poll(async () => (await cup("stroke:i1:i2").catch(() => null))?.line ?? 0).toBeCloseTo(rim + gap, 0);
 });

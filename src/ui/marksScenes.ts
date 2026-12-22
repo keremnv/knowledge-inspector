@@ -26,11 +26,13 @@ export const DRAWINGS: Record<DrawingName, SampleDrawing> = {
       { id: "m1", is: "concept", name: "concept", at: [430, 150] }, { id: "m2", is: "table", name: "table", holds: ["column", "column"], at: [620, 150] },
       { id: "j1", is: "table", name: "table", holds: ["column", "column"], at: [430, 265] }, { id: "j2", is: "table", name: "table", holds: ["column", "column"], at: [620, 265] },
       { id: "b1", is: "thing", name: "thing", at: [-20, 380] }, { id: "b2", is: "thing", name: "thing", at: [170, 380] },
+      { id: "i1", is: "thing", name: "thing", at: [-20, 495] }, { id: "i2", is: "concept", name: "concept", at: [170, 495] },
       { id: "u1", is: "table", name: "table", holds: ["column", "column"], at: [430, 380] }, { id: "u2", is: "table", name: "table", holds: ["column", "column"], at: [620, 380] },
     ],
     joins: [
       { from: "l1", to: "l2", is: "link", name: "link" },
       { from: "k1", to: "k2", is: "is a kind of" },
+      { from: "i1", to: "i2", is: "is one of" },
       { from: "m1", to: "m2", is: "mapping", name: "read from" },
       { from: "j1", to: "j2", is: "reference", name: "join" },
       { from: "b1", to: "b2", is: "folded", folded: { id: "b", is: "thing", name: "folded thing", at: [75, 455] } },
@@ -87,26 +89,14 @@ export const DRAWINGS: Record<DrawingName, SampleDrawing> = {
   },
 };
 
-/** With what is opened opened, and what is said in words said. */
-export function arranged({ items, joins }: SampleDrawing, { opened, kinds }: {
-  opened: ReadonlySet<string>;
-  /** "Is a kind of" as an arrow, as a cup (A ⊂ B, on trial), or as words under the narrower name. */
-  kinds: "arrow" | "cup" | "words";
-}): Drawing {
+/** With what is opened opened. */
+export function arranged({ items, joins }: SampleDrawing, opened: ReadonlySet<string>): Drawing {
   const all = [...items], lines: Sample[] = [];
   for (const join of joins) {
-    if (join.is === "is a kind of" && kinds === "words") {
-      const broader = items.find((item) => item.id === join.to)!, at = all.findIndex((item) => item.id === join.from);
-      all[at] = { ...all[at], note: `a ${broader.name}` };
-    } else if (join.folded && opened.has(join.folded.id)) {
+    if (join.folded && opened.has(join.folded.id)) {
       all.push(join.folded);
       lines.push({ from: join.folded.id, to: join.from, is: "link" }, { from: join.folded.id, to: join.to, is: "link" });
-    } else lines.push(join.is === "is a kind of" && kinds === "cup" ? { ...join, head: "subset" } : join);
-  }
-  // The pair of it: "is one of", a thing and its concept. KI never puts the two on one canvas, so it is only drawn here.
-  if (kinds === "cup" && all.some((item) => item.id === "k1")) {
-    all.push({ id: "i1", is: "thing", name: "thing", at: [-20, 495] }, { id: "i2", is: "concept", name: "concept", at: [170, 495] });
-    lines.push({ from: "i1", to: "i2", is: "link", head: "member" });
+    } else lines.push(join);
   }
   return { items: all, joins: lines.map((line) => ({ id: `${line.from}:${line.to}`, ...line })) };
 }
