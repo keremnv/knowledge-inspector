@@ -46,7 +46,8 @@
 
 | Case | Tests | Have it? |
 | --- | --- | --- |
-| NPD ontology | Definitions at size | Yes, public |
+| **Mondial** | **An ontology others wrote, over its own real data** | **Yes, public; downloaded, not kept in Git** |
+| NPD ontology | Definitions at size, and nothing else (the owner did not take to it) | Yes, public |
 | AdventureWorks | A plain database at a real size | Yes, public |
 | CTM and Chinook | The full chain, with hand-written mappings | Yes; old shape |
 | NVIDIA export of the six-table fixture | The full chain, uncurated | Yes, in the private folder; tiny and synthetic |

@@ -15,6 +15,8 @@ Counted by script from NPD's OWL file (`npd-v2-ql.owl`, `ontop/npd-benchmark`) a
 
 *Tried on NPD 2026-12-22,* converted by Ossie's tool: what it changed is in `docs/DECISIONS.md` on branch `prototype/definition-canvas`. The converter keeps 120 of these links as links; the ends that only restrictions name are lost.
 
+*The same day, on Mondial* (49 concepts over a real database, now the example to look at; NPD is for size): a link is declared once between broad kinds and recorded between narrow ones, so the canvas draws the pairs the data joins, and the declared link once its own ends are there.
+
 (NPD links: object properties with a named domain and range, and `someValuesFrom` restrictions, giving 88 connected pairs. Tables: declared foreign keys.)
 
 Two things follow:

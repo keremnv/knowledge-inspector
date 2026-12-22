@@ -133,7 +133,7 @@ Four, chosen so that each covers what the others lack:
 **Gaps and reserves:**
 
 - **No keyless tables.** None of the four has a table without a primary key, which is the case KI shows as "no primary key".
-  - RODI Mondial has two, but its data licence is unclear.
+  - RODI Mondial has two. Its data licence is unclear, so it is downloaded and never kept in the repository. *2026-12-22: in use this way as `examples/mondial`, with a mapping written for KI.*
   - BIRD `superhero` has two, under the same terms as `codebase_community`.
   - WWI has 21, but needs SQL Server.
 - **A small reserve:** Spider `college_2` (35k rows) is a good case for composite foreign keys and an undeclared, half-dangling reference.
@@ -150,7 +150,7 @@ Four, chosen so that each covers what the others lack:
 | --- | --- | --- |
 | SAP Business Partner | `apache/ossie@ac32edb`, `examples/` | Apache-2.0 headers in each file |
 | NPD | `ontop/npd-benchmark@5b1eeb3` (v1.10.1) | Apache-2.0 `LICENSE`. The data is from the NPD FactPages, which the directorate (now Sodir) publishes under NLOD. |
-| RODI | `chrpin/rodi@64ae74b` | MIT for the framework. The `LICENSE` says scenario data has separate terms; the NPD scenario ships LGPL-3.0 text. Mondial is CC BY 3.0 for its original release, and free for research and education otherwise. |
+| RODI | `chrpin/rodi@64ae74b` | MIT for the framework. The `LICENSE` says scenario data has separate terms; the NPD scenario ships LGPL-3.0 text. Mondial is CC BY 3.0 for its original release, and free for research and education otherwise. *2026-12-22: its page today says only that CC BY 3.0 holds, for Mondial as a whole.* |
 | BSBM | the `Tpt/bsbm-tools` mirror of SourceForge `bsbmtools` v0.2, compiled from source in a network-less container | Apache-2.0 according to SourceForge. The original specification site no longer resolves. |
 | Spider | the official `spider_data.zip` (Google Drive link on the Yale page) | CC BY-SA 4.0 on the project page |
 | BIRD | the official `dev.zip` (dated 2024-06-29) from the link on the project page | CC BY-SA 4.0 on the project page |

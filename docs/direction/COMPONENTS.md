@@ -31,7 +31,7 @@
 
 | Component | From | Designed in |
 | --- | --- | --- |
-| Marks: round, square, outline, solid, dotted, listed square; two arrowheads; the small signs in panels | A broken outline for "no data of its own": Palantir's interfaces. Arrowheads: UML | [Visual identity](VISUAL_IDENTITY.md) |
+| Marks: round, square, outline, solid, dotted, listed square; the arrowhead and the cup; the small signs in panels | A broken outline for "no data of its own": Palantir's interfaces. The cup: set theory | [Visual identity](VISUAL_IDENTITY.md) |
 | Catalogue: a tree by broader kind, with search; short levels start open | The research on indented lists | [Definition canvas](STAGE_3A_DEFINITIONS.md) |
 | Definition canvas: a working set that starts with the whole, or those linked to the most others | KC-Viz; van Ham and Perer | the same, section 3 |
 | "+3" on a mark: what is not shown | van Ham and Perer | the same |

@@ -6,7 +6,7 @@
 
 **Changed by the owner after seeing it (2026-12-22).** Where the sections below differ, this holds:
 
-- **"Is a kind of" is an arrow** with a closed, hollow head. An open head, `->`, says which way a link or a join was declared. Two heads as in UML, so an arrow does not get two meanings, which was the objection in section 3a.
+- **"Is a kind of" is a cup,** `⊂`, from set theory, its open side to the broader kind. As thick as its line and joined to it. An arrowhead, `->`, says only which way a link or a join was declared, so an arrow has one meaning. (A hollow arrowhead as in UML was used until the owner proposed the cup, the same day.)
 - **Selection is never a second border.** The mark's own edge becomes the dots, so section 4's ring outside the mark is withdrawn.
 - **The room inside a square is used,** so storage differs by more than its corners. The listed square (name on top; columns or values below) is drawn beside two others. The owner leans to it, with one text size and mono for fields, for now.
 
