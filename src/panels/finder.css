@@ -5,22 +5,6 @@
   min-width: 0;
 }
 
-.nodefind--wide {
-  display: flex;
-  width: 100%;
-}
-
-.nodefind--wide,
-.nodefind--wide .nodefind__input,
-.nodefind--wide .nodefind__input:focus {
-  width: 100%;
-}
-
-.nodefind--wide .nodefind__list {
-  min-width: 100%;
-  max-width: none;
-}
-
 .nodefind__input {
   width: 15ch;
   padding: 3px 8px;

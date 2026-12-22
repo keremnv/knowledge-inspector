@@ -5,10 +5,6 @@
   --ink-muted: #8d8d8d;
   --panel: #f0f0f0;
   --rule: #d9d9d9;
-  --gap-stroke: #1c1c1c;
-  --gap-void: transparent;
-  --node-fill: #2c2c2c;
-  --node-ink: #f2f2f2;
 
   /* First-paint face defaults; the tokens in styles/typography.ts restate
      these vars at boot, so switch faces there, not here. */
@@ -176,22 +172,8 @@ html {
   touch-action: manipulation;
 }
 
-.route-loading {
-  display: grid;
-  min-height: 100vh;
-  place-items: center;
-  background: var(--panel);
-  color: var(--ink-muted);
-  font-family: var(--font-sans);
-  /* The one place the scale needs a literal beside it: this renders before any
-     shell mounts, so `--type-body` has not reached the element yet. Same
-     allowance the spine gets, for the same reason. */
-  font-size: var(--type-body, 0.68rem);
-}
-
 code,
-pre,
-.mono {
+pre {
   font-family: var(--font-mono);
 }
 

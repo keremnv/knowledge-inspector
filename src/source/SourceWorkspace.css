@@ -58,7 +58,7 @@
 .source-row-table td[data-matched] { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: .2em; }
 .source-row-table .source-value code { display: block; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .source-reader-body { overflow-wrap: anywhere; }
-.source-reader-body small, .source-identity small, .source-fk small { display: block; color: var(--ink-muted); }
+.source-reader-body small, .source-fk small { display: block; color: var(--ink-muted); }
 .source-workspace code { font-family: var(--font-mono); font-size: var(--type-body); white-space: pre-wrap; overflow-wrap: anywhere; }
 .source-cells > div, .source-columns > div, .source-fk { padding-top: .5rem; border-top: 1px solid var(--rule); }
 .source-details { margin: 1rem 0; }
@@ -84,7 +84,6 @@
 .source-filter-options details p { margin-bottom: .3rem; }
 .source-find-prompt { padding: 0 12px; }
 .source-placement { flex: 0 0 auto; }
-.source-placement--unavailable { color: var(--ink-muted); font-size: var(--type-label); }
 .source-reference-pairs { width: 100%; border-collapse: collapse; font-size: var(--type-label); table-layout: fixed; }
 .source-reference-pairs caption { text-align: left; margin-block: 10px; color: var(--ink-muted); }
 .source-reference-pairs th { color: var(--ink-muted); font-weight: var(--weight-regular); }
@@ -164,11 +163,8 @@
 .source-table-heading .table__said { min-width: min(12ch, 100%); }
 
 /* What came back from the last visit (O8.8), until the canvas next changes. */
-/* What the file declares, when it decides what can be done (no keys, no references). */
-.source-declared-note { position: absolute; left: 50%; bottom: calc(var(--bottom-chrome, 56px) + 16px); transform: translateX(-50%); z-index: 2; max-width: min(36rem, calc(100% - 2rem)); margin: 0; padding: 6px 12px; font-size: var(--type-label); color: var(--ink); background: var(--panel); border: 1px solid var(--rule); text-align: center; }
 .source-outcome { margin: 4px 0 6px; }
 .source-outcome p { margin: 2px 0; }
-.source-expand li > .source-limitation, .source-expand li > .source-outcome { padding: 0 var(--gm-list-pad-x, 12px); }
 .source-restore { position: absolute; left: 50%; top: calc(var(--top-chrome, 48px) + 8px); transform: translateX(-50%); margin: 0; padding: 4px 10px; font-size: var(--type-label); color: var(--ink-muted); background: var(--panel); border: 1px solid var(--rule); pointer-events: none; z-index: 2; }
 
 /* A line's hidden part across a disc it does not join (SourcePassThrough):

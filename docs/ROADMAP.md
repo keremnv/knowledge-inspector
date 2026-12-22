@@ -53,6 +53,11 @@ list of what comes next.
    sizes, weights and durations come only from their scales, or say why (`field-laws: allow:`). The literals
    counted on 12-08 had already gone, except three reduced-motion switches, now annotated as the others were;
    the structural SQLite page and the icon preview keep their own pixel sizes and are named as outside it.
+   Done 2026-12-22: what nothing reached was removed: World's schema canvas (`SchemaCanvas.tsx`, loaded for one
+   palette constant) with its graph builder, memory and standing marks; unread design values; and 286 of the
+   style rules, whose classes no code can produce. No behaviour or look changed: every element's computed style and
+   the pixels were compared across 126 screens (light and dark, three widths). Kept though unused: parts of
+   `motion.ts`, for the physics work.
 11. **Keep all, reworked from the start.** Hidden for now (turned on with the local flag `ki.source.keepAll`; its
    tests turn it on). To decide again, from what it is for: where it lives (it no longer has a footer of its own),
    how a run in progress and its stop are shown, how its outcome is said ("stopped · kept 498 · 2 already on the

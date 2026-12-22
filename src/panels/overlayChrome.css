@@ -95,8 +95,7 @@
 .product-shell:has(.chrome:hover) .chrome,
 .product-shell:has(.chrome:focus-within) .chrome,
 .chrome:hover,
-.chrome:focus-within,
-.chrome.is-engaged {
+.chrome:focus-within {
   --chrome-box: 1;
   opacity: 1;
   transition-duration: var(--motion-emit-duration, 280ms);
@@ -123,9 +122,7 @@
 
    The node reader is not named here any more — it is an `.ov__body` now, like
    the library, which is the point of there being one dock. */
-.product-shell.is-chrome-hidden .ov__body,
-.product-shell.is-chrome-hidden .ask-spotlight,
-.product-shell.is-chrome-hidden .traversal-modal__backdrop {
+.product-shell.is-chrome-hidden .ov__body {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
