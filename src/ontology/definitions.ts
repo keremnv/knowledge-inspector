@@ -32,7 +32,12 @@ export type Concept = {
   properties: ReadingRelationship[];
 };
 
-/** A relationship between two concepts, in the direction it was declared. */
+/**
+ * A relationship between two concepts, in the direction it was declared. Often
+ * it is declared between broad ones, "water flows into water", and what is
+ * recorded is narrower: rivers flow into seas. Then there is a link for what
+ * was declared and one for each pair that the data joins, marked `narrower`.
+ */
 export type Link = {
   id: string;
   from: string;
@@ -40,6 +45,9 @@ export type Link = {
   /** The ontology's own words between the two, or the relationship's name when it gives none. */
   words: string;
   grounding: Grounding;
+  /** How many are recorded. Null when not known. */
+  count: number | null;
+  narrower: boolean;
   relationship: ReadingRelationship;
 };
 
@@ -98,16 +106,26 @@ export function readDefinitions(served: ReadonlyMap<string, ReadingConcept>, rel
   }
   for (const relationship of relationships.values()) {
     const [from, to] = relationship.roles.map((role) => role.concept);
+    reads(from, relationship.sources, false);
     const owner = concepts.get(from);
     if (!owner) {
       if (isEverything(from)) unplaced.push(relationship);
       continue;
     }
-    reads(from, relationship.sources, false);
     // Three or more things in one relationship: no line can say it, so for now the Reader does.
     if (relationship.roles.length !== 2 || !concepts.has(to)) owner.properties.push(relationship);
-    else links.push({ id: relationship.id, from, to, words: wordsOf(relationship),
-      grounding: groundingOf(relationship.evaluation, false), relationship });
+    else {
+      const joined = new Map<string, { from: string; to: string; count: number | null }>();
+      for (const { roles: [{ concept: a }, { concept: b }], count } of relationship.sources) {
+        if (!concepts.has(a) || !concepts.has(b)) continue;
+        const pair = JSON.stringify([a, b]), so = joined.get(pair), more = count?.status === "exact" ? count.value : null;
+        joined.set(pair, { from: a, to: b, count: !so ? more : so.count === null || more === null ? null : so.count + more });
+      }
+      const all = relationship.count?.status === "exact" ? relationship.count.value : null;
+      const shared = { words: wordsOf(relationship), relationship };
+      links.push({ ...shared, id: relationship.id, from, to, count: all, grounding: groundingOf(relationship.evaluation, false), narrower: false });
+      for (const pair of joined.values()) if (pair.from !== from || pair.to !== to) links.push({ ...shared, ...pair, id: `${relationship.id}:${pair.from}:${pair.to}`, grounding: "read", narrower: true });
+    }
   }
   const connected = [...concepts.values(), ...links].some((item) => item.grounding !== "not connected");
   if (!connected) for (const item of [...concepts.values(), ...links]) item.grounding = "no data given";
@@ -121,10 +139,10 @@ export function readDefinitions(served: ReadonlyMap<string, ReadingConcept>, rel
  * works on an ontology nobody prepared (decided 2026-12-22).
  */
 function foldableOf(concepts: ReadonlyMap<string, Concept>, links: readonly Link[]) {
-  const foldable = new Map<string, readonly [Link, Link]>();
+  const foldable = new Map<string, readonly [Link, Link]>(), declared = links.filter((link) => !link.narrower);
   for (const { id, broader, narrower } of concepts.values()) {
-    if (broader.length || narrower.length || links.some((link) => link.to === id)) continue;
-    const [first, second, more] = links.filter((link) => link.from === id);
+    if (broader.length || narrower.length || declared.some((link) => link.to === id)) continue;
+    const [first, second, more] = declared.filter((link) => link.from === id);
     if (first && second && !more && first.to !== second.to) foldable.set(id, [first, second]);
   }
   return foldable;
@@ -136,6 +154,19 @@ export function neighboursOf({ concepts, links }: Definitions, id: string): Set<
   for (const { from, to } of links) if (from === id) near.add(to); else if (to === id) near.add(from);
   near.delete(id);
   return near;
+}
+
+/**
+ * What can be said of one of these: its own properties, then those of its
+ * broader kinds, with whose they are. Where there is data, a broader kind's is
+ * here only if it is recorded for this one, or a river would have an inflation.
+ */
+export function propertiesOf(definitions: Definitions, id: string): { property: ReadingRelationship; from: string | null }[] {
+  const { concepts, unplaced, connected } = definitions;
+  const said = (property: ReadingRelationship) => property.sources.some((source) => source.roles[0].concept === id);
+  return [...(concepts.get(id)?.properties ?? []).map((property) => ({ property, from: null })),
+    ...unplaced.filter(said).map((property) => ({ property, from: null })),
+    ...broaderOf(definitions, id).flatMap((from) => concepts.get(from)!.properties.filter((property) => !connected || said(property)).map((property) => ({ property, from })))];
 }
 
 /** Every kind of it, at any depth. */

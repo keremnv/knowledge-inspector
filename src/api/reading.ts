@@ -58,7 +58,8 @@ export type ReadingRelationship = {
   kind: "relationship"; id: string; roles: ReadingRole[]; multiplicity: string | null; link_identity: "prefix" | "tuple";
   verbalizations: string[]; description: string | null; iri: string | null;
   evaluation: "evaluated" | "definition_only" | "not_mapped"; definition: unknown;
-  sources: { table: string; columns: string[] }[]; count: ReadingCount | null; unresolved: ReadingCount | null;
+  /** Where it is read: what stands in each role there (the declared concept or a narrower one) and its columns, and how many times. */
+  sources: { table: string; columns: string[]; roles: { concept: string; columns: string[] }[]; count: ReadingCount | null }[]; count: ReadingCount | null; unresolved: ReadingCount | null;
 };
 export type ReadingCatalogue = {
   items: (ReadingConcept | ReadingRelationship)[]; total: number; offset: number; returned: number;

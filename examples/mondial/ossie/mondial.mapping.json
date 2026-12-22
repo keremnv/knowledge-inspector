@@ -1,0 +1,2273 @@
+{
+ "version": "0.3.0.dev0",
+ "name": "mondial_mapping",
+ "ontology_ref": {
+  "name": "mondial",
+  "iri": "./mondial.ontology.json"
+ },
+ "semantic_model_ref": {
+  "name": "mondial"
+ },
+ "concept_mappings": [
+  {
+   "concept": "Country",
+   "object_mappings": [
+    {
+     "concept": "Country",
+     "referent_mappings": [
+      {
+       "relationship": "car_code",
+       "expression": "country.code"
+      }
+     ]
+    }
+   ],
+   "link_mappings": [
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "country.code"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "name",
+       "object_mapping": {
+        "concept": "String",
+        "expression": "country.name"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "country.code"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "area",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "country.area"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "country.code"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "population",
+       "object_mapping": {
+        "concept": "NonNegativeInteger",
+        "expression": "country.population"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "economy.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "gdp_total",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "economy.gdp"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "economy.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "gdp_agri",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "economy.agriculture"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "economy.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "gdp_ind",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "economy.industry"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "economy.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "gdp_serv",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "economy.service"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "economy.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "inflation",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "economy.inflation"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "economy.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "unemployment",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "economy.unemployment"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "politics.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "government",
+       "object_mapping": {
+        "concept": "String",
+        "expression": "politics.government"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "politics.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "independence_date",
+       "object_mapping": {
+        "concept": "Date",
+        "expression": "politics.independence"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "population.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "population_growth",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "population.population_growth"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "population.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "infant_mortality",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "population.infant_mortality"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "country.code"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "capital",
+       "object_mapping": {
+        "concept": "City",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "country.capital"
+         },
+         {
+          "relationship": "in_province",
+          "referent_mappings": [
+           {
+            "relationship": "name",
+            "expression": "country.province"
+           },
+           {
+            "relationship": "is_province_of",
+            "referent_mappings": [
+             {
+              "relationship": "car_code",
+              "expression": "country.code"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "province.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "has_province",
+       "object_mapping": {
+        "concept": "Province",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "province.name"
+         },
+         {
+          "relationship": "is_province_of",
+          "referent_mappings": [
+           {
+            "relationship": "car_code",
+            "expression": "province.country"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "city.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "has_city",
+       "object_mapping": {
+        "concept": "City",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "city.name"
+         },
+         {
+          "relationship": "in_province",
+          "referent_mappings": [
+           {
+            "relationship": "name",
+            "expression": "city.province"
+           },
+           {
+            "relationship": "is_province_of",
+            "referent_mappings": [
+             {
+              "relationship": "car_code",
+              "expression": "city.country"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "borders.country1"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "neighbor",
+       "object_mapping": {
+        "concept": "Country",
+        "referent_mappings": [
+         {
+          "relationship": "car_code",
+          "expression": "borders.country2"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "politics.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "dependent_of",
+       "object_mapping": {
+        "concept": "Country",
+        "referent_mappings": [
+         {
+          "relationship": "car_code",
+          "expression": "politics.dependent"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "encompasses.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "encompassed",
+       "object_mapping": {
+        "concept": "Continent",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "encompasses.continent"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "ismember.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "is_member",
+       "object_mapping": {
+        "concept": "Organization",
+        "referent_mappings": [
+         {
+          "relationship": "abbrev",
+          "expression": "ismember.organization"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "religion.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "believe_in_religion",
+       "object_mapping": {
+        "concept": "Religion",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "religion.name"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "language.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "speak_language",
+       "object_mapping": {
+        "concept": "Language",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "language.name"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Country",
+      "referent_mappings": [
+       {
+        "relationship": "car_code",
+        "expression": "ethnicgroup.country"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "belong_to_ethnic_group",
+       "object_mapping": {
+        "concept": "EthnicGroup",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "ethnicgroup.name"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "Continent",
+   "object_mappings": [
+    {
+     "concept": "Continent",
+     "referent_mappings": [
+      {
+       "relationship": "name",
+       "expression": "continent.name"
+      }
+     ]
+    }
+   ],
+   "link_mappings": [
+    {
+     "object_mapping": {
+      "concept": "Continent",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "continent.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "area",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "continent.area"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "Province",
+   "object_mappings": [
+    {
+     "concept": "Province",
+     "referent_mappings": [
+      {
+       "relationship": "name",
+       "expression": "province.name"
+      },
+      {
+       "relationship": "is_province_of",
+       "referent_mappings": [
+        {
+         "relationship": "car_code",
+         "expression": "province.country"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "link_mappings": [
+    {
+     "object_mapping": {
+      "concept": "Province",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "province.name"
+       },
+       {
+        "relationship": "is_province_of",
+        "referent_mappings": [
+         {
+          "relationship": "car_code",
+          "expression": "province.country"
+         }
+        ]
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "area",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "province.area"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Province",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "province.name"
+       },
+       {
+        "relationship": "is_province_of",
+        "referent_mappings": [
+         {
+          "relationship": "car_code",
+          "expression": "province.country"
+         }
+        ]
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "population",
+       "object_mapping": {
+        "concept": "NonNegativeInteger",
+        "expression": "province.population"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Province",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "province.name"
+       },
+       {
+        "relationship": "is_province_of",
+        "referent_mappings": [
+         {
+          "relationship": "car_code",
+          "expression": "province.country"
+         }
+        ]
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "capital",
+       "object_mapping": {
+        "concept": "City",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "province.capital"
+         },
+         {
+          "relationship": "in_province",
+          "referent_mappings": [
+           {
+            "relationship": "name",
+            "expression": "province.capprov"
+           },
+           {
+            "relationship": "is_province_of",
+            "referent_mappings": [
+             {
+              "relationship": "car_code",
+              "expression": "province.country"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "City",
+   "object_mappings": [
+    {
+     "concept": "City",
+     "referent_mappings": [
+      {
+       "relationship": "name",
+       "expression": "city.name"
+      },
+      {
+       "relationship": "in_province",
+       "referent_mappings": [
+        {
+         "relationship": "name",
+         "expression": "city.province"
+        },
+        {
+         "relationship": "is_province_of",
+         "referent_mappings": [
+          {
+           "relationship": "car_code",
+           "expression": "city.country"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "link_mappings": [
+    {
+     "object_mapping": {
+      "concept": "City",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "city.name"
+       },
+       {
+        "relationship": "in_province",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "city.province"
+         },
+         {
+          "relationship": "is_province_of",
+          "referent_mappings": [
+           {
+            "relationship": "car_code",
+            "expression": "city.country"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "population",
+       "object_mapping": {
+        "concept": "NonNegativeInteger",
+        "expression": "city.population"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "City",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "city.name"
+       },
+       {
+        "relationship": "in_province",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "city.province"
+         },
+         {
+          "relationship": "is_province_of",
+          "referent_mappings": [
+           {
+            "relationship": "car_code",
+            "expression": "city.country"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "latitude",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "city.latitude"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "City",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "city.name"
+       },
+       {
+        "relationship": "in_province",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "city.province"
+         },
+         {
+          "relationship": "is_province_of",
+          "referent_mappings": [
+           {
+            "relationship": "car_code",
+            "expression": "city.country"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "longitude",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "city.longitude"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "City",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "city.name"
+       },
+       {
+        "relationship": "in_province",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "city.province"
+         },
+         {
+          "relationship": "is_province_of",
+          "referent_mappings": [
+           {
+            "relationship": "car_code",
+            "expression": "city.country"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "elevation",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "city.elevation"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "City",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "located.city"
+       },
+       {
+        "relationship": "in_province",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "located.province"
+         },
+         {
+          "relationship": "is_province_of",
+          "referent_mappings": [
+           {
+            "relationship": "car_code",
+            "expression": "located.country"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "located_at",
+       "object_mapping": {
+        "concept": "River",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "located.river"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "City",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "located.city"
+       },
+       {
+        "relationship": "in_province",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "located.province"
+         },
+         {
+          "relationship": "is_province_of",
+          "referent_mappings": [
+           {
+            "relationship": "car_code",
+            "expression": "located.country"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "located_at",
+       "object_mapping": {
+        "concept": "Lake",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "located.lake"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "City",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "located.city"
+       },
+       {
+        "relationship": "in_province",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "located.province"
+         },
+         {
+          "relationship": "is_province_of",
+          "referent_mappings": [
+           {
+            "relationship": "car_code",
+            "expression": "located.country"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "located_at",
+       "object_mapping": {
+        "concept": "Sea",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "located.sea"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "City",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "locatedon.city"
+       },
+       {
+        "relationship": "in_province",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "locatedon.province"
+         },
+         {
+          "relationship": "is_province_of",
+          "referent_mappings": [
+           {
+            "relationship": "car_code",
+            "expression": "locatedon.country"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "located_on_island",
+       "object_mapping": {
+        "concept": "Island",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "locatedon.island"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "Organization",
+   "object_mappings": [
+    {
+     "concept": "Organization",
+     "referent_mappings": [
+      {
+       "relationship": "abbrev",
+       "expression": "organization.abbreviation"
+      }
+     ]
+    }
+   ],
+   "link_mappings": [
+    {
+     "object_mapping": {
+      "concept": "Organization",
+      "referent_mappings": [
+       {
+        "relationship": "abbrev",
+        "expression": "organization.abbreviation"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "name",
+       "object_mapping": {
+        "concept": "String",
+        "expression": "organization.name"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Organization",
+      "referent_mappings": [
+       {
+        "relationship": "abbrev",
+        "expression": "organization.abbreviation"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "established",
+       "object_mapping": {
+        "concept": "Date",
+        "expression": "organization.established"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Organization",
+      "referent_mappings": [
+       {
+        "relationship": "abbrev",
+        "expression": "organization.abbreviation"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "has_headq",
+       "object_mapping": {
+        "concept": "City",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "organization.city"
+         },
+         {
+          "relationship": "in_province",
+          "referent_mappings": [
+           {
+            "relationship": "name",
+            "expression": "organization.province"
+           },
+           {
+            "relationship": "is_province_of",
+            "referent_mappings": [
+             {
+              "relationship": "car_code",
+              "expression": "organization.country"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "Membership",
+   "object_mappings": [
+    {
+     "concept": "Membership",
+     "referent_mappings": [
+      {
+       "relationship": "of_member",
+       "referent_mappings": [
+        {
+         "relationship": "car_code",
+         "expression": "ismember.country"
+        }
+       ]
+      },
+      {
+       "relationship": "in_organization",
+       "referent_mappings": [
+        {
+         "relationship": "abbrev",
+         "expression": "ismember.organization"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "link_mappings": [
+    {
+     "object_mapping": {
+      "concept": "Membership",
+      "referent_mappings": [
+       {
+        "relationship": "of_member",
+        "referent_mappings": [
+         {
+          "relationship": "car_code",
+          "expression": "ismember.country"
+         }
+        ]
+       },
+       {
+        "relationship": "in_organization",
+        "referent_mappings": [
+         {
+          "relationship": "abbrev",
+          "expression": "ismember.organization"
+         }
+        ]
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "type",
+       "object_mapping": {
+        "concept": "String",
+        "expression": "ismember.type"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "BelievedBy",
+   "object_mappings": [
+    {
+     "concept": "BelievedBy",
+     "referent_mappings": [
+      {
+       "relationship": "on_religion",
+       "referent_mappings": [
+        {
+         "relationship": "name",
+         "expression": "religion.name"
+        }
+       ]
+      },
+      {
+       "relationship": "religion_info_inverse",
+       "referent_mappings": [
+        {
+         "relationship": "car_code",
+         "expression": "religion.country"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "link_mappings": [
+    {
+     "object_mapping": {
+      "concept": "BelievedBy",
+      "referent_mappings": [
+       {
+        "relationship": "on_religion",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "religion.name"
+         }
+        ]
+       },
+       {
+        "relationship": "religion_info_inverse",
+        "referent_mappings": [
+         {
+          "relationship": "car_code",
+          "expression": "religion.country"
+         }
+        ]
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "percent",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "religion.percentage"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "SpokenBy",
+   "object_mappings": [
+    {
+     "concept": "SpokenBy",
+     "referent_mappings": [
+      {
+       "relationship": "on_language",
+       "referent_mappings": [
+        {
+         "relationship": "name",
+         "expression": "language.name"
+        }
+       ]
+      },
+      {
+       "relationship": "language_info_inverse",
+       "referent_mappings": [
+        {
+         "relationship": "car_code",
+         "expression": "language.country"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "link_mappings": [
+    {
+     "object_mapping": {
+      "concept": "SpokenBy",
+      "referent_mappings": [
+       {
+        "relationship": "on_language",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "language.name"
+         }
+        ]
+       },
+       {
+        "relationship": "language_info_inverse",
+        "referent_mappings": [
+         {
+          "relationship": "car_code",
+          "expression": "language.country"
+         }
+        ]
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "percent",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "language.percentage"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "EthnicProportion",
+   "object_mappings": [
+    {
+     "concept": "EthnicProportion",
+     "referent_mappings": [
+      {
+       "relationship": "on_ethnic_group",
+       "referent_mappings": [
+        {
+         "relationship": "name",
+         "expression": "ethnicgroup.name"
+        }
+       ]
+      },
+      {
+       "relationship": "ethnic_info_inverse",
+       "referent_mappings": [
+        {
+         "relationship": "car_code",
+         "expression": "ethnicgroup.country"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "link_mappings": [
+    {
+     "object_mapping": {
+      "concept": "EthnicProportion",
+      "referent_mappings": [
+       {
+        "relationship": "on_ethnic_group",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "ethnicgroup.name"
+         }
+        ]
+       },
+       {
+        "relationship": "ethnic_info_inverse",
+        "referent_mappings": [
+         {
+          "relationship": "car_code",
+          "expression": "ethnicgroup.country"
+         }
+        ]
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "percent",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "ethnicgroup.percentage"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "River",
+   "object_mappings": [
+    {
+     "concept": "River",
+     "referent_mappings": [
+      {
+       "relationship": "name",
+       "expression": "river.name"
+      }
+     ]
+    }
+   ],
+   "link_mappings": [
+    {
+     "object_mapping": {
+      "concept": "River",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "river.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "length",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "river.length"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "River",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "river.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "flows_into",
+       "object_mapping": {
+        "concept": "River",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "river.river"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "River",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "river.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "flows_into",
+       "object_mapping": {
+        "concept": "Lake",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "river.lake"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "River",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "river.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "flows_into",
+       "object_mapping": {
+        "concept": "Sea",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "river.sea"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "River",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "riverthrough.river"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "flows_through",
+       "object_mapping": {
+        "concept": "Lake",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "riverthrough.lake"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "River",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "geo_river.river"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "located_in",
+       "object_mapping": {
+        "concept": "Province",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "geo_river.province"
+         },
+         {
+          "relationship": "is_province_of",
+          "referent_mappings": [
+           {
+            "relationship": "car_code",
+            "expression": "geo_river.country"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "Lake",
+   "object_mappings": [
+    {
+     "concept": "Lake",
+     "referent_mappings": [
+      {
+       "relationship": "name",
+       "expression": "lake.name"
+      }
+     ]
+    }
+   ],
+   "link_mappings": [
+    {
+     "object_mapping": {
+      "concept": "Lake",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "lake.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "area",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "lake.area"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Lake",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "lake.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "depth",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "lake.depth"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Lake",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "lake.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "elevation",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "lake.elevation"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Lake",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "lake.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "type",
+       "object_mapping": {
+        "concept": "String",
+        "expression": "lake.type"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Lake",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "lake.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "flows_into",
+       "object_mapping": {
+        "concept": "River",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "lake.river"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Lake",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "geo_lake.lake"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "located_in",
+       "object_mapping": {
+        "concept": "Province",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "geo_lake.province"
+         },
+         {
+          "relationship": "is_province_of",
+          "referent_mappings": [
+           {
+            "relationship": "car_code",
+            "expression": "geo_lake.country"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "Sea",
+   "object_mappings": [
+    {
+     "concept": "Sea",
+     "referent_mappings": [
+      {
+       "relationship": "name",
+       "expression": "sea.name"
+      }
+     ]
+    }
+   ],
+   "link_mappings": [
+    {
+     "object_mapping": {
+      "concept": "Sea",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "sea.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "depth",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "sea.depth"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Sea",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "mergeswith.sea1"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "merges_with",
+       "object_mapping": {
+        "concept": "Sea",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "mergeswith.sea2"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Sea",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "geo_sea.sea"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "located_in",
+       "object_mapping": {
+        "concept": "Province",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "geo_sea.province"
+         },
+         {
+          "relationship": "is_province_of",
+          "referent_mappings": [
+           {
+            "relationship": "car_code",
+            "expression": "geo_sea.country"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "Island",
+   "object_mappings": [
+    {
+     "concept": "Island",
+     "referent_mappings": [
+      {
+       "relationship": "name",
+       "expression": "island.name"
+      }
+     ]
+    }
+   ],
+   "link_mappings": [
+    {
+     "object_mapping": {
+      "concept": "Island",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "island.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "area",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "island.area"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Island",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "island.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "elevation",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "island.elevation"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Island",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "island.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "type",
+       "object_mapping": {
+        "concept": "String",
+        "expression": "island.type"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Island",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "islandin.island"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "located_in_water",
+       "object_mapping": {
+        "concept": "River",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "islandin.river"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Island",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "islandin.island"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "located_in_water",
+       "object_mapping": {
+        "concept": "Lake",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "islandin.lake"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Island",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "islandin.island"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "located_in_water",
+       "object_mapping": {
+        "concept": "Sea",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "islandin.sea"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Island",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "geo_island.island"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "located_in",
+       "object_mapping": {
+        "concept": "Province",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "geo_island.province"
+         },
+         {
+          "relationship": "is_province_of",
+          "referent_mappings": [
+           {
+            "relationship": "car_code",
+            "expression": "geo_island.country"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "Mountain",
+   "object_mappings": [
+    {
+     "concept": "Mountain",
+     "referent_mappings": [
+      {
+       "relationship": "name",
+       "expression": "mountain.name"
+      }
+     ]
+    }
+   ],
+   "link_mappings": [
+    {
+     "object_mapping": {
+      "concept": "Mountain",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "mountain.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "elevation",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "mountain.elevation"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Mountain",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "mountain.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "type",
+       "object_mapping": {
+        "concept": "String",
+        "expression": "mountain.type"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Mountain",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "mountainonisland.mountain"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "located_on_island",
+       "object_mapping": {
+        "concept": "Island",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "mountainonisland.island"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Mountain",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "geo_mountain.mountain"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "located_in",
+       "object_mapping": {
+        "concept": "Province",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "geo_mountain.province"
+         },
+         {
+          "relationship": "is_province_of",
+          "referent_mappings": [
+           {
+            "relationship": "car_code",
+            "expression": "geo_mountain.country"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "Volcano",
+   "object_mappings": [
+    {
+     "concept": "Volcano",
+     "referent_mappings": [
+      {
+       "relationship": "name",
+       "expression": "mountain.name WHERE ( mountain.type == 'volcano' )"
+      }
+     ]
+    }
+   ],
+   "link_mappings": []
+  },
+  {
+   "concept": "Desert",
+   "object_mappings": [
+    {
+     "concept": "Desert",
+     "referent_mappings": [
+      {
+       "relationship": "name",
+       "expression": "desert.name"
+      }
+     ]
+    }
+   ],
+   "link_mappings": [
+    {
+     "object_mapping": {
+      "concept": "Desert",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "desert.name"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "area",
+       "object_mapping": {
+        "concept": "Decimal",
+        "expression": "desert.area"
+       }
+      }
+     ]
+    },
+    {
+     "object_mapping": {
+      "concept": "Desert",
+      "referent_mappings": [
+       {
+        "relationship": "name",
+        "expression": "geo_desert.desert"
+       }
+      ]
+     },
+     "children": [
+      {
+       "relationship": "located_in",
+       "object_mapping": {
+        "concept": "Province",
+        "referent_mappings": [
+         {
+          "relationship": "name",
+          "expression": "geo_desert.province"
+         },
+         {
+          "relationship": "is_province_of",
+          "referent_mappings": [
+           {
+            "relationship": "car_code",
+            "expression": "geo_desert.country"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

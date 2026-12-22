@@ -11,6 +11,29 @@ export function matching(names: Iterable<string>, wanted: string): string[] {
 }
 
 /**
+ * What to open so that a concept can be seen: the shortest way down to it, or
+ * nothing when one of its ways is open already. One with several broader kinds
+ * stands in several places, and one of them is enough to find it.
+ */
+export function wayDown({ concepts }: Definitions, id: string, open: ReadonlySet<string>): string[] {
+  const seen = new Set([id]);
+  let ways: string[][] = [[]], shortest: string[] | null = null;
+  while (ways.length) {
+    const next: string[][] = [];
+    for (const way of ways) {
+      const broader = concepts.get(way[0] ?? id)?.broader ?? [];
+      if (!broader.length) {
+        if (way.every((above) => open.has(above))) return [];
+        shortest ??= way;
+      }
+      for (const above of broader) if (!seen.has(above) || open.has(above) && !way.includes(above)) { seen.add(above); next.push([above, ...way]); }
+    }
+    ways = next;
+  }
+  return shortest ?? [];
+}
+
+/**
  * Which concepts of the tree start open: whole levels from the top, for as long
  * as what they show stays short enough to take in. So one root with everything
  * under it opens, and a level of fifty does not.

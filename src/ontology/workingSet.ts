@@ -7,7 +7,7 @@
 import type { Point } from "../canvas/fieldPlacement";
 import { MARK_ROOM, RING } from "../design/sizes";
 import { arrange, type Tie } from "./arrange";
-import { linksBetween, neighboursOf, type Concept, type Definitions } from "./definitions";
+import { linksBetween, neighboursOf, type Concept, type Definitions, type Link } from "./definitions";
 import type { Drawing, Item, Join } from "./drawing";
 
 export type WorkingSet = {
@@ -31,10 +31,6 @@ export const tableOf = (id: string) => id.startsWith(TABLE) ? id.slice(TABLE.len
 const BETWEEN = "between:";
 const betweenId = (one: string, other: string) => BETWEEN + JSON.stringify([one, other].sort());
 export const pairOf = (id: string): [string, string] | null => id.startsWith(BETWEEN) ? JSON.parse(id.slice(BETWEEN.length)) : null;
-/** What a line is selected by: the link it is, or the pair it stands for. */
-export function lineOf(definitions: Definitions, link: { id: string; from: string; to: string }): string {
-  return linksBetween(definitions, link.from, link.to).length > 1 ? betweenId(link.from, link.to) : link.id;
-}
 
 export const emptySet: WorkingSet = { at: new Map(), selected: null, began: null };
 
@@ -170,12 +166,15 @@ export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
     else items.push({ id, is: "table", name: table, holds: tables.get(table)?.columns ?? [], at: [where.x, where.y] });
   }
   const drawn = new Set<string>();
+  // What was declared stands for the pairs it covers while both its ends are here: rivers and seas are waters.
+  const said = new Set(links.filter((link) => !link.narrower && at.has(link.from) && at.has(link.to)).map((link) => link.relationship.id));
+  const standsFor = (link: Link) => link.narrower && said.has(link.relationship.id);
   for (const link of links) {
-    const id = lineOf(definitions, link);
-    if (!at.has(link.from) || !at.has(link.to) || drawn.has(id)) continue;
-    drawn.add(id);
+    if (!at.has(link.from) || !at.has(link.to) || standsFor(link)) continue;
     // One line for all the links between two, saying how many: their words are in the Reader.
-    const all = pairOf(id) ? linksBetween(definitions, link.from, link.to) : [link];
+    const all = linksBetween(definitions, link.from, link.to).filter((each) => !standsFor(each)), id = all.length > 1 ? betweenId(link.from, link.to) : link.id;
+    if (drawn.has(id)) continue;
+    drawn.add(id);
     joins.push({ id, from: link.from, to: link.to, is: all.some((each) => each.grounding === "read" || each.grounding === "no data given") ? "link" : "unverified link",
       name: all.length > 1 ? several(all.length) : link.words, bothWays: all.some((each) => each.from !== link.from) });
   }

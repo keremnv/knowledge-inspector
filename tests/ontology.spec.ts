@@ -5,8 +5,8 @@
 import { expect, test } from "@playwright/test";
 import type { ReadingConcept, ReadingRelationship } from "../src/api/reading";
 import { MARK_ROOM } from "../src/design/sizes";
-import { broaderOf, narrowerOf, neighboursOf, readDefinitions } from "../src/ontology/definitions";
-import { matching, openAtFirst } from "../src/ontology/treeOrder";
+import { broaderOf, narrowerOf, neighboursOf, propertiesOf, readDefinitions } from "../src/ontology/definitions";
+import { matching, openAtFirst, wayDown } from "../src/ontology/treeOrder";
 import * as canvas from "../src/ontology/workingSet";
 
 type Made = { concepts: ReadingConcept[]; relationships: ReadingRelationship[] };
@@ -19,7 +19,7 @@ const concept = (name: string, more: Partial<ReadingConcept> = {}): ReadingConce
 const relation = (id: string, to: string[], more: Partial<ReadingRelationship> = {}): ReadingRelationship => {
   const from = id.split(".")[0];
   return { kind: "relationship", id, roles: [from, ...to].map((name) => ({ concept: name, name: null })), multiplicity: "ManyToOne", link_identity: "prefix",
-    verbalizations: [], description: null, iri: null, evaluation: "evaluated", definition: null, sources: [{ table: `t_${from}`, columns: ["id", id.split(".")[1]] }],
+    verbalizations: [], description: null, iri: null, evaluation: "evaluated", definition: null, sources: [{ table: `t_${from}`, columns: ["id", id.split(".")[1]], roles: [{ concept: from, columns: ["id"] }, ...to.map((concept) => ({ concept, columns: [id.split(".")[1]] }))], count: null }],
     count: null, unresolved: null, ...more };
 };
 const read = ({ concepts, relationships }: Made) => readDefinitions(new Map(concepts.map((item) => [item.concept, item])), new Map(relationships.map((item) => [item.id, item])));
@@ -128,6 +128,42 @@ test("several links between two concepts are one line that says how many; an 'is
   expect(joins.filter((join) => join.from === "Clerk" && join.to === "Person").map((join) => join.is).sort()).toEqual(["is a kind of", "link"]);
   // One link says its own words, and is selected as itself.
   expect(joins.find((join) => join.id === "Clerk.trained")).toMatchObject({ name: "trained" });
+});
+
+/** Water flows into water, said once. What is recorded: rivers into seas, from two tables, and rivers into rivers. Length is a property of anything drawn as a line. */
+const from = (table: string, one: string, other: string, count: number) => ({ table, columns: ["id", "to"], roles: [{ concept: one, columns: ["id"] }, { concept: other, columns: ["to"] }],
+  count: { status: "exact" as const, value: count, reason: null } });
+const RIVERS: Made = {
+  concepts: [concept("Water", { subtypes: ["River", "Sea"], identifier: null, identity: [] }), concept("Line", { subtypes: ["River"], identifier: null, identity: [] }),
+    concept("River", { extends: ["Water", "Line"] }), concept("Sea", { extends: ["Water"] }), { ...concept("Decimal"), type: "ValueType" }],
+  relationships: [
+    relation("Water.flows_into", ["Water"], { count: { status: "exact", value: 9, reason: null }, sources: [from("a", "River", "Sea", 4), from("b", "River", "Sea", 2), from("a", "River", "River", 3)] }),
+    relation("Line.length", ["Decimal"], { sources: [from("a", "River", "Decimal", 10)] }), relation("Water.depth", ["Decimal"], { sources: [from("c", "Sea", "Decimal", 10)] }),
+  ],
+};
+
+test("a link declared between broad kinds is drawn between the ones the data joins, until the broad ones are there to say it", () => {
+  const rivers = read(RIVERS);
+  expect(rivers.links.map(({ from: one, to, count, narrower }) => [one, to, count, narrower])).toEqual([["Water", "Water", 9, false], ["River", "Sea", 6, true], ["River", "River", 3, true]]);
+  const drawn = (...shown: string[]) => canvas.drawingOf(rivers, { at: new Map(shown.map((id, i) => [id, { x: i * 300, y: 0 }])), opened: new Set() } as unknown as canvas.WorkingSet)
+    .joins.map((join) => join.id).filter((id) => !id.includes(" is a "));
+  expect(drawn("River", "Sea")).toEqual(["Water.flows_into:River:Sea", "Water.flows_into:River:River"]);
+  expect(drawn("River", "Sea", "Water")).toEqual(["Water.flows_into"]);
+});
+
+test("a property of a broader kind is read with the one it is recorded for, and with no other", () => {
+  const rivers = read(RIVERS), of = (id: string) => propertiesOf(rivers, id).map(({ property, from: whose }) => [property.id, whose]);
+  expect(of("River")).toEqual([["Line.length", "Line"]]);
+  expect(of("Sea")).toEqual([["Water.depth", "Water"]]);
+  expect(of("Water")).toEqual([["Water.depth", null]]);
+});
+
+test("one that stands in several places in the tree is found by its shortest way, or by one already open", () => {
+  const places = read({ concepts: [concept("Thing"), concept("Area", { subtypes: ["Land"] }), concept("Land", { extends: ["Area"], subtypes: ["Country"] }), concept("Body", { subtypes: ["Country"] }),
+    concept("Country", { extends: ["Land", "Body"] })], relationships: [] });
+  expect(wayDown(places, "Country", new Set())).toEqual(["Body"]);
+  expect(wayDown(places, "Country", new Set(["Area", "Land"]))).toEqual([]);
+  expect(wayDown(places, "Thing", new Set())).toEqual([]);
 });
 
 test("in an ontology on its own, what is true of everything is said of nothing", () => {

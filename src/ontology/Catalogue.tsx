@@ -7,8 +7,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { TableHeader, TableSearch } from "../panels/tableChrome";
 import { markLook, type MarkLook } from "../design/language";
 import { Sign } from "../ui/Sign";
-import { broaderOf, narrowerOf, type Concept, type Definitions } from "./definitions";
-import { byName, matching, openAtFirst } from "./treeOrder";
+import { narrowerOf, type Concept, type Definitions } from "./definitions";
+import { byName, matching, openAtFirst, wayDown } from "./treeOrder";
 import { groundingWords, isRecorded, tableMark } from "./workingSet";
 
 /** What a concept says beside its name: how many, or why not. */
@@ -38,7 +38,7 @@ export function Catalogue({ name, meta, definitions, shown, selected, onChoose, 
   const [led, setLed] = useState<string | null>(null);
   if (selected !== led) {
     setLed(selected);
-    const above = selected && concepts.has(selected) ? broaderOf(definitions, selected) : [];
+    const above = selected && concepts.has(selected) ? wayDown(definitions, selected, open) : [];
     if (above.some((id) => !open.has(id))) setOpen(new Set([...open, ...above]));
   }
   useEffect(() => { if (selected) list.current?.querySelector(`[data-definition="${CSS.escape(selected)}"]`)?.scrollIntoView({ block: "nearest" }); }, [selected]);
@@ -47,7 +47,7 @@ export function Catalogue({ name, meta, definitions, shown, selected, onChoose, 
     concepts: matching(concepts.keys(), wanted), tables: matching(tables.keys(), wanted),
   } : null, [concepts, tables, wanted]);
 
-  const row = (id: string, sign: MarkLook, label: string, amount: string, depth = 0, fold?: { open: boolean }) => <div key={`${id}:${depth}`} className="definition-row" style={{ "--depth": depth } as CSSProperties}>
+  const row = (id: string, sign: MarkLook, label: string, amount: string, depth = 0, fold?: { open: boolean }, key = id) => <div key={key} className="definition-row" style={{ "--depth": depth } as CSSProperties}>
     {fold && <button type="button" className="definition-row__fold" aria-expanded={fold.open} aria-label={`${fold.open ? "hide" : "show"} kinds of ${label}`}
       onClick={() => setOpen((now) => { const next = new Set(now); if (!next.delete(label)) next.add(label); return next; })}>{fold.open ? "▾" : "▸"}</button>}
     <button type="button" className="table__row" data-loaded data-definition={id} data-present={shown(id) || undefined} aria-pressed={selected === id}
@@ -61,7 +61,7 @@ export function Catalogue({ name, meta, definitions, shown, selected, onChoose, 
     // A concept with two broader kinds stands under each; one that leads back to itself stops.
     if (!concept || above.includes(id)) return [];
     const inside = [...concept.narrower].sort(byName), isOpen = open.has(id);
-    return [row(id, signOf(concept), id, definitions.connected ? amountOf(concept) : kindsText(narrowerOf(definitions, id).size), depth, inside.length ? { open: isOpen } : undefined),
+    return [row(id, signOf(concept), id, definitions.connected ? amountOf(concept) : kindsText(narrowerOf(definitions, id).size), depth, inside.length ? { open: isOpen } : undefined, [...above, id].join(" ")),
       ...(isOpen ? inside.flatMap((child) => branch(child, depth + 1, [...above, id])) : [])];
   };
   const roots = [...concepts.values()].filter((concept) => !concept.broader.length).map((concept) => concept.id).sort(byName);

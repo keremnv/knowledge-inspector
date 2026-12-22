@@ -729,14 +729,30 @@ NPD, converted by Ossie's own tool and opened as it is, with no mapping (`exampl
 
 **Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.
 
-## 2026-12-22 · `Thing` is left out; a cup for "is a kind of", on trial
+## 2026-12-22 · `Thing` is left out; a cup for "is a kind of"
 
 **`Thing` is hidden (owner).** Every concept is under OWL's top concept, "anything at all", so it says nothing. KI knows it by its address (`owl:Thing`) and not by its name: a shop's own `Thing` stays. A converter hangs on it the properties an ontology gives to no concept; the Reader lists them for the ontology, as "properties of nothing in particular".
 
-**The cup (his idea, `--c`).** The sign of set theory, `⊂`: customers are among persons, and the open side faces the larger set. `∈`, the same cup with the line run into it, says "is one of". Drawn on `/controls#marks` beside the hollow arrowhead, which is still what the definition canvas uses.
+**The cup (his idea, `--c`).** The sign of set theory, `⊂`: customers are among persons, and the open side faces the larger set. `∈`, the same cup with the line run into it, says "is one of". **Decided by the owner the same evening,** after seeing it beside the hollow arrowhead, which is removed. It is drawn as thick as its line, 1 px, and the line ends on the middle of its back, so the two are one stroke. (It was first 1.5 px, which looked stuck on.)
 
 - **For it:** it says exactly what is meant. Arrows are then only for which way a link was declared, so an arrow has one meaning. It sits well against a round mark.
 - **Against it:** the hollow arrowhead is what readers of UML know, and is easier to see from far off. In UML's component diagrams a similar cup means "needs an interface".
 - `∈` would rarely be drawn: concepts and things are never on one canvas (decided).
 
-**Status.** `Thing`: built on branch `prototype/definition-canvas`. The cup: awaiting the owner's choice.
+**Status.** `Thing`: built on branch `prototype/definition-canvas`. The cup: decided and in use there.
+
+## 2026-12-22 · Mondial, and links as the data makes them
+
+The owner did not take to NPD: half of it is philosophy, and nothing in it leads to data. The example to look at is now **Mondial** (`examples/mondial`), a university's own ontology of the world's geography over its own database. NPD stays as the test of size only.
+
+Mondial showed what Chinook could not. An ontology says a link once, between broad kinds, `Water` flows into `Water`; the data records narrower ones, rivers into seas. Drawn as declared, `River` and `Sea` had no line between them.
+
+- **A link is drawn between the concepts the data joins.** Each source in the mapping already says which they are, so nothing is guessed. The service now serves it: for each source, what stands in each role, by which columns, and how many.
+- **The declared link stands for them while both its own ends are on the canvas.** Put `Water` there and "flows into" is said once, on it.
+- **In the Reader the same way.** A concept has the links and properties recorded for it, and says whose they are where a broader kind declared them ("length, as Line"). A property the ontology gives to nothing in particular is read with what it is recorded for. Links that lead to data come first.
+- **Without data nothing changes:** the ontology's own links are all there is to draw.
+- **Folding is judged from what is declared,** as before.
+- **The catalogue opens one way down to a concept, not every way.** `Country` stands in several places in the tree. (Rows were also left behind when the tree changed; fixed.)
+- **`arrange` leaves room above a mark with a link to itself.**
+
+**Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.

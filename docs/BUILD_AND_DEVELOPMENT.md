@@ -36,7 +36,7 @@ npx playwright test -c playwright.app.config.ts       # the installed applicatio
 KI_TEST_WORKERS=2 npx playwright test                 # fewer parallel browsers, when memory is short
 ```
 
-Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use a system Chrome. Each worker is a browser and, for live tests, a Python source server (about 0.9 GB at peak); the default is two to four workers, depending on free memory. Tests that need pinned Chinook skip themselves until `python3 examples/chinook/prepare.py --view-copy` has run.
+Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use a system Chrome. Each worker is a browser and, for live tests, a Python source server (about 0.9 GB at peak); the default is two to four workers, depending on free memory. Tests that need pinned Chinook skip themselves until `python3 examples/chinook/prepare.py --view-copy` has run, and the one over Mondial until `python3 examples/mondial/prepare.py` has.
 
 ## Checks
 
@@ -53,7 +53,7 @@ With the development server (`npm run dev`), `/source` is the workspace. Four mo
 | Page | For |
 | --- | --- |
 | `/controls` | Every panel control in every state, light and dark. `/controls#copy` records every sentence the interface says, what it became and why. `/controls#marks` draws every mark and line of the visual language, to press, drag and open |
-| `/definitions` | The definition canvas, a prototype: what an ontology given with `--reading` defines. Try `bin/ki open examples/chinook/data/Chinook_Sqlite.sqlite --reading examples/chinook/ossie`, or a large one with no database, `bin/ki open examples/npd/ossie` |
+| `/definitions` | The definition canvas, a prototype: what an ontology given with `--reading` defines. Try `bin/ki open examples/chinook/data/Chinook_Sqlite.sqlite --reading examples/chinook/ossie`; a real ontology over its own database (`python3 examples/mondial/prepare.py`, then `bin/ki open examples/mondial/data/mondial.sqlite --reading examples/mondial/ossie`); or a large one with no database, `bin/ki open examples/npd/ossie` |
 | `/sqlite` | A plain, structural table view with its own small server (`adapters/sqlite/server.py`), for looking at components and data on their own |
 | `/icon-preview` | The browser tab's icon |
 

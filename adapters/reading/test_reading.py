@@ -185,6 +185,13 @@ class TestAcceptedReading(ReadingFixture):
         self.assertEqual(relationships["Item.owned_by"]["unresolved"]["value"], 1)
         self.assertEqual(relationships["Mark.in_doc"]["unresolved"]["value"], 1)
         self.assertEqual(relationships["Item.note"]["count"]["value"], 2)
+        # Each source says what it joins there, by which columns, and how many: together they are the relationship's.
+        for relationship in relationships.values():
+            for source in relationship["sources"]:
+                self.assertEqual(len(source["roles"]), len(relationship["roles"]))
+                self.assertLessEqual({c for role in source["roles"] for c in role["columns"]}, set(source["columns"]))
+            if relationship["sources"]:
+                self.assertEqual(sum(source["count"]["value"] for source in relationship["sources"]), relationship["count"]["value"])
         self.assertEqual(relationships["Item.tagged"]["link_identity"], "tuple")
         self.assertEqual(relationships["Item.owned_by"]["link_identity"], "prefix")
 

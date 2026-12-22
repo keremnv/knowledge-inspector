@@ -118,6 +118,16 @@ function refine(start: readonly Point[], cost: (at: readonly Point[]) => number)
   return at;
 }
 
+/** Where the renderer draws a link from a mark to itself: how far over its middle, and how far round that it reaches, its name included. */
+const LOOP = { over: 82, reach: 34 };
+const loopAt = ({ x, y }: Point): Point => ({ x, y: y - LOOP.over });
+
+/** From a point to the nearest of a line between two others. */
+function distance(p: Point, a: Point, b: Point): number {
+  const dx = b.x - a.x, dy = b.y - a.y, along = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(p.x - a.x - along * dx, p.y - a.y - along * dy);
+}
+
 const side = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 
 function costOf(at: readonly Point[], pairs: readonly Pair[], looped: ReadonlySet<number>, aspect: number): number {
@@ -129,9 +139,8 @@ function costOf(at: readonly Point[], pairs: readonly Pair[], looped: ReadonlySe
     const length = Math.hypot(a.x - b.x, a.y - b.y);
     // Short enough to be all name and head, and a line no longer reads as one.
     cost += length / RING.radius * 0.6 + Math.max(0, SHORTEST - length) / 8 + (one.above && a.y < b.y + 60 ? 3 : 0);
-    for (const [end, far, k] of [[a, b, one.a], [b, a, one.b]] as const) {
-      if (looped.has(k) && far.y < end.y && Math.abs(far.x - end.x) < Math.abs(far.y - end.y) * 0.8) cost += 3;
-    }
+    // A loop stands on top of its mark: nothing else may run through it, its own mark's lines included.
+    for (const k of looped) if (distance(loopAt(at[k]), a, b) < LOOP.reach) cost += 4;
     for (const other of pairs.slice(i + 1)) {
       if (new Set([one.a, one.b, other.a, other.b]).size < 4) continue;
       const [c, d] = [at[other.a], at[other.b]];
@@ -140,10 +149,10 @@ function costOf(at: readonly Point[], pairs: readonly Pair[], looped: ReadonlySe
     // A line that runs behind a mark it does not join reads as joining it.
     at.forEach((p, k) => {
       if (k === one.a || k === one.b) return;
-      const t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / ((b.x - a.x) ** 2 + (b.y - a.y) ** 2 || 1)));
-      if (Math.hypot(p.x - a.x - t * (b.x - a.x), p.y - a.y - t * (b.y - a.y)) < MARK_ROOM * 1.15) cost += 4;
+      if (distance(p, a, b) < MARK_ROOM * 1.15) cost += 4;
     });
   });
+  for (const k of looped) at.forEach((p, i) => { if (i !== k && Math.hypot(p.x - at[k].x, p.y - loopAt(at[k]).y) < MARK.diameter / 2 + LOOP.reach) cost += 5; });
   for (let a = 0; a < at.length; a++) for (let b = a + 1; b < at.length; b++) {
     if (Math.hypot(at[a].x - at[b].x, at[a].y - at[b].y) < MARK_ROOM * 2.5) cost += 6;
   }

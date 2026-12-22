@@ -120,6 +120,41 @@ test("a large ontology on its own opens on its core, says once that it has no da
   expect(errors).toEqual([]);
 });
 
+/** Mondial: 49 concepts over a real database, with links declared between broad kinds and recorded between narrow ones (examples/mondial). */
+test("links are drawn between what the data joins, and a property is read where it is recorded for that kind", async ({ page }) => {
+  const database = "examples/mondial/data/mondial.sqlite";
+  test.skip(!existsSync(database), "Prepare Mondial");
+  const errors: string[] = []; page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error" && !/has been destroyed|WebSocket/.test(message.text())) errors.push(message.text()); });
+  await serveSource(database, async ({ origin }) => {
+    await page.goto(`${origin}/definitions`);
+    await expect.poll(() => marks(page)).toEqual(["City", "Continent", "Country", "Island", "Lake", "Province", "River", "Sea"]);
+    expect(await lines(page)).toContain("stroke:Water.flows_into:River:Sea");
+    await catalogue(page).getByLabel("search definitions").fill("river");
+    await row(page, "River").click();
+    await expect(reader(page).getByRole("region", { name: "links" })).toContainText("River flows into Sea");
+    await expect(reader(page).getByRole("region", { name: "properties" })).toContainText("length as Line");
+    await expect(reader(page).getByRole("region", { name: "properties" })).toContainText("river.length");
+    // Told apart by three columns, and still its name is in one.
+    await catalogue(page).getByLabel("search definitions").fill("city");
+    await row(page, "City").click();
+    await expect(reader(page).getByRole("region", { name: "properties" })).toContainText("city.name");
+    // It stands in the tree under four broader kinds. One way to it opens, and no row is left behind as others come and go.
+    await catalogue(page).getByLabel("search definitions").fill("");
+    await expect(row(page, "City")).toBeVisible();
+    for (const id of ["Country", "Sea", "Mountain"]) { await catalogue(page).getByLabel("search definitions").fill(id); await row(page, id).click(); }
+    await catalogue(page).getByLabel("search definitions").fill("");
+    const depths = await catalogue(page).locator(".definition-row").evaluateAll((rows) => rows.map((item) => Number(getComputedStyle(item).getPropertyValue("--depth"))));
+    expect(depths.every((depth, i) => depth <= (i ? depths[i - 1] : -1) + 1)).toBe(true);
+    // With the broad kind there, its own link says it for them all.
+    await catalogue(page).getByLabel("search definitions").fill("water");
+    await row(page, "Water").click();
+    await expect.poll(() => lines(page)).toContain("stroke:Water.flows_into");
+    expect(await lines(page)).not.toContain("stroke:Water.flows_into:River:Sea");
+  }, { readings: ["examples/mondial/ossie"] });
+  expect(errors).toEqual([]);
+});
+
 test("without an ontology the page says how to give one", async ({ page }) => {
   await serveSource(UPSTREAM, async ({ origin }) => {
     await page.goto(`${origin}/definitions`);
