@@ -658,3 +658,27 @@ Everything that was 13 or 16 is 11. The owner tried it and prefers it. What a pa
 The four names stay (`count`, `label`, `reading`, `title`), so going back, or giving one of them a size of its own, is one number in `src/design/type.ts`. Fields on a touch screen stay at 16, because a phone zooms the page into anything smaller.
 
 **Status.** Decided 2026-12-22, applied on branch `design/marks`. It replaces the four sizes above.
+
+## 2026-12-22 · The definition canvas, a prototype on real Ossie
+
+`/definitions`, over the documents given with `--reading`. It follows the design in the direction notes (the definition canvas; parts and lists; three states of grounding), so far proposed and now built to be judged:
+
+- **Three places:** a catalogue (concepts as a tree by broader kind, then the tables they are read from), a canvas that is a working set, and a Reader for a concept, a link, a table, or the ontology itself.
+- **A small ontology is shown whole.** Above 28 concepts it starts with its 8 most connected, and says so. Both numbers are guesses to test.
+- **A mark says how many** things there are, or why that is not known: "not connected" when the documents do not say where the data is, "can't be read" when KI could not. Neither is 0. A broader kind has the count of its narrower ones, and is dashed because no table gives it things directly.
+- **What is not shown is counted** on the marks it is tied to ("3,503 · +1").
+- **An item that only links two others starts folded,** judged from structure alone. Its bead opens it; taking it off puts it back on its line.
+- **Tables are asked for,** one concept at a time, and stand beside what is read from them.
+- **Lines carry the ontology's own words.** Where it gives none, the relationship's name as written.
+- **Placing never moves what is there.** A new mark looks for room off the lines. `arrange` lays everything out again, and is the only thing that does.
+- **One grey** for a mark's body, its edge, lines and beads (owner). The Source workspace keeps its quieter lines until it takes the new marks.
+
+**The layout is a stand-in.** It keeps linked marks near and avoids crossings, for a few dozen marks. How the canvas arranges things is still its own discussion (roadmap items 13 and 14).
+
+**Ossie's current spelling is read.** The project renamed two keys of an ontology document (`ontology` became `concepts`, and `concept` became `name`). KI reads both, at intake. The demo in `examples/chinook/ossie` uses the current one and passes Ossie's own schemas as of `ac32edb`.
+
+**Not in it:** the way from a concept to its things on their own canvas; an ontology without a mapping, or with parts KI cannot read, which today's loader still refuses whole; relationships of three or more; keeping an arrangement through a refresh.
+
+**To review with the owner:** how an item folds and opens, its animation and its look in general (he asked to be reminded, 2026-12-22).
+
+**Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.

@@ -33,6 +33,7 @@ flowchart TB
 | `src/canvas` | The canvas in KI's own words: the scene, where names stand, what is in front, what light reaches. Also two overlays drawn over the canvas, the selection ring and lines passing beneath a mark | `design` |
 | `src/g6` | The only renderer. Turns a scene into AntV G6 and reports what a person did to it | `canvas`, `design`, `storage` |
 | `src/source` | The application: its state, its reads, its panels and what they say | Everything, `g6` only through its index |
+| `src/ontology` | The definition canvas (a prototype, `/definitions`): `definitions.ts` is what an ontology says, `workingSet.ts` what a person placed, `drawing.ts` both as a scene. All plain data; `DrawingCanvas.tsx` is the one component that shows a drawing, here and on the marks page | `canvas`, `design`, `g6`, `panels`, `ui`, `api`, and what it shares of `source` |
 | `src/panels`, `src/ui` | Docks, bars, and the one drawing of each control. `src/ui` also holds the development page at `/controls`, whose marks view uses `canvas` and `g6` | `design`, `storage` |
 | `src/api` | Requests to the service, and the shape of its answers | Nothing |
 | `src/storage.ts` | Everything kept in the browser, with a list of the keys | Nothing |
@@ -108,6 +109,7 @@ Inside `src/g6`: `toG6.ts` is the translation, and the only place that writes G6
 | `scripts/check_field_laws.py` | Sizes, weights and durations in stylesheets come from their scales |
 | `tests/design.spec.ts` | Every name a stylesheet reads exists; every room uses the greys; words keep 4.5:1 as painted; no text is under 9 px |
 | `tests/source-workspace-state.spec.ts` | What each action does to the state, without a browser |
+| `tests/ontology.spec.ts`, `tests/definitions-live.spec.ts` | What the definition canvas makes of an ontology, without a browser; and the page over the real server |
 | `tests/marks.spec.ts` | The register, and that the page draws it: beads, arrowheads, squares, selection |
 | The browser tests | Everything a person can see. CI runs all of them |
 
@@ -117,3 +119,5 @@ Inside `src/g6`: `toG6.ts` is the translation, and the only place that writes G6
 - **Class names from an earlier interface** (`world-reader`, `node-reader`, `gm__list`) remain. The sheets are sorted; the names are not.
 - **Motion has parts nothing uses yet,** kept for the work on transitions.
 - **`SourceWorkspace.tsx` is still about 890 lines,** mostly what the panels show. Its Reader and table halves could become components.
+- **The Source canvas and `DrawingCanvas` both wire a scene to the renderer.** The marks page and the definition canvas share the second; the Source canvas joins them when it takes the new marks.
+- **`src/ontology` borrows from `src/source`** (reads, sentences, dock geometry). What both need should move somewhere neither owns.

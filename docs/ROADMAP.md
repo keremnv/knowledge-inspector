@@ -161,3 +161,8 @@ list of what comes next.
      AntV G still bundle `d3-force` themselves; our code no longer imports it.
    - **Fold into architecture (10):** logic out of React components, G6 behind our own interface.
    - **The development pages** (`/sqlite`, `/controls`, `/icon-preview`) would not be ported.
+
+17. **To review with the owner** (he asked to be reminded, 2026-12-22): how an item folds onto its line and opens
+    again, the animation and its look in general. Today opening replaces the bead with a mark that arrives, and
+    folding removes the mark; nothing shows that they are one item. To see on `/definitions`: press the bead on
+    `InvoiceLine`, then *fold*. With transitions, step 8 of the design order.

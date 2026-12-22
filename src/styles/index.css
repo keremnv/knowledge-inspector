@@ -37,6 +37,7 @@
 @import "../source/messages.css";
 
 /* Pages of their own: the design gallery, the icon preview, the SQLite page. */
+@import "../ontology/definitions.css";
 @import "../ui/ControlsGallery.css";
 @import "../panels/IconPreview.css";
 @import "../sqlite/SQLiteTablesPage.css";

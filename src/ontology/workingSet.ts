@@ -1,0 +1,167 @@
+/**
+ * The definition canvas as a working set: which definitions a person has placed
+ * and where. One plain value and the named ways it changes, each returning the
+ * next. A concept that can fold has no place of its own while it is folded: it
+ * is the line between its two ends, wherever they stand.
+ */
+import type { Point } from "../canvas/fieldPlacement";
+import { MARK_ROOM, RING } from "../design/sizes";
+import { arrange, type Tie } from "./arrange";
+import { neighboursOf, type Definitions } from "./definitions";
+import type { Drawing, Item, Join } from "./drawing";
+
+export type WorkingSet = {
+  /** Marks on the canvas, by concept, or by `tableMark` for a table. */
+  at: ReadonlyMap<string, Point>;
+  selected: string | null;
+  /** How it began, while nothing has been added or taken away. */
+  began: "whole" | "most connected" | null;
+};
+
+/** Up to this many concepts are shown whole. A guess for the prototype to test (about 25 to 30). */
+export const SMALL = 28;
+/** A larger ontology starts with this many of its most connected. */
+const STARTERS = 8;
+
+const TABLE = "table:";
+export const tableMark = (table: string) => `${TABLE}${table}`;
+export const tableOf = (id: string) => id.startsWith(TABLE) ? id.slice(TABLE.length) : null;
+
+export const emptySet: WorkingSet = { at: new Map(), selected: null, began: null };
+
+/** The two ends of a folded item, when both are on the canvas and it is not. */
+function foldedEnds(definitions: Definitions, { at }: WorkingSet, id: string): [string, string] | null {
+  const pair = definitions.foldable.get(id);
+  return pair && !at.has(id) && at.has(pair[0].to) && at.has(pair[1].to) ? [pair[0].to, pair[1].to] : null;
+}
+
+export const isShown = (definitions: Definitions, set: WorkingSet, id: string) => set.at.has(id) || !!foldedEnds(definitions, set, id);
+
+function tiesOf({ concepts, links, foldable }: Definitions): Tie[] {
+  return [
+    ...links.filter((link) => !foldable.has(link.from)),
+    ...[...foldable.values()].map(([one, other]) => ({ from: one.to, to: other.to })),
+    ...[...concepts.values()].flatMap(({ id, broader }) => broader.map((to) => ({ from: id, to, above: true }))),
+  ];
+}
+
+export function start(definitions: Definitions, aspect?: number): WorkingSet {
+  const all = [...definitions.concepts.keys()].filter((id) => !definitions.foldable.has(id));
+  const whole = definitions.concepts.size <= SMALL;
+  const links = (id: string) => definitions.links.filter((link) => link.from === id || link.to === id).length;
+  const ids = whole ? all : [...all].sort((a, b) => links(b) - links(a) || a.localeCompare(b)).slice(0, STARTERS);
+  return { at: arrange(ids, tiesOf(definitions), aspect), selected: null, began: whole ? "whole" : "most connected" };
+}
+
+/** Every concept on the canvas laid out again. Tables go back beside what is read from them. */
+export function arrangeAgain(definitions: Definitions, set: WorkingSet, aspect?: number): WorkingSet {
+  const ids = [...set.at.keys()].filter((id) => tableOf(id) === null), tables = [...set.at.keys()].filter((id) => tableOf(id) !== null);
+  let next: WorkingSet = { ...set, at: arrange(ids, tiesOf(definitions), aspect) };
+  for (const id of tables) next = place(definitions, next, id);
+  return { ...next, selected: set.selected, began: set.began };
+}
+
+/** Between two marks' middles: room for a short name on the line between them. */
+const APART = MARK_ROOM * 2.9;
+
+/** What is drawn from this one to marks already there. */
+function drawnTo(definitions: Definitions, set: WorkingSet, id: string): string[] {
+  const table = tableOf(id);
+  if (table !== null) return (definitions.tables.get(table)?.concepts ?? []).filter((concept) => set.at.has(concept));
+  return [...neighboursOf(definitions, id), ...(definitions.concepts.get(id)?.tables ?? []).map(tableMark)].filter((near) => set.at.has(near));
+}
+
+function distanceTo(line: readonly [Point, Point], { x, y }: Point): number {
+  const [a, b] = line, dx = b.x - a.x, dy = b.y - a.y;
+  const along = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(x - a.x - along * dx, y - a.y - along * dy);
+}
+
+/**
+ * A free place near `anchor`: clear of every mark, and, as far as it can be,
+ * off the lines already drawn, with its own lines passing behind nothing. Marks
+ * already standing never move for it.
+ */
+function freePlace(definitions: Definitions, set: WorkingSet, id: string, anchor: Point): Point {
+  const marks = [...set.at], ends = drawnTo(definitions, set, id).map((near) => set.at.get(near)!);
+  const lines = drawingOf(definitions, set).joins.map((join) => [set.at.get(join.from)!, set.at.get(join.to)!] as const);
+  let best: { at: Point; cost: number } | null = null;
+  for (let radius = marks.some(([, at]) => at.x === anchor.x && at.y === anchor.y) ? RING.radius * 0.75 : 0; radius <= RING.radius * 6; radius += RING.radius * 0.25) {
+    for (let turn = 0; turn < 16; turn++) {
+      const angle = -Math.PI / 2 + turn * Math.PI / 8;
+      const at = { x: Math.round(anchor.x + Math.cos(angle) * radius), y: Math.round(anchor.y + Math.sin(angle) * radius) };
+      if (marks.some(([, other]) => Math.hypot(other.x - at.x, other.y - at.y) < APART)) continue;
+      const cost = radius / RING.radius
+        + 3 * lines.filter((line) => distanceTo(line, at) < MARK_ROOM * 1.15).length
+        + 4 * ends.reduce((sum, end) => sum + marks.filter(([, other]) => other !== end && distanceTo([at, end], other) < MARK_ROOM).length, 0)
+        + 0.15 * ends.reduce((sum, end) => sum + Math.hypot(end.x - at.x, end.y - at.y) / RING.radius, 0);
+      if (!best || cost < best.cost) best = { at, cost };
+      if (!radius) break;
+    }
+    // Nothing farther out can cost less.
+    if (best && best.cost <= (radius + RING.radius * 0.25) / RING.radius) break;
+  }
+  return best?.at ?? anchor;
+}
+
+/** Put one on the canvas, beside `near` or something it is tied to. A folded item opens where its line was. */
+export function place(definitions: Definitions, set: WorkingSet, id: string, near?: string): WorkingSet {
+  if (set.at.has(id)) return { ...set, selected: id };
+  const ends = foldedEnds(definitions, set, id)?.map((end) => set.at.get(end)!);
+  const beside = [near, ...drawnTo(definitions, set, id)].find((item) => item && set.at.has(item));
+  const anchor = ends ? { x: (ends[0].x + ends[1].x) / 2, y: (ends[0].y + ends[1].y) / 2 } : (beside && set.at.get(beside)) || { x: 0, y: 0 };
+  return { at: new Map([...set.at, [id, freePlace(definitions, set, id, anchor)]]), selected: id, began: null };
+}
+
+/** Take one off. An opened item whose two ends are there goes back onto its line. */
+export function remove(set: WorkingSet, id: string): WorkingSet {
+  const at = new Map(set.at);
+  at.delete(id);
+  return { at, selected: set.selected === id ? null : set.selected, began: null };
+}
+
+export const select = (set: WorkingSet, id: string | null): WorkingSet => ({ ...set, selected: id });
+export const move = (set: WorkingSet, moved: ReadonlyMap<string, Point>): WorkingSet =>
+  ({ ...set, at: new Map([...set.at].map(([id, at]) => [id, moved.get(id) ?? at])) });
+export const clear = (): WorkingSet => emptySet;
+
+/** The tables a concept is read from, placed beside it; or, once they are all there, taken off. */
+export function toggleTables(definitions: Definitions, set: WorkingSet, concept: string): WorkingSet {
+  const marks = (definitions.concepts.get(concept)?.tables ?? []).map(tableMark);
+  const next = marks.every((mark) => set.at.has(mark)) ? marks.reduce(remove, set)
+    : marks.reduce((so, mark) => place(definitions, so, mark, concept), set);
+  return { ...next, selected: set.selected };
+}
+
+export const groundingWords = { "not connected": "not connected", "cannot be read": "can't be read" } as const;
+
+/** What is on the canvas, by meaning (`drawing.ts`). */
+export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
+  const { concepts, links, foldable, tables } = definitions, { at } = set;
+  const items: Item[] = [], joins: Join[] = [];
+  const item = (id: string): Omit<Item, "at"> => {
+    const concept = concepts.get(id)!;
+    const hidden = [...neighboursOf(definitions, id)].filter((near) => !isShown(definitions, set, near)).length;
+    const said = concept.grounding === "read" ? concept.count?.toLocaleString("en-US") : groundingWords[concept.grounding];
+    return { id, is: "concept", name: id, recorded: concept.grounding === "read" && concept.own,
+      note: [said, hidden ? `+${hidden}` : null].filter(Boolean).join(" · ") };
+  };
+  for (const [id, where] of at) {
+    const table = tableOf(id);
+    if (table === null) items.push({ ...item(id), at: [where.x, where.y] });
+    else items.push({ id, is: "table", name: table, holds: tables.get(table)?.columns ?? [], at: [where.x, where.y] });
+  }
+  for (const link of links) {
+    if (at.has(link.from) && at.has(link.to)) joins.push({ id: link.id, from: link.from, to: link.to, is: link.grounding === "read" ? "link" : "unverified link", name: link.words });
+  }
+  for (const id of foldable.keys()) {
+    const ends = foldedEnds(definitions, set, id);
+    if (ends) joins.push({ id, from: ends[0], to: ends[1], is: "folded", folded: item(id) });
+  }
+  for (const { id, broader, tables: from } of concepts.values()) {
+    if (!at.has(id)) continue;
+    for (const to of broader) if (at.has(to)) joins.push({ id: `${id} is a ${to}`, from: id, to, is: "is a kind of" });
+    for (const table of from) if (at.has(tableMark(table))) joins.push({ id: `${id} from ${table}`, from: id, to: tableMark(table), is: "mapping", name: "read from" });
+  }
+  return { items, joins };
+}

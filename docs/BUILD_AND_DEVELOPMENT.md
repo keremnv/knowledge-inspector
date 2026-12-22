@@ -48,11 +48,12 @@ python3 scripts/check_field_laws.py       # stylesheet sizes, weights and durati
 
 ## Development pages and flags
 
-With the development server (`npm run dev`), `/source` is the workspace. Three more pages are for development. The installed application serves only the first of them:
+With the development server (`npm run dev`), `/source` is the workspace. Four more pages are for development. The installed application serves the first two:
 
 | Page | For |
 | --- | --- |
 | `/controls` | Every panel control in every state, light and dark. `/controls#copy` records every sentence the interface says, what it became and why. `/controls#marks` draws every mark and line of the visual language, to press, drag and open |
+| `/definitions` | The definition canvas, a prototype: what an ontology given with `--reading` defines. Try `bin/ki open examples/chinook/data/Chinook_Sqlite.sqlite --reading examples/chinook/ossie` |
 | `/sqlite` | A plain, structural table view with its own small server (`adapters/sqlite/server.py`), for looking at components and data on their own |
 | `/icon-preview` | The browser tab's icon |
 
