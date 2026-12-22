@@ -8,11 +8,14 @@
 
 **There is one engine, wired twice.** Both canvases use the same renderer (`src/g6`), scene, sizes, motion, light and selection dots. What differs is the piece between: `SourceCanvas.tsx` with `sourceScene.ts` for KI, and `DrawingCanvas.tsx` with `drawing.ts` for definitions (and the marks page). The second was written new for the prototype. It asks less of the engine, and answers some of its questions with a blank.
 
-So this is not two engines to merge. It is four different things:
+**Corrected the same evening:** that is not all of it. The new marks brought parts the renderer had never had (counts, arrowheads, cups, balls on lines, columns in a square), and its animations leave them out. Those faults are in the shared engine, so KI's canvas would get them too the day it takes the new marks (section 5a).
+
+So this is not two engines to merge. It is five different things:
 
 | | Where | How many |
 | --- | --- | --- |
 | **Lost.** KI does it, definitions doesn't, and nobody chose that | Sections 2 and 5 | 23 |
+| **Broken or missing motion** (added after the owner asked) | Section 5a | 9 |
 | **Chosen by Claude** for the prototype, against how KI does it | Section 3 | 7 |
 | **Chosen by the owner** for definitions | Section 4 | 7 |
 | **Ahead.** Definitions has it, KI's canvas doesn't | Section 6 | 6 |
@@ -25,7 +28,7 @@ Speed is not among them: hovering and dragging ran at a steady 60 frames a secon
 | --- | --- | --- | --- | --- |
 | 1 | **A new mark's selection** | The dots wait until the mark has arrived | A full-size ring of dots stands round a speck that is still growing, for about 0.1 s | Measured |
 | 2 | **Selecting a line** | Lights the marks at its ends, and on outward | Lights nothing | Measured |
-| 3 | **Selecting a mark in a crowd** | Its lines spread so their names can be read. 4 bent on Mondial's schema | None bent in the same test. The spreading is switched on; probably names in the middle of their lines (13) already stand far enough apart for it to do nothing | Measured |
+| 3 | **Selecting a mark in a crowd** | Its lines spread so their names can be read. 4 bent on Mondial's schema | None bent in the same test, so selecting moves nothing. The spreading is switched on; probably names in the middle of their lines (13) already stand far enough apart for it to do nothing | Measured |
 | 4 | **Selecting a line of a selected mark** | The spread stays open | It closes | Code |
 | 5 | **A mark put down on another** | Stays in front | Goes back to its old place in the stack | Measured |
 | 6 | **A line behind a mark it doesn't join** | Among records, goes on faintly across the mark, so it isn't read as ending there | Vanishes at the rim | Code |
@@ -75,7 +78,7 @@ Same docks, headers, fields and bars. What differs is how much is done with them
 | 27 | **Escape** | Closes the Reader, then the tables | Nothing | Measured |
 | 28 | **The hide key** (`.`) | Hides the bars and panels | Nothing | Measured |
 | 29 | **Back** | In both panels, with everything as it was | None | Code |
-| 30 | **Changing what the Reader shows** | The old fades into the new; scroll and opened parts are remembered | Cuts; starts at the top | Code |
+| 30 | **Changing what the Reader shows** | The old fades into the new, over about 0.3 s; scroll and opened parts are remembered | Cuts, within one frame; starts at the top | Measured; the scroll from code |
 | 31 | **Keyboard focus** | Follows into the Reader and back; goes somewhere sensible after a removal | Stays where it was, or is lost with the control | Code |
 | 32 | **Find on the canvas** | In the bar | None | Seen |
 | 33 | **`show`** | Hides lines, or a table's records, without removing them | None | Seen |
@@ -85,6 +88,40 @@ Same docks, headers, fields and bars. What differs is how much is done with them
 | 37 | **"clear"** | Takes everything off, at the foot of the *tables* panel. In the schema's bar, the same word means "back to records" | In the canvas's bar. *Three places, two meanings* | Seen |
 
 The top bar differs too: KI offers light or dark and hides the bar on the schema; definitions offers its ontologies and a link to the source.
+
+## 5a. Motion
+
+Asked for by the owner: "the slop is also in interaction effects". He was right, and the first pass had only filmed one mark arriving. Each effect was then filmed 32 ms at a time, and the faults confirmed in real time.
+
+KI's motion is one design (`src/design/motion.ts`): things arrive with a push and leave with a pull, lines let go before a mark collapses, a line never arrives before its ends, and what stands never moves by itself.
+
+**Parts the animation doesn't know.** The renderer grows, shrinks and fades a mark's body and name, and a line and its name. The parts added for the new marks are not in that, so they appear at once and vanish at once.
+
+| # | What one sees on definitions | Measured |
+| --- | --- | --- |
+| 44 | **Counts float.** "347", "not connected" stand alone before their marks exist, and for a moment after they go | 11 at once for 0.3 s on `start again` |
+| 45 | **Arrowheads, cups and balls float.** They wait in empty space for their lines, and stay behind when lines have gone | 12 at once for 0.4 s on `start again`; 3 for 0.3 s on folding |
+| 46 | **A table's columns come first,** at full size. The square then grows up through them | Filmed, over about 0.15 s |
+| 47 | **A selected item that folds loses its edge at once.** Its name and count hang there for 0.3 s. *A selected record in KI has no edge of its own either; not filmed* | Filmed |
+
+**Movement that breaks KI's rules.**
+
+| # | | |
+| --- | --- | --- |
+| 48 | **`arrange` is a heap.** Marks fly through one another. Lines and their names don't travel with them: they come off by up to 390 px and find their marks again about 0.1 s later | KI has nothing like it: marks there only move by hand, with their lines attached |
+| 49 | **Then the view jumps.** The new zoom is applied in a single frame, after the marks have landed | KI's camera glides |
+| 50 | **Folding is not one movement.** The item opens some 200 px from the ball it was, while the old line fades, arrowheads float, and the new lines come last | Nothing shows that the ball *became* the item. The owner asked to be reminded of this one |
+
+**Answers that are missing.**
+
+| # | | KI's canvas | Definitions |
+| --- | --- | --- | --- |
+| 51 | **Pointing at a mark** | The whole disc brightens, its neighbours a little, and names come to the near end of their lines. Among records they fade in | A thin edge goes from one grey to a lighter one. Nothing else |
+| 52 | **Changing level** | Records and schema both stay open; the ground eases from white to black in 0.2 s | Definitions and source are two pages. Black, a white screen (0.4 s in the development build, less in a real one), black again, and everything placed is gone |
+
+Not missing, though the code is there: KI's own squeeze under a press has been switched off for some time.
+
+**What it means for the job.** 44 to 47 are one repair in the renderer: teach it the new parts. It must come before KI's canvas takes the new marks. 48 to 50 need designing, not only repairing. 51 mostly follows from where names stand and when they show (13, 14), and from an outline having so little to brighten: a decision, below.
 
 ## 6. Where definitions is ahead
 
@@ -131,4 +168,6 @@ Not now. Listed so that the job can begin with them.
 7. **The bar** (32, 33, 37): one set of verbs for both levels, and one meaning for "clear".
 8. **When KI's records and tables take the new marks** (20): in the same job, or after? They are the reason for number 39.
 
-**A safe order:** the plain losses first (1 to 12, 27 to 31), since they need no decision; then the decisions above; then one wiring in place of two. Or the wiring first, which fixes most of the losses at once and risks more. Also for that job.
+9. **How an outline answers** (51): a disc can brighten; an edge hardly can. A faint fill on pointing would be the simplest.
+
+**A safe order:** the renderer learns the new parts (44 to 47); then the plain losses (1 to 12, 27 to 31), since they need no decision; then the decisions above; then one wiring in place of two. Or the wiring first, which fixes most of the losses at once and risks more, but none of 44 to 50. Also for that job.
