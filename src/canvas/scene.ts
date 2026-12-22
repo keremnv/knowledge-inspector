@@ -7,6 +7,7 @@
  * A native app would replace that folder and keep this.
  */
 import type { LineHead, LineLook, LinePattern, MarkLook } from "../design/language";
+import { premixedInk } from "../design/ink";
 import { reflected } from "../design/light";
 import type { Roles } from "../design/roles";
 import { BEAD, LINE, MARK } from "../design/sizes";
@@ -139,13 +140,17 @@ export function lightMark(mark: SceneMark, lift: number): void {
   else mark.strength = reflected(mark.strength, lift);
 }
 
-/** `folded` is the look of an item folded onto the line, if there is one. */
-export function sceneStroke(id: string, from: string, to: string, look: LineLook, matter: Matter, folded: MarkLook | null = null): SceneStroke {
+/**
+ * `folded` is the look of an item folded onto the line, if there is one. A line
+ * is the grey of a mark's body and edge, so what is drawn is one material; the
+ * Source workspace still asks for its quieter line.
+ */
+export function sceneStroke(id: string, from: string, to: string, look: LineLook, matter: Matter, folded: MarkLook | null = null, strength: number = MARK.strength): SceneStroke {
   return { kind: "stroke", id, from, to, depth: PAINT_LAYER_STROKE, ink: matter.mark,
     width: LINE.width, head: look.head,
-    strength: LINE.strength, ground: matter.field, pattern: look.pattern,
+    strength, ground: matter.field, pattern: look.pattern,
     bead: folded && { shape: folded.shape, size: BEAD.size, reach: BEAD.reach,
-      fill: folded.body === "solid" ? matter.mark : matter.field,
+      fill: folded.body === "solid" ? premixedInk(matter.mark, matter.field, MARK.strength) : matter.field,
       edge: folded.body === "outline" ? outlineOf(folded, matter, MARK.edge) : null } };
 }
 

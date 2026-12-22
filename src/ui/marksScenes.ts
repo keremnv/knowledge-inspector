@@ -1,30 +1,19 @@
 /**
- * What the marks page draws: three small scenes, described by meaning and
- * turned into the same scene the application's canvas is given. The names and
- * counts are the Chinook sample database's; the concepts over it are made up.
+ * What the marks page draws: three small drawings, described by meaning. The
+ * names and counts are the Chinook sample database's; the concepts over it are
+ * made up. For a real ontology see `/definitions`.
  */
-import type { Point } from "../canvas/fieldPlacement";
-import { hopsFromGraph } from "../canvas/hops";
-import { beadNameStation, lineNameStation, type LineEnd, type LineNameStation } from "../canvas/lineNames";
-import { lightMark, rimOf, sceneLineName, sceneMark, sceneStroke, type Matter, type Scene, type SceneMark } from "../canvas/scene";
-import { bondStation, type StationMemory } from "../canvas/stations";
-import { lineNameWidth } from "../canvas/text";
-import { lineLook, markLook, type LineMeaning, type MarkMeaning, type SquareFace } from "../design/language";
-import { lift } from "../design/light";
+import type { Drawing, Join } from "../ontology/drawing";
 
-type Item = { id: string; is: MarkMeaning; name: string; note?: string; recorded?: boolean; holds?: string[]; at: [x: number, y: number] };
-type Join = {
-  from: string; to: string; is: LineMeaning; name?: string;
-  /** An item with these two ends, and where it stands when it is opened. */
-  folded?: Omit<Item, "at"> & { at: [x: number, y: number] };
-};
-export type Drawing = { items: Item[]; joins: Join[] };
+/** A folded item also says where it stands once it is opened. */
+type Sample = Omit<Join, "id" | "folded"> & { folded?: Drawing["items"][number] };
+type SampleDrawing = { items: Drawing["items"]; joins: Sample[] };
 export type DrawingName = "signs" | "definitions" | "things";
 
 const CUSTOMER = ["CustomerId", "FirstName", "LastName", "Company", "Address", "City", "State", "Country", "PostalCode", "Phone", "Fax", "Email", "SupportRepId"];
 const INVOICE = ["InvoiceId", "CustomerId", "InvoiceDate", "BillingAddress", "BillingCity", "BillingState", "BillingCountry", "BillingPostalCode", "Total"];
 
-export const DRAWINGS: Record<DrawingName, Drawing> = {
+export const DRAWINGS: Record<DrawingName, SampleDrawing> = {
   signs: {
     items: [
       { id: "concept", is: "concept", name: "concept", at: [0, 0] },
@@ -98,26 +87,13 @@ export const DRAWINGS: Record<DrawingName, Drawing> = {
   },
 };
 
-export type Shown = {
-  /** Folded items drawn as marks. */
+/** With what is opened opened, and what is said in words said. */
+export function arranged({ items, joins }: SampleDrawing, { opened, kinds }: {
   opened: ReadonlySet<string>;
   /** "Is a kind of" as an arrow, or as words under the narrower name. */
   kinds: "arrow" | "words";
-  face: SquareFace;
-  positions: ReadonlyMap<string, Point>;
-  hovered: string | null;
-  selected: string | null;
-  memory: StationMemory;
-};
-
-export const strokeId = (join: Pick<Join, "from" | "to">) => `stroke:${join.from}:${join.to}`;
-
-/** A line's name as it was placed, so a drag can place it again. */
-export type Placed = { from: string; to: string; station: (positions: ReadonlyMap<string, Point>) => LineNameStation };
-
-/** With what is opened opened, and what is said in words said. */
-function arranged({ items, joins }: Drawing, { opened, kinds }: Pick<Shown, "opened" | "kinds">): Drawing {
-  const all = [...items], lines: Join[] = [];
+}): Drawing {
+  const all = [...items], lines: Sample[] = [];
   for (const join of joins) {
     if (join.is === "is a kind of" && kinds === "words") {
       const broader = items.find((item) => item.id === join.to)!, at = all.findIndex((item) => item.id === join.from);
@@ -127,42 +103,5 @@ function arranged({ items, joins }: Drawing, { opened, kinds }: Pick<Shown, "ope
       lines.push({ from: join.folded.id, to: join.from, is: "link" }, { from: join.folded.id, to: join.to, is: "link" });
     } else lines.push(join);
   }
-  return { items: all, joins: lines };
-}
-
-export function marksScene(drawing: Drawing, shown: Shown, matter: Matter) {
-  const { items, joins } = arranged(drawing, shown), { hovered, selected, memory, face } = shown;
-  const positions = new Map(items.map((item) => [item.id, shown.positions.get(item.id) ?? { x: item.at[0], y: item.at[1] }]));
-  const near = new Map(items.map((item) => [item.id, new Set(joins.flatMap((join) =>
-    join.from === item.id ? [join.to] : join.to === item.id ? [join.from] : []))]));
-  const looked = [hovered, selected].find((id) => id && near.has(id));
-  const hops = looked ? hopsFromGraph(near, looked) : null;
-
-  const marks = new Map<string, SceneMark>(items.map((item) => {
-    const mark = sceneMark(item.id, positions.get(item.id)!, item.name, markLook(item.is, { recorded: item.recorded, selected: item.id === selected, face }), matter, item);
-    if (hops) lightMark(mark, lift(hops.get(item.id) ?? null));
-    return [item.id, mark];
-  }));
-  const scene: Scene = { marks: [...marks.values()], lines: [] };
-  const names = new Map<string, Placed>(), folded = new Map<string, string>();
-  for (const join of joins) {
-    const { from, to } = join, id = strokeId(join), rims = { fromRim: rimOf(marks.get(from)!), toRim: rimOf(marks.get(to)!) };
-    const item = join.folded;
-    scene.lines.push(sceneStroke(id, from, to, lineLook(join.is), matter, item ? markLook(item.is, { recorded: item.recorded }) : null));
-    if (item) folded.set(id, item.id);
-    const text = item?.name ?? join.name ?? "";
-    if (!text) continue;
-    const half = lineNameWidth(text) / 2, name = `name:${from}:${to}`;
-    // Any name but a folded item's stands by the mark being looked at.
-    const end: LineEnd = hovered || selected ? bondStation({ from, to }, { hovered, selected }, memory, name, () => null, "from") : memory.get(name) ?? "from";
-    const station: Placed["station"] = (at) => item ? beadNameStation(at.get(from)!, at.get(to)!, half)
-      : lineNameStation(at.get(from)!, at.get(to)!, end, { x: 0, y: 0 }, { half, ...rims });
-    names.set(name, { from, to, station });
-    scene.lines.push(sceneLineName(name, from, to, matter, { text, shown: true, beside: Boolean(item), station: station(positions) }));
-  }
-  const ring = (id: string | null) => {
-    const mark = id ? marks.get(id) : undefined;
-    return mark ? { around: "mark" as const, id: mark.id, shape: mark.shape, size: mark.size } : null;
-  };
-  return { scene, positions, names, folded, ring };
+  return { items: all, joins: lines.map((line) => ({ id: `${line.from}:${line.to}`, ...line })) };
 }

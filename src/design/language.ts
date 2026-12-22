@@ -83,7 +83,7 @@ export type LineMeaning =
   /** Between tables, or rows. */
   | "reference" | "unverified reference"
   /** Between concepts, or things: what the ontology says joins them. */
-  | "link"
+  | "link" | "unverified link"
   /** From meaning to storage: where a concept or a thing is read from. */
   | "mapping"
   /** From an item to one of the things it joins, drawn as one line while the item is folded onto it. */
@@ -104,6 +104,7 @@ const LINES: Record<LineMeaning, LineLook> = {
   reference: { head: "open", pattern: null },
   "unverified reference": { head: "open", pattern: DASHED },
   link: { head: "open", pattern: null },
+  "unverified link": { head: "open", pattern: DASHED },
   // Between a round mark and a square one, which end is the data is plain.
   mapping: { head: null, pattern: null },
   // The item points at both its ends, so neither is where the line goes.

@@ -14,6 +14,7 @@ import { lineNameWidth } from '../canvas/text';
 import type { Point } from '../canvas/fieldPlacement';
 import { lineLookToday, markLookToday } from '../design/language';
 import { lift, NAMING_HOPS } from '../design/light';
+import { LINE } from '../design/sizes';
 import type { PlacedReference, SourceField } from './sourceField';
 import type { SourcePresentation } from './sourcePresentation';
 
@@ -112,7 +113,7 @@ export function sourceScene(field: SourceField, options: {
     const half = Math.max(...group.map((ref) => lineNameWidth(texts(ref).reserved) / 2));
     // One line per pair: unverified only when nothing it carries is a verified declaration.
     const meaning = group.every(unverifiedDeclaration) ? 'unverified reference' : 'reference';
-    lines.push(sceneStroke(sourceCarrierId(first), from, to, lineLookToday(meaning), matter));
+    lines.push(sceneStroke(sourceCarrierId(first), from, to, lineLookToday(meaning), matter, null, LINE.strength));
     for (const ref of plan.group) {
       const id = ref.elementId;
       memory.set(id, near);
