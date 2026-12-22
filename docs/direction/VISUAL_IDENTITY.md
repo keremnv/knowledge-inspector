@@ -4,7 +4,11 @@
 
 **To look at:** every sign below is drawn at `/controls#marks`, on branch `design/marks`.
 
-**Reopened by the owner after seeing it (2026-12-22):** he prefers an arrow to the tapered line for "is a kind of" (section 3a, where arrows were set aside because they already mean a declared direction); and he wants the area inside a square used to tell it further from a disc. Both to be discussed.
+**Changed by the owner after seeing it (2026-12-22).** Where the sections below differ, this holds:
+
+- **"Is a kind of" is an arrow** with a closed, hollow head. An open head, `->`, says which way a link or a join was declared. Two heads as in UML, so an arrow does not get two meanings, which was the objection in section 3a.
+- **Selection is never a second border.** The mark's own edge becomes the dots, so section 4's ring outside the mark is withdrawn.
+- **The room inside a square is used,** so storage differs by more than its corners. The listed square (name on top; columns or values below) is drawn beside two others; one is to be chosen.
 
 ## 1. The interface, zoomed out
 

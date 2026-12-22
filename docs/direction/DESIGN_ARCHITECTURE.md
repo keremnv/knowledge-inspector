@@ -84,7 +84,8 @@ The heart of layer 3: one table saying what every signal means, so that nothing 
 | Outline / solid | A kind / one of them |
 | **Dashed** | **Stated, but KI has nothing recorded or verified behind it.** Covers today's unverified reference and a concept with no things of its own |
 | **Dotted** | **Selected**, and only that |
-| Tapered line | Is a kind of |
+| Hollow arrowhead | Is a kind of (*changed 2026-12-22 from a tapered line*) |
+| Open arrowhead | Which way a link or a join was declared |
 | Bead on a line | A folded item |
 | Link names | Bare words on the line, with no visible box, so squares stay storage |
 | Mapping line | An ordinary thin line. It joins round to square, which already says it |
