@@ -32,8 +32,8 @@
 | Component | From | Designed in |
 | --- | --- | --- |
 | Marks: round, square, outline, solid, dotted, listed square; two arrowheads; the small signs in panels | A broken outline for "no data of its own": Palantir's interfaces. Arrowheads: UML | [Visual identity](VISUAL_IDENTITY.md) |
-| Catalogue: a tree by broader kind, with search | The research on indented lists | [Definition canvas](STAGE_3A_DEFINITIONS.md) |
-| Definition canvas: a working set that starts with the whole, or the most connected | KC-Viz; van Ham and Perer | the same, section 3 |
+| Catalogue: a tree by broader kind, with search; short levels start open | The research on indented lists | [Definition canvas](STAGE_3A_DEFINITIONS.md) |
+| Definition canvas: a working set that starts with the whole, or those linked to the most others | KC-Viz; van Ham and Perer | the same, section 3 |
 | "+3" on a mark: what is not shown | van Ham and Perer | the same |
 | A count, "not connected", "can't be read" | KI's own | the same, section 5 |
 | Definition Reader: description, properties, links as sentences, some of its things, read from | Palantir's Object View, for order and grouping | [Defaults](STAGE_3_DEFAULTS.md) |
@@ -68,6 +68,6 @@
 - **Transitions,** and the physics the owner has mentioned. **He asked to be reminded to review how an item folds and opens, its animation and its look.**
 - **Relationships of three or more.** The Reader lists them; no mark yet. No real export has one.
 - **Keeping an arrangement,** a chosen name, and settings.
-- **Loading part of an ontology,** or one with no mapping: today's loader refuses the whole.
+- **Loading part of an ontology:** one with parts KI cannot read is still refused whole. One with no mapping opens since 2026-12-22.
 
 **How the paper ones get built:** each when a prototype needs it, from the settled parts, on real data. A component moves up this list only with a test and an entry in `DECISIONS.md`.

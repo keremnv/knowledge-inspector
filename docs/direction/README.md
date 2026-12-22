@@ -33,7 +33,7 @@ KI as it is today is a SQLite viewer that focuses on relations. It is evidence a
 | 1 | Purpose and representational boundaries | Settled (above) |
 | 2 | What information each Ossie layer makes available | [Done](STAGE_2_INVENTORY.md), with a census of real exports; open to revision |
 | 3 | Exploration operations: what a mark can be; nodes, edges and properties; following, expanding, moving between levels, comparing | In progress: [3a framing](STAGE_3A_FRAMING.md) |
-| — | Review; visual identity discussion; prototype of the definition canvas ([plan](REVIEW.md#7-order-from-here)) | In progress: built on Chinook 2026-12-22, `/definitions` on branch `prototype/definition-canvas`. Next: NPD's 342 concepts |
+| — | Review; visual identity discussion; prototype of the definition canvas ([plan](REVIEW.md#7-order-from-here)) | In progress: built on Chinook 2026-12-22, `/definitions` on branch `prototype/definition-canvas`. NPD's 342 concepts the same day. Next: the fold's motion, then the things side |
 | 4 | Architecture, components, data access | Pending |
 | 5 | Interface, navigation and canvas. **Before starting: remind the owner to try Palantir's free Developer Tier** (he asked, 2026-12-21), to see layout, crowding and counts first-hand | Pending |
 | 6 | Implement and evaluate | Pending |
@@ -63,7 +63,7 @@ Proposed defaults for 3b and 3c, drawn mostly from Palantir: [the remaining ques
 
 - What remains of the [3a framing](STAGE_3A_FRAMING.md#7-to-decide): the definition canvas as a working set, the trust rule, grounding states. Then nodes, edges and properties (3b).
 - Where a person's own choices (labels, arrangement) are kept, and an identity for things that survives an edit to the documents (stage 4).
-- Partial acceptance: whether a document part KI cannot evaluate rejects only that part, shown as unsupported, or the whole input. Undecided; under today's all-or-nothing rule no real producer export loaded.
+- Partial acceptance (an ontology with no mapping or identifiers is accepted since 2026-12-22; the rest is open): whether a document part KI cannot evaluate rejects only that part, shown as unsupported, or the whole input. Undecided; under today's all-or-nothing rule no real producer export loaded.
 - **Layouts and the forms the canvas can take** (tree, dependency graph, coverage matrix, regions by kind; overlaps and crossings). Marked by the owner: roadmap items [13 and 14](../ROADMAP.md), held on 2026-12-16 until the ontology interface "because layouts must be done considering ontology ui", and in the discussion this record grew from. Earlier research, with three directions: [CANVAS_PRESENTATION.md](../CANVAS_PRESENTATION.md), written for the record canvas only. To discuss after the visual identity; the prototype's simple placement decides nothing.
 - **Bringing today's separate pages into the one workspace** (raised by the owner 2026-12-22, for a later discussion). Decided already: one workspace, two levels, one shown at a time ([visual identity](VISUAL_IDENTITY.md), section 1). Open: whether a database's own schema is one more thing the ontology switch offers, so that the schema view and the definition canvas become one; whether rows and things share a canvas; what is carried when the level is switched; and what opens first, with and without an ontology. Best discussed once the things side exists to try.
 - Authoring: whether KI ever edits knowledge. Not discussed since 2026-12-19.

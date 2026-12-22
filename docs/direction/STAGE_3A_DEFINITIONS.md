@@ -13,6 +13,8 @@ Counted by script from NPD's OWL file (`npd-v2-ql.owl`, `ontop/npd-benchmark`) a
 | Most connected | Company 24, Wellbore 18, Field 14, ProductionLicence 13, Discovery 7 | Product 16, SalesOrderHeader 9, Person 8, Employee 7, SalesPerson 6 |
 | Shape of the rest | A hierarchy up to 10 levels deep; `Facility` alone has 32 direct subtypes | A few unconnected tables |
 
+*Tried on NPD 2026-12-22,* converted by Ossie's tool: what it changed is in `docs/DECISIONS.md` on branch `prototype/definition-canvas`. The converter keeps 120 of these links as links; the ends that only restrictions name are lost.
+
 (NPD links: object properties with a named domain and range, and `someValuesFrom` restrictions, giving 88 connected pairs. Tables: declared foreign keys.)
 
 Two things follow:
