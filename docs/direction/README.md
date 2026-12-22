@@ -49,7 +49,7 @@ Planned order inside stage 3:
 - **3c. The operations.** Following, expanding, pivoting a set, moving between levels, comparing, keeping context.
 - **3d. Several ontologies over the same data.** Decided 2026-12-21: one at a time, with a switch; comparing is left for later.
 
-Under discussion now: [visual identity](VISUAL_IDENTITY.md). Decided 2026-12-22, in [things that belong to other things](STAGE_3B_PARTS.md): linked things are shown in place, and items that only lead somewhere start folded.
+Under discussion now: [where the design lives in the code](DESIGN_ARCHITECTURE.md), before any implementation. Before it: [visual identity](VISUAL_IDENTITY.md), agreed to trial. Decided 2026-12-22, in [things that belong to other things](STAGE_3B_PARTS.md): linked things are shown in place, and items that only lead somewhere start folded.
 
 Proposed defaults for 3b and 3c, drawn mostly from Palantir: [the remaining questions](STAGE_3_DEFAULTS.md). Palantir's public material, by question: [source library](research/PALANTIR_SOURCES.md).
 

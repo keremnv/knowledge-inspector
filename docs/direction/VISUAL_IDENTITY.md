@@ -1,6 +1,6 @@
 # Visual identity
 
-2026-12-22. The owner allows deep changes, with a rationale. **Decided, to be tried in the prototype:** the two rules (section 3), square rows and tables in a plain database, and selection as a dotted ring outside the mark. He may revisit the last two. **On trial:** larger small text. The rest is proposed.
+2026-12-22. The owner allows deep changes, with a rationale. **Decided, to be tried in the prototype:** the two rules (section 3), square rows and tables in a plain database, and selection as a dotted ring outside the mark. He may revisit the last two. **On trial, agreed:** three sizes, and small marks in the panels (section 5a). The owner saw the whole screen sketched and agreed with its layout. How this is encoded: [DESIGN_ARCHITECTURE.md](DESIGN_ARCHITECTURE.md), which also corrects two points here.
 
 ## 1. The interface, zoomed out
 
@@ -71,7 +71,7 @@ The first proposal, UML's hollow triangle, was borrowed for familiarity and is *
 
 - **Selection moves outside the mark.** Today the selected disc becomes hollow and dotted, so selecting changes what a mark looks like it *is*. A ring around the mark leaves its meaning alone and frees hollow and dashed.
 - **A plain database becomes square.** Its rows are discs today. This is the largest visible change, and the one to argue about. For it: the same row looks the same with or without an ontology. Against it: the disc is what KI looks like.
-- **Text sizes.** The smallest step is 0.56rem, about 9 px. Counts and states add words to the canvas, so about 11 px is a better floor.
+- **Text sizes.** The smallest step in the panels is 0.56rem, about 9 px. *Corrected 2026-12-22:* link names on the canvas are smaller still, 7 px. Counts and states add words to the canvas, so about 11 px is a better floor.
 
 ## 5. Kept
 
@@ -79,7 +79,7 @@ The quiet field, names inside marks, thin lines, light that lifts and never dims
 
 **Colour:** none for now. If the prototype shows a need, one accent with one meaning, never a colour per kind: an ontology can have 342 kinds.
 
-## 5a. Type, density and panels (proposed)
+## 5a. Type, density and panels (agreed to trial)
 
 **Three sizes instead of five.** Today: about 9, 10, 11, 12 and 15 px. 71 of the 118 places that set a size use the two smallest. With 11 px as the floor, the lowest three become one, so the scale simplifies rather than just growing:
 
@@ -102,7 +102,7 @@ Differences inside a size come from ink (full or muted) and one heavier weight. 
 
 ## 6. To settle
 
-1. Type, density and panels (section 5a).
+1. The register of signals, in [the architecture](DESIGN_ARCHITECTURE.md#the-register).
 2. Whether a selected mark also turns hollow: the owner decides later.
 
 **Not here:** trees, layouts and other forms the canvas can take. They are their own discussion ([README](README.md#open)). A tree layout would also show "is a kind of" by position.
