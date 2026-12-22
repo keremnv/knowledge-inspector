@@ -60,7 +60,7 @@ list of what comes next.
    `motion.ts`, for the physics work.
    Done 2026-12-22, the rest of this item ([ARCHITECTURE.md](ARCHITECTURE.md), DECISIONS.md "Boundaries in the code"):
    the design in one module of four layers (`src/design`); the canvas as a scene in KI's words, with G6 only in
-   `src/g6`; the workspace's state as plain data outside React (`workspaceState.ts`; `SourceWorkspace.tsx` 1,252 → 893
+   `src/g6`; the workspace's state as plain data outside React (`workspaceState.ts`; `SourceWorkspace.tsx` 1,252 → 894
    lines, 55 → 15 pieces of state); one storage module; the stylesheets sorted by what they style and listed in one
    file; four small dependencies dropped; every browser test in CI, and a script that holds the boundaries. Left: the
    `world__` class names, and splitting the Reader's and the table's halves out of `SourceWorkspace.tsx`.
