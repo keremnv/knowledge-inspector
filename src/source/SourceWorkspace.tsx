@@ -18,7 +18,8 @@ import { chromeClass, OverlayChromeProvider, OVERLAY_RANK, useDismissableLayer, 
 import { CaptureDetails, Cause, Loading, Problem, RecordDetails, TableDetails } from "./SourceDetails";
 import { ReaderDisclosure } from "../panels/ReaderDisclosure";
 import { SourceReaderPanel, useSourceScroll, type SourceScrollPosition } from "./SourcePanel";
-import { SourceFind, emptySourceFind, keepAllShown, readingLevelShown, type SourceFindDraft } from "./SourceFind";
+import { featureShown } from "../storage";
+import { SourceFind, emptySourceFind, type SourceFindDraft } from "./SourceFind";
 import { SourceRowsView } from "./SourceRowsView";
 import { BulkOutcomeNote } from "./SourceOutcome";
 import { identityBlocksPlacement, identityExplanation, readFailure, stoppedRecovery, tableCause } from "./sourceExplain";
@@ -173,7 +174,7 @@ function Workspace({ context }: { context: SourceContext }) {
   const [schemaField, setSchemaField] = useState<SourceField | null>(null);
   useEffect(() => { if (schemaRead?.data) setSchemaField(sourceSchemaField(contextKey, schemaRead.data)); }, [schemaRead?.data, contextKey]);
   useEffect(() => {
-    if (!readingsReady && overview && catalogue && schemaRead && readingLevelShown()) setReadingsReady(true);
+    if (!readingsReady && overview && catalogue && schemaRead && featureShown("readingLevel")) setReadingsReady(true);
   }, [readingsReady, overview, catalogue, schemaRead]);
   const schemaLabels = useMemo(() => new Map((schemaRead?.data ?? []).map((item) => [schemaElement(item.name), item.name])), [schemaRead?.data]);
   // A window sequence is local UI ownership, never a source record identity.
@@ -1217,7 +1218,7 @@ function Workspace({ context }: { context: SourceContext }) {
                 onShow={(columns) => setHiddenColumns((current) => ({ ...current, [relation.name]: (current[relation.name] ?? []).filter((column) => !columns.includes(column)) }))}
                 onFilterBy={referencing ? undefined : (column) => setFilterBy((current) => ({ column, nonce: (current?.nonce ?? 0) + 1 }))}
                 rowName={(item) => item.record_id ? nameOf(relation.name, item.key, item.record_id, item.cells) : null} offset={offset} limit={limit} onPage={page} onSelect={select} scroll={tableScroll}
-                actions={keepAllShown() && (canAddAll || setShown || bulk?.key === setKey || blockedCause) && <span className="source-bulk__actions">
+                actions={featureShown("keepAll") && (canAddAll || setShown || bulk?.key === setKey || blockedCause) && <span className="source-bulk__actions">
                   {/* Where rows cannot be placed there is nothing to keep: no button, and no sentence about one.
                       The cause is said once in this panel: above the rows when the row window already names it
                       (a view, a table without a key), otherwise here, where the action would be. */}
@@ -1229,7 +1230,7 @@ function Workspace({ context }: { context: SourceContext }) {
                       keep all{setTotal !== null ? ` ${setTotal.toLocaleString("en-US")}` : ""}</button>}
                   {setShown && !(bulk?.key === setKey) && <button type="button" data-remove-set onClick={() => removeSet(setKey!)}>remove set</button>}
                 </span>} /> : <p role="alert">read unavailable · {relation.reason}</p>}
-              {keepAllShown() && relation.read_status === "available" && search !== null && <div className="source-bulk">
+              {featureShown("keepAll") && relation.read_status === "available" && search !== null && <div className="source-bulk">
                 {bulk?.key === setKey && bulk.skipped ? <p className="source-note">{bulk.skipped} {bulk.skipped === 1 ? "row" : "rows"} without a verified key · not placed</p> : null}
                 {!(bulk?.key === setKey) && dockOutcome && <BulkOutcomeNote outcome={dockOutcome} />}
               </div>}

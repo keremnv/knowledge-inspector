@@ -2,6 +2,7 @@ import { Button } from "../ui/controls";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TableSearch } from "../panels/tableChrome";
 import type { SourceColumn, SourceCondition, SourceCount, SourceSearchKey, SourceSearchRequest } from "../api/source";
+import { featureShown } from "../storage";
 import { SourceFilterChips } from "./SourceFilterChips";
 
 export type SourceFindDraft = {
@@ -12,25 +13,6 @@ export type SourceFindDraft = {
   /** Column conditions, all of which must hold (decision of 2026-11-28); the text is one more. */
   conditions?: SourceCondition[];
 };
-/**
- * Precise lookup (column, match case, exact primary key) is hidden for now; its
- * code and contract stay. The tests that keep the hidden control working turn
- * it on with `localStorage["ki.source.preciseLookup"] = "on"`.
- */
-export function preciseLookupShown(): boolean {
-  try { return window.localStorage.getItem("ki.source.preciseLookup") === "on"; } catch { return false; }
-}
-/** Keep all is hidden from the interface until it is reworked (ROADMAP "Keep all, reworked"): the code
- * and its tests stay, turned on with a local flag, as precise lookup is. */
-export function keepAllShown(): boolean {
-  try { return window.localStorage.getItem("ki.source.keepAll") === "on"; } catch { return false; }
-}
-/** The reading level (ROADMAP 15) is hidden while its interface is redesigned: the code, the backend and
- * its test stay, turned on with a local flag. Hidden, the workspace never asks for readings, so nothing of
- * a reading shows: no level switch, no "backed by", no thing in the Reader. */
-export function readingLevelShown(): boolean {
-  try { return window.localStorage.getItem("ki.source.readingLevel") === "on"; } catch { return false; }
-}
 /** A table's filter runs as typing pauses, as the catalogue's search does. */
 export const FILTER_PAUSE_MS = 300;
 export const emptySourceFind: SourceFindDraft = { mode: "literal", text: "", column: "", values: {} };
@@ -93,7 +75,7 @@ export function SourceFind({ name, columns, draft, onDraft, onEdit, onSubmit, on
           setEditing({ index: null, condition: { column: "", op: "is", values: [] } });
         }}>+ filter</Button>}
     </TableSearch>
-    {preciseLookupShown() && <div className="table__filters source-filter-options"><small>{mode === "primary_key" ? "exact key" : `${draft.matchCase ? "matches case" : "ignores case"}${column ? ` · ${JSON.parse(column) as string}` : ""}`}</small><details open={draft.precise ?? false} onToggle={(event) => { const precise = event.currentTarget.open; if (precise !== (draft.precise ?? false)) onDraft({ ...draft, precise }); }}>
+    {featureShown("preciseLookup") && <div className="table__filters source-filter-options"><small>{mode === "primary_key" ? "exact key" : `${draft.matchCase ? "matches case" : "ignores case"}${column ? ` · ${JSON.parse(column) as string}` : ""}`}</small><details open={draft.precise ?? false} onToggle={(event) => { const precise = event.currentTarget.open; if (precise !== (draft.precise ?? false)) onDraft({ ...draft, precise }); }}>
       <summary>precise lookup</summary>
       <label>lookup <select aria-label="lookup mode" value={mode} onChange={(event) => { onDraft({ ...draft, mode: event.target.value as SourceFindDraft["mode"] }); onEdit(); }}>
         <option value="literal">value</option><option value="primary_key" disabled={!keys.length}>exact primary key</option>

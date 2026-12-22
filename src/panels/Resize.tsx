@@ -2,6 +2,7 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from "react";
+import { keep, recall } from "../storage";
 import "./Resize.css";
 
 type ResizableDividerProps = {
@@ -34,20 +35,12 @@ function clamp(value: number, min: number, max: number) {
 }
 
 export function readStoredPanelSize(key: string, fallback: number) {
-  try {
-    const value = Number(window.localStorage.getItem(key));
-    return Number.isFinite(value) && value > 0 ? value : fallback;
-  } catch {
-    return fallback;
-  }
+  const value = Number(recall("browser", key));
+  return Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
 export function storePanelSize(key: string, value: number) {
-  try {
-    window.localStorage.setItem(key, String(Math.round(value)));
-  } catch {
-    /* Resizing remains useful when storage is unavailable. */
-  }
+  keep("browser", key, Math.round(value));
 }
 
 export function ResizableDivider({
