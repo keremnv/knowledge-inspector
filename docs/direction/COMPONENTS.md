@@ -29,7 +29,7 @@
 
 ## 3. Prototype: definitions (`/definitions`, branch `unify/one-canvas`)
 
-Since 2026-12-23 its canvas is section 2's, through the one component both pages share, and so are find, `show`, Back and the keys. [What differed before, and what became of it](CANVAS_SURFACES.md).
+Since 2026-12-23 its canvas is section 2's, through the one component both pages share, and so are find, `show`, Back and the keys. Each behaviour and where to change it: `docs/CANVAS_BEHAVIOUR.md` on that branch. [What differed before](CANVAS_SURFACES.md).
 
 | Component | From | Designed in |
 | --- | --- | --- |

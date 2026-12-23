@@ -33,10 +33,22 @@ KI as it is today is a SQLite viewer that focuses on relations. It is evidence a
 | 1 | Purpose and representational boundaries | Settled (above) |
 | 2 | What information each Ossie layer makes available | [Done](STAGE_2_INVENTORY.md), with a census of real exports; open to revision |
 | 3 | Exploration operations: what a mark can be; nodes, edges and properties; following, expanding, moving between levels, comparing | In progress: [3a framing](STAGE_3A_FRAMING.md) |
-| — | Review; visual identity discussion; prototype of the definition canvas ([plan](REVIEW.md#7-order-from-here)) | In progress: built on Chinook 2026-12-22, `/definitions` on branch `prototype/definition-canvas`. NPD's 342 concepts the same day, then Mondial, a real ontology over its own database. 2026-12-23: the two canvases are one, on KI's own terms ([what became of each difference](CANVAS_SURFACES.md)), with the fold and `arrange` as movements, on branch `unify/one-canvas`; awaiting the owner's look. Next: the things side |
+| — | Review; visual identity discussion; prototype of the definition canvas ([plan](REVIEW.md#7-order-from-here)) | In progress: built on Chinook 2026-12-22, `/definitions` on branch `prototype/definition-canvas`. NPD's 342 concepts the same day, then Mondial, a real ontology over its own database. 2026-12-23: the two canvases are one, on KI's own terms ([what became of each difference](CANVAS_SURFACES.md)), with the fold and `arrange` as movements, on branch `unify/one-canvas`. The owner's first look: "much better matched". Next: [the order below](#next-in-order) |
 | 4 | Architecture, components, data access | Pending |
 | 5 | Interface, navigation and canvas. **Before starting: remind the owner to try Palantir's free Developer Tier** (he asked, 2026-12-21), to see layout, crowding and counts first-hand | Pending |
 | 6 | Implement and evaluate | Pending |
+
+### Next, in order
+
+Proposed 2026-12-23; the owner has not settled the order.
+
+1. **Finish definitions.** The owner's review of the fold (he asked to be reminded), and small changes as he notices them: every behaviour and where to change it is in `docs/CANVAS_BEHAVIOUR.md` on `unify/one-canvas`. One open question: may an item that is also a kind of something fold onto its line (Mondial's `Membership`)?
+2. **Bring the branches to `main`.** The definitions work and the one canvas are on `unify/one-canvas`, and this record on `direction/ossie-spine`. Nothing is merged without him.
+3. **The things side** (the rest of stage 3): the things of a concept as a table, a thing in the Reader with the row each value came from, following links with counts. The backend for it exists, hidden since 2026-12-08.
+4. **One workspace** (his to raise): definitions, schema and records as levels of one place.
+5. **Source takes the new marks,** with that.
+6. **Stage 4,** architecture and data access. **Then the reminder** to try Palantir's Developer Tier, before stage 5.
+7. **Stage 5,** layouts among it (tree, dependency graph, regions), **and stage 6,** trying it on real work.
 
 Stage 3 comes before architecture because today's canvas engine assumes a mark is a record with a verified identity; left unsettled, stage 4 would inherit that by default.
 

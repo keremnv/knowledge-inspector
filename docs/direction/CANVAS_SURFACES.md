@@ -2,7 +2,7 @@
 
 2026-12-22, at `a5cef8d` on `prototype/definition-canvas`. The owner, after using both: the definitions page looks sloppy beside Knowledge Inspector's own canvas, which has been through far more testing; they must become one, and he strongly prefers **what KI had**. This page only maps the differences. Reconciling them is a separate job. Nothing was changed.
 
-> **2026-12-23: reconciled, on branch `unify/one-canvas`.** Definitions now runs on KI's canvas, with one component between every page and the renderer. The numbers below are kept as they were found; this is what became of them. What was decided, and why, is in `docs/DECISIONS.md` on that branch.
+> **2026-12-23: reconciled, on branch `unify/one-canvas`.** Definitions now runs on KI's canvas, with one component between every page and the renderer. The numbers below are kept as they were found; this is what became of them. What was decided, and why, is in `docs/DECISIONS.md` on that branch. **How the canvas behaves now, and where to change each thing, is in `docs/CANVAS_BEHAVIOUR.md` there; use that, and this page only for history.**
 >
 > | | Numbers |
 > | --- | --- |
@@ -14,6 +14,7 @@
 > | **Around the canvas** | 27 to 35, 37 for definitions, 52 |
 > | **Kept from definitions** | 38 to 43, now KI's too |
 > | **Left as they are** | 6 (a line behind a mark it doesn't join: only records show it), 16 to 21, 23, 24, 26, 36 (an address for what is open) |
+> | **Changed since, by the owner** | 13, for both pages: a selected mark keeps the names of its lines (2026-12-23) |
 > | **Left open** | Source's schema view still has a `clear` that means "back to records" (37). Number 9 was checked, and had never made a difference |
 
 **How it was made.** Both canvases' code read side by side, then the same gestures made on three canvases (records, the schema view, definitions) in a real browser with motion on, over Chinook and Mondial. *Measured* means seen there. *Code* means read, not seen.
