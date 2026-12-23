@@ -45,7 +45,7 @@ function markEdge({ edge, ground }: SceneMark) {
 }
 
 function markNode(mark: SceneMark): CanvasDatum {
-  const { name } = MARK, { place } = mark.name;
+  const { name } = MARK, { place } = mark.name, family = place.family ?? FONT_SANS_FAMILY;
   return {
     id: mark.id,
     type: mark.shape === "square" ? SQUARE_NODE : DISC_NODE,
@@ -83,14 +83,14 @@ function markNode(mark: SceneMark): CanvasDatum {
       labelFill: mark.name.ink,
       // The visibility pass multiplies this rather than guessing it.
       labelFillOpacity: name.strength,
-      labelFontFamily: FONT_SANS_FAMILY,
+      labelFontFamily: family,
       labelFontSize: place.size,
       labelFontWeight: name.weight,
       labelLineHeight: place.size * name.leading,
       // Its place outright, not an offset: G6 applies an offset by a transform,
       // and the one stated above replaces it. Lowered so its capitals are centred.
       labelX: place.x,
-      labelY: place.y + capitalCentring(place.size, name.weight),
+      labelY: place.y + capitalCentring(place.size, name.weight, family),
       labelWordWrap: true,
       labelMaxWidth: place.width,
       labelMaxLines: place.lines,

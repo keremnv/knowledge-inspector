@@ -29,9 +29,10 @@ export type Attention = { named: ReadonlySet<string> | null; incident: ((id: str
 /**
  * What is near what a person looks at. A line is a thing to look at too, one
  * step from each of its marks. `atRest`: every line keeps its name, looked at
- * or not.
+ * or not. `glow`: light runs on along the lines to what is near; without it only
+ * the one thing looked at is lit. Names do not depend on it.
  */
-export function attentionOver(marks: Iterable<string>, lines: readonly (Ends & { id: string })[], hovered: string | null, selected: string | null, atRest: boolean): Attention {
+export function attentionOver(marks: Iterable<string>, lines: readonly (Ends & { id: string })[], hovered: string | null, selected: string | null, atRest: boolean, glow: boolean): Attention {
   const adjacency = new Map<string, Set<string>>([...marks].map((id) => [id, new Set<string>()]));
   const link = (a: string, b: string) => {
     if (a === b) return;
@@ -47,7 +48,7 @@ export function attentionOver(marks: Iterable<string>, lines: readonly (Ends & {
     const origin = lines.find((line) => line.id === id);
     if (origin) for (const sibling of lines) if (samePair(origin, sibling)) named?.add(sibling.id);
   }
-  return { named: atRest ? new Set([...(named ?? []), ...lines.map((line) => line.id)]) : named, incident: hops ? (id) => lift(hops.get(id) ?? null) : null };
+  return { named: atRest ? new Set([...(named ?? []), ...lines.map((line) => line.id)]) : named, incident: hops ? (id) => lift(glow || id === active ? hops.get(id) ?? null : null) : null };
 }
 
 /** How a line's name was placed, so a drag can place it again without a new scene. */

@@ -341,6 +341,59 @@ test("names on lines can wait until one looks, and that is kept", async ({ page 
   });
 });
 
+test("only the mark pointed at brightens; its neighbours too once that is asked for, here and in Source, and it is kept", async ({ page }) => {
+  await open(async ({ origin }) => {
+    await page.goto(`${origin}/definitions`);
+    await settled(page);
+    /** The marks lit now: a body at rest is the field itself. */
+    const lit = () => page.evaluate(() => {
+      const nodes = (window as unknown as { __definitionsGraph: { getNodeData: () => { id: string; style: { fill: string; groundFill: string } }[] } }).__definitionsGraph.getNodeData();
+      return nodes.filter(({ style }) => style.fill !== style.groundFill).map(({ id }) => id).sort();
+    });
+    const pointAt = async (id: string) => { const [x, y] = await onScreen(page, id); await page.mouse.move(x - 5, y); await page.mouse.move(x, y); };
+    const glow = page.getByRole("group", { name: "Show" }).getByRole("button", { name: "neighbour glow", exact: true });
+    await pointAt("Track");
+    await expect.poll(lit).toEqual(["Track"]);
+    await page.getByRole("button", { name: "show", exact: true }).click();
+    await expect(glow).toHaveAttribute("aria-pressed", "false");
+    await glow.click();
+    await expect(glow).toHaveAttribute("aria-pressed", "true");
+    await pointAt("Track");
+    await expect.poll(async () => (await lit()).length).toBeGreaterThan(4);
+    await page.reload();
+    await settled(page);
+    await pointAt("Track");
+    await expect.poll(async () => (await lit()).length).toBeGreaterThan(4);
+    // Source has the same key, and already the same answer; turned off there, it is off here.
+    await page.goto(`${origin}/source`);
+    const strengths = () => page.evaluate(() => {
+      const graph = (window as unknown as { __sourceSchemaGraph?: { getNodeData: () => { style: { fillOpacity: number } }[] } }).__sourceSchemaGraph, all = graph?.getNodeData().map(({ style }) => style.fillOpacity) ?? [];
+      return all.filter((one) => one > Math.min(...all) + 0.001).length;
+    });
+    const table = async () => page.evaluate(() => {
+      const graph = (window as unknown as { __sourceSchemaGraph?: Graph }).__sourceSchemaGraph, id = graph?.getNodeData().find(({ id }) => /Track/.test(id) && !/Playlist/.test(id))?.id;
+      if (!graph || !id) return null;
+      const host = document.querySelector(".source-schema .world__surface")!.getBoundingClientRect(), [x, y] = graph.getViewportByCanvas(graph.getElementPosition(id));
+      return [x + host.x, y + host.y];
+    });
+    await expect.poll(table).not.toBeNull();
+    await page.waitForTimeout(600);
+    const [x, y] = (await table())!;
+    const pointAtTable = async () => { await page.mouse.move(x - 5, y); await page.mouse.move(x, y); };
+    await pointAtTable();
+    await expect.poll(strengths).toBeGreaterThan(3);
+    await page.getByRole("button", { name: "show", exact: true }).click();
+    await expect(glow).toHaveAttribute("aria-pressed", "true");
+    await glow.click();
+    await pointAtTable();
+    await expect.poll(strengths).toBe(1);
+    await page.goto(`${origin}/definitions`);
+    await settled(page);
+    await pointAt("Track");
+    await expect.poll(lit).toEqual(["Track"]);
+  });
+});
+
 test("the other page is one press away and back again, with nothing loaded anew and nothing lost", async ({ page }) => {
   await open(async ({ origin }) => {
     await page.goto(`${origin}/definitions`);

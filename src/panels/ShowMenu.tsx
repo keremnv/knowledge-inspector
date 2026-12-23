@@ -28,6 +28,10 @@ export function ShowMenu({ children, note }: { children: ReactNode; note?: React
   </div>;
 }
 
+/** The one key every canvas has: see `useNeighbourGlow`. */
+export const GlowKey = ({ on, onToggle }: { on: boolean; onToggle: () => void }) =>
+  <ShowKey name="neighbour glow" on={on} title={on ? "brighten only what you point at" : "brighten what is near it a little too"} onToggle={onToggle} layer="neighbour-glow" />;
+
 /** One thing that can be shown or not. */
 export function ShowKey({ name, on, title, onToggle, layer, describedBy }: { name: string; on: boolean; title: string; onToggle: () => void; layer: string; describedBy?: string }) {
   return <button type="button" className="world-show__filter" data-layer={layer} aria-pressed={on} title={title} onClick={onToggle} aria-describedby={describedBy}>

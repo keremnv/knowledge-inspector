@@ -826,3 +826,15 @@ The owner found the definitions page sloppy beside KI's own canvas, in how it lo
 **Letters past basic Latin** (`ş ğ İ ł`) were drawn in whatever the machine had, since only basic Latin was loaded. Both faces now bring theirs, fetched only when needed.
 
 **The fields are 8 px, no longer 9** (owner, later the same day: "maybe 7 or 8? i know readability but ehh"). It is the one text under the floor of 9, and only in tables on the canvas. Both were drawn; 8 was taken, since a canvas is often fitted at 85 to 90%, where 7 is drawn at about 6. The fields stand 13 px apart instead of 14.
+
+## 2026-12-23 · The cup is half a circle, and joined at both ends
+
+**6 long by 12 wide, and no gap** (owner: "make it connect properly", then "two thirds wide, one third high", after seeing it 12 by 12). It was 13 by 12 and stood 4 px off its mark, so that it would not close against the edge; that looked unconnected. Each arm now goes on until it meets the mark's edge, which curves away from the tip of the line. The line and the cup ask one function where the cup's back is (`cupStands`), so they cannot part. Tests measure both joins as drawn, at rest and while a mark is dragged around.
+
+## 2026-12-23 · Only what one points at brightens
+
+**The neighbours' glow is off, and can be turned on** (owner: "make sure that its toggleable whether neighbours partially light up, in both only maintain that hover effect for the node being hovered over"). In Source, its schema and definitions alike. `neighbour glow` in `show` brings it back. It is how a person likes a canvas and says nothing about data, so it is kept in the browser and is one answer for every page. Which names come out does not depend on it.
+
+## 2026-12-23 · A table is all mono, and of one size
+
+**Its name too** (owner: "lets make the table full mono, pay attention to spacing"). It was in Jost over fields in mono. Then one size for all of it (owner: "equal font size on table please"): 8, which he had chosen for the fields; the name was 11. The rule says which is the name. Its room is as much lower, 20 for 22, so capitals still stand 7 clear of every line.

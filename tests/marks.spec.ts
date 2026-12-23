@@ -45,13 +45,15 @@ test("only a square has a face; what does not fit in a listed one is counted", a
   const cut = await face(["a", "Theodor-Heuss-Straße 34, Stuttgart", "c", "d", "e"]);
   expect(cut.words.map((word) => word.text)).toEqual(["a", expect.stringMatching(/^Theodor.*…$/), "c", "+ 2 more"]);
   for (const { place, rules, words, width, height } of [cut, await face(["a"]), await face(["id", "name"], "t"), await face(["x"], "A table of some length")]) {
+    // One face for all of it.
+    expect(place!.family).toContain("Red Hat Mono");
     // Two rooms: the name in the middle of its own, the fields as far from the rule as from the bottom edge.
-    expect([place!.size, FACE.size]).toEqual([11, 8]);
+    expect(place!.size).toBe(FACE.size);
     const rows = words.map((word) => word.at.y);
     for (let i = 1; i < rows.length; i++) expect(rows[i] - rows[i - 1]).toBeCloseTo(FACE.step);
     expect(rules).toHaveLength(1);
     const rule = rules[0][0].y;
-    expect([place!.y + height / 2, rule - place!.y]).toEqual([FACE.middle, FACE.middle]);
+    expect([place!.y + height / 2, rule - place!.y]).toEqual([FACE.top, FACE.top]);
     expect([rows[0] - rule, height / 2 - rows.at(-1)!]).toEqual([FACE.top, FACE.top]);
     expect(width).toBeLessThanOrEqual(FACE.widest);
   }
@@ -101,16 +103,16 @@ test("a bead's name clears its line and its bead at every angle", () => {
 
 type Drawn = { attributes: Record<string, number> };
 /** A drawing as the canvas is handed it, with nothing looked at unless said. */
-const scene = (page: Page, looking: { hovered?: string; selected?: string; opened?: string; names?: boolean } = {}) => page.evaluate(async (looking) => {
+const scene = (page: Page, looking: { hovered?: string; selected?: string; opened?: string; names?: boolean; glow?: boolean } = {}) => page.evaluate(async (looking) => {
   const [drawing, roles] = ["/src/ontology/drawing.ts", "/src/design/roles.ts"];
   const { drawScene } = await import(/* @vite-ignore */ drawing) as typeof import("../src/ontology/drawing");
   const { ROOMS } = await import(/* @vite-ignore */ roles) as typeof import("../src/design/roles");
-  const { hovered = null, selected = null, opened = null, names = true } = looking;
+  const { hovered = null, selected = null, opened = null, names = true, glow = false } = looking;
   const link = (id: string, from: string, to: string) => ({ id, from, to, is: "link" as const, name: id });
   const drawn = drawScene({
     items: [{ id: "A", is: "concept", name: "A", note: "12", at: [0, 0] }, { id: "B", is: "concept", name: "B", note: "3", at: [400, 0] }, { id: "C", is: "concept", name: "C", at: [0, 400] }],
     joins: [link("one", "A", "B"), link("two", "B", "A"), link("three", "A", "B"), { id: "kind", from: "A", to: "B", is: "is a kind of" }, link("alone", "A", "C")],
-  }, { positions: new Map(), hovered, selected, opened, names, subjects: { hovered, selected }, memory: new Map(), settling: new Set(), matter: ROOMS.definitions });
+  }, { positions: new Map(), hovered, selected, opened, names, glow, subjects: { hovered, selected }, memory: new Map(), settling: new Set(), matter: ROOMS.definitions });
   const said = drawn.scene.lines.flatMap((line) => line.kind === "stroke" || !line.shown ? [] : [line.text]).sort();
   return { said, strokes: drawn.scene.lines.flatMap((line) => line.kind === "stroke" ? [{ from: line.from, to: line.to, head: line.head, aside: line.aside }] : []),
     notes: drawn.scene.marks.filter((mark) => mark.noteShown).map((mark) => mark.id), strengths: [...new Set(drawn.scene.lines.flatMap((line) => line.kind === "stroke" ? [line.strength] : []))],
@@ -139,17 +141,22 @@ test("names stay on lines, or wait until one looks; either way they come to the 
   expect((await scene(page)).strengths).toEqual([LINE.strength]);
 });
 
-test("what is known of a mark stands under its name only while one looks at it; the field inside it warms, and its neighbours' a little", async ({ page }) => {
+test("what is known of a mark stands under its name only while one looks at it; the field inside it warms, and its neighbours' a little if that is asked for", async ({ page }) => {
   await page.goto("/controls#marks");
   expect((await scene(page)).notes).toEqual([]);
   expect((await scene(page, { hovered: "A" })).notes).toEqual(["A"]);
   expect((await scene(page, { hovered: "A", selected: "B" })).notes).toEqual(["A", "B"]);
-  const grey = (fill: string) => parseInt(fill.replace("#", "").slice(0, 2), 16), [rest, looked] = [(await scene(page)).fills.map(grey), (await scene(page, { hovered: "B" })).fills.map(grey)];
+  const grey = (fill: string) => parseInt(fill.replace("#", "").slice(0, 2), 16), [rest, looked] = [(await scene(page)).fills.map(grey), (await scene(page, { hovered: "B", glow: true })).fills.map(grey)];
   expect(new Set(rest)).toEqual(new Set([0]));
   // B, then A one step away, then C at two. None of it near a solid mark.
   expect(looked[1]).toBeGreaterThan(looked[0]);
   expect(looked[0]).toBeGreaterThan(looked[2]);
   expect(looked[1]).toBeLessThan(60);
+  // Not asked for: B as lit as before, and nothing else, whether pointed at or selected.
+  expect((await scene(page, { hovered: "B" })).fills.map(grey)).toEqual([rest[0], looked[1], rest[2]]);
+  expect((await scene(page, { selected: "B" })).fills.map(grey).filter((_, i) => i !== 1)).toEqual([rest[0], rest[2]]);
+  // Its lines are named all the same.
+  expect((await scene(page, { hovered: "B", names: false })).said).toEqual((await scene(page, { hovered: "B", names: false, glow: true })).said);
 });
 
 type Graph = {
@@ -214,7 +221,7 @@ for (const taller of [1, 1.4, 2]) test(`names stand where they are put, whatever
   const squares = seen.filter(({ rows }) => rows.length), discs = seen.filter(({ rows }) => !rows.length);
   expect(squares.length).toBeGreaterThan(0);
   if (taller > 1) expect(Math.max(...seen.map(({ over }) => over))).toBeGreaterThan(2);
-  for (const { id, name, rows } of squares) [name, ...rows].forEach((at, i, all) => { if (i) expect(Math.abs(at - all[i - 1] - (i === 1 ? FACE.middle + FACE.top : FACE.step)), `${id} line ${i}`).toBeLessThan(0.7); });
+  for (const { id, name, rows } of squares) [name, ...rows].forEach((at, i, all) => { if (i) expect(Math.abs(at - all[i - 1] - (i === 1 ? 2 * FACE.top : FACE.step)), `${id} line ${i}`).toBeLessThan(0.7); });
   for (const { id, name, asked } of discs) expect(Math.abs(name - asked), id).toBeLessThan(0.1);
 });
 
@@ -277,24 +284,76 @@ test("an arrowhead points at the end its line goes to", async ({ page }) => {
   expect(Math.abs(tipToMark - MARK.diameter / 2)).toBeLessThan(1.5);
 });
 
-test("a cup opens toward the broader kind, clear of it, as thick as its line, which ends on the middle of its back; for 'is one of' the line runs in", async ({ page }) => {
+/** A cup as drawn: how long and wide it is, how far each arm ends from its mark's edge, and how far the line's end is from the middle of its back. */
+const cup = (page: Page, id: string) => page.evaluate((id) => {
+  const graph = (window as unknown as { __marksGraph: Graph }).__marksGraph, edge = graph.context.element.getElement(id);
+  type At = [number, number];
+  const between = (a: At, b: At) => Math.hypot(a[0] - b[0], a[1] - b[1]), middle = (a: At, b: At): At => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const points = (shape: string) => (edge.getShape(shape).attributes.d as unknown as unknown[][]).map((step) => [Number(step.at(-2)), Number(step.at(-1))] as At);
+  const [cx, cy] = graph.getElementPosition(id.split(":").at(-1)!), [one, turnOne, turnTwo, two] = points("head"), line = points("key");
+  const mouth = middle(one, two), turn = middle(turnOne, turnTwo), round = between(turnOne, turnTwo) / 2;
+  // The way the line goes: its cup may have no straight part to tell it by.
+  const [before, end] = line.slice(-2), leg = between(before, end);
+  const back: At = [turn[0] - (end[0] - before[0]) / leg * round, turn[1] - (end[1] - before[1]) / leg * round];
+  return { length: between(mouth, back), width: between(turnOne, turnTwo), arms: [between(one, [cx, cy]), between(two, [cx, cy])], mouth: between(mouth, [cx, cy]), back: between(back, [cx, cy]),
+    join: between(line.at(-1)!, back), lineEnd: between(line.at(-1)!, [cx, cy]), widths: [edge.getShape("head").attributes.lineWidth, edge.getShape("key").attributes.lineWidth] };
+}, id);
+
+/** Twice as wide as it is long, both arms on the edge of the mark, open toward it, and the line on the middle of its back. */
+function expectJoined(drawn: Awaited<ReturnType<typeof cup>>, where: string) {
+  expect(drawn.length, `${where}: length`).toBeCloseTo(LINE.head.cup.width / 2, 1);
+  expect(drawn.width, `${where}: width`).toBeCloseTo(LINE.head.cup.width, 1);
+  for (const arm of drawn.arms) expect(Math.abs(arm - MARK.diameter / 2), `${where}: an arm and the edge`).toBeLessThan(0.1);
+  expect(drawn.join, `${where}: the line and the back`).toBeLessThan(0.1);
+  expect(drawn.mouth, `${where}: opens toward the mark`).toBeLessThan(drawn.back);
+}
+
+test("a cup is twice as wide as it is long, its arms end on the broader kind's edge, and its line on the middle of its back; for 'is one of' the line runs in", async ({ page }) => {
   await open(page, "definitions");
-  const cup = (id: string) => page.evaluate((id) => {
-    const graph = (window as unknown as { __marksGraph: Graph }).__marksGraph, edge = graph.context.element.getElement(id);
-    const [cx, cy] = graph.getElementPosition(id.split(":").at(-1)!), off = (at: unknown[]) => Math.hypot(Number(at.at(-2)) - cx, Number(at.at(-1)) - cy);
-    const head = edge.getShape("head").attributes.d as unknown as unknown[][], line = edge.getShape("key").attributes.d as unknown as unknown[][];
-    return { steps: head.length, arms: [off(head[0]), off(head.at(-1)!)], back: off(head[1]), line: off(line.at(-1)!), widths: [edge.getShape("head").attributes.lineWidth, edge.getShape("key").attributes.lineWidth],
-      apart: Math.abs(off(head[0]) - off(head.at(-1)!)) };
-  }, id);
-  await expect.poll(async () => (await cup("stroke:Customer:Person")).steps).toBe(4);
-  const { arms, back, line, widths, apart } = await cup("stroke:Customer:Person"), rim = MARK.diameter / 2, { length, gap } = LINE.head.cup;
-  for (const arm of arms) { expect(arm).toBeGreaterThan(rim + 2); expect(arm).toBeLessThan(back); }
-  expect(line).toBeCloseTo(rim + gap + length, 0);
-  expect(widths[0]).toBe(widths[1]);
-  // Both arms equally far from the mark's middle: the cup is square to its line, and its line meets the middle of it.
-  expect(apart).toBeLessThan(0.05);
+  await expect.poll(async () => (await cup(page, "stroke:Customer:Person")).join).toBeLessThan(0.1);
+  for (const id of ["stroke:Customer:Person", "stroke:Employee:Person"]) {
+    const drawn = await cup(page, id);
+    expectJoined(drawn, id);
+    expect(drawn.widths[0]).toBe(drawn.widths[1]);
+  }
   await page.getByRole("button", { name: "every sign", exact: true }).click();
-  await expect.poll(async () => (await cup("stroke:i1:i2").catch(() => null))?.line ?? 0).toBeCloseTo(rim + gap, 0);
+  await expect.poll(async () => (await cup(page, "stroke:i1:i2").catch(() => null))?.lineEnd ?? 0).toBeCloseTo(MARK.diameter / 2, 0);
+});
+
+test("a cup stays joined to its line and its mark at every angle, while either mark is dragged", async ({ page }) => {
+  await open(page, "definitions");
+  for (const [dragged, id] of [["Customer", "stroke:Customer:Person"], ["Person", "stroke:Employee:Person"]]) {
+    // `open` waits for the zoom; the press needs the mark itself to stand still.
+    let start = await at(page, dragged);
+    await expect.poll(async () => { const now = await at(page, dragged), still = Math.hypot(now.x - start.x, now.y - start.y) < 0.01; start = now; return still; }, { intervals: [250] }).toBe(true);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    for (let degrees = 0; degrees < 360; degrees += 30) {
+      const angle = degrees * Math.PI / 180;
+      await page.mouse.move(start.x + 70 * Math.cos(angle), start.y + 70 * Math.sin(angle), { steps: 8 });
+      // Measured where the mark has got to, not where it was before the canvas took the movement in.
+      await expect.poll(async () => { const now = await at(page, dragged); return Math.hypot(now.x - start.x - 70 * Math.cos(angle), now.y - start.y - 70 * Math.sin(angle)); }, { message: `${dragged} follows the pointer` }).toBeLessThan(10);
+      expectJoined(await cup(page, id), `${dragged} at ${degrees} degrees`);
+    }
+    await page.mouse.up();
+  }
+});
+
+test("a cup's arms meet its mark's edge at every angle, and on a line set aside from the middle", async ({ page }) => {
+  await page.goto("/controls#marks");
+  const off = await page.evaluate(async ({ radius, half }) => {
+    const module = "/src/g6/line.ts";
+    const { cupStands } = await import(/* @vite-ignore */ module) as typeof import("../src/g6/line");
+    let worst = 0;
+    for (let degrees = 0; degrees < 360; degrees += 5) for (const aside of [-8, 0, 8]) {
+      const angle = degrees * Math.PI / 180, ux = Math.cos(angle), uy = Math.sin(angle), dx = -uy * aside, dy = ux * aside;
+      const tip: [number, number] = [-ux * radius + dx, -uy * radius + dy], from: [number, number] = [-ux * 200 + dx, -uy * 200 + dy];
+      const { arms } = cupStands(from, tip, { at: [0, 0], radius });
+      [half, -half].forEach((across, i) => { worst = Math.max(worst, Math.abs(Math.hypot(tip[0] - ux * arms[i] - uy * across, tip[1] - uy * arms[i] + ux * across) - radius)); });
+    }
+    return worst;
+  }, { radius: MARK.diameter / 2, half: LINE.head.cup.width / 2 });
+  expect(off).toBeLessThan(1e-6);
 });
 
 test("changing what is inside a square leaves nothing of the last behind", async ({ page }) => {

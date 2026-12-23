@@ -18,10 +18,11 @@ import { chromeDockVars } from "../panels/chrome";
 import { Instrument } from "../panels/Instrument";
 import { OverlayPanel } from "../panels/Overlay";
 import { chromeClass, OVERLAY_RANK, OverlayChromeProvider, useDismissableLayer, useOverlayChrome } from "../panels/overlayChrome";
-import { ShowKey, ShowMenu } from "../panels/ShowMenu";
+import { GlowKey, ShowKey, ShowMenu } from "../panels/ShowMenu";
 import { TableAction } from "../panels/tableChrome";
 import { PageLink } from "../panels/PageLink";
 import { useNavigationFocus } from "../panels/useNavigationFocus";
+import { useNeighbourGlow } from "../panels/useNeighbourGlow";
 import { Loading, Problem } from "../source/SourceDetails";
 import type { SourceScrollPosition } from "../source/SourcePanel";
 import { originText, useReadingCatalogue } from "../source/SourceReading";
@@ -102,6 +103,7 @@ function Workspace({ context, client, reading, definitions, docks: [docks, setDo
   const [names, setNames] = useState(() => recall("tab", namesKey) !== false);
   useEffect(() => keep("tab", setKey, canvas.putAway(set)), [setKey, set]);
   useEffect(() => keep("tab", namesKey, names), [namesKey, names]);
+  const [glow, toggleGlow] = useNeighbourGlow();
   /** What was read before, to go back to: the Reader's subjects, not the canvas's states. */
   const [history, setHistory] = useState<readonly (string | null)[]>([]);
   const [reveal, setReveal] = useState<{ id: string; token: number } | null>(null);
@@ -158,7 +160,7 @@ function Workspace({ context, client, reading, definitions, docks: [docks, setDo
     </div></header>
     <div className="source-stage" ref={stageRef}>
       <section className="source-canvas" tabIndex={-1} aria-label="Definition canvas" data-marks={set.at.size} data-hidden-lines={set.hidden.size}>
-        <DrawingCanvas drawing={drawing} depth={set.depth} names={names} standing cameraRoom={`definitions:${context.source_namespace}:${context.capture_digest}:${reading.reading_id}`}
+        <DrawingCanvas drawing={drawing} depth={set.depth} names={names} glow={glow} standing cameraRoom={`definitions:${context.source_namespace}:${context.capture_digest}:${reading.reading_id}`}
           room="definitions" handleName="__definitionsGraph" selected={set.selected} reveal={reveal} arrangeToken={arrangeToken} insets={layout.camera}
           onSelect={look} onOpen={place} onRemove={takeOff} onMoved={(moved, dropped) => change((now) => canvas.move(now, moved, dropped))} />
         {remark.mounted && <div {...layer(remark)}><p className="source-restore" role="status">the {concepts} linked to the most others, of {definitions.concepts.size}</p></div>}
@@ -170,6 +172,7 @@ function Workspace({ context, client, reading, definitions, docks: [docks, setDo
               onClick={() => { change((now) => canvas.arrangeAgain(definitions, now, aspect)); setArrangeToken((now) => now + 1); }}>arrange</button></div>
             <ShowMenu>
               <ShowKey name="names" on={names} title={names ? "show names on focus only" : "keep names visible"} onToggle={() => setNames(!names)} layer="names" />
+              <GlowKey on={glow} onToggle={toggleGlow} />
               {set.hidden.size > 0 && <ShowKey name={`${set.hidden.size} hidden ${set.hidden.size === 1 ? "line" : "lines"}`} on={false} title="show them again" onToggle={() => change((now) => canvas.unhide(now))} layer="hidden-lines" />}
             </ShowMenu></>}
         </Instrument>

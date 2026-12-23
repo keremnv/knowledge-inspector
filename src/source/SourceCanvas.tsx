@@ -17,7 +17,7 @@ import { sourceAttention, sourceCarrierReference, sourceScene } from "./sourceSc
  * done to a mark or a line by its element id. The workspace decides what that
  * means.
  */
-export function SourceCanvas({ field, members, arrangeToken, room, selected, reveal, insets, onSelect, onPositions, onRemove, presentation, labels: names, cameraRoom, standing, handleName, namedAtRest = false, fit, passThrough = false }: {
+export function SourceCanvas({ field, members, arrangeToken, room, selected, reveal, insets, onSelect, onPositions, onRemove, presentation, labels: names, cameraRoom, standing, handleName, namedAtRest = false, glow = false, fit, passThrough = false }: {
   field: SourceField;
   /** Every mark the field holds, drawn or not: `field` is what is drawn, and a record `show` hides is still a member. */
   members?: ReadonlySet<string>;
@@ -30,6 +30,8 @@ export function SourceCanvas({ field, members, arrangeToken, room, selected, rev
   handleName: string;
   /** Every connection named at rest: the "names" toggle (O12). */
   namedAtRest?: boolean;
+  /** What is near the mark one looks at brightens a little too. */
+  glow?: boolean;
   fit?: boolean;
   cameraRoom?: string;
   presentation: SourcePresentation;
@@ -50,7 +52,7 @@ export function SourceCanvas({ field, members, arrangeToken, room, selected, rev
   const references = useMemo(() => new Map(field.references.map((reference) => [reference.elementId, reference])), [field.references]);
   const lines = useMemo(() => new Map(field.references.map((reference) => [reference.elementId, [reference.child, reference.parent] as const])), [field.references]);
   const draw = useCallback((looking: Looking) => sourceScene(field, { ...looking, names: labels, presentation,
-    attention: sourceAttention(field, looking.hovered, looking.selected, namedAtRest) }), [field, labels, presentation, namedAtRest]);
+    attention: sourceAttention(field, looking.hovered, looking.selected, namedAtRest, glow) }), [field, labels, presentation, namedAtRest, glow]);
   const markTitle = (id: string) => {
     const name = labels.get(id) ?? "";
     return markNameCut(name) ? name.replace("\n", " · ") : "";

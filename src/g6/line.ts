@@ -88,15 +88,38 @@ export type FilamentFan = {
 
 type Vec = [number, number];
 
+/** The round mark a line goes to: its middle, and how far its edge is from it. */
+type Round = { at: Vec; radius: number };
+
+/**
+ * Where a cup stands, in px back from the tip of its line: the end of each arm, and its back.
+ *
+ * The one answer for both the cup and the line that ends on it, so the two cannot part. Each arm
+ * goes on until it meets the mark's edge, which curves away from the tip, and a line set aside from
+ * the middle meets it further off on one side. The back is one cup's length behind the arm that ends first, so neither arm turns back on itself.
+ */
+export function cupStands(from: Vec, tip: Vec, round: Round | null): { arms: [number, number]; back: number } {
+  const { length, width } = LINE.head.cup, reach = Math.hypot(tip[0] - from[0], tip[1] - from[1]) || 1;
+  const ux = (tip[0] - from[0]) / reach, uy = (tip[1] - from[1]) / reach;
+  const arm = (across: number) => {
+    if (!round) return 0;
+    const dx = tip[0] - uy * across - round.at[0], dy = tip[1] + ux * across - round.at[1];
+    const along = dx * ux + dy * uy, under = along * along - dx * dx - dy * dy + round.radius * round.radius;
+    return under > 0 ? along + Math.sqrt(under) : 0;
+  };
+  const arms: [number, number] = [arm(width / 2), arm(-width / 2)];
+  return { arms, back: Math.max(...arms) + length };
+}
+
 /** A head at the end of a line, its tip at the rim it points to. */
-export function headPath(kind: Exclude<LineHead, null>, from: Vec, tip: Vec): PathArray {
+export function headPath(kind: Exclude<LineHead, null>, from: Vec, tip: Vec, round: Round | null = null): PathArray {
   const { length, width } = LINE.head[kind === "open" ? kind : "cup"], reach = Math.hypot(tip[0] - from[0], tip[1] - from[1]) || 1;
   const ux = (tip[0] - from[0]) / reach, uy = (tip[1] - from[1]) / reach;
   if (kind !== "open") {
     // Two arms and a round back: the line arrives at the back, and the open side faces the mark.
     const r = width / 2, at = (along: number, across: number) => [tip[0] - ux * along - uy * across, tip[1] - uy * along + ux * across];
-    const { gap } = LINE.head.cup, turn = gap + length - r;
-    return [["M", ...at(gap, r)], ["L", ...at(turn, r)], ["A", r, r, 0, 0, 1, ...at(turn, -r)], ["L", ...at(gap, -r)]] as unknown as PathArray;
+    const { arms, back } = cupStands(from, tip, round), turn = back - r;
+    return [["M", ...at(arms[0], r)], ["L", ...at(turn, r)], ["A", r, r, 0, 0, 1, ...at(turn, -r)], ["L", ...at(arms[1], -r)]] as unknown as PathArray;
   }
   const back: Vec = [tip[0] - ux * length, tip[1] - uy * length];
   return [["M", back[0] - uy * width / 2, back[1] + ux * width / 2], ["L", tip[0], tip[1]],
@@ -478,10 +501,23 @@ class Filament extends Line {
     ];
   }
 
-  /** Where the stroke ends: at the mark, or on the back of a cup, where the two are one line, or level with its arms. */
+  /** The round mark this line goes to, as G6 has it now. Its edge is where G6 ends a line that is not set aside. */
+  private roundTarget(attributes: Required<BaseEdgeStyleProps>): Round | null {
+    try {
+      const graph = this.context.graph, target = String(graph.getEdgeData(this.elementId()).target);
+      if (graph.getNodeData(target)?.type === SQUARE_NODE) return null;
+      const [x, y] = graph.getElementPosition(target), end = this.getEndpoints(attributes)[1];
+      const radius = Math.hypot(end[0] - x, end[1] - y);
+      return Number.isFinite(radius) && radius > 1 ? { at: [x, y], radius } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Where the stroke ends: at the mark, or on the back of a cup, where the two are one line. */
   private stopped(from: Vec, tip: Vec, attributes: Required<BaseEdgeStyleProps>): Vec {
-    const { head } = attributes as { head?: string }, { gap, length } = LINE.head.cup;
-    const short = head === "subset" ? gap + length : head === "member" ? gap : 0, reach = Math.hypot(tip[0] - from[0], tip[1] - from[1]);
+    const { head } = attributes as { head?: string };
+    const short = head === "subset" ? cupStands(from, tip, this.roundTarget(attributes)).back : 0, reach = Math.hypot(tip[0] - from[0], tip[1] - from[1]);
     return short && reach > short ? mixPoint(tip, from, short / reach) : tip;
   }
 
@@ -562,7 +598,7 @@ class Filament extends Line {
     const ends = head ? this.endpoints(attributes) : null;
     if (!head || !ends) return;
     const bent = this.vertices(attributes), { stroke } = this.getKeyStyle(attributes) as { stroke?: string };
-    this.upsert("head", GPath, { d: headPath(head, bent ? bent.elbow : ends[0], bent ? bent.tgt : ends[1]), stroke, ...this.getHeadStyle(attributes),
+    this.upsert("head", GPath, { d: headPath(head, bent ? bent.elbow : ends[0], bent ? bent.tgt : ends[1], head === "open" ? null : this.roundTarget(attributes)), stroke, ...this.getHeadStyle(attributes),
       lineWidth: LINE.width, lineJoin: "miter" as const, lineCap: "round" as const,
       fill: "none", pointerEvents: "none" as const }, container);
   }

@@ -25,9 +25,9 @@ export const sourceCarrierReference = (stroke: string) => stroke.slice(CARRIER.l
  * recorded declaration, O8.12): named as such, never drawn as if it held. */
 export const unverifiedDeclaration = (ref: PlacedReference) => ref.observation.declaration.validation.status !== 'verified_declaration';
 const DECLARATION_MARK: Record<string, string> = { invalid: 'invalid', unsupported: 'unchecked' };
-/** `namedAtRest`: every connection keeps its name, World's "names" toggle (O12). */
-export const sourceAttention = (field: SourceField, hovered: string | null, selected: string | null, namedAtRest = false) =>
-  attentionOver(field.records.map((record) => record.elementId), field.references.map((ref) => ({ id: ref.elementId, ...ends(ref) })), hovered, selected, namedAtRest);
+/** `namedAtRest`: every connection keeps its name, World's "names" toggle (O12). `glow`: what is near brightens a little too. */
+export const sourceAttention = (field: SourceField, hovered: string | null, selected: string | null, namedAtRest = false, glow = false) =>
+  attentionOver(field.records.map((record) => record.elementId), field.references.map((ref) => ({ id: ref.elementId, ...ends(ref) })), hovered, selected, namedAtRest, glow);
 
 export function sourceScene(field: SourceField, options: {
   /** Where marks are now: a drag in flight is ahead of the field. */

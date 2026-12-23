@@ -31,14 +31,14 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | What one sees | Now | Where |
 | --- | --- | --- |
 | A disc; an outline's edge | 90 across; 1.5 | `src/design/sizes.ts: diameter = 90`, `src/design/sizes.ts: edge = 1.5` |
-| **A square is tight round its text,** in two rooms: the name in the middle of its own, the fields evenly under the rule | 13 from field to field; 10 from the rule and from the bottom edge to the middle of the field beside it (11 for the name, in its room); 7 at the sides. So capitals stand 7 clear of every line | `src/design/sizes.ts: step = 13`, `src/design/sizes.ts: top = 10`, `src/design/sizes.ts: middle = 11`, `src/design/sizes.ts: side = 7` |
+| **A square is tight round its text,** in two rooms: the name in the middle of its own, the fields evenly under the rule | 13 from field to field; 10 from the rule and from the bottom edge to the middle of the words beside it, the name's too; 7 at the sides. So capitals stand 7 clear of every line | `src/design/sizes.ts: step = 13`, `src/design/sizes.ts: top = 10`, `src/design/sizes.ts: side = 7` |
 | How narrow or wide it may be; how many lines it lists | 40 to 130; 4 | `src/design/sizes.ts: narrowest = 40`, `src/design/sizes.ts: widest = 130`, `src/design/sizes.ts: words = 4` |
 | The same on every machine: a name is put back by what the renderer lifts it, which follows from how tall the font measures there | | `src/g6/mark.ts: settleName` |
-| A table's name, in Jost; everything under the rule, the count of the rest too, in mono | 11; 8. A new size wants a new `step`: about 5 more than it | `src/design/sizes.ts: name = TYPE_SCALE.label`, `src/design/type.ts: label = 11`, `src/design/sizes.ts: size = 8` |
+| Everything in a table is in mono and of one size: its name, and under the rule its fields and the count of the rest | 8. A new size wants a new `step`: about 5 more than it | `src/design/sizes.ts: size = 8`, `src/canvas/squareFace.ts: FONT_MONO_FAMILY` |
 | The mono: Red Hat Mono, on trial. To change it: the package, its two imports, the family's name | | `src/design/type.ts: FONT_MONO_FAMILY`, `src/main.tsx` |
 | Where the rule under the name stands | Between the two rooms | `src/canvas/squareFace.ts: squareFace` |
 | **Lines are quieter than marks** | Half as bright | `src/design/sizes.ts: strength = 0.5` |
-| The arrowhead and the cup: their sizes, and the cup's gap to its mark | 7 by 8; 13 by 12, 4 off | `src/design/sizes.ts: head` |
+| The arrowhead and the cup: their sizes. The cup's arms end on its mark's edge | 7 by 8; 6 by 12 | `src/design/sizes.ts: head` |
 | Which meaning gets which shape, edge and end | The register, one table | `src/design/language.ts: markLook`, `src/design/language.ts: lineLook` |
 | Dots: from one to the next | 4.5 | `src/design/sizes.ts: DOTS` |
 | Two lines side by side between the same two | 14 apart | `src/ontology/drawing.ts: ASIDE` |
@@ -48,9 +48,9 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 
 | What one sees | Now | Where |
 | --- | --- | --- |
-| **What one points at brightens, and what is near it a little** | 0.55 of what is left, down to a quarter at 1.6 steps | `src/design/light.ts: lift = 0.55`, `src/design/light.ts: falloff = 1.6` |
+| **What one points at brightens, and nothing else** | 0.55 of what is left. With `neighbour glow` on, in `show` on either page, what is near brightens a little too: down to a quarter at 1.6 steps | `src/design/light.ts: lift = 0.55`, `src/design/light.ts: falloff = 1.6` |
 | An outline has too little edge to show that, so it fills faintly | 0.28 of that light | `src/canvas/scene.ts: GLOW = 0.28` |
-| Light runs along lines: a selected line lights its two marks | | `src/canvas/namedLines.ts: attentionOver` |
+| With `neighbour glow` on, light runs along lines: a selected line lights its two marks | Off until asked for; kept in the browser, one answer for both pages | `src/canvas/namedLines.ts: attentionOver` |
 | The words under a name (a count, "+3") show while one looks at the mark | | `src/ontology/drawing.ts: noteShown` |
 | A selected mark's edge turns to dots that move, and settles again when it is let go | 8 a second, reached in 0.4 s | `src/design/sizes.ts: speed = 8`, `src/design/sizes.ts: start = 0.4` |
 | While a mark is held, light and names stay as they were | | `src/stage/CanvasStage.tsx: frozenSubjects` |

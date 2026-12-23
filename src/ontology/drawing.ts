@@ -49,6 +49,8 @@ export type LookingAt = {
   names?: boolean;
   /** Whether the words under a name show while nobody looks at the mark. */
   notes?: boolean;
+  /** What is near the mark one looks at brightens a little too. */
+  glow?: boolean;
 };
 
 /** A line is two things on the canvas: its stroke, and the name on it, which is what a person selects. */
@@ -74,11 +76,11 @@ export const linesOf = ({ joins }: Drawing) => new Map(joins.flatMap((join) => {
   return [...(textOf(join) ? [[nameId(join.id), ends] as const] : []), ...(join.folded ? [[strokeId(join.id), ends] as const] : [])];
 }));
 
-export function drawScene({ items, joins }: Drawing, { positions: now, hovered, selected, subjects, memory, opened, settling, matter, face = "listed", names = true, notes = false }: LookingAt) {
+export function drawScene({ items, joins }: Drawing, { positions: now, hovered, selected, subjects, memory, opened, settling, matter, face = "listed", names = true, notes = false, glow = false }: LookingAt) {
   const positions = new Map(items.map((item) => [item.id, now.get(item.id) ?? { x: item.at[0], y: item.at[1] }]));
   const at = (id: string) => positions.get(id)!;
-  // Light runs along every line, named or not.
-  const attention = attentionOver(positions.keys(), joins.map((join) => ({ id: nameId(join.id), from: join.from, to: join.to })), hovered, selected, names);
+  // Light, where it runs on at all, runs along every line, named or not.
+  const attention = attentionOver(positions.keys(), joins.map((join) => ({ id: nameId(join.id), from: join.from, to: join.to })), hovered, selected, names, glow);
 
   /** The edge the overlay draws in the canvas's place, for a mark that would have one if it were left alone. */
   const edges = new Map<string, OwnEdge>();

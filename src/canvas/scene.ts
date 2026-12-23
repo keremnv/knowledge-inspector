@@ -22,7 +22,7 @@ import { lineNameWidth } from "./text";
 export type Matter = Pick<Roles, "field" | "mark" | "onMark">;
 
 /** Where a name stands in its mark, from the middle, and the room it has. */
-export type NamePlace = { x: number; y: number; align: "left" | "center"; size: number; width: number; lines: number };
+export type NamePlace = { x: number; y: number; align: "left" | "center"; size: number; width: number; lines: number; /** Its face, where that is not Jost. */ family?: string };
 
 /** In the middle. A square is narrower than a disc and has no curve to clear, so the same words fit both. */
 const MIDDLE: NamePlace = { x: 0, y: 0, align: "center", size: MARK.name.size, width: MARK.diameter * MARK.name.width, lines: MARK.name.lines };

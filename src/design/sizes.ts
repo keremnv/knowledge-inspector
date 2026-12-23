@@ -58,17 +58,16 @@ export const FACE = {
    * `listed`: drawn as large as its words ask for, in two rooms with a rule between them: the name
    * in the middle of its own, and what the thing holds under it, one `step` apart. `top` is from an
    * edge or the rule to the middle of the line of words beside it, so capitals clear every line
-   * drawn, above, below and at the sides, by the same 7. `middle` is the same for the name, which
-   * is larger.
+   * drawn, above, below and at the sides, by the same 7. The name stands by it too.
    */
-  step: 13, top: 10, middle: 11, side: 7, words: 4,
+  step: 13, top: 10, side: 7, words: 4,
   /** No narrower, or a table called `id` is a sliver; no wider, and what does not fit is cut. */
   narrowest: 40, widest: 130,
   /**
-   * The name, in Jost, and what is under it, in mono. The one text below 9, and not a step of the
-   * scale: the owner's choice for tables (2026-12-23), as mono looks larger than Jost at one size.
+   * The name and what is under it: one size, in mono. The one text below 9, and not a step of the
+   * scale: the owner's choice for tables (2026-12-23). What is the name is said by the rule under it.
    */
-  name: TYPE_SCALE.label, size: 8,
+  size: 8,
   /** `key column`: how wide the column is. */
   key: 15,
 } as const;
@@ -86,8 +85,8 @@ export const LINE = {
   width: 1,
   /** Quieter than a mark, so names read over it. */
   strength: 0.5,
-  /** The two heads: along the line, and across it. The cup is larger, because it says more, and stands `gap` off the mark, or it would close against its edge. */
-  head: { open: { length: 7, width: 8 }, cup: { length: 13, width: 12, gap: 4 } },
+  /** The two heads: along the line, and across it. The cup is larger, because it says more, and twice as wide as it is long: half a circle. Its arms end on the mark's edge. */
+  head: { open: { length: 7, width: 8 }, cup: { length: 6, width: 12 } },
 } as const;
 
 /** The name of a line, sitting on it. */
