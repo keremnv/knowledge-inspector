@@ -15,6 +15,8 @@
  * | `ki.source.naming:<capture>` | tab | the column that names each table's records |
  * | `ki.source.show:<capture>` | tab | what is hidden from the canvas |
  * | `worldir.camera:field:<room>:1` | tab | the camera (its old name; stored cameras still open) |
+ * | `ki.definitions.canvas:<capture>:<ontology>` | tab | definitions placed, where, and the lines hidden |
+ * | `ki.definitions.names:<capture>`, `ki.definitions.ontology:<capture>` | tab | whether lines keep their names; the ontology open |
  * | `ki.source.tables.width`, `ki.source.reader.width` | browser | panel widths |
  * | `ki.copy.review.v1` | browser | marks on the copy table (`/controls#copy`) |
  * | `ki.source.<feature>` = `on` | browser | a finished feature that is hidden for now |

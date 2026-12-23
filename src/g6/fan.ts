@@ -10,6 +10,7 @@ import { lineNameWidth } from "../canvas/text";
 import { scaleMotionPlan, type MotionPlan, type MotionPlans } from "../design/motion";
 import { LINE_NAME } from "../design/sizes";
 import { updateFilamentFans, type FilamentFanPatch } from "./line";
+import { SQUARE_NODE } from "./mark";
 
 /**
  * How much faster than the spine the fan runs, as a speed.
@@ -31,7 +32,14 @@ function fanField(graph: Graph): FanField {
         return null;
       }
     },
-    rim: () => ROUND_RIM,
+    rim: (id) => {
+      try {
+        const node = graph.getNodeData(id), { bodyWidth, bodyHeight } = (node?.style ?? {}) as { bodyWidth?: number; bodyHeight?: number };
+        return node?.type === SQUARE_NODE ? { shape: "box", halfWidth: Number(bodyWidth) / 2, halfHeight: Number(bodyHeight) / 2 } : ROUND_RIM;
+      } catch {
+        return ROUND_RIM;
+      }
+    },
     lines: (held) => {
       // A selection routinely names a mark the canvas has not drawn yet: the
       // Reader opens on it while the frame carrying it is still queued.

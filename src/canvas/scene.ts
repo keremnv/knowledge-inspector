@@ -34,8 +34,9 @@ export type SceneMark = {
   id: string;
   shape: MarkLook["shape"];
   at: Point;
-  /** Across a disc, or along a square's side, in canvas pixels. */
-  size: number;
+  /** In canvas pixels. As wide as it is high, unless it is a square drawn round what it lists. */
+  width: number;
+  height: number;
   /** The body's colour, and how strongly it is laid over `ground`. */
   fill: string;
   strength: number;
@@ -48,8 +49,11 @@ export type SceneMark = {
   name: { text: string; ink: string; place: NamePlace };
   /** What a square shows inside it besides its name. */
   face: SceneFace;
-  /** A few words under the name. */
+  /** A few words under the name, and whether they are showing now. */
   note: string;
+  noteShown: boolean;
+  /** For a mark something else draws the edge of: the edge it is given back if it leaves the canvas so. */
+  left: SceneEdge | null;
 };
 
 type LineEnds = {
@@ -107,14 +111,15 @@ export const emptyScene = (): Scene => ({ marks: [], lines: [] });
 export const isLineName = (line: SceneLine): line is SceneLineName => line.kind !== "stroke";
 
 export function sceneMark(id: string, at: Point, name: string, look: MarkLook, matter: Matter,
-  { note = "", holds = [] }: { note?: string; holds?: readonly string[] } = {}): SceneMark {
+  { note = "", noteShown = true, holds = [] }: { note?: string; noteShown?: boolean; holds?: readonly string[] } = {}): SceneMark {
   const solid = look.body === "solid", ink = solid ? matter.onMark : matter.mark;
-  const { place = MIDDLE, ...face } = squareFace(look.face, holds);
+  const square = look.shape === "square" ? squareFace(look.face, name, holds) : null;
+  const { place = MIDDLE, width = MARK.diameter, height = MARK.diameter, rules = [], words = [] } = square ?? {};
   return {
     id,
     shape: look.shape,
     at,
-    size: look.shape === "square" ? MARK.side : MARK.diameter,
+    width, height,
     // A mass has no edge of its own: one in the fill's colour is invisible at
     // full strength and grows a dark rim at any other, because fill and stroke
     // are painted one over the other.
@@ -124,8 +129,8 @@ export function sceneMark(id: string, at: Point, name: string, look: MarkLook, m
     edge: look.body === "outline" ? outlineOf(look, matter, MARK.edge) : null,
     depth: PAINT_LAYER_MARK,
     name: { text: name, ink, place },
-    face,
-    note,
+    face: { rules, words },
+    note, noteShown, left: null,
   };
 }
 
@@ -133,13 +138,22 @@ const outlineOf = (look: MarkLook, matter: Matter, width: number): SceneEdge =>
   ({ ink: matter.mark, width, strength: MARK.strength, pattern: look.edge });
 
 /** The rim a line and its name measure from. */
-export const rimOf = ({ shape, size }: Pick<SceneMark, "shape" | "size">): Rim =>
-  shape === "square" ? { shape: "box", halfWidth: size / 2, halfHeight: size / 2 } : { shape: "round", radius: size / 2 };
+export const rimOf = ({ shape, width, height }: Pick<SceneMark, "shape" | "width" | "height">): Rim =>
+  shape === "square" ? { shape: "box", halfWidth: width / 2, halfHeight: height / 2 } : { shape: "round", radius: width / 2 };
+
+/**
+ * How much of the light an outline's body takes. An edge is too thin for its
+ * own lift to be seen, so the field inside it warms too, and stays far from a
+ * solid mark: at most this times `LIFT` of the way to one.
+ */
+const GLOW = 0.28;
 
 /** Light reaching a mark lifts what it is drawn in, its body or its edge. Never its name: a name is not lit, it is read. */
 export function lightMark(mark: SceneMark, lift: number): void {
+  const outline = mark.edge ?? mark.left;
+  if (outline) mark.fill = premixedInk(outline.ink, mark.ground, GLOW * lift);
   if (mark.edge) mark.edge.strength = reflected(mark.edge.strength, lift);
-  else mark.strength = reflected(mark.strength, lift);
+  else if (!outline) mark.strength = reflected(mark.strength, lift);
 }
 
 /**

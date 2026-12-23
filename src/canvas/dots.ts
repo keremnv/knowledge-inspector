@@ -14,33 +14,41 @@
 import type { Point } from "./fieldPlacement";
 import { DOTS, SELECTION } from "../design/sizes";
 
+/** The shape an edge of dots goes round, on the canvas. */
+export type Outline = { shape: "round" | "square"; width: number; height: number };
+
 /**
- * How many dots go round an edge of this length on the canvas, spaced evenly.
- * A square has one on each corner: a corner is where it is told from a disc.
+ * How many dots go round an outline on the canvas, spaced evenly. A square has
+ * one on each corner: a corner is where it is told from a disc. So its sides
+ * are counted one by one, `along` the top and then down.
  */
-export function dotsRound(length: number, shape: "round" | "square"): number {
-  const step = shape === "square" ? 4 : 1;
-  return step * Math.max(1, Math.round(length / DOTS.gap / step));
+export function dotsOf({ shape, width, height }: Outline): { count: number; along: number } {
+  const fit = (length: number) => Math.max(1, Math.round(length / DOTS.gap));
+  if (shape === "round") return { count: fit(Math.PI * width), along: 0 };
+  return { count: 2 * (fit(width) + fit(height)), along: fit(width) };
 }
 
 /**
- * A path that draws dots as wide as its stroke, given round ends: for an edge
- * `reach` from its middle to its side, `gone` gaps along. A disc's begin at its
- * right and go anticlockwise, a square's at its first corner and clockwise.
+ * A path that draws an outline's dots, as wide as its stroke when that has
+ * round ends, `gone` places along. A disc's begin at its right and go
+ * anticlockwise, a square's at its first corner and clockwise. `scale` is how
+ * much of its size it is drawn at: zoomed, or still arriving.
  */
-export function dotsPath(shape: "round" | "square", middle: Point, reach: number, count: number, gone = 0): string {
+export function dotsPath(outline: Outline, middle: Point, scale = 1, gone = 0): string {
+  const { count, along } = dotsOf(outline), halfWidth = outline.width / 2 * scale, halfHeight = outline.height / 2 * scale, down = count / 2 - along;
   let path = "";
   for (let i = 0; i < count; i++) {
-    const share = (((i + gone) / count) % 1 + 1) % 1;
+    const place = ((i + gone) % count + count) % count;
     let x: number, y: number;
-    if (shape === "round") {
-      x = Math.cos(share * 2 * Math.PI); y = -Math.sin(share * 2 * Math.PI);
+    if (outline.shape === "round") {
+      x = Math.cos(place / count * 2 * Math.PI); y = -Math.sin(place / count * 2 * Math.PI);
     } else {
-      const side = Math.floor(share * 4), along = share * 8 - 2 * side - 1;
-      [x, y] = [[along, -1], [1, along], [-along, 1], [-1, -along]][side];
+      // The two halves of the way round are each other's mirror.
+      const half = place < count / 2 ? 1 : -1, on = place % (count / 2);
+      [x, y] = on < along ? [half * (2 * on / along - 1), -half] : [half, half * (2 * (on - along) / down - 1)];
     }
     // Not of no length: a canvas leaves those out.
-    path += `M${(middle.x + x * reach).toFixed(3)} ${(middle.y + y * reach).toFixed(3)}h.01`;
+    path += `M${(middle.x + x * halfWidth).toFixed(3)} ${(middle.y + y * halfHeight).toFixed(3)}h.01`;
   }
   return path;
 }

@@ -118,16 +118,31 @@ test("nothing is placed on top of anything, and the same ontology gives the same
   marks.forEach((a, i) => marks.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(MARK_ROOM * 2)));
 });
 
-test("several links between two concepts are one line that says how many; an 'is a kind of' keeps its own", () => {
-  const many = read({ ...SHOP, relationships: [...SHOP.relationships, relation("Order.paid_by", ["Buyer"]), relation("Buyer.last", ["Order"]), relation("Clerk.trained", ["Person"]), relation("Person.knows", ["Person"])] });
-  const set = canvas.start(many), { joins } = canvas.drawingOf(many, set);
-  const between = joins.filter((join) => join.is === "link" && [join.from, join.to].sort().join() === "Buyer,Order");
-  expect(between).toMatchObject([{ name: "3 links", bothWays: true }]);
-  expect(canvas.pairOf(between[0].id)).toEqual(["Buyer", "Order"]);
-  expect(joins.filter((join) => join.from === "Person" && join.to === "Person")).toMatchObject([{ name: "2 links", bothWays: false }]);
-  expect(joins.filter((join) => join.from === "Clerk" && join.to === "Person").map((join) => join.is).sort()).toEqual(["is a kind of", "link"]);
-  // One link says its own words, and is selected as itself.
-  expect(joins.find((join) => join.id === "Clerk.trained")).toMatchObject({ name: "trained" });
+test("each link between two concepts is one of its own, to be read, hidden and shown again", () => {
+  const many = read({ ...SHOP, relationships: [...SHOP.relationships, relation("Order.paid_by", ["Buyer"]), relation("Buyer.last", ["Order"])] });
+  const set = canvas.select(canvas.start(many), "Order.paid_by"), between = (of: canvas.WorkingSet) => canvas.drawingOf(many, of).joins.flatMap((join) => join.is === "link" && [join.from, join.to].sort().join() === "Buyer,Order" ? [join.name] : []);
+  expect(between(set)).toEqual(["is for", "paid_by", "last"]);
+  const hidden = canvas.hide(many, set, "Order.paid_by");
+  expect(between(hidden)).toEqual(["is for", "last"]);
+  expect(hidden.selected).toBeNull();
+  expect(between(canvas.unhide(hidden, "Order.paid_by"))).toEqual(between(set));
+  expect(between(canvas.unhide(canvas.hide(many, hidden, "Buyer.last")))).toEqual(between(set));
+  // Taken off and placed again, a concept has its lines: only what is there can be hidden.
+  expect(between(canvas.place(many, canvas.remove(hidden, "Order"), "Order"))).toEqual(between(set));
+  // An item folded onto a line is not a link of it.
+  expect(canvas.hide(many, set, "Line").hidden.size).toBe(0);
+});
+
+test("what was placed comes back after a refresh, and what the ontology no longer defines does not", () => {
+  const shop = read(SHOP), moved = canvas.move(canvas.start(shop), new Map([["Buyer", { x: 12, y: 34 }]]), "Buyer");
+  const link = canvas.drawingOf(shop, moved).joins.find((join) => join.is === "link")!.id;
+  const set = canvas.select(canvas.hide(shop, canvas.toggleTables(shop, moved, "Buyer"), link), "Order"), kept = JSON.parse(JSON.stringify(canvas.putAway(set)));
+  expect(canvas.takeOut(shop, kept)).toEqual(set);
+  expect([...set.depth.keys()]).toEqual(["Buyer"]);
+  const less = canvas.takeOut(read({ ...SHOP, concepts: SHOP.concepts.filter(({ concept }) => concept !== "Order") }), kept)!;
+  expect([...less.at.keys()]).toEqual([...set.at.keys()].filter((id) => id !== "Order"));
+  expect(less.selected).toBeNull();
+  for (const wrong of [null, {}, { version: 2 }, "x"]) expect(canvas.takeOut(shop, wrong)).toBeNull();
 });
 
 /** Water flows into water, said once. What is recorded: rivers into seas, from two tables, and rivers into rivers. Length is a property of anything drawn as a line. */
@@ -145,7 +160,7 @@ const RIVERS: Made = {
 test("a link declared between broad kinds is drawn between the ones the data joins, until the broad ones are there to say it", () => {
   const rivers = read(RIVERS);
   expect(rivers.links.map(({ from: one, to, count, narrower }) => [one, to, count, narrower])).toEqual([["Water", "Water", 9, false], ["River", "Sea", 6, true], ["River", "River", 3, true]]);
-  const drawn = (...shown: string[]) => canvas.drawingOf(rivers, { at: new Map(shown.map((id, i) => [id, { x: i * 300, y: 0 }])), opened: new Set() } as unknown as canvas.WorkingSet)
+  const drawn = (...shown: string[]) => canvas.drawingOf(rivers, { ...canvas.emptySet, at: new Map(shown.map((id, i) => [id, { x: i * 300, y: 0 }])) })
     .joins.map((join) => join.id).filter((id) => !id.includes(" is a "));
   expect(drawn("River", "Sea")).toEqual(["Water.flows_into:River:Sea", "Water.flows_into:River:River"]);
   expect(drawn("River", "Sea", "Water")).toEqual(["Water.flows_into"]);

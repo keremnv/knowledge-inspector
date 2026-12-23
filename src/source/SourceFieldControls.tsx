@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
 import { CANVAS_CONNECTIONS, HIDING_CONNECTIONS } from "./SourceReferences";
 import { ReaderAction, ReaderActions } from "../panels/ReaderChrome";
+import { ShowKey, ShowMenu } from "../panels/ShowMenu";
 import { type PlacedRecord } from "./sourceField";
 import { schemaNamed, type SourceShow } from "./workspaceState";
 
@@ -42,41 +42,15 @@ export function SourceShowBand({ show, tables, onShow, schema = false }: {
   /** The schema view's band: only World's "names" toggle, as World offers in its vocabulary. */
   schema?: boolean;
 }) {
-  const [pinned, setPinned] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  // World's: closing by the summary must not be undone by the pointer still on it.
-  const suppressHover = useRef(false);
-  const closeTimer = useRef<number | undefined>(undefined);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const open = pinned || hovered;
-  useEffect(() => {
-    if (!pinned) return;
-    const close = (event: PointerEvent) => { if (!rootRef.current?.contains(event.target as Node)) setPinned(false); };
-    document.addEventListener("pointerdown", close, true);
-    return () => document.removeEventListener("pointerdown", close, true);
-  }, [pinned]);
-  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
-  const key = (name: string, on: boolean, title: string, toggle: () => void, layer: string, describedBy?: string) =>
-    <button key={`${layer}:${name}`} type="button" className="world-show__filter" data-layer={layer} aria-pressed={on} title={title} onClick={toggle} aria-describedby={describedBy}>
-      <span className="world-show__key" aria-hidden="true" /><span className="world-show__name">{name}</span></button>;
-  return <div ref={rootRef} className={`world-filter source-show${open ? " is-open" : ""}`}
-    onMouseEnter={() => { window.clearTimeout(closeTimer.current); if (!suppressHover.current) setHovered(true); }}
-    onMouseLeave={() => { suppressHover.current = false; window.clearTimeout(closeTimer.current); closeTimer.current = window.setTimeout(() => setHovered(false), 250); }}>
-    <div className="instrument__group"><button type="button" className="world-filter__summary" aria-expanded={open} aria-haspopup="true"
-      onClick={() => {
-        if (!pinned) { setPinned(true); return; }
-        setPinned(false); suppressHover.current = true; setHovered(false);
-      }}>show</button></div>
-    <div className="world-filter__menu"><div className="instrument__group" role="group" aria-label="Show">
-      {schema ? key("names", schemaNamed(show), schemaNamed(show) ? "show names on focus only" : "keep names visible",
-        () => onShow((current) => ({ ...current, namedAtRest: !schemaNamed(current) })), "names") : <>
-      {key("connections", show.connections, `${show.connections ? "hide" : "show"} connections on the canvas`,
-        () => onShow((current) => ({ ...current, connections: !current.connections })), "source-connections", "source-show-connections-note")}
+  return <ShowMenu note={!schema && <p className="world-show__note" id="source-show-connections-note" data-canvas-connections>{CANVAS_CONNECTIONS} {HIDING_CONNECTIONS}</p>}>
+    {schema ? <ShowKey name="names" on={schemaNamed(show)} title={schemaNamed(show) ? "show names on focus only" : "keep names visible"}
+      onToggle={() => onShow((current) => ({ ...current, namedAtRest: !schemaNamed(current) }))} layer="names" /> : <>
+      <ShowKey name="connections" on={show.connections} title={`${show.connections ? "hide" : "show"} connections on the canvas`}
+        onToggle={() => onShow((current) => ({ ...current, connections: !current.connections }))} layer="source-connections" describedBy="source-show-connections-note" />
       {tables.map((table) => {
         const on = !show.hiddenTables.includes(table);
-        return key(table, on, `${on ? "hide" : "show"} ${table} records on the canvas`, () => onShow((current) => ({ ...current,
-          hiddenTables: on ? [...current.hiddenTables, table] : current.hiddenTables.filter((name) => name !== table) })), "source-table");
+        return <ShowKey key={table} name={table} on={on} title={`${on ? "hide" : "show"} ${table} records on the canvas`} layer="source-table"
+          onToggle={() => onShow((current) => ({ ...current, hiddenTables: on ? [...current.hiddenTables, table] : current.hiddenTables.filter((name) => name !== table) }))} />;
       })}</>}
-    </div>{!schema && <p className="world-show__note" id="source-show-connections-note" data-canvas-connections>{CANVAS_CONNECTIONS} {HIDING_CONNECTIONS}</p>}</div>
-  </div>;
+  </ShowMenu>;
 }

@@ -89,7 +89,7 @@
 .marks-gallery__side li { display: flex; align-items: center; gap: var(--space-4); }
 .marks-gallery__side li span { color: var(--ink-muted); }
 .marks-gallery .marks-gallery__side p { margin: 0 0 var(--space-4); color: var(--ink); }
-.marks-gallery__stage.world__stage { position: relative; inset: auto; border: 1px solid var(--rule); }
+.marks-gallery__room { position: relative; background: var(--canvas); border: 1px solid var(--rule); }
 @media (max-width: 700px) {
   .marks-gallery { grid-template-columns: minmax(0, 1fr); grid-template-rows: 40% minmax(0, 1fr); }
 }

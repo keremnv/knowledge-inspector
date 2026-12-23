@@ -103,6 +103,8 @@ export function headPath(kind: Exclude<LineHead, null>, from: Vec, tip: Vec): Pa
     ["L", back[0] + uy * width / 2, back[1] - ux * width / 2]] as unknown as PathArray;
 }
 
+type FadingShape = { destroyed?: boolean; style: { opacity?: unknown }; getAnimations: () => { playState: string }[] };
+
 /** What `toG6` states about an item folded onto a line. */
 type BeadStyle = { shape: "round" | "square"; size: number; reach: number } & Record<string, unknown>;
 
@@ -346,7 +348,7 @@ class Filament extends Line {
       // for it along the direction the stroke is being turned to.
       const node = graph.getNodeData(heldId);
       const radius = node?.type === SQUARE_NODE
-        ? rimDistance({ shape: "box", halfWidth: Number(node.style?.size) / 2, halfHeight: Number(node.style?.size) / 2 },
+        ? rimDistance({ shape: "box", halfWidth: Number(node.style?.bodyWidth) / 2, halfHeight: Number(node.style?.bodyHeight) / 2 },
           Math.cos(this.fan.angle), Math.sin(this.fan.angle))
         : Math.hypot(held[0] - x, held[1] - y);
       return { x, y, radius: radius > 1 ? radius : 12 };
@@ -533,6 +535,25 @@ class Filament extends Line {
   }
 
   /**
+   * G6 restates a line in every frame of an animation, as strong as it is going
+   * to be, and lets the fade put that right in its own turn. When an animation
+   * before it ended in the same frame there is no such turn, and the line was
+   * painted once at full strength before it faded in. So what is fading keeps
+   * the strength it had.
+   */
+  protected onframe() {
+    const fading = Object.values(this.shapeMap as Record<string, FadingShape>)
+      .filter((shape) => shape.getAnimations().some(({ playState }) => playState === "running"))
+      .map((shape) => [shape, shape.style.opacity] as const);
+    super.onframe();
+    for (const [shape, opacity] of fading) if (!shape.destroyed && opacity !== undefined) shape.style.opacity = opacity;
+  }
+
+  /** What G6 asks when it animates a head or a bead with its line (`edgeUpdateAnimation` names them): how strong it is at each end of the fade. */
+  protected getHeadStyle({ opacity = 1 }: { opacity?: number }) { return { opacity }; }
+  protected getBeadStyle({ opacity = 1 }: { opacity?: number }) { return { opacity }; }
+
+  /**
    * The head at the end this line goes to, in the line's own shade. Over the
    * line and as thick as it: a head is the line's own end, not a thing put on it.
    */
@@ -541,7 +562,7 @@ class Filament extends Line {
     const ends = head ? this.endpoints(attributes) : null;
     if (!head || !ends) return;
     const bent = this.vertices(attributes), { stroke } = this.getKeyStyle(attributes) as { stroke?: string };
-    this.upsert("head", GPath, { d: headPath(head, bent ? bent.elbow : ends[0], bent ? bent.tgt : ends[1]), stroke,
+    this.upsert("head", GPath, { d: headPath(head, bent ? bent.elbow : ends[0], bent ? bent.tgt : ends[1]), stroke, opacity: Number(attributes.opacity ?? 1),
       lineWidth: LINE.width, lineJoin: "miter" as const, lineCap: "round" as const,
       fill: "none", pointerEvents: "none" as const }, container);
   }
@@ -559,7 +580,7 @@ class Filament extends Line {
     const [x, y] = strokePointAt(bent ? [[bent.src, bent.elbow], [bent.elbow, bent.tgt]] : [ends], 0.5);
     const { shape, size, reach, ...paint } = bead;
     this.upsert("reach", GCircle, { cx: x, cy: y, r: reach / 2, fill: "transparent", pointerEvents: "all" as const, cursor: "pointer" as const }, container);
-    const body = { ...paint, pointerEvents: "none" as const };
+    const body = { ...paint, opacity: Number(attributes.opacity ?? 1), pointerEvents: "none" as const };
     if (shape === "square") this.upsert("bead", Rect, { x: x - size / 2, y: y - size / 2, width: size, height: size, ...body }, container);
     else this.upsert("bead", GCircle, { cx: x, cy: y, r: size / 2, ...body }, container);
   }

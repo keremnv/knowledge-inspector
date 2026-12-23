@@ -8,7 +8,7 @@
  * and the next omits forces a full draw (`lifecycle.ts`).
  */
 import type { Scene, SceneEdge, SceneLineName, SceneMark, SceneStroke } from "../canvas/scene";
-import { dotsRound } from "../canvas/dots";
+import { dotsOf } from "../canvas/dots";
 import { capitalCentring } from "../canvas/text";
 import { premixedInk } from "../design/ink";
 import { DOTS, LINE_NAME, MARK } from "../design/sizes";
@@ -30,17 +30,17 @@ export const toG6 = (scene: Scene): CanvasData => ({
 function outline(edge: SceneEdge, ground: string, shape: SceneMark["shape"], size: number) {
   const round = shape === "square" ? 4 * size : Math.PI * size;
   return { stroke: premixedInk(edge.ink, ground, edge.strength), strokeOpacity: 1, lineWidth: edge.width, lineCap: "round",
-    lineDash: edge.pattern ? [0, round / dotsRound(round, shape)] : [] };
+    lineDash: edge.pattern ? [0, round / dotsOf({ shape, width: size, height: size }).count] : [] };
 }
 
 /** Stated in full, so that taking an edge away and giving it back are restyles, done at once, and never a draw. */
-function markEdge({ edge, ground, shape, size }: SceneMark) {
+function markEdge({ edge, ground }: SceneMark) {
   const dotted = edge?.pattern === "dotted";
   return {
     stroke: edge ? premixedInk(edge.ink, ground, edge.strength) : "transparent", strokeOpacity: 1,
     lineWidth: edge && !dotted ? edge.width : 0,
     // Placed one by one (`mark.ts`), because the overlay takes these over.
-    dotCount: dotted ? dotsRound(shape === "square" ? 4 * size : Math.PI * size, shape) : 0, dotSize: edge?.width ?? 0,
+    dotted, dotSize: edge?.width ?? 0,
   };
 }
 
@@ -53,7 +53,10 @@ function markNode(mark: SceneMark): CanvasDatum {
       zIndex: mark.depth,
       x: mark.at.x,
       y: mark.at.y,
-      size: mark.size,
+      size: mark.shape === "round" ? mark.width : [mark.width, mark.height],
+      // What `size` is once it has arrived. While it does, `size` is on its way here, and every part of the mark goes by the two.
+      bodyWidth: mark.width,
+      bodyHeight: mark.height,
       // Presence, not brightness: a mark's material is its fill. Sending
       // `opacity` down instead would take the name with it.
       opacity: 1,
@@ -64,6 +67,7 @@ function markNode(mark: SceneMark): CanvasDatum {
       // its inner half, so any dimming would grow a darker rim on every mark.
       ...markEdge(mark),
       noteText: mark.note,
+      noteOpacity: mark.noteShown ? 1 : 0,
       noteFill: mark.name.ink,
       insideRules: mark.face.rules,
       insideWords: mark.face.words,
@@ -92,6 +96,8 @@ function markNode(mark: SceneMark): CanvasDatum {
       labelMaxLines: place.lines,
       labelTextOverflow: "ellipsis",
     },
+    // The dots that were its edge go when it does; it leaves with an edge of its own.
+    ...(mark.left ? { leaving: markEdge({ ...mark, edge: mark.left }) } : {}),
   };
 }
 

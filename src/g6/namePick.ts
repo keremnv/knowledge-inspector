@@ -71,6 +71,8 @@ export function nameUnderPointer(
 ): string | null {
   const [x, y] = graph.getCanvasByClient([clientX, clientY]);
   const zoom = graph.getZoom() || 1;
+  // Where the room around two names overlaps, the nearer one is meant, and of two on top of each other the one in front.
+  let found: { id: string; off: number; depth: number } | null = null;
   for (const edge of graph.getEdgeData()) {
     const id = String(edge.id);
     if (!reachable(id)) continue;
@@ -82,9 +84,12 @@ export function nameUnderPointer(
     const label = drawnElement<{ shapeMap?: { label?: { getRenderBounds: () => Bounds } } }>(graph, id)?.shapeMap?.label;
     if (!label) continue;
     const bounds = label.getRenderBounds();
-    if (pointInBounds(x, y, bounds, zoom)) return id;
+    if (!pointInBounds(x, y, bounds, zoom)) continue;
+    const off = Math.hypot(Math.max(bounds.min[0] - x, x - bounds.max[0], 0), Math.max(bounds.min[1] - y, y - bounds.max[1], 0));
+    const depth = Number(edge.style?.zIndex ?? 0);
+    if (!found || off < found.off || off === found.off && depth > found.depth) found = { id, off, depth };
   }
-  return null;
+  return found?.id ?? null;
 }
 
 /** The canonical host-level press/release guard, with subject-owned actions. */

@@ -3,22 +3,35 @@
  * order: what it is, its properties, what it links to, some of its things, and
  * always, last, where it is read from.
  */
-import { useCallback, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import type { ReadingClient, ReadingRelationship, ReadingSummary } from "../api/reading";
 import { markLook } from "../design/language";
 import { ReaderAction, ReaderActions, ReaderContent, ReaderHeader } from "../panels/ReaderChrome";
 import { Problem } from "../source/SourceDetails";
+import { useSourceScroll, type SourceScrollPosition } from "../source/SourcePanel";
 import { originText, thingName, verbalization } from "../source/SourceReading";
 import { useSourceRead } from "../source/useSourceRead";
 import { Sign } from "../ui/Sign";
 import { amountOf, kindsText, signOf } from "./Catalogue";
 import { broaderOf, linksBetween, narrowerOf, propertiesOf, type Concept, type Definitions, type Link } from "./definitions";
-import { isShown, pairOf, tableMark, tableOf, type WorkingSet } from "./workingSet";
+import { isShown, tableMark, tableOf, type WorkingSet } from "./workingSet";
 
 /** How many of its things are shown: enough to see what they are like. */
 const SOME = 5;
 
-export function DefinitionReader({ definitions, set, id, client, reading, onChoose, onPlace, onRemove, onTables, onClose }: {
+/** The panel this is read in: how to leave it, and where in it a person had got to. */
+export type ReaderPlace = { onClose: () => void; onBack?: () => void; scroll: SourceScrollPosition };
+const Place = createContext<ReaderPlace | null>(null);
+export const ReaderPlaceProvider = Place.Provider;
+
+function Panel({ title, kind, meta, children }: { title: string; kind?: string; meta?: string; children: ReactNode }) {
+  const { onClose, onBack, scroll } = useContext(Place)!;
+  const viewport = useSourceScroll(scroll);
+  return <><ReaderHeader title={title} kind={kind} meta={meta} onBack={onBack} onClose={onClose} />
+    <ReaderContent className="source-reader-body definition-reader" {...viewport}>{children}</ReaderContent></>;
+}
+
+export function DefinitionReader({ definitions, set, id, client, reading, onChoose, onPlace, onRemove, onTables, onLine }: {
   definitions: Definitions; set: WorkingSet; id: string;
   client: ReadingClient; reading: string;
   /** Read another definition; it is placed if it is not there. */
@@ -26,9 +39,10 @@ export function DefinitionReader({ definitions, set, id, client, reading, onChoo
   onPlace: (id: string) => void;
   onRemove: (id: string) => void;
   onTables: (concept: string) => void;
-  onClose: () => void;
+  /** Hide a link's line, or show it again. */
+  onLine: (link: string) => void;
 }) {
-  const concept = definitions.concepts.get(id), table = tableOf(id), pair = pairOf(id), link = definitions.links.find((item) => item.id === id);
+  const concept = definitions.concepts.get(id), table = tableOf(id), link = definitions.links.find((item) => item.id === id);
   const go = (target: string, label = target) => <button type="button" className="source-reach definition-reach" onClick={() => onChoose(target)}>{label}</button>;
   /** The ontology's own sentence, with the other concepts in it as ways to them. */
   const sentence = ({ relationship, from, to }: Link, self: number) => verbalization(relationship, self).map((part, i) => {
@@ -43,8 +57,7 @@ export function DefinitionReader({ definitions, set, id, client, reading, onChoo
     const placed = set.at.has(id), folded = !placed && isShown(definitions, set, id);
     const tablesShown = concept.tables.length > 0 && concept.tables.every((name) => set.at.has(tableMark(name)));
     return <>
-      <ReaderHeader title={id} meta={(definitions.connected ? amountOf(concept) : kindsText(narrowerOf(definitions, id).size)) || undefined} onClose={onClose} />
-      <ReaderContent className="source-reader-body definition-reader">
+      <Panel title={id} meta={(definitions.connected ? amountOf(concept) : kindsText(narrowerOf(definitions, id).size)) || undefined}>
         {concept.description && <p>{concept.description}</p>}
         {concept.broader.length > 0 && <p>a kind of {broaderOf(definitions, id).map((kind, i) => <span key={kind}>{i ? " · " : ""}{go(kind)}</span>)}</p>}
         <ConceptGrounding concept={concept} />
@@ -59,7 +72,7 @@ export function DefinitionReader({ definitions, set, id, client, reading, onChoo
           <li key={name}><Sign look={markLook("table", { face: "listed" })} />{go(tableMark(name), name)}<small>{definitions.tables.get(name)!.columns.length} columns</small></li>)}</ul>
           : <p className="definition-quiet">{concept.grounding === "not connected" ? "No table. The ontology names it, and its mapping does not say where it is recorded."
             : concept.narrower.length ? `No table of its own. Its things are those of ${concept.narrower.join(" and ")}.` : "No table."}</p>}</Section>}
-      </ReaderContent>
+      </Panel>
       <ReaderActions>
         {concept.tables.length > 0 && <ReaderAction onClick={() => onTables(id)}>{tablesShown ? "hide its tables" : "show its tables"}</ReaderAction>}
         {folded ? <ReaderAction onClick={() => onPlace(id)}>open on the canvas</ReaderAction>
@@ -76,27 +89,17 @@ export function DefinitionReader({ definitions, set, id, client, reading, onChoo
     }
     for (const item of definitions.links) if (!item.narrower) note(users, table, item.relationship, ([from, to]) => `${from} ${item.words} ${to}`);
     return <>
-      <ReaderHeader title={table} kind="table" onClose={onClose} />
-      <ReaderContent className="source-reader-body definition-reader">
+      <Panel title={table} kind="table">
         <Section title="gives things to">{read?.concepts.length ? <ul className="definition-list">{read.concepts.map((name) =>
           <li key={name}><Sign look={signOf(definitions.concepts.get(name)!)} />{go(name)}</li>)}</ul> : <p className="definition-quiet">No concept: it records links between things that other tables give.</p>}</Section>
         <Section title="columns the ontology reads"><dl className="source-facts">{read?.columns.map((column) =>
           <div key={column}><dt><code>{column}</code></dt><dd>{(users.get(column) ?? []).join("; ") || "finds the row"}</dd></div>)}</dl></Section>
-      </ReaderContent>
+      </Panel>
       <ReaderActions><ReaderAction onClick={() => set.at.has(id) ? onRemove(id) : onPlace(id)}>{set.at.has(id) ? "remove" : "place on the canvas"}</ReaderAction></ReaderActions>
     </>;
   }
-  if (pair) {
-    const between = linksBetween(definitions, ...pair), [one, other] = pair;
-    return <>
-      <ReaderHeader title={one === other ? one : `${one} and ${other}`} meta={`${between.length} links${one === other ? " to itself" : ""}`} onClose={onClose} />
-      <ReaderContent className="source-reader-body definition-reader">
-        <ul className="definition-list definition-list--sentences">{between.map((item) => <li key={item.id}><span className="definition-sentence">{sentence(item, 0)}</span><small>{linkAmount(item)}</small></li>)}</ul>
-      </ReaderContent>
-    </>;
-  }
-  if (link) return <LinkReader link={link} sentence={sentence} go={go} onClose={onClose} />;
-  return <><ReaderHeader title="reader" onClose={onClose} /><ReaderContent /></>;
+  if (link) return <LinkReader definitions={definitions} set={set} link={link} sentence={sentence} go={go} onLine={onLine} />;
+  return <Panel title="reader">{null}</Panel>;
 }
 
 function note(users: Map<string, string[]>, table: string, { sources }: ReadingRelationship, say: (concepts: string[]) => string) {
@@ -173,12 +176,14 @@ function Some({ client, reading, concept }: { client: ReadingClient; reading: st
     <li key={thing.id ?? i}><Sign look={markLook("thing")} /><span>{thingName(thing)}</span><small>{thing.concept !== concept.id ? thing.concept : ""}</small></li>)}</ul></Section>;
 }
 
-function LinkReader({ link, sentence, go, onClose }: { link: Link; sentence: (link: Link, self: number) => ReactNode; go: (id: string, label?: string) => ReactNode; onClose: () => void }) {
+function LinkReader({ definitions, set, link, sentence, go, onLine }: { definitions: Definitions; set: WorkingSet; link: Link; sentence: (link: Link, self: number) => ReactNode; go: (id: string, label?: string) => ReactNode; onLine: (link: string) => void }) {
   const { relationship } = link, sources = relationship.sources.filter((source) => !link.narrower || source.roles[0].concept === link.from && source.roles[1].concept === link.to);
+  // They share its line, where only their names tell them apart.
+  const beside = linksBetween(definitions, link.from, link.to).filter((other) => other.id !== link.id && (link.narrower || !other.narrower));
+  const drawn = set.at.has(link.from) && set.at.has(link.to), hidden = set.hidden.has(link.id);
   const one = relationship.multiplicity === "ManyToOne" || relationship.multiplicity === "OneToOne";
   return <>
-    <ReaderHeader title={link.words} kind="link" meta={linkAmount(link) || undefined} onClose={onClose} />
-    <ReaderContent className="source-reader-body definition-reader">
+    <Panel title={link.words} kind="link" meta={linkAmount(link) || undefined}>
       <ul className="definition-list definition-list--sentences">
         <li><span className="definition-sentence">{sentence(link, 0)}</span></li>
         {relationship.verbalizations.length > 1 && <li><span className="definition-sentence">{sentence(link, 1)}</span></li>}</ul>
@@ -188,26 +193,28 @@ function LinkReader({ link, sentence, go, onClose }: { link: Link; sentence: (li
       {link.grounding !== "no data given" && <Section title="read from">{sources.length ? <ul className="definition-list">{sources.map(({ table, columns }, i) =>
         <li key={i}><Sign look={markLook("table", { face: "listed" })} />{go(tableMark(table), table)}<small><code>{columns.join(", ")}</code></small></li>)}</ul>
         : <p className="definition-quiet">No table. The ontology names this link, and its mapping does not say where it is recorded.</p>}</Section>}
-    </ReaderContent>
+      {beside.length > 0 && <Section title={link.from === link.to ? `other links of ${link.from} to itself` : `other links between ${link.from} and ${link.to}`}><Few key={link.id} of={beside}>{(some) =>
+        <ul className="definition-list">{some.map((other) => <li key={other.id}>{go(other.id, `${other.from} ${other.words} ${other.to}`)}<small>{linkAmount(other)}</small></li>)}</ul>}</Few></Section>}
+    </Panel>
+    {drawn && <ReaderActions><ReaderAction onClick={() => onLine(link.id)}>{hidden ? "show its line" : "hide its line"}</ReaderAction></ReaderActions>}
   </>;
 }
 
 /** What is open, while nothing on it is selected: whose account of the data this is, and how much of it reaches the data. */
-export function OntologyReader({ reading, definitions, onClose }: { reading: ReadingSummary; definitions: Definitions; onClose: () => void }) {
+export function OntologyReader({ reading, definitions }: { reading: ReadingSummary; definitions: Definitions }) {
   // Recorded for something, one has found its place: it is read with that.
   const unplaced = definitions.unplaced.filter((property) => !property.sources.length).map((property) => ({ property, from: null }));
   const concepts = [...definitions.concepts.values()], amount = (grounding: Concept["grounding"]) => concepts.filter((concept) => concept.grounding === grounding).length;
   const rows: [string, number][] = [["concepts", concepts.length], ["links between them", definitions.links.filter((link) => !link.narrower).length], ["properties", concepts.reduce((sum, concept) => sum + concept.properties.length, 0)],
     ["tables they are read from", definitions.tables.size], ["not connected to data", amount("not connected")], ["can't be read", amount("cannot be read")]];
   return <>
-    <ReaderHeader title={reading.name} meta={originText(reading)} onClose={onClose} />
-    <ReaderContent className="source-reader-body definition-reader">
+    <Panel title={reading.name} meta={originText(reading)}>
       {reading.description && <p>{reading.description}</p>}
       <Section title="what it holds"><dl className="source-facts">{rows.filter(([, count], i) => count || i < 2).map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl></Section>
       {unplaced.length > 0 && <PropertyList title="properties of nothing in particular" of="unplaced" properties={unplaced} quiet={!definitions.connected}>
         <p className="definition-quiet">The ontology does not say which concepts have these.</p></PropertyList>}
       {!definitions.connected && <Section title="its data"><p className="definition-quiet">None was given. This is an ontology on its own: nothing says where its things are recorded.</p></Section>}
       <Section title="whose account this is"><p className="definition-quiet">{reading.origin.note ?? originText(reading)}</p></Section>
-    </ReaderContent>
+    </Panel>
   </>;
 }

@@ -28,6 +28,8 @@ export type CanvasDatum = {
   source?: string;
   target?: string;
   style?: Record<string, unknown>;
+  /** What a mark's style becomes when it is taken off the field, for one whose edge is drawn by an overlay that goes at once. */
+  leaving?: Record<string, unknown>;
 };
 
 export type CanvasData = {
@@ -196,6 +198,8 @@ function edgeUpdateAnimation(keyPlan: MotionPlan, labelPlan = keyPlan) {
           shape: "key",
           ...planOptions(keyPlan),
         },
+        // What KI adds to a line, at its end or on it, comes and goes with the stroke.
+        ...["head", "bead"].map((shape) => ({ fields: ["opacity"], shape, ...planOptions(keyPlan) })),
         // A name leaves with the constraint that carried it, on its own plan:
         // a label is read rather than lit, so it states its arrival at `emit`
         // while the filament under it releases at whatever the stage is.
@@ -308,6 +312,8 @@ type LiveElement = {
   labelParts: () => LiveShape[];
   /** The mark itself, for the one presence the restyle lane owns. */
   keyShape: () => LiveShape | null;
+  /** The few words under a mark's name (`mark.ts`). */
+  words: () => LiveShape | null;
 };
 
 function liveElement(graph: Graph, id: string): LiveElement | null {
@@ -383,6 +389,10 @@ function liveElement(graph: Graph, id: string): LiveElement | null {
     },
     keyShape: () => {
       const shape = shapeOf("key") as LiveShape | null;
+      return shape && typeof shape.animate === "function" ? shape : null;
+    },
+    words: () => {
+      const shape = shapeOf("words") as LiveShape | null;
       return shape && typeof shape.animate === "function" ? shape : null;
     },
   };
@@ -657,9 +667,14 @@ export function restyleCanvasData(
         : keyTravel.to > keyTravel.from
           ? options.revealPlan
           : options.releasePlan;
+    // The words under a mark's name, shown while it is looked at: read as a
+    // name is, so they come and go as one does.
+    const words = plan !== undefined && "noteOpacity" in delta ? element.words() : null;
+    const wordsFrom = words ? liveOpacity(words, 1 - Number(delta.noteOpacity)) : 0;
     element.update(delta);
     if (plan !== undefined) {
       for (const { part, from, to } of travel) fadeShape(part, from, to, plan);
+      if (words) fadeShape(words, wordsFrom, Number(delta.noteOpacity), plan);
     }
     if (keyTravel && keyPlan !== undefined) {
       fadeShape(keyTravel.part, keyTravel.from, keyTravel.to, keyPlan);
@@ -985,7 +1000,8 @@ export async function transitionCanvasData(
   const departingNodes = diedNodeIds
     .map((id) => graph.getNodeData(id))
     .filter(Boolean)
-    .map((node) => node as CanvasDatum);
+    .map((node) => node as CanvasDatum)
+    .map((node) => node.leaving ? { ...node, style: { ...node.style, ...node.leaving } } : node);
   const occludedNodes = departingNodes.filter((node) =>
     options.retainedNode?.(node.id),
   );

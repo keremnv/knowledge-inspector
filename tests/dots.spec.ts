@@ -3,28 +3,29 @@
  * is dotted at rest is selected and left: nothing may jump, however it is timed.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { dotsPath, dotsRound, restingPlace, settle, travel, type Travel } from "../src/canvas/dots";
+import { dotsOf, dotsPath, restingPlace, settle, travel, type Outline, type Travel } from "../src/canvas/dots";
 import { DOTS, MARK, SELECTION } from "../src/design/sizes";
 
 const places = (path: string) => [...path.matchAll(/M(-?[\d.]+) (-?[\d.]+)h/g)].map((m) => [Number(m[1]), Number(m[2])]);
 const middle = { x: 0, y: 0 };
 
+const DISC: Outline = { shape: "round", width: MARK.diameter, height: MARK.diameter }, SQUARE: Outline = { shape: "square", width: MARK.side, height: MARK.side };
+/** A table drawn round its words is hardly ever as wide as it is high. */
+const WIDE: Outline = { shape: "square", width: 94, height: 62 };
+
 test("dots are evenly spaced, near the gap asked for, and a square has one on each corner", () => {
-  for (const [shape, size] of [["round", MARK.diameter], ["square", MARK.side]] as const) {
-    const length = shape === "round" ? Math.PI * size : 4 * size, count = dotsRound(length, shape);
-    expect(Math.abs(length / count - DOTS.gap)).toBeLessThan(0.2);
-    const at = places(dotsPath(shape, middle, size / 2, count));
+  for (const outline of [DISC, SQUARE, WIDE]) {
+    const { count } = dotsOf(outline), at = places(dotsPath(outline, middle));
     expect(at).toHaveLength(count);
     const gaps = at.map(([x, y], i) => { const [a, b] = at[(i + 1) % count]; return Math.hypot(a - x, b - y); });
-    expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(0.01);
+    for (const gap of gaps) expect(Math.abs(gap - DOTS.gap)).toBeLessThan(0.25);
+    if (outline.shape === "square") for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) expect(at).toContainEqual([x * outline.width / 2, y * outline.height / 2]);
   }
-  const square = places(dotsPath("square", middle, 40, 72));
-  for (const corner of [[-40, -40], [40, -40], [40, 40], [-40, 40]]) expect(square).toContainEqual(corner);
 });
 
 test("a whole number of gaps along, dots stand where they stood", () => {
-  for (const shape of ["round", "square"] as const) {
-    const sorted = (gone: number) => places(dotsPath(shape, middle, 45, 64, gone)).map((at) => at.map((n) => Math.round(n * 100)).join()).sort();
+  for (const outline of [DISC, SQUARE, WIDE]) {
+    const sorted = (gone: number) => places(dotsPath(outline, middle, 1, gone)).map((at) => at.map((n) => Math.round(n * 100)).join()).sort();
     expect(sorted(7)).toEqual(sorted(0));
     expect(sorted(7.5)).not.toEqual(sorted(0));
   }
@@ -93,7 +94,7 @@ test("a dotted mark is selected and left without its dots jumping, doubling or g
   const start = await hands(page);
   let last: number[] | null = null, both = 0;
   /** How far round from the first dot's place at rest, in gaps: whole when every dot is on one the canvas draws. */
-  const count = dotsRound(Math.PI * MARK.diameter, "round"), host = (await page.locator(".world__surface").boundingBox())!;
+  const { count } = dotsOf(DISC), host = (await page.locator(".world__surface").boundingBox())!;
   const gapsRound = ([x, y]: number[]) => Math.atan2(-(y - (at.y - host.y)), x - (at.x - host.x)) / (2 * Math.PI) * count;
   const watch = async (frames: number, until: () => Promise<boolean> = async () => false) => {
     for (let i = 0; i < frames; i++) {

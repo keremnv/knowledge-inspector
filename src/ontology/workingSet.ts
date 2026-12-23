@@ -4,6 +4,7 @@
  * next. A concept that can fold has no place of its own while it is folded: it
  * is the line between its two ends, wherever they stand.
  */
+import { restackDepths } from "../canvas/fieldDepth";
 import type { Point } from "../canvas/fieldPlacement";
 import { MARK_ROOM, RING } from "../design/sizes";
 import { arrange, type Tie } from "./arrange";
@@ -14,6 +15,10 @@ export type WorkingSet = {
   /** Marks on the canvas, by concept, or by `tableMark` for a table. */
   at: ReadonlyMap<string, Point>;
   selected: string | null;
+  /** The marks a person put down, in the order they were put down. */
+  depth: ReadonlyMap<string, number>;
+  /** Lines a person took away, and the two each joins. Nothing about the ontology changed, so there is a way back. */
+  hidden: ReadonlyMap<string, readonly [string, string]>;
   /** How it began, while nothing has been added or taken away. */
   began: "whole" | "most linked" | null;
 };
@@ -27,12 +32,7 @@ const TABLE = "table:";
 export const tableMark = (table: string) => `${TABLE}${table}`;
 export const tableOf = (id: string) => id.startsWith(TABLE) ? id.slice(TABLE.length) : null;
 
-/** What stands for all the links between two concepts, when there are several. */
-const BETWEEN = "between:";
-const betweenId = (one: string, other: string) => BETWEEN + JSON.stringify([one, other].sort());
-export const pairOf = (id: string): [string, string] | null => id.startsWith(BETWEEN) ? JSON.parse(id.slice(BETWEEN.length)) : null;
-
-export const emptySet: WorkingSet = { at: new Map(), selected: null, began: null };
+export const emptySet: WorkingSet = { at: new Map(), selected: null, depth: new Map(), hidden: new Map(), began: null };
 
 /** The two ends of a folded item, when both are on the canvas and it is not. */
 function foldedEnds(definitions: Definitions, { at }: WorkingSet, id: string): [string, string] | null {
@@ -62,7 +62,7 @@ export function start(definitions: Definitions, aspect?: number): WorkingSet {
   // How many others it is linked to, not how many links it has: in NPD the most links by far are 24 from one concept to itself.
   const others = new Map(all.map((id) => [id, new Set(definitions.links.flatMap(({ from, to }) => from === to ? [] : from === id ? [to] : to === id ? [from] : [])).size]));
   const ids = whole ? all : [...all].sort((a, b) => others.get(b)! - others.get(a)! || a.localeCompare(b)).slice(0, STARTERS);
-  return { at: arrange(ids, tiesOf(definitions), aspect), selected: null, began: whole ? "whole" : "most linked" };
+  return { ...emptySet, at: arrange(ids, tiesOf(definitions), aspect), began: whole ? "whole" : "most linked" };
 }
 
 /** Every concept on the canvas laid out again. Tables go back beside what is read from them. */
@@ -122,19 +122,28 @@ export function place(definitions: Definitions, set: WorkingSet, id: string, nea
   const ends = foldedEnds(definitions, set, id)?.map((end) => set.at.get(end)!);
   const beside = [near, ...drawnTo(definitions, set, id)].find((item) => item && set.at.has(item));
   const anchor = ends ? { x: (ends[0].x + ends[1].x) / 2, y: (ends[0].y + ends[1].y) / 2 } : (beside && set.at.get(beside)) || { x: 0, y: 0 };
-  return { at: new Map([...set.at, [id, freePlace(definitions, set, id, anchor)]]), selected: id, began: null };
+  return { ...set, at: new Map([...set.at, [id, freePlace(definitions, set, id, anchor)]]), selected: id, began: null };
 }
 
 /** Take one off. An opened item whose two ends are there goes back onto its line. */
 export function remove(set: WorkingSet, id: string): WorkingSet {
-  const at = new Map(set.at);
-  at.delete(id);
-  return { at, selected: set.selected === id ? null : set.selected, began: null };
+  const at = new Map(set.at), depth = new Map(set.depth);
+  at.delete(id); depth.delete(id);
+  return { at, depth, hidden: new Map([...set.hidden].filter(([, ends]) => !ends.includes(id))), selected: set.selected === id ? null : set.selected, began: null };
 }
 
+/** Take a line away, and bring back one, or all of them. */
+export function hide(definitions: Definitions, set: WorkingSet, line: string): WorkingSet {
+  const join = drawingOf(definitions, set).joins.find((join) => join.id === line && !join.folded);
+  return join ? { ...set, hidden: new Map([...set.hidden, [line, [join.from, join.to]]]), selected: set.selected === line ? null : set.selected } : set;
+}
+export const unhide = (set: WorkingSet, line?: string): WorkingSet =>
+  set.hidden.size && (line === undefined || set.hidden.has(line)) ? { ...set, hidden: new Map([...set.hidden].filter(([id]) => line !== undefined && id !== line)) } : set;
+
 export const select = (set: WorkingSet, id: string | null): WorkingSet => ({ ...set, selected: id });
-export const move = (set: WorkingSet, moved: ReadonlyMap<string, Point>): WorkingSet =>
-  ({ ...set, at: new Map([...set.at].map(([id, at]) => [id, moved.get(id) ?? at])) });
+/** Where marks stand after a drag, and which one was put down: it goes in front. */
+export const move = (set: WorkingSet, moved: ReadonlyMap<string, Point>, dropped?: string): WorkingSet =>
+  ({ ...set, at: new Map([...set.at].map(([id, at]) => [id, moved.get(id) ?? at])), depth: dropped && set.at.has(dropped) ? restackDepths(set.depth, dropped) : set.depth });
 export const clear = (): WorkingSet => emptySet;
 
 /** The tables a concept is read from, placed beside it; or, once they are all there, taken off. */
@@ -165,18 +174,12 @@ export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
     if (table === null) items.push({ ...item(id), at: [where.x, where.y] });
     else items.push({ id, is: "table", name: table, holds: tables.get(table)?.columns ?? [], at: [where.x, where.y] });
   }
-  const drawn = new Set<string>();
   // What was declared stands for the pairs it covers while both its ends are here: rivers and seas are waters.
   const said = new Set(links.filter((link) => !link.narrower && at.has(link.from) && at.has(link.to)).map((link) => link.relationship.id));
   const standsFor = (link: Link) => link.narrower && said.has(link.relationship.id);
   for (const link of links) {
     if (!at.has(link.from) || !at.has(link.to) || standsFor(link)) continue;
-    // One line for all the links between two, saying how many: their words are in the Reader.
-    const all = linksBetween(definitions, link.from, link.to).filter((each) => !standsFor(each)), id = all.length > 1 ? betweenId(link.from, link.to) : link.id;
-    if (drawn.has(id)) continue;
-    drawn.add(id);
-    joins.push({ id, from: link.from, to: link.to, is: all.some((each) => each.grounding === "read" || each.grounding === "no data given") ? "link" : "unverified link",
-      name: all.length > 1 ? several(all.length) : link.words, bothWays: all.some((each) => each.from !== link.from) });
+    joins.push({ id: link.id, from: link.from, to: link.to, is: link.grounding === "read" || link.grounding === "no data given" ? "link" : "unverified link", name: link.words });
   }
   for (const id of foldable.keys()) {
     const ends = foldedEnds(definitions, set, id);
@@ -187,5 +190,19 @@ export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
     for (const to of broader) if (at.has(to)) joins.push({ id: `${id} is a ${to}`, from: id, to, is: "is a kind of" });
     for (const table of from) if (at.has(tableMark(table))) joins.push({ id: `${id} from ${table}`, from: id, to: tableMark(table), is: "mapping", name: "read from" });
   }
-  return { items, joins };
+  return { items, joins: set.hidden.size ? joins.filter((join) => !set.hidden.has(join.id)) : joins };
+}
+
+/** As it is kept through a refresh (`storage.ts`), and read back: what the ontology no longer defines is left out. */
+export const putAway = ({ at, selected, depth, hidden, began }: WorkingSet) => ({ version: 1, at: [...at], selected, depth: [...depth], hidden: [...hidden], began });
+export function takeOut(definitions: Definitions, kept: unknown): WorkingSet | null {
+  const { version, at, depth, hidden, selected, began } = (kept ?? {}) as Record<string, unknown>;
+  if (version !== 1 || !Array.isArray(at) || !Array.isArray(depth) || !Array.isArray(hidden)) return null;
+  const known = (id: unknown) => typeof id === "string" && (definitions.concepts.has(id) || definitions.tables.has(tableOf(id) ?? ""));
+  const standing = new Map((at as [string, Point][]).filter(([id, where]) => known(id) && Number.isFinite(where?.x) && Number.isFinite(where?.y)));
+  const set: WorkingSet = { ...emptySet, at: standing, depth: new Map((depth as [string, number][]).filter(([id, z]) => standing.has(id) && Number.isFinite(z))),
+    hidden: new Map((hidden as [string, [string, string]][]).filter(([, ends]) => Array.isArray(ends) && ends.every((id) => standing.has(id)))),
+    began: began === "whole" || began === "most linked" ? began : null };
+  const there = typeof selected === "string" && (isShown(definitions, set, selected) || definitions.links.some((link) => link.id === selected));
+  return { ...set, selected: there ? selected : null };
 }

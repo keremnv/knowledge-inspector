@@ -452,6 +452,13 @@ export type FanField = {
 };
 
 /**
+ * How many plates high a stroke's names stand once its mark is held, which
+ * opens them (`parallelLabels.ts`): its names, as many as fit, and the rest as
+ * a count. `drawn` includes that count, which every stroke with several has.
+ */
+const stacked = (drawn: number) => drawn < 2 ? 1 : drawn - 1 > LINE_NAME.stackMax ? LINE_NAME.stackMax + 1 : drawn - 1;
+
+/**
  * The angle each of the held mark's strokes leaves on, once spread.
  *
  * Strokes to the *same* neighbour are one group with one angle. Several claims
@@ -481,6 +488,8 @@ export function planFan(heldId: string, field: FanField): Map<string, FanWaypoin
       heldRadius: number;
       /** The widest name this stroke will carry, which is what has to clear. */
       plate: number;
+      /** How many names it has, and, for several, the count that stands in for them. */
+      names: number;
       /**
        * The furthest out this stroke's plate may ever stand.
        *
@@ -497,6 +506,7 @@ export function planFan(heldId: string, field: FanField): Map<string, FanWaypoin
     if (standing) {
       standing.members.push(member);
       standing.plate = Math.max(standing.plate, plate);
+      if (plate > 0) standing.names += 1;
       // Only a member carrying a name stations the group. A bare stroke —
       // the filament a name rides — states no station of its own, so the
       // default it would bring must not raise the one a name stated: a
@@ -528,6 +538,7 @@ export function planFan(heldId: string, field: FanField): Map<string, FanWaypoin
       along: plate > 0 ? Math.min(want, filament / 2) : 0,
       heldRadius,
       plate,
+      names: plate > 0 ? 1 : 0,
       ceiling: filament / 2,
     });
   }
@@ -549,7 +560,7 @@ export function planFan(heldId: string, field: FanField): Map<string, FanWaypoin
       return {
         angle: group.angle,
         halfWidth: (group.plate + LINE_NAME.stackGap) / 2,
-        halfHeight: (LINE_NAME.height + LINE_NAME.stackGap) / 2,
+        halfHeight: stacked(group.names) * (LINE_NAME.height + LINE_NAME.stackGap) / 2,
         station: group.heldRadius + group.along,
       };
     });

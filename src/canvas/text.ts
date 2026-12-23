@@ -27,7 +27,7 @@ function metricsOf(
   return measurer.measureText(text);
 }
 
-function textWidth(
+export function textWidth(
   text: string,
   size: number,
   weight: number,

@@ -4,7 +4,7 @@
  * several together; this is where each can be found, placed or not.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { TableHeader, TableSearch } from "../panels/tableChrome";
+import { TableFooter, TableHeader, TableSearch } from "../panels/tableChrome";
 import { markLook, type MarkLook } from "../design/language";
 import { Sign } from "../ui/Sign";
 import { narrowerOf, type Concept, type Definitions } from "./definitions";
@@ -20,7 +20,7 @@ export const kindsText = (count: number) => count ? `${count} ${count === 1 ? "k
 
 const TABLE_SIGN = markLook("table", { face: "listed" });
 
-export function Catalogue({ name, meta, definitions, shown, selected, onChoose, onTakeOff, onClose }: {
+export function Catalogue({ name, meta, definitions, shown, selected, onChoose, onTakeOff, onClear, onClose }: {
   name: string; meta: string; definitions: Definitions;
   /** Whether one is on the canvas, as a mark or folded onto a line. */
   shown: (id: string) => boolean;
@@ -28,6 +28,8 @@ export function Catalogue({ name, meta, definitions, shown, selected, onChoose, 
   onChoose: (id: string) => void;
   /** A right press on one that is on the canvas, as in every table. */
   onTakeOff: (id: string) => void;
+  /** Take everything off. Null while nothing is on. */
+  onClear: (() => void) | null;
   onClose: () => void;
 }) {
   const { concepts, tables } = definitions;
@@ -80,5 +82,7 @@ export function Catalogue({ name, meta, definitions, shown, selected, onChoose, 
         })}</div></>}
       {found && !found.concepts.length && !found.tables.length && <p className="table__empty">nothing matches</p>}
     </div>
+    {/* Where every catalogue has it: one action takes everything off the canvas. */}
+    <TableFooter className="table__foot source-canvas-clear"><button type="button" disabled={!onClear} onClick={() => onClear?.()} title="Clear the canvas">clear</button></TableFooter>
   </div>;
 }

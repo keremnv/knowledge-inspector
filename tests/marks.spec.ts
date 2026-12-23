@@ -36,21 +36,31 @@ test("only a square has a face; what does not fit in a listed one is counted", a
   expect(markLook("row", { face: "listed" }).face).toBe("listed");
   // In a page, because words are measured by the browser.
   await page.goto("/controls#marks");
-  const words = (holds: string[]) => page.evaluate(async (holds) => {
+  const face = (holds: string[], name = "Customer") => page.evaluate(async ({ holds, name }) => {
     const module = "/src/canvas/squareFace.ts";
     const { squareFace } = await import(/* @vite-ignore */ module) as typeof import("../src/canvas/squareFace");
-    return squareFace("listed", holds).words;
-  }, holds);
-  expect((await words(["a", "b", "c", "d"])).map((word) => word.text)).toEqual(["a", "b", "c", "d"]);
-  const cut = await words(["a", "Theodor-Heuss-Straße 34", "c", "d", "e"]);
-  expect(cut.map((word) => word.text)).toEqual(["a", expect.stringMatching(/^Theodor.*…$/), "c", "+ 2 more"]);
-  // Even: edge to name, name to rule, rule to first line, and, when full, last line to edge.
-  const half = MARK.side / 2, rule = -half + FACE.strip;
-  expect((await words(["a"]))[0].at.y - rule).toBeCloseTo(FACE.strip / 2);
-  expect(half - cut.at(-1)!.at.y).toBeCloseTo(FACE.strip / 2);
+    return squareFace("listed", name, holds);
+  }, { holds, name });
+  expect((await face(["a", "b", "c", "d"])).words.map((word) => word.text)).toEqual(["a", "b", "c", "d"]);
+  const cut = await face(["a", "Theodor-Heuss-Straße 34, Stuttgart", "c", "d", "e"]);
+  expect(cut.words.map((word) => word.text)).toEqual(["a", expect.stringMatching(/^Theodor.*…$/), "c", "+ 2 more"]);
   // Recorded characters are set in mono; the count is KI's own word.
-  expect(cut.map((word) => word.ours)).toEqual([false, false, false, true]);
-  for (const { at } of cut) expect(Math.abs(at.y) + MARK.note.size / 2).toBeLessThan(MARK.side / 2);
+  expect(cut.words.map((word) => word.ours)).toEqual([false, false, false, true]);
+  for (const { place, rules, words, width, height } of [cut, await face(["a"]), await face(["id", "name"], "t"), await face(["x"], "A table of some length")]) {
+    // One step from the name to the first field, and from each field to the next; the rule is halfway in the first of them.
+    const rows = [place!.y, ...words.map((word) => word.at.y)];
+    for (let i = 1; i < rows.length; i++) expect(rows[i] - rows[i - 1]).toBeCloseTo(FACE.step);
+    expect(rules).toHaveLength(1);
+    expect(rules[0][0].y).toBeCloseTo((rows[0] + rows[1]) / 2);
+    // Tight: as far from the top edge to the name as from the last field to the bottom one, whatever it holds.
+    expect(rows[0] + height / 2).toBeCloseTo(FACE.top);
+    expect(height / 2 - rows.at(-1)!).toBeCloseTo(FACE.top);
+    expect(width).toBeLessThanOrEqual(FACE.widest);
+  }
+  // As wide as the widest of its words and no wider, so a longer one makes it wider.
+  const [short, long] = [await face(["a"], "t"), await face(["a_much_longer_name"], "t")];
+  expect(short.width).toBe(FACE.narrowest);
+  expect(long.width).toBeGreaterThan(short.width);
 });
 
 test("a mark's name breaks where its words meet, and nothing is added or left out", async ({ page }) => {
@@ -92,6 +102,58 @@ test("a bead's name clears its line and its bead at every angle", () => {
 });
 
 type Drawn = { attributes: Record<string, number> };
+/** A drawing as the canvas is handed it, with nothing looked at unless said. */
+const scene = (page: Page, looking: { hovered?: string; selected?: string; opened?: string; names?: boolean } = {}) => page.evaluate(async (looking) => {
+  const [drawing, roles] = ["/src/ontology/drawing.ts", "/src/design/roles.ts"];
+  const { drawScene } = await import(/* @vite-ignore */ drawing) as typeof import("../src/ontology/drawing");
+  const { ROOMS } = await import(/* @vite-ignore */ roles) as typeof import("../src/design/roles");
+  const { hovered = null, selected = null, opened = null, names = true } = looking;
+  const link = (id: string, from: string, to: string) => ({ id, from, to, is: "link" as const, name: id });
+  const drawn = drawScene({
+    items: [{ id: "A", is: "concept", name: "A", note: "12", at: [0, 0] }, { id: "B", is: "concept", name: "B", note: "3", at: [400, 0] }, { id: "C", is: "concept", name: "C", at: [0, 400] }],
+    joins: [link("one", "A", "B"), link("two", "B", "A"), link("three", "A", "B"), { id: "kind", from: "A", to: "B", is: "is a kind of" }, link("alone", "A", "C")],
+  }, { positions: new Map(), hovered, selected, opened, names, subjects: { hovered, selected }, memory: new Map(), settling: new Set(), matter: ROOMS.definitions });
+  const said = drawn.scene.lines.flatMap((line) => line.kind === "stroke" || !line.shown ? [] : [line.text]).sort();
+  return { said, strokes: drawn.scene.lines.flatMap((line) => line.kind === "stroke" ? [{ from: line.from, to: line.to, head: line.head, aside: line.aside }] : []),
+    notes: drawn.scene.marks.filter((mark) => mark.noteShown).map((mark) => mark.id), strengths: [...new Set(drawn.scene.lines.flatMap((line) => line.kind === "stroke" ? [line.strength] : []))],
+    fills: drawn.scene.marks.map((mark) => mark.fill), alone: drawn.scene.lines.find((line) => line.id === "name:alone" && line.kind !== "stroke")! as { station: { share: number } } };
+}, looking);
+
+test("several links between two share one line and are counted on it until one looks; an 'is a kind of' keeps its own, beside", async ({ page }) => {
+  await page.goto("/controls#marks");
+  const rest = await scene(page);
+  expect(rest.said).toEqual(["3 links", "alone"]);
+  // They go both ways, so the line they share points neither way.
+  expect(rest.strokes.map(({ head }) => head)).toEqual([null, "subset", "open"]);
+  expect(rest.strokes[0].aside).toBe(-rest.strokes[1].aside!);
+  expect((await scene(page, { selected: "A" })).said).toEqual(["alone", "one", "three", "two"]);
+  expect((await scene(page, { selected: "name:two" })).said).toEqual(["alone", "one", "three", "two"]);
+  expect((await scene(page, { opened: "count:name:one" })).said).toEqual(["alone", "one", "three", "two"]);
+});
+
+test("names stay on lines, or wait until one looks; either way they come to the mark that is looked at", async ({ page }) => {
+  await page.goto("/controls#marks");
+  expect((await scene(page)).alone.station.share).toBe(0.5);
+  expect((await scene(page, { hovered: "A" })).alone.station.share).toBeLessThan(0.3);
+  expect((await scene(page, { hovered: "C" })).alone.station.share).toBeGreaterThan(0.7);
+  expect((await scene(page, { names: false })).said).toEqual([]);
+  expect((await scene(page, { names: false, hovered: "C" })).said).toEqual(["alone"]);
+  expect((await scene(page)).strengths).toEqual([LINE.strength]);
+});
+
+test("what is known of a mark stands under its name only while one looks at it; the field inside it warms, and its neighbours' a little", async ({ page }) => {
+  await page.goto("/controls#marks");
+  expect((await scene(page)).notes).toEqual([]);
+  expect((await scene(page, { hovered: "A" })).notes).toEqual(["A"]);
+  expect((await scene(page, { hovered: "A", selected: "B" })).notes).toEqual(["A", "B"]);
+  const grey = (fill: string) => parseInt(fill.replace("#", "").slice(0, 2), 16), [rest, looked] = [(await scene(page)).fills.map(grey), (await scene(page, { hovered: "B" })).fills.map(grey)];
+  expect(new Set(rest)).toEqual(new Set([0]));
+  // B, then A one step away, then C at two. None of it near a solid mark.
+  expect(looked[1]).toBeGreaterThan(looked[0]);
+  expect(looked[0]).toBeGreaterThan(looked[2]);
+  expect(looked[1]).toBeLessThan(60);
+});
+
 type Graph = {
   getNodeData: () => { id: string; type: string }[];
   getEdgeData: () => { id: string }[];
@@ -144,7 +206,7 @@ test("a bead stays at the middle of its line while a mark is dragged", async ({ 
   expect((await at(page, "balls")).x).toBeGreaterThan(start.x + 40);
 });
 
-for (const [id, shape, size] of [["leonie", "round", MARK.diameter], ["r:customer", "square", MARK.side]] as const) {
+for (const [id, shape] of [["leonie", "round"], ["r:customer", "square"]] as const) {
   test(`selecting a ${shape} mark turns its own edge to dots, in its shape, with no second edge`, async ({ page }) => {
     await open(page, "things");
     const mark = await at(page, id);
@@ -152,7 +214,9 @@ for (const [id, shape, size] of [["leonie", "round", MARK.diameter], ["r:custome
     const ring = page.locator('.ants__mark[d^="M"]');
     await expect(ring).toBeVisible();
     const scale = await zoom(page);
-    await expect.poll(async () => (await ring.evaluate((path: SVGPathElement) => path.getBBox().width)) / scale).toBeCloseTo(size, 0);
+    const size = await page.evaluate((id) => [(window as unknown as { __marksGraph: Graph }).__marksGraph.getNodeData(id).style.size].flat(), id);
+    await expect.poll(async () => (await ring.evaluate((path: SVGPathElement) => path.getBBox().width)) / scale).toBeCloseTo(size[0], 0);
+    await expect.poll(async () => (await ring.evaluate((path: SVGPathElement) => path.getBBox().height)) / scale).toBeCloseTo(size.at(-1)!, 0);
     // A square's dots stand on its corners; nothing of a disc comes near its box's.
     const corner = await ring.evaluate((path: SVGPathElement) => {
       const { x, y, width } = path.getBBox();

@@ -12,8 +12,9 @@ export const MARK = {
   /** Across the disc. */
   diameter: 90,
   /**
-   * Along a square's side: the same area as the disc. At 90 a square is a
-   * quarter more ink, and rows would look weightier than things.
+   * Along the side of a square that shows only its name: the same area as the
+   * disc. At 90 a square is a quarter more ink, and rows would look weightier
+   * than things. One that lists what it holds is as large as that (`FACE`).
    */
   side: 80,
   /** An outline, drawn astride the rim. A little more than a line, so a kind is not mistaken for a loop of line. */
@@ -51,20 +52,19 @@ export const MARK = {
   note: { size: TYPE_SCALE.count, drop: 22 },
 } as const;
 
-/** `listed`: the strip a name stands in, and how many lines of words fit under it. */
-const STRIP = 22, WORDS = 4;
-
 /** Inside a square, for each face (`design/language.ts`). Distances from its edges. */
 export const FACE = {
-  strip: STRIP, side: 7, words: WORDS,
   /**
-   * Between lines of words. The middle of the name, of the first line and of the last stand
-   * equally far, half a strip, from the edge or the rule beside them; this is what is left.
+   * `listed`: drawn as large as its words ask for. The name and every line under it stand one
+   * `step` apart, and the rule halfway between the first two. `top` is from the edge to the middle
+   * of the line beside it, so capitals clear the edge by what `side` leaves at the sides.
    */
-  step: (MARK.side - 2 * STRIP) / (WORDS - 1),
+  step: 14, top: 10, side: 7, words: 4,
+  /** No narrower, or a table called `id` is a sliver; no wider, and what does not fit is cut. */
+  narrowest: 40, widest: 130,
   /**
-   * One size for the name and what is under it: the strip and the typeface already tell them
-   * apart. At a disc's 11 the lines are crowded and `InvoiceDate` is cut.
+   * One size for the name and what is under it: the rule and the typeface already tell them
+   * apart.
    */
   size: TYPE_SCALE.count,
   /** `key column`: how wide the column is. */
