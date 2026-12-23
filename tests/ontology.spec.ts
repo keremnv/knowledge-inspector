@@ -22,7 +22,7 @@ const relation = (id: string, to: string[], more: Partial<ReadingRelationship> =
     verbalizations: [], description: null, iri: null, evaluation: "evaluated", definition: null, sources: [{ table: `t_${from}`, columns: ["id", id.split(".")[1]], roles: [{ concept: from, columns: ["id"] }, ...to.map((concept) => ({ concept, columns: [id.split(".")[1]] }))], count: null }],
     count: null, unresolved: null, ...more };
 };
-const read = ({ concepts, relationships }: Made) => readDefinitions(new Map(concepts.map((item) => [item.concept, item])), new Map(relationships.map((item) => [item.id, item])));
+const read = ({ concepts, relationships }: Made, folding = true) => readDefinitions(new Map(concepts.map((item) => [item.concept, item])), new Map(relationships.map((item) => [item.id, item])), folding);
 
 /** Buyer and Clerk are kinds of Person; Line sits between Order and Item; Brand is only named. */
 const SHOP: Made = {
@@ -64,6 +64,14 @@ test("only something that merely links two others can fold", () => {
   expect(read({ ...SHOP, relationships: [...SHOP.relationships, relation("Buyer.returned", ["Line"])] }).foldable.size).toBe(0);
   // A third link: a line has two ends.
   expect(read({ ...SHOP, relationships: [...SHOP.relationships, relation("Line.packed_by", ["Clerk"])] }).foldable.size).toBe(0);
+});
+
+test("with folding off, what would fold is a concept like any other", () => {
+  const shop = read(SHOP, false), { items, joins } = canvas.drawingOf(shop, canvas.start(shop));
+  expect(shop.foldable.size).toBe(0);
+  expect(items.map((item) => item.id)).toContain("Line");
+  expect(joins.some((join) => join.folded)).toBe(false);
+  expect(joins.filter((join) => join.from === "Line").map((join) => join.to).sort()).toEqual(["Item", "Order"]);
 });
 
 test("a small ontology is shown whole, folded; a large one starts with those linked to the most others", () => {
@@ -152,7 +160,7 @@ test("what was placed comes back after a refresh, and what the ontology no longe
   const less = canvas.takeOut(read({ ...SHOP, concepts: SHOP.concepts.filter(({ concept }) => concept !== "Order") }), kept)!;
   expect([...less.at.keys()]).toEqual([...set.at.keys()].filter((id) => id !== "Order"));
   expect(less.selected).toBeNull();
-  for (const wrong of [null, {}, { version: 2 }, "x"]) expect(canvas.takeOut(shop, wrong)).toBeNull();
+  for (const wrong of [null, {}, { version: 1 }, "x"]) expect(canvas.takeOut(shop, wrong)).toBeNull();
 });
 
 /** Water flows into water, said once. What is recorded: rivers into seas, from two tables, and rivers into rivers. Length is a property of anything drawn as a line. */

@@ -21,6 +21,7 @@
  * Under the name there is room for a few quiet words (`MARK.note`). They are a
  * shape of their own, so they keep one height however the name wraps.
  */
+import type { Graph } from "@antv/g6";
 import { Circle, ExtensionCategory, Rect, register, type CircleStyleProps, type RectStyleProps } from "@antv/g6";
 import { Circle as GCircle, Path as GPath, Rect as GRect, Text as GText, type Group } from "@antv/g";
 import type { SceneFace } from "../canvas/squareFace";
@@ -101,6 +102,11 @@ class Disc extends Circle {
     this.drawOwn(attributes, now, this);
   }
 
+  protected drawLabelShape(attributes: Required<CircleStyleProps>, container: Group) {
+    super.drawLabelShape(attributes, container);
+    settleName(this.getShape("label"));
+  }
+
   private drawGround(attributes: OwnStyle, { scale, opacity }: Presence, container: Group) {
     const ground = opaque(attributes.groundFill);
     this.upsert("ground", GCircle, ground && { cx: 0, cy: 0, r: Number(attributes.bodyWidth ?? 0) / 2 * scale, opacity, ...ground }, container);
@@ -112,7 +118,34 @@ class Disc extends Circle {
   }
 }
 
+/**
+ * Put a name where it was asked for. G counts a text at least as high as it
+ * measures the font on this machine, and lines closer than that go up by half
+ * the difference: under 1px for a 9px name on Linux and about 3px on a Mac, so
+ * a table's name stood farther from its first field than the fields from each
+ * other. Lowered by exactly that, it is the same everywhere.
+ */
+function settleName(name: unknown) {
+  const text = (name as { getShape?: (part: string) => GText | undefined } | undefined)?.getShape?.("text");
+  if (!text) return;
+  text.getBounds(); // It measures when it is asked.
+  const { height, lineHeight, lines } = (text.parsedStyle as { metrics?: { height: number; lineHeight: number; lines: string[] } }).metrics ?? { height: 0, lineHeight: 0, lines: [] };
+  const risen = (height - lines.length * lineHeight) / 2;
+  if (Number.isFinite(risen) && Math.abs(Number(text.attributes.dy ?? 0) - risen) > 0.001) text.attr("dy", risen);
+}
+
+/** All of them again, for a font that measures differently now it has loaded. */
+export function settleNames(graph: Graph) {
+  const elements = (graph as unknown as { context?: { element?: { getElement: (id: string) => { getShape: (part: string) => unknown } | undefined } } }).context?.element;
+  for (const { id } of graph.getNodeData()) settleName(elements?.getElement(id)?.getShape("label"));
+}
+
 class Square extends Rect {
+  protected drawLabelShape(attributes: Required<RectStyleProps>, container: Group) {
+    super.drawLabelShape(attributes, container);
+    settleName(this.getShape("label"));
+  }
+
   /** Its name stands at a place in it, and so has to come and go with that place. A disc's is in the middle. */
   protected getLabelStyle(attributes: Required<RectStyleProps>) {
     const style = super.getLabelStyle(attributes), { scale } = bodyNow(this as unknown as Drawn, attributes as OwnStyle);

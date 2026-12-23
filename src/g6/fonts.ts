@@ -11,6 +11,7 @@
 import { runtime } from "@antv/g";
 import type { Graph } from "@antv/g6";
 import { clearTextMeasures } from "../canvas/text";
+import { settleNames } from "./mark";
 
 /** `changed` is told once names measure differently, so the scene is built again. Returns how to stop. */
 export function watchFonts(graph: Graph, changed: () => void): () => void {
@@ -22,6 +23,7 @@ export function watchFonts(graph: Graph, changed: () => void): () => void {
     for (const text of graph.getCanvas()?.document?.getElementsByTagName("text") ?? []) {
       text.setAttribute("fontFamily", text.getAttribute("fontFamily"), true);
     }
+    settleNames(graph);
     changed();
   };
   document.fonts?.addEventListener("loadingdone", loaded);

@@ -9,6 +9,7 @@ import type { Point } from "../canvas/fieldPlacement";
 import { markLook, SQUARE_FACES, type SquareFace } from "../design/language";
 import type { Appearance } from "../design/roles";
 import { DrawingCanvas } from "../ontology/DrawingCanvas";
+import { featureShown } from "../storage";
 import { Button } from "./controls";
 import { arranged, DRAWINGS, type DrawingName } from "./marksScenes";
 import { Sign } from "./Sign";
@@ -18,8 +19,9 @@ const TITLES: Record<DrawingName, string> = { signs: "every sign", definitions: 
 export function MarksGallery({ mode }: { mode: Appearance }) {
   const [drawing, setDrawing] = useState<DrawingName>("signs");
   const [face, setFace] = useState<SquareFace>("listed");
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  const folds = DRAWINGS[drawing].joins.flatMap((join) => join.folded ? [join.folded.id] : []);
+  // While folding is not offered, everything stands open here too.
+  const [folding] = useState(() => featureShown("folding")), folds = DRAWINGS[drawing].joins.flatMap((join) => join.folded ? [join.folded.id] : []);
+  const [unfolded, setOpened] = useState<ReadonlySet<string>>(new Set()), opened = useMemo(() => folding ? unfolded : new Set(folds), [folding, unfolded, drawing]);
   const [chosen, setChosen] = useState<string | null>(null);
   const [moved, setMoved] = useState<ReadonlyMap<string, Point>>(new Map());
   const shown = useMemo(() => {
@@ -34,10 +36,10 @@ export function MarksGallery({ mode }: { mode: Appearance }) {
         <Button key={name} pressed={drawing === name} onClick={() => { setDrawing(name); setMoved(new Map()); setChosen(null); }}>{TITLES[name]}</Button>)}</Choice>
       <Choice name="inside a square">{SQUARE_FACES.map((name) =>
         <Button key={name} pressed={face === name} onClick={() => setFace(name)}>{name}</Button>)}</Choice>
-      <Choice name="folded items">
+      {folding && <Choice name="folded items">
         <Button pressed={!allOpen} onClick={() => setOpened(new Set())}>folded</Button>
         <Button pressed={allOpen} onClick={() => setOpened(new Set(folds))}>open</Button>
-      </Choice>
+      </Choice>}
       <h2>the marks, in a panel</h2>
       <ul>
         <li><Sign look={markLook("concept")} /> concept <span>a kind of thing</span></li>
@@ -51,7 +53,7 @@ export function MarksGallery({ mode }: { mode: Appearance }) {
       <p>Dotted: stated, with nothing recorded or checked behind it.</p>
       <p>A cup, ⊂: is a kind of. It opens toward the broader kind. With the line run into it, ∈: is one of.</p>
       <p>An arrowhead: which way a link or a join was declared.</p>
-      <p>A bead: an item folded onto the line it joins. Press it to open the item.</p>
+      {folding && <p>A bead: an item folded onto the line it joins. Press it to open the item.</p>}
       <p>Dots that travel: selected. Press a mark to see it.</p>
     </aside>
     {/* The black room says "definitions", so only they are drawn in it. */}

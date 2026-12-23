@@ -181,7 +181,47 @@ const at = (page: Page, id: string) => page.evaluate((id) => {
   return { x: x + host.x, y: y + host.y };
 }, id);
 
+test("with folding off, everything on the page stands open and nothing offers to fold", async ({ page }) => {
+  await open(page, "things");
+  expect(await ids(page)).toContain("line1");
+  await expect(page.getByRole("group", { name: "folded items" })).toHaveCount(0);
+});
+
+/**
+ * G lifts a name by half of what the font measures over its line's height, and
+ * that is each machine's own: about 3px for a 9px name on a Mac. So the font
+ * is made to measure as tall as any, and names must stand where they are put.
+ */
+for (const taller of [1, 1.4, 2]) test(`names stand where they are put, whatever height the font is said to have: ${taller}`, async ({ page }) => {
+  await open(page, "things");
+  await page.evaluate(async (taller) => {
+    const source = await (await fetch("/src/g6/fonts.ts")).text(), at = /from "([^"]*antv_g\.js[^"]*)"/.exec(source)![1], { runtime } = await import(/* @vite-ignore */ at);
+    const real = runtime.textService.measureFont.bind(runtime.textService);
+    runtime.textService.measureFont = (...args: unknown[]) => { const said = real(...args); return { ...said, fontSize: said.fontSize * taller }; };
+    document.fonts.dispatchEvent(new Event("loadingdone"));
+  }, taller);
+  await page.waitForTimeout(300);
+  const seen = await page.evaluate(() => {
+    type Text = { attributes: Record<string, unknown>; getBounds: () => void; parsedStyle: { metrics: { height: number; lineHeight: number; lines: string[] } }; getShape: (name: string) => Text };
+    const graph = (window as unknown as { __marksGraph: Graph }).__marksGraph, element = (id: string) => graph.context.element.getElement(id) as unknown as { getShape: (name: string) => Text | undefined };
+    // The middle of the first line, as G's canvas draws it.
+    const first = (text: Text) => { text.getBounds(); const { height, lineHeight } = text.parsedStyle.metrics; return Number(text.attributes.y ?? 0) + Number(text.attributes.dy ?? 0) - height / 2 + lineHeight / 2; };
+    return graph.getNodeData().map(({ id }) => {
+      const label = element(id).getShape("label")!, text = label.getShape("text"), at = first(text), { lineHeight, lines, height } = text.parsedStyle.metrics, rows: number[] = [];
+      for (let i = 0; i < 4; i++) { const word = element(id).getShape(`word-${i}`); if (word) rows.push(first(word)); }
+      // For several lines, the middle of all of them.
+      return { id, asked: Number(label.attributes.y ?? 0), dy: text.attributes.dy, name: Number(label.attributes.y ?? 0) + at + (lines.length - 1) * lineHeight / 2, rows, over: height - lines.length * lineHeight };
+    });
+  });
+  const squares = seen.filter(({ rows }) => rows.length), discs = seen.filter(({ rows }) => !rows.length);
+  expect(squares.length).toBeGreaterThan(0);
+  if (taller > 1) expect(Math.max(...seen.map(({ over }) => over))).toBeGreaterThan(2);
+  for (const { id, name, rows } of squares) [name, ...rows].forEach((at, i, all) => { if (i) expect(Math.abs(at - all[i - 1] - FACE.step), `${id} line ${i}`).toBeLessThan(0.7); });
+  for (const { id, name, asked } of discs) expect(Math.abs(name - asked), id).toBeLessThan(0.1);
+});
+
 test("pressing a bead opens the item in place, with its two lines", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("ki.source.folding", "on"));
   await open(page, "things");
   expect(await ids(page)).not.toContain("line1");
   const bead = await at(page, "stroke:invoice:balls");
@@ -193,6 +233,7 @@ test("pressing a bead opens the item in place, with its two lines", async ({ pag
 });
 
 test("a bead stays at the middle of its line while a mark is dragged", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("ki.source.folding", "on"));
   await open(page, "things");
   const start = await at(page, "balls");
   await page.mouse.move(start.x, start.y);

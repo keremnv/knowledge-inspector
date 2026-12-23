@@ -164,10 +164,9 @@ list of what comes next.
    - **Fold into architecture (10):** logic out of React components, G6 behind our own interface.
    - **The development pages** (`/sqlite`, `/controls`, `/icon-preview`) would not be ported.
 
-17. **To review with the owner** (he asked to be reminded, 2026-12-22): how an item folds onto its line and opens
-    again, the movement and its look in general. Since 2026-12-23 it is one movement on `unify/one-canvas`: the
-    bead grows into its mark as it leaves the line, and goes back the same way. To see on `/definitions`: press
-    the bead on `InvoiceLine`, then *fold*.
+17. **Folding, off for now** (owner, 2026-12-23: "disable folding altogether for now"): an item that only links two
+    others standing on the line between them. Its code and tests stay, behind `ki.source.folding`. To decide if and how
+    it comes back: whether it helps at all, its look, and which items may.
 18. **Source takes the new marks** (owner, 2026-12-23: "not tonight"): tables and rows as squares, outlines for kinds, as
     on definitions. It is a change of look only, since both pages share one canvas. To settle with it: whether rows of a
     plain database become squares, and Source's second `clear`, which means "back to records".

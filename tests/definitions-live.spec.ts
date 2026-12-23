@@ -35,9 +35,9 @@ test("a small ontology is drawn whole, with live counts, and says what is not co
     await expect(row(page, "Track")).toContainText("3,503");
     await expect(row(page, "Person")).toContainText("67");
     await expect(row(page, "RecordLabel")).toContainText("not connected");
-    // Every concept but the folded one is a mark, and it is on its line.
-    await expect.poll(() => marks(page)).toEqual(["Album", "Artist", "Customer", "Employee", "Genre", "Invoice", "MediaType", "Person", "Playlist", "RecordLabel", "Track"]);
-    expect(await lines(page)).toContain("stroke:InvoiceLine");
+    // Every concept is a mark: nothing is folded onto a line (owner, 2026-12-23: off for now).
+    await expect.poll(() => marks(page)).toEqual(["Album", "Artist", "Customer", "Employee", "Genre", "Invoice", "InvoiceLine", "MediaType", "Person", "Playlist", "RecordLabel", "Track"]);
+    expect(await lines(page)).not.toContain("stroke:InvoiceLine");
     await expect(reader(page)).toContainText("Written by hand for demonstration");
   });
   expect(errors).toEqual([]);
@@ -60,6 +60,7 @@ test("a concept is read with its sentences, some of its things, and its tables; 
 });
 
 test("a folded item opens from its bead and folds again; a removed concept is counted on what it was linked to", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("ki.source.folding", "on"));
   await open(async ({ origin }) => {
     await page.goto(`${origin}/definitions`);
     await settled(page);
@@ -215,7 +216,7 @@ test("laid out again, marks go to their places with their lines on them and the 
         return Math.abs(Math.hypot(Number(path[0][1]) - x, Number(path[0][2]) - y) - 45);
       });
       return { track: at("Track").slice(0, 2), off: Math.max(...off), zoom: graph.getZoom() };
-    }, 1100);
+    }, 2500);
     await page.getByRole("button", { name: "arrange", exact: true }).click();
     const seen = await frames(), stops = new Set(seen.map(({ track }) => track.map(Math.round).join()));
     expect(stops.size).toBeGreaterThan(2);
@@ -226,6 +227,7 @@ test("laid out again, marks go to their places with their lines on them and the 
 });
 
 test("an item opened off its line is that bead growing into its mark, and folded it goes back: never both, never neither", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("ki.source.folding", "on"));
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await open(async ({ origin }) => {
     await page.goto(`${origin}/definitions`);
@@ -272,7 +274,7 @@ test("a link is hidden from the canvas and comes back; nothing else goes with it
     await show.click();
     await page.getByRole("button", { name: "1 hidden line" }).click();
     await expect.poll(() => lines(page)).toContain(`stroke:${link}`);
-    expect((await marks(page)).length).toBe(11);
+    expect((await marks(page)).length).toBe(12);
   });
 });
 
@@ -329,11 +331,10 @@ test("names on lines can wait until one looks, and that is kept", async ({ page 
     expect(all).toBeGreaterThan(8);
     await page.getByRole("button", { name: "show", exact: true }).click();
     await page.getByRole("button", { name: "names", exact: true }).click();
-    // The name of an item folded onto a line is the item's, and stays.
-    await expect.poll(shown).toBe(1);
+    await expect.poll(shown).toBe(0);
     await page.reload();
     await settled(page);
-    expect(await shown()).toBe(1);
+    expect(await shown()).toBe(0);
     const [x, y] = await onScreen(page, "Track");
     await page.mouse.move(x, y);
     await expect.poll(shown).toBeGreaterThan(3);

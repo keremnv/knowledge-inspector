@@ -80,7 +80,8 @@ function wordsOf(relationship: ReadingRelationship): string {
   return between && !/[{}]/.test(between) ? between : relationship.id.split(".").slice(1).join(".");
 }
 
-export function readDefinitions(served: ReadonlyMap<string, ReadingConcept>, relationships: ReadonlyMap<string, ReadingRelationship>): Definitions {
+/** `folding`: whether an item that only links two others may stand on the line between them. Not offered for now (`storage.ts`). */
+export function readDefinitions(served: ReadonlyMap<string, ReadingConcept>, relationships: ReadonlyMap<string, ReadingRelationship>, folding: boolean): Definitions {
   const isEverything = (name: string) => EVERYTHING.has(served.get(name)?.iri ?? "");
   const isEntity = (name: string) => served.get(name)?.type === "EntityType" && !isEverything(name);
   const unplaced: ReadingRelationship[] = [];
@@ -129,7 +130,7 @@ export function readDefinitions(served: ReadonlyMap<string, ReadingConcept>, rel
   }
   const connected = [...concepts.values(), ...links].some((item) => item.grounding !== "not connected");
   if (!connected) for (const item of [...concepts.values(), ...links]) item.grounding = "no data given";
-  return { concepts, links, unplaced, connected, foldable: foldableOf(concepts, links),
+  return { concepts, links, unplaced, connected, foldable: folding ? foldableOf(concepts, links) : new Map(),
     tables: new Map([...tables].map(([name, read]) => [name, { columns: [...read.columns], concepts: [...read.concepts] }])) };
 }
 

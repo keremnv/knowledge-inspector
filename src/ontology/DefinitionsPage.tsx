@@ -29,7 +29,7 @@ import { stoppedRecovery } from "../source/sourceExplain";
 import { SOURCE_DOCK_MIN } from "../source/sourceLayout";
 import { useDockLayout } from "../source/useDockLayout";
 import { useSourceRead } from "../source/useSourceRead";
-import { keep, recall } from "../storage";
+import { featureShown, keep, recall } from "../storage";
 import { Swap } from "../styles/Swap";
 import { usePresence } from "../styles/usePresence";
 import { Catalogue } from "./Catalogue";
@@ -65,7 +65,7 @@ function Ontologies({ context }: { context: SourceContext }) {
   const accepted = readings?.data?.filter((item) => item.state === "accepted") ?? [];
   const reading = accepted.find((item) => item.reading_id === chosen) ?? accepted[0] ?? null;
   const catalogue = useReadingCatalogue(client, reading?.reading_id ?? null);
-  const definitions = useMemo(() => catalogue?.data ? readDefinitions(catalogue.data.concepts, catalogue.data.relationships) : null, [catalogue?.data]);
+  const definitions = useMemo(() => catalogue?.data ? readDefinitions(catalogue.data.concepts, catalogue.data.relationships, featureShown("folding")) : null, [catalogue?.data]);
   const error = readings?.error ?? catalogue?.error;
   if (stopped) return <Page><h2>reads stopped</h2><Problem error={stopped} /><p data-stopped-recovery>{stoppedRecovery(stopped)}</p></Page>;
   if (error) return <Page><Problem error={error} onRetry={readings?.error ? readings.retry : catalogue?.retry} /></Page>;

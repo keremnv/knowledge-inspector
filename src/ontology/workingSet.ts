@@ -209,11 +209,11 @@ export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
   return { items, joins: set.hidden.size ? joins.filter((join) => !set.hidden.has(join.id)) : joins };
 }
 
-/** As it is kept through a refresh (`storage.ts`), and read back: what the ontology no longer defines is left out. */
-export const putAway = ({ at, selected, depth, hidden, began }: WorkingSet) => ({ version: 1, at: [...at], selected, depth: [...depth], hidden: [...hidden], began });
+/** As it is kept through a refresh (`storage.ts`), and read back: what the ontology no longer defines is left out. (1 was kept while items folded, and lacks those.) */
+export const putAway = ({ at, selected, depth, hidden, began }: WorkingSet) => ({ version: 2, at: [...at], selected, depth: [...depth], hidden: [...hidden], began });
 export function takeOut(definitions: Definitions, kept: unknown): WorkingSet | null {
   const { version, at, depth, hidden, selected, began } = (kept ?? {}) as Record<string, unknown>;
-  if (version !== 1 || !Array.isArray(at) || !Array.isArray(depth) || !Array.isArray(hidden)) return null;
+  if (version !== 2 || !Array.isArray(at) || !Array.isArray(depth) || !Array.isArray(hidden)) return null;
   const known = (id: unknown) => typeof id === "string" && (definitions.concepts.has(id) || definitions.tables.has(tableOf(id) ?? ""));
   const standing = new Map((at as [string, Point][]).filter(([id, where]) => known(id) && Number.isFinite(where?.x) && Number.isFinite(where?.y)));
   const set: WorkingSet = { ...emptySet, at: standing, depth: new Map((depth as [string, number][]).filter(([id, z]) => standing.has(id) && Number.isFinite(z))),

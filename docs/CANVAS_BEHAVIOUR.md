@@ -33,6 +33,8 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | A disc; an outline's edge | 90 across; 1.5 | `src/design/sizes.ts: diameter = 90`, `src/design/sizes.ts: edge = 1.5` |
 | **A square is tight round its text,** with one spacing from the title to every row | 14 from line to line, 10 above and below, 7 at the sides | `src/design/sizes.ts: step = 14`, `src/design/sizes.ts: top = 10`, `src/design/sizes.ts: side = 7` |
 | How narrow or wide it may be; how many lines it lists | 40 to 130; 4 | `src/design/sizes.ts: narrowest = 40`, `src/design/sizes.ts: widest = 130`, `src/design/sizes.ts: words = 4` |
+| The same on every machine: a name is put back by what the renderer lifts it, which follows from how tall the font measures there | | `src/g6/mark.ts: settleName` |
+| The size of a table's title and of its fields | 9, both | `src/design/sizes.ts: size = TYPE_SCALE.count`, `src/design/type.ts: count = 9` |
 | The line under the title: halfway to the first field | | `src/canvas/squareFace.ts: squareFace` |
 | **Lines are quieter than marks** | Half as bright | `src/design/sizes.ts: strength = 0.5` |
 | The arrowhead and the cup: their sizes, and the cup's gap to its mark | 7 by 8; 13 by 12, 4 off | `src/design/sizes.ts: head` |
@@ -65,7 +67,8 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | **`arrange`:** all at once, lines attached, the view with them | 520 | `src/design/motion.ts: GLIDE_PLAN = glide(520)` |
 | Marks go round each other on the way | | `src/canvas/ways.ts: planWays` |
 | The new picture is turned to stay near the old one | Never top for bottom while something means "above" | `src/ontology/workingSet.ts: nearest` |
-| **Folding:** the bead grows into its mark as it leaves the line, and goes back the same way | 320 | `src/design/motion.ts: FOLD_PLAN = glide(320)` |
+| **Folding: off for now** (owner, 2026-12-23), behind `ki.source.folding`. Every concept is a mark of its own | | `src/ontology/DefinitionsPage.tsx: featureShown` |
+| When it is on: the bead grows into its mark as it leaves the line, and goes back the same way | 320 | `src/design/motion.ts: FOLD_PLAN = glide(320)` |
 | The name appears in the second half of that | | `src/g6/glide.ts: between` |
 | Fitting everything in view | 48 of margin, 25% to 200% | `src/g6/camera.ts: FIT` |
 | Someone who asked for less motion gets none of these | | `src/g6/lifecycle.ts: reducedMotion` |

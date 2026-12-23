@@ -57,12 +57,13 @@ With the development server (`npm run dev`), `/source` is the workspace. Four mo
 | `/sqlite` | A plain, structural table view with its own small server (`adapters/sqlite/server.py`), for looking at components and data on their own |
 | `/icon-preview` | The browser tab's icon |
 
-Three features are finished or in progress and hidden for now. Turn one on in a browser as its tests do, for example `localStorage.setItem("ki.source.keepAll", "on")`:
+Four features are finished or in progress and hidden for now. Turn one on in a browser as its tests do, for example `localStorage.setItem("ki.source.keepAll", "on")`:
 
 | Flag | Feature |
 | --- | --- |
 | `ki.source.preciseLookup` | Precise lookup: one column, match case, exact primary key |
 | `ki.source.keepAll` | Keep all, while it is reworked |
+| `ki.source.folding` | An item that only links two others stands on the line between them (`/definitions`, and the marks page) |
 | `ki.source.readingLevel` | The reading level, while its interface is redesigned |
 
 Everything the application keeps in the browser is listed at the top of `src/storage.ts`.

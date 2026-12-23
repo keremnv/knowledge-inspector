@@ -804,3 +804,11 @@ The owner found the definitions page sloppy beside KI's own canvas, in how it lo
 **Settled along with it.** A selected *line* keeps its name where it stands. Pointing at a name nobody had looked at yet no longer moves it from under the pointer. On a line too short for a name's usual distance from its mark (52 px), it stands in the middle, as before: nearer would be on the mark.
 
 **Recorded so that small changes stay small.** [CANVAS_BEHAVIOUR.md](CANVAS_BEHAVIOUR.md) lists every behaviour of the canvas, its value and the one place that decides it. CI checks each entry against the code.
+
+## 2026-12-23 · Folding is off, and a table's lines are even on every machine
+
+**Folding is off for now** (owner: "lets disable folding altogether for now"). An order line is a concept like any other, with two links. This replaces "an item that only links two others starts folded" (2026-12-22). The code and its tests stay behind a local flag, `ki.source.folding`, as other hidden features do. The marks page shows everything open. What a tab had kept from before is begun again once, since the folded items were missing from it.
+
+**The spacing in tables was uneven on the owner's Mac, and even where it was tested.** His picture, measured: rows 14 px apart, but the title about 3 px too high, so 17 px from the first field. The renderer lifts a name by half of what the font measures over its line's height. That measure is each machine's own: 12 px on Linux and about 16 on his Mac, for a 9 px name. Fields go another way and are not lifted. KI now puts every name back by exactly that much, in circles too, on both pages. The test makes the font measure up to twice as tall and asks for the same places.
+
+**The mono in tables is 9 px,** the size of the title, and was already. The owner asked for 9. DM Mono is drawn wider than Jost at one size, so it looks larger.
