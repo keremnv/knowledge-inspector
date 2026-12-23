@@ -354,6 +354,11 @@ export type FieldLaneOptions = {
   /** Which field member a drawn node or edge belongs to. */
   nodeMember: (elementId: string) => string;
   edgeMember: (elementId: string) => string;
+  /**
+   * Move what is standing to where the next frame has it, when a person asked
+   * for that (`glide.ts`). Answers whether anything went anywhere.
+   */
+  travel: (graph: Graph, standing: CanvasData, next: FieldFrame) => Promise<boolean>;
   /** After a lane run: whether any frame landed, for the passes that follow. */
   afterDraw: (graph: Graph, drew: boolean) => void;
 };
@@ -531,6 +536,11 @@ export function createFieldLane(lane: FieldLaneOptions): () => void {
               continue;
             }
 
+            // What a person asked to move goes there first, with its lines on
+            // it. What is left is what arrives, leaves or looks different.
+            const travelled = lane.authored.current && !reducedMotion() ? await lane.travel(graph, lane.authored.current, next) : null;
+            if (lane.graph.current !== graph || graph.destroyed) return;
+
             // A restyle has already continued above. Reaching this path means
             // identities, topology or authored positions changed, which is
             // the only reason the D3 body set should be rebuilt.
@@ -554,7 +564,7 @@ export function createFieldLane(lane: FieldLaneOptions): () => void {
                  * new rest is `settle`. It is not `hold`, because `hold` means
                  * *you are moving it*, and nobody's pointer is on these.
                  */
-                appearancePlan: next.arranged ? motion.settle : motion.hold,
+                appearancePlan: next.arranged && !travelled ? motion.settle : motion.hold,
                 labelPlan: motion.emit,
                 bindingDelayMs: motion.hold.durationMs,
                 staggerWindowMs: motion.absorb.durationMs,
@@ -1198,8 +1208,10 @@ export function bindFieldPointer(
     scheduleLabels();
   });
   // Every camera move settles here; the recorder keeps only the settled,
-  // person-moved camera — see `cameraRecorder.ts`.
-  graph.on("aftertransform", () => options.recorder()?.capture(graph));
+  // person-moved camera — see `cameraRecorder.ts`. Not one from before there
+  // was a view to keep: on a slow start the renderer's own first camera would
+  // be stored, found again a moment later as the one last left, and never framed.
+  graph.on("aftertransform", () => { if (options.established.current) options.recorder()?.capture(graph); });
 
   // G6 owns picking, but release belongs to the pointer even when it leaves
   // the canvas. A lost release would leave matter compressed indefinitely.

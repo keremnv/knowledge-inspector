@@ -118,6 +118,16 @@ test("nothing is placed on top of anything, and the same ontology gives the same
   marks.forEach((a, i) => marks.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(MARK_ROOM * 2)));
 });
 
+test("laid out again, it is turned to stay near what was there; nothing that means above is turned over", () => {
+  const shop = read(SHOP), set = canvas.start(shop), mirrored = canvas.move(set, new Map([...set.at].map(([id, { x, y }]) => [id, { x: -x + 40, y: y + 15 }])));
+  const near = (one: canvas.WorkingSet, other: canvas.WorkingSet) => [...one.at].reduce((sum, [id, { x, y }]) => sum + Math.hypot(x - other.at.get(id)!.x, y - other.at.get(id)!.y), 0);
+  const again = canvas.arrangeAgain(shop, mirrored);
+  expect(near(again, mirrored)).toBeLessThan(near(set, mirrored) / 2);
+  expect(again.at.get("Person")!.y).toBeLessThan(again.at.get("Buyer")!.y);
+  // Pressed again, it moves nothing.
+  expect(near(canvas.arrangeAgain(shop, again), again)).toBeLessThan(1);
+});
+
 test("each link between two concepts is one of its own, to be read, hidden and shown again", () => {
   const many = read({ ...SHOP, relationships: [...SHOP.relationships, relation("Order.paid_by", ["Buyer"]), relation("Buyer.last", ["Order"])] });
   const set = canvas.select(canvas.start(many), "Order.paid_by"), between = (of: canvas.WorkingSet) => canvas.drawingOf(many, of).joins.flatMap((join) => join.is === "link" && [join.from, join.to].sort().join() === "Buyer,Order" ? [join.name] : []);

@@ -376,6 +376,25 @@ export const NODE_COLLAPSE_PLAN = createMotionPlan("absorb", {
 });
 
 /**
+ * Marks going from one place to another because a person asked: laid out again,
+ * or an item opened off its line and folded back onto it. The one motion with
+ * both ends at rest, so it is `absorb` and then `emit`: it gathers speed for
+ * half the way and gives it back over the other half.
+ */
+const GLIDE_CURVE: MotionCurve = {
+  css: "cubic-bezier(0.45, 0, 0.55, 1)",
+  sample: (progress) => {
+    const u = Math.max(0, Math.min(1, progress));
+    return u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2;
+  },
+};
+const glide = (durationMs: number) => ({ durationMs, sample: (elapsedMs: number) => GLIDE_CURVE.sample(elapsedMs / durationMs) });
+/** All of them, and the camera with them. */
+export const GLIDE_PLAN = glide(520);
+/** One item, off a line or onto it: a shorter way, and the only thing that moves. */
+export const FOLD_PLAN = glide(320);
+
+/**
  * Slow or accelerate one authored plan without changing its physical family.
  *
  * This exists for specialised plans such as massive-node birth/collapse,

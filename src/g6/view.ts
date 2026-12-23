@@ -47,7 +47,8 @@ export type FieldView = CanvasView & {
   announce: () => void;
 };
 
-export function createView(graph: Graph): FieldView {
+/** `underWay`: a mark that is not yet what it will be, so that nothing is drawn round it before it is. */
+export function createView(graph: Graph, underWay: (id: string) => boolean): FieldView {
   const watchers = new Set<() => void>();
   const announce = () => { for (const changed of [...watchers]) changed(); };
   return {
@@ -55,6 +56,7 @@ export function createView(graph: Graph): FieldView {
     zoom: () => Math.max(0.05, graph.getZoom() || 1),
     toScreen: (at) => point(graph.getViewportByCanvas([at.x, at.y])),
     markAt: (id) => {
+      if (underWay(id)) return null;
       // `[null, null, 0]` is what G6 answers for a mark still arriving, and it
       // is an array, so a truthiness check lets it through.
       const at = graph.getElementPosition(id);

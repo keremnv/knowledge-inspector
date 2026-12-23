@@ -16,11 +16,12 @@ import { emptyScene, type Scene } from "../canvas/scene";
 import type { CanvasView } from "../canvas/view";
 import type { VisibilityRank } from "../canvas/visibility";
 import { DEFAULT_MOTION_PLANS, NODE_BIRTH_PLAN, NODE_COLLAPSE_PLAN } from "../design/motion";
-import { cancelPan, fitField, holdsElement, revealElement } from "./camera";
+import { cameraWay, cancelPan, fitField, fitOf, holdsElement, revealElement } from "./camera";
 import { createCameraRecorder } from "./cameraRecorder";
 import { createFan } from "./fan";
 import { watchFonts } from "./fonts";
-import { reducedMotion, type CanvasData } from "./lifecycle";
+import { fold, foldsBetween, glideTo } from "./glide";
+import { reducedMotion, transitionCanvasData, type CanvasData } from "./lifecycle";
 import { ensureFilamentRegistered, restationFilament } from "./line";
 import { ensureMarksRegistered } from "./mark";
 import { bindNamePicking } from "./namePick";
@@ -123,7 +124,9 @@ export function openCanvas(host: HTMLElement, options: CanvasOptions): FieldCanv
   const intent = { current: 0 };
   const motion = () => DEFAULT_MOTION_PLANS;
   const recorder = options.cameraRoom ? createCameraRecorder(options.cameraRoom) : null;
-  const view = createView(graph);
+  /** The item now leaving a line or going back onto it. */
+  let folding: string | null = null;
+  const view = createView(graph, (id) => id === folding);
   const mark = (id: string | null) => id && options.isMark(id) ? id : null;
   const line = (event: unknown) => { const id = elementIdOf(event); return id && options.lineEnds(id) ? id : null; };
 
@@ -137,6 +140,46 @@ export function openCanvas(host: HTMLElement, options: CanvasOptions): FieldCanv
     if (!open || (!force && (fitted || restored))) return;
     const release = recorder?.hold();
     try { if (await fitField(graph, options.insets(), () => open)) fitted = true; } finally { release?.(); }
+  };
+
+  /** Where the camera has to be once every mark stands where `next` has it. A link of a mark to itself goes along with it. */
+  const framing = (next: CanvasData) => {
+    const at = new Map(next.nodes.map((node) => [node.id, node.style as { x: number; y: number; bodyWidth: number; bodyHeight: number }]));
+    const boxes = [...at.values()].map(({ x, y, bodyWidth: w, bodyHeight: h }) => ({ left: x - w / 2, right: x + w / 2, top: y - h / 2, bottom: y + h / 2 }));
+    for (const edge of next.edges) {
+      const mark = edge.source === edge.target ? at.get(edge.source ?? "") : undefined;
+      if (!mark || !graph.hasEdge(edge.id)) continue;
+      const now = graph.getElementPosition(edge.source!), { min, max } = graph.getElementRenderBounds(edge.id), dx = mark.x - now[0], dy = mark.y - now[1];
+      if ([...min, ...max, dx, dy].every(Number.isFinite)) boxes.push({ left: min[0] + dx, right: max[0] + dx, top: min[1] + dy, bottom: max[1] + dy });
+    }
+    return fitOf(boxes, graph.getSize(), options.insets());
+  };
+  /** A press ends it: whatever is under way is then where it was going. */
+  const interrupted = () => !open || graph.destroyed || dragging.current || contactHoldsLane(contactState.current.phase);
+  const travel = async (_graph: Graph, standing: CanvasData, next: FieldFrame): Promise<boolean> => {
+    if (next.arranged) {
+      fan.suspend();
+      const fit = options.fit ? framing(next) : null, meant = intent.current, way = fit && cameraWay(graph, options.insets(), fit);
+      const release = way ? recorder?.hold() : undefined;
+      cancelPan(graph);
+      try {
+        // A wheel during it takes the camera over, and the marks go on.
+        const went = await glideTo({ graph, standing, next, stopped: interrupted }, way && ((share) => { if (intent.current === meant) way(share); }));
+        if (went && way) { laidOut = false; fitted = true; }
+        return went;
+      } finally { release?.(); }
+    }
+    let frame = standing, went = false;
+    for (const one of foldsBetween(standing, next)) {
+      folding = one.item;
+      try {
+        frame = await fold({ graph, standing: frame, next, stopped: interrupted }, one,
+          async (to) => { await transitionCanvasData(graph, to, () => !open || graph.destroyed, { releasePlan: motion().absorb }); });
+      } finally { folding = null; }
+      went = true;
+      if (!open || graph.destroyed) break;
+    }
+    return went;
   };
 
   let fanOwner: string | null = null, fanSuspended = false;
@@ -155,6 +198,7 @@ export function openCanvas(host: HTMLElement, options: CanvasOptions): FieldCanv
     insets: options.insets,
     motion,
     lifecycle: () => LIFECYCLE,
+    travel,
     nodeMember: (id) => id,
     edgeMember: (id) => id,
     afterDraw: (_graph, drew) => {
@@ -278,7 +322,7 @@ export function openCanvas(host: HTMLElement, options: CanvasOptions): FieldCanv
     resize: (width, height) => { pendingResize.current = { width, height }; queue(); },
     fan: (owner) => { fanOwner = owner; fan.commit(owner); },
     reveal: (id) => revealElement(graph, id, { insets: options.insets, ends: options.lineEnds,
-      established, intent, holding: () => dragging.current, hold: () => recorder?.hold() ?? (() => {}) }),
+      established, intent, underWay: (item) => item === folding, holding: () => dragging.current, hold: () => recorder?.hold() ?? (() => {}) }),
     holds: (id) => holdsElement(graph, id),
     dragging: () => dragging.current,
     close: () => {

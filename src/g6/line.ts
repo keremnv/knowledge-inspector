@@ -550,7 +550,7 @@ class Filament extends Line {
   }
 
   /** What G6 asks when it animates a head or a bead with its line (`edgeUpdateAnimation` names them): how strong it is at each end of the fade. */
-  protected getHeadStyle({ opacity = 1 }: { opacity?: number }) { return { opacity }; }
+  protected getHeadStyle({ opacity = 1, headPresence = 1 }: { opacity?: unknown; headPresence?: unknown }) { return { opacity: Number(opacity) * Number(headPresence) }; }
   protected getBeadStyle({ opacity = 1 }: { opacity?: number }) { return { opacity }; }
 
   /**
@@ -562,7 +562,7 @@ class Filament extends Line {
     const ends = head ? this.endpoints(attributes) : null;
     if (!head || !ends) return;
     const bent = this.vertices(attributes), { stroke } = this.getKeyStyle(attributes) as { stroke?: string };
-    this.upsert("head", GPath, { d: headPath(head, bent ? bent.elbow : ends[0], bent ? bent.tgt : ends[1]), stroke, opacity: Number(attributes.opacity ?? 1),
+    this.upsert("head", GPath, { d: headPath(head, bent ? bent.elbow : ends[0], bent ? bent.tgt : ends[1]), stroke, ...this.getHeadStyle(attributes),
       lineWidth: LINE.width, lineJoin: "miter" as const, lineCap: "round" as const,
       fill: "none", pointerEvents: "none" as const }, container);
   }

@@ -20,6 +20,7 @@ import { OverlayPanel } from "../panels/Overlay";
 import { chromeClass, OVERLAY_RANK, OverlayChromeProvider, useDismissableLayer, useOverlayChrome } from "../panels/overlayChrome";
 import { ShowKey, ShowMenu } from "../panels/ShowMenu";
 import { TableAction } from "../panels/tableChrome";
+import { PageLink } from "../panels/PageLink";
 import { useNavigationFocus } from "../panels/useNavigationFocus";
 import { Loading, Problem } from "../source/SourceDetails";
 import type { SourceScrollPosition } from "../source/SourcePanel";
@@ -148,7 +149,7 @@ function Workspace({ context, client, reading, definitions, docks: [docks, setDo
       <span className="product-shell__workspace">Knowledge Inspector</span><span>definitions</span>
       <div className="product-shell__utils">
         {others.map((item) => <button type="button" key={item.reading_id} aria-pressed={item.reading_id === reading.reading_id} onClick={() => onReading(item.reading_id)}>{item.name}</button>)}
-        <a href="/source">source</a></div>
+        <PageLink to="/source">source</PageLink></div>
     </div></header>
     <div className="source-stage" ref={stageRef}>
       <section className="source-canvas" tabIndex={-1} aria-label="Definition canvas" data-marks={set.at.size} data-hidden-lines={set.hidden.size}>

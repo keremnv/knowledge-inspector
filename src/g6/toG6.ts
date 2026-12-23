@@ -108,6 +108,7 @@ function strokeEdge(line: SceneStroke): CanvasDatum {
     type: FILAMENT_EDGE,
     source: line.from,
     target: line.to,
+    ...(line.carries ? { carries: line.carries } : {}),
     style: {
       zIndex: line.depth,
       aside: line.aside ?? 0,
@@ -139,6 +140,7 @@ function nameEdge(line: SceneLineName): CanvasDatum {
     type: FILAMENT_EDGE,
     source: line.from,
     target: line.to,
+    ...(line.carries ? { carries: line.carries } : {}),
     style: {
       zIndex: line.depth,
       aside: line.aside ?? 0,

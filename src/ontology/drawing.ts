@@ -118,13 +118,13 @@ export function drawScene({ items, joins }: Drawing, { positions: now, hovered, 
     // One side for all of them, whichever way each goes, or two that go opposite ways would be moved onto each other.
     const aside = from === to ? 0 : (place - (beside.length - 1) / 2) * ASIDE * (from < to ? 1 : -1);
     if (folded || !textOf(first)) {
-      scene.lines.push({ ...sceneStroke(strokeId(first.id), from, to, lineLook(first.is), matter, folded ? markLook(folded.is, { recorded: folded.recorded }) : null, LINE.strength), aside });
+      scene.lines.push({ ...sceneStroke(strokeId(first.id), from, to, lineLook(first.is), matter, folded ? markLook(folded.is, { recorded: folded.recorded }) : null, LINE.strength), aside, carries: folded?.id });
       const text = textOf(first), id = nameId(first.id);
       if (!folded || !text) return;
       const pose: NamePose = { from, to, near: undefined, offset: { x: 0, y: 0 }, half: lineNameWidth(text) / 2, owner: id, count: false, bead: true };
       // It is the item's name, not the line's, so it shows as a mark's does.
       poses.set(id, pose); named.add(id);
-      scene.lines.push({ ...sceneLineName(id, from, to, matter, { text, shown: true, beside: true, station: poseStation(pose, at(from), at(to)) }), aside });
+      scene.lines.push({ ...sceneLineName(id, from, to, matter, { text, shown: true, beside: true, station: poseStation(pose, at(from), at(to)) }), aside, carries: folded.id });
       return;
     }
     const said = group.map((join): NamedLine => ({ id: nameId(join.id), from: join.from, to: join.to, text: textOf(join) }));

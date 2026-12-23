@@ -13,6 +13,16 @@ const row = (page: Page, id: string) => catalogue(page).locator(`[data-definitio
 type Graph = { getNodeData: () => { id: string }[]; getEdgeData: () => { id: string }[]; getElementPosition: (id: string) => number[]; getViewportByCanvas: (at: number[]) => number[] };
 const marks = (page: Page) => page.evaluate(() => (window as unknown as { __definitionsGraph?: Graph }).__definitionsGraph?.getNodeData().map((node) => node.id).sort() ?? []);
 const lines = (page: Page) => page.evaluate(() => (window as unknown as { __definitionsGraph: Graph }).__definitionsGraph.getEdgeData().map((edge) => edge.id).filter((id) => id.startsWith("stroke:")));
+/** The first fit is over: on a busy machine it can come late, and until it has, nothing is where it will be. */
+const settled = async (page: Page) => {
+  await expect.poll(() => marks(page)).toContain("Track");
+  let last = "", still = 0;
+  await expect.poll(async () => {
+    const now = await page.evaluate(() => { const graph = (window as unknown as { __definitionsGraph: Graph }).__definitionsGraph; return graph.getViewportByCanvas(graph.getElementPosition("Track")).map(Math.round).join(); });
+    still = now === last ? still + 1 : 0; last = now;
+    return still;
+  }, { intervals: [150], timeout: 10_000 }).toBeGreaterThan(5);
+};
 
 const open = (use: (page: { origin: string }) => Promise<void>) => serveSource(UPSTREAM, use, { readings: [ONTOLOGY] });
 
@@ -52,9 +62,7 @@ test("a concept is read with its sentences, some of its things, and its tables; 
 test("a folded item opens from its bead and folds again; a removed concept is counted on what it was linked to", async ({ page }) => {
   await open(async ({ origin }) => {
     await page.goto(`${origin}/definitions`);
-    await expect.poll(() => marks(page)).toContain("Track");
-    // Let the first fit finish before aiming at the canvas.
-    await page.waitForTimeout(800);
+    await settled(page);
     const bead = await page.evaluate(() => {
       const graph = (window as unknown as { __definitionsGraph: Graph }).__definitionsGraph, host = document.querySelector(".world__surface")!.getBoundingClientRect();
       const [a, b] = ["Invoice", "Track"].map((id) => graph.getViewportByCanvas(graph.getElementPosition(id)));
@@ -160,5 +168,191 @@ test("without an ontology the page says how to give one", async ({ page }) => {
   await serveSource(UPSTREAM, async ({ origin }) => {
     await page.goto(`${origin}/definitions`);
     await expect(page.locator("main")).toContainText("No ontology was given");
+  });
+});
+
+type Shape = { attributes: Record<string, unknown> };
+type Full = Graph & { getEdgeData: () => { id: string; source: string; target: string; style: Record<string, unknown> }[]; getZoom: () => number; getClientByCanvas: (at: number[]) => number[];
+  context: { element: { getElement: (id: string) => { getShape: (name: string) => Shape | undefined } | undefined } } };
+const graphOf = () => (window as unknown as { __definitionsGraph: Full }).__definitionsGraph;
+/** Where a mark is on the screen, or the name of a link. */
+const onScreen = (page: Page, id: string) => page.evaluate(([id, of]) => {
+  const graph = (new Function(`return (${of})()`) as () => Full)(), name = graph.getEdgeData().find((edge) => edge.id === `name:${id}`);
+  if (!name) return graph.getClientByCanvas(graph.getElementPosition(id));
+  const box = (graph.context.element.getElement(name.id)!.getShape("label") as unknown as { getRenderBounds: () => { min: number[]; max: number[] } }).getRenderBounds();
+  return graph.getClientByCanvas([(box.min[0] + box.max[0]) / 2, (box.min[1] + box.max[1]) / 2]);
+}, [id, graphOf.toString()] as const);
+const drag = async (page: Page, id: string, dx: number, dy: number) => {
+  const [x, y] = await onScreen(page, id);
+  await page.mouse.move(x, y); await page.mouse.down();
+  // The renderer takes a press for a drag only after a tenth of a second.
+  await page.waitForTimeout(140);
+  await page.mouse.move(x + dx, y + dy, { steps: 6 }); await page.mouse.up();
+};
+/** Watch every frame until `done`, or for a while: what `look` says of each. */
+const watch = <T>(page: Page, look: (graph: Full) => T, ms: number) => page.evaluateHandle(([look, of, ms]) => {
+  const seen: unknown[] = [], each = new Function("graph", `return (${look})(graph)`) as (graph: Full) => unknown, graph = (new Function(`return (${of})()`) as () => Full)();
+  return { seen, done: new Promise<void>((resolve) => {
+    const end = performance.now() + (ms as number), step = () => { try { seen.push(each(graph)); } catch (problem) { seen.push(String(problem)); } if (performance.now() < end) requestAnimationFrame(step); else resolve(); };
+    requestAnimationFrame(step);
+  }) };
+}, [look.toString(), graphOf.toString(), ms] as const).then((handle) => async () => handle.evaluate(async ({ seen, done }) => { await done; return seen; }) as Promise<T[]>);
+
+test("laid out again, marks go to their places with their lines on them and the camera with them", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(async ({ origin }) => {
+    await page.goto(`${origin}/definitions`);
+    await settled(page);
+    const before = await page.evaluate(() => (window as unknown as { __definitionsGraph: Full }).__definitionsGraph.getNodeData().map(({ id }) => [id, ...(window as unknown as { __definitionsGraph: Full }).__definitionsGraph.getElementPosition(id).slice(0, 2)]));
+    await drag(page, "Track", -40, -170);
+    await page.waitForTimeout(300);
+    const frames = await watch(page, (graph) => {
+      const at = (id: string) => graph.getElementPosition(id);
+      // How far each stroke starts from the middle of the mark it leaves, at its rim when it is attached.
+      const off = graph.getEdgeData().filter((edge) => Number(edge.style.lineWidth) > 0 && edge.source !== edge.target).map((edge) => {
+        const path = graph.context.element.getElement(edge.id)!.getShape("key")!.attributes.d as unknown as (string | number)[][], [x, y] = at(edge.source);
+        return Math.abs(Math.hypot(Number(path[0][1]) - x, Number(path[0][2]) - y) - 45);
+      });
+      return { track: at("Track").slice(0, 2), off: Math.max(...off), zoom: graph.getZoom() };
+    }, 1100);
+    await page.getByRole("button", { name: "arrange", exact: true }).click();
+    const seen = await frames(), places = new Set(seen.map(({ track }) => track.map(Math.round).join()));
+    expect(places.size).toBeGreaterThan(2);
+    expect(Math.max(...seen.map(({ off }) => off))).toBeLessThan(1.5);
+    // Back where it was, exactly: the same ontology gives the same picture.
+    const after = await page.evaluate(() => (window as unknown as { __definitionsGraph: Full }).__definitionsGraph.getNodeData().map(({ id }) => [id, ...(window as unknown as { __definitionsGraph: Full }).__definitionsGraph.getElementPosition(id).slice(0, 2)]));
+    expect(after).toEqual(before);
+  });
+});
+
+test("an item opened off its line is that bead growing into its mark, and folded it goes back: never both, never neither", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(async ({ origin }) => {
+    await page.goto(`${origin}/definitions`);
+    await settled(page);
+    const look = (graph: Full) => {
+      const line = graph.context.element.getElement("stroke:InvoiceLine")?.getShape("bead"), mark = graph.context.element.getElement("InvoiceLine")?.getShape("key");
+      return { bead: Boolean(line), size: mark ? Number(mark.attributes.r) * 2 : null };
+    };
+    const [x, y] = await onScreen(page, "InvoiceLine");
+    const opening = await watch(page, look, 1000);
+    await page.mouse.click(x, y);
+    const opened = await opening();
+    for (const { bead, size } of opened) expect(Number(bead) + Number(size !== null)).toBe(1);
+    const sizes = opened.flatMap(({ size }) => size === null ? [] : [size]);
+    expect(sizes[0]).toBeLessThan(40);
+    sizes.forEach((size, i) => { if (i) expect(size).toBeGreaterThanOrEqual(sizes[i - 1] - 0.01); });
+    expect(sizes.at(-1)).toBe(90);
+    const closing = await watch(page, look, 1200);
+    await reader(page).getByRole("button", { name: "fold", exact: true }).click();
+    const closed = await closing();
+    for (const { bead, size } of closed) expect(Number(bead) + Number(size !== null)).toBe(1);
+    expect(closed.at(-1)).toEqual({ bead: true, size: null });
+  });
+});
+
+test("a link is hidden from the canvas and comes back; nothing else goes with it", async ({ page }) => {
+  await open(async ({ origin }) => {
+    await page.goto(`${origin}/definitions`);
+    await settled(page);
+    const link = (await lines(page)).find((id) => id.startsWith("stroke:Track") && !id.includes(" "))!.slice("stroke:".length), [x, y] = await onScreen(page, link);
+    await page.mouse.click(x, y, { button: "right" });
+    await expect.poll(() => lines(page)).not.toContain(`stroke:${link}`);
+    const canvas = page.locator(".source-canvas"), show = page.getByRole("button", { name: "show", exact: true });
+    await expect(canvas).toHaveAttribute("data-hidden-lines", "1");
+    // Find lists it as hidden, and choosing it there shows it again.
+    await page.getByLabel("Find on canvas").click();
+    await page.locator('.nodefind__list [data-hidden-on-canvas="true"]').click();
+    await expect.poll(() => lines(page)).toContain(`stroke:${link}`);
+    await expect(reader(page).getByRole("button", { name: "hide its line" })).toBeVisible();
+    // Delete hides what is selected; the bar's `show` brings all of them back.
+    await canvas.focus();
+    await page.keyboard.press("Delete");
+    await expect.poll(() => lines(page)).not.toContain(`stroke:${link}`);
+    await show.click();
+    await page.getByRole("button", { name: "1 hidden line" }).click();
+    await expect.poll(() => lines(page)).toContain(`stroke:${link}`);
+    expect((await marks(page)).length).toBe(11);
+  });
+});
+
+test("a refresh brings back what was placed, where, what was hidden, what is read, and the view", async ({ page }) => {
+  await open(async ({ origin }) => {
+    await page.goto(`${origin}/definitions`);
+    await settled(page);
+    await row(page, "Genre").click({ button: "right" });
+    await expect.poll(() => marks(page)).not.toContain("Genre");
+    await drag(page, "Playlist", -60, 50);
+    await row(page, "Album").click();
+    await page.mouse.move(800, 200); await page.mouse.wheel(0, -200);
+    await page.waitForTimeout(700);
+    const state = () => page.evaluate(() => { const graph = (window as unknown as { __definitionsGraph: Full }).__definitionsGraph;
+      return { at: graph.getNodeData().map(({ id }) => [id, ...graph.getElementPosition(id).slice(0, 2).map(Math.round)]).sort(), view: graph.getClientByCanvas([0, 0]).map(Math.round), zoom: Math.round(graph.getZoom() * 100) }; });
+    const before = await state();
+    await page.reload();
+    await expect(reader(page).getByRole("heading", { name: "Album" })).toBeVisible();
+    await expect.poll(state).toEqual(before);
+    expect(before.at.map(([id]) => id)).not.toContain("Genre");
+  });
+});
+
+test("Back, Escape and the hide key do here what they do everywhere", async ({ page }) => {
+  await open(async ({ origin }) => {
+    await page.goto(`${origin}/definitions`);
+    await settled(page);
+    await row(page, "Album").click();
+    await reader(page).getByRole("button", { name: "Artist", exact: true }).first().click();
+    await expect(reader(page).getByRole("heading", { name: "Artist" })).toBeVisible();
+    await reader(page).getByRole("button", { name: "Back" }).click();
+    await expect(reader(page).getByRole("heading", { name: "Album" })).toBeVisible();
+    await reader(page).getByRole("button", { name: "Back" }).click();
+    await expect(reader(page).getByRole("heading", { name: "chinook_shop" })).toBeVisible();
+    await expect(reader(page).getByRole("button", { name: "Back" })).toHaveCount(0);
+    await page.keyboard.press(".");
+    await expect(page.locator("main")).toHaveClass(/is-chrome-hidden/);
+    await page.keyboard.press(".");
+    await expect(page.locator("main")).not.toHaveClass(/is-chrome-hidden/);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#source-reader")).not.toBeInViewport();
+    await expect(catalogue(page)).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(catalogue(page)).not.toBeInViewport();
+  });
+});
+
+test("names on lines can wait until one looks, and that is kept", async ({ page }) => {
+  await open(async ({ origin }) => {
+    await page.goto(`${origin}/definitions`);
+    await settled(page);
+    const shown = () => page.evaluate(() => (window as unknown as { __definitionsGraph: Full }).__definitionsGraph.getEdgeData().filter((edge) => edge.style.labelText && Number(edge.style.labelOpacity) > 0).length);
+    const all = await shown();
+    expect(all).toBeGreaterThan(8);
+    await page.getByRole("button", { name: "show", exact: true }).click();
+    await page.getByRole("button", { name: "names", exact: true }).click();
+    // The name of an item folded onto a line is the item's, and stays.
+    await expect.poll(shown).toBe(1);
+    await page.reload();
+    await settled(page);
+    expect(await shown()).toBe(1);
+    const [x, y] = await onScreen(page, "Track");
+    await page.mouse.move(x, y);
+    await expect.poll(shown).toBeGreaterThan(3);
+  });
+});
+
+test("the other page is one press away and back again, with nothing loaded anew and nothing lost", async ({ page }) => {
+  await open(async ({ origin }) => {
+    await page.goto(`${origin}/definitions`);
+    await settled(page);
+    await row(page, "Genre").click({ button: "right" });
+    await expect.poll(() => marks(page)).not.toContain("Genre");
+    await page.evaluate(() => { (window as unknown as { same: boolean }).same = true; });
+    await page.getByRole("link", { name: "source", exact: true }).click();
+    await expect(page.locator("main.source-workspace:not(.definitions-page)")).toBeVisible();
+    await page.goBack();
+    await expect(row(page, "Track")).toBeVisible();
+    await expect.poll(() => marks(page)).toContain("Track");
+    expect(await marks(page)).not.toContain("Genre");
+    expect(await page.evaluate(() => (window as unknown as { same?: boolean }).same)).toBe(true);
   });
 });

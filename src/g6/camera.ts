@@ -206,6 +206,8 @@ export type Reveal = {
    * person did is newer than the request.
    */
   intent: { current: number };
+  /** Whether a mark is still on its way to where it will stand: that place is what is framed. */
+  underWay: (id: string) => boolean;
   /** A held pointer owns the field; a request arriving under it yields. */
   holding: () => boolean;
   /**
@@ -237,7 +239,7 @@ export function revealElement(graph: Graph, id: string, field: Reveal): () => vo
   const stale = () => cancelled || graph.destroyed || field.intent.current !== intent;
   /** What it is drawn with, once all of it is drawn. */
   const drawn = (): string[] | null => {
-    if (graph.destroyed || !holdsElement(graph, id)) return null;
+    if (graph.destroyed || !holdsElement(graph, id) || field.underWay(id)) return null;
     const extra = [...(field.ends(id) ?? [])];
     return extra.every((item) => holdsElement(graph, item)) ? extra : null;
   };
@@ -300,14 +302,39 @@ export async function fitField(graph: Graph, insets: CameraInsets, wanted: () =>
     } catch { return []; }
   });
   if (!boxes.length) return false;
-  const minX = Math.min(...boxes.map((b) => b.min[0])), maxX = Math.max(...boxes.map((b) => b.max[0]));
-  const minY = Math.min(...boxes.map((b) => b.min[1])), maxY = Math.max(...boxes.map((b) => b.max[1]));
-  const room = [width - insets.left - insets.right - FIT.margin * 2, height - insets.top - insets.bottom - FIT.margin * 2];
-  if (room[0] <= 0 || room[1] <= 0) return false;
-  const zoom = Math.max(FIT.least, Math.min(FIT.most, room[0] / Math.max(1, maxX - minX), room[1] / Math.max(1, maxY - minY)));
-  await graph.zoomTo(zoom, false);
+  const fit = fitOf(boxes.map((b) => ({ left: b.min[0], top: b.min[1], right: b.max[0], bottom: b.max[1] })), [width, height], insets);
+  if (!fit) return false;
+  await graph.zoomTo(fit.zoom, false);
   if (graph.destroyed || !wanted()) return false;
-  const centre = graph.getViewportByCanvas([(minX + maxX) / 2, (minY + maxY) / 2]);
-  await translateCamera(graph, [(insets.left + width - insets.right) / 2 - centre[0], (insets.top + height - insets.bottom) / 2 - centre[1]]);
+  aim(graph, insets, fit.centre);
   return true;
+}
+
+/** Where the camera has to be for everything in these boxes, on the canvas, to be seen in what the panels leave. */
+export function fitOf(boxes: readonly Box[], [width, height]: readonly [number, number], insets: CameraInsets): { zoom: number; centre: [number, number] } | null {
+  const all = unionBox([...boxes]);
+  const room = [width - insets.left - insets.right - FIT.margin * 2, height - insets.top - insets.bottom - FIT.margin * 2];
+  if (!all || room[0] <= 0 || room[1] <= 0) return null;
+  return { zoom: Math.max(FIT.least, Math.min(FIT.most, room[0] / Math.max(1, all.right - all.left), room[1] / Math.max(1, all.bottom - all.top))),
+    centre: [(all.left + all.right) / 2, (all.top + all.bottom) / 2] };
+}
+
+const middleOf = (graph: Graph, insets: CameraInsets): [number, number] => {
+  const [width, height] = graph.getSize();
+  return [(insets.left + width - insets.right) / 2, (insets.top + height - insets.bottom) / 2];
+};
+
+/** Put a point of the canvas in the middle of what the panels leave. */
+function aim(graph: Graph, insets: CameraInsets, at: [number, number]) {
+  const now = graph.getViewportByCanvas(at), [x, y] = middleOf(graph, insets);
+  void translateCamera(graph, [x - now[0], y - now[1]]);
+}
+
+/** The camera's way from where it is to a fit, by how much of it is behind: closer or farther at an even rate to the eye. */
+export function cameraWay(graph: Graph, insets: CameraInsets, to: { zoom: number; centre: [number, number] }): (share: number) => void {
+  const zoom = graph.getZoom(), from = graph.getCanvasByViewport(middleOf(graph, insets));
+  return (share) => {
+    void graph.zoomTo(zoom * (to.zoom / zoom) ** share, false);
+    aim(graph, insets, [from[0] + (to.centre[0] - from[0]) * share, from[1] + (to.centre[1] - from[1]) * share]);
+  };
 }

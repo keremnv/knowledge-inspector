@@ -30,6 +30,8 @@ export type CanvasDatum = {
   style?: Record<string, unknown>;
   /** What a mark's style becomes when it is taken off the field, for one whose edge is drawn by an overlay that goes at once. */
   leaving?: Record<string, unknown>;
+  /** For a line, or its name: the item folded onto it (`glide.ts`). */
+  carries?: string;
 };
 
 export type CanvasData = {
@@ -997,10 +999,19 @@ export async function transitionCanvasData(
     return { bornNodes, bornEdges, diedNodeIds, diedEdgeIds };
   }
 
-  const departingNodes = diedNodeIds
+  const departing = diedNodeIds
     .map((id) => graph.getNodeData(id))
     .filter(Boolean)
-    .map((node) => node as CanvasDatum)
+    .map((node) => node as CanvasDatum);
+  // At once, not on the way out: the edge it had until now went with the overlay in this same frame.
+  const uncovered = departing.filter((node) => node.leaving);
+  if (uncovered.length) {
+    graph.setOptions({ animation: false });
+    graph.updateNodeData(uncovered.map((node) => ({ id: node.id, style: node.leaving })) as never);
+    await graph.draw();
+    if (cancelled() || graph.destroyed) return { bornNodes, bornEdges, diedNodeIds, diedEdgeIds };
+  }
+  const departingNodes = departing
     .map((node) => node.leaving ? { ...node, style: { ...node.style, ...node.leaving } } : node);
   const occludedNodes = departingNodes.filter((node) =>
     options.retainedNode?.(node.id),

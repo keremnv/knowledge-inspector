@@ -61,6 +61,8 @@ type LineEnds = {
   from: string;
   to: string;
   depth: number;
+  /** The item folded onto it, so that opening it is seen to be that item leaving the line. */
+  carries?: string;
   /** How far to the right of the straight way between its marks, seen going along it, when several lines join the same two. */
   aside?: number;
 };

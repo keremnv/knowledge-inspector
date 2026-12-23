@@ -65,10 +65,26 @@ export function start(definitions: Definitions, aspect?: number): WorkingSet {
   return { ...emptySet, at: arrange(ids, tiesOf(definitions), aspect), began: whole ? "whole" : "most linked" };
 }
 
+/**
+ * The same picture, turned over if that leaves it nearer to what a person has
+ * in front of them: left for right says nothing about an arrangement, so it
+ * should not cost them their bearings. Never top for bottom while something in
+ * it means above (a broader kind, a link to itself, which is drawn on top).
+ */
+function nearest(laid: ReadonlyMap<string, Point>, now: ReadonlyMap<string, Point>, upright: boolean): Map<string, Point> {
+  const ids = [...laid.keys()].filter((id) => now.has(id)), middle = (at: ReadonlyMap<string, Point>, key: "x" | "y") => ids.reduce((sum, id) => sum + at.get(id)![key], 0) / (ids.length || 1);
+  const [cx, cy, nx, ny] = [middle(laid, "x"), middle(laid, "y"), middle(now, "x"), middle(now, "y")];
+  const turned = (x: number, y: number) => new Map([...laid].map(([id, at]) => [id, { x: at.x * x, y: at.y * y }]));
+  const off = (x: number, y: number) => ids.reduce((sum, id) => { const a = laid.get(id)!, b = now.get(id)!; return sum + Math.hypot((a.x - cx) * x - (b.x - nx), (a.y - cy) * y - (b.y - ny)); }, 0);
+  const [x, y] = ([[1, 1], [-1, 1], ...(upright ? [] : [[1, -1], [-1, -1]])] as [number, number][]).reduce((best, one) => off(...one) < off(...best) - 1 ? one : best);
+  return turned(x, y);
+}
+
 /** Every concept on the canvas laid out again. Tables go back beside what is read from them. */
 export function arrangeAgain(definitions: Definitions, set: WorkingSet, aspect?: number): WorkingSet {
   const ids = [...set.at.keys()].filter((id) => tableOf(id) === null), tables = [...set.at.keys()].filter((id) => tableOf(id) !== null);
-  let next: WorkingSet = { ...set, at: arrange(ids, tiesOf(definitions), aspect) };
+  const ties = tiesOf(definitions).filter(({ from, to }) => set.at.has(from) && set.at.has(to));
+  let next: WorkingSet = { ...set, at: nearest(arrange(ids, ties, aspect), set.at, ties.some((tie) => tie.above || tie.from === tie.to)) };
   for (const id of tables) next = place(definitions, next, id);
   return { ...next, selected: set.selected, began: set.began };
 }

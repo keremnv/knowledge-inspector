@@ -7,6 +7,7 @@
     through its index. A native renderer would replace that folder.
 2.  src/design imports nothing outside itself: no React, no renderer, no DOM.
 3.  src/canvas knows the design and itself, never Source, the panels or the API.
+    src/stage puts canvas, design and renderer together, and knows no page.
 4.  src/source/workspaceState.ts is plain state: no React, no renderer, no DOM.
 5.  Only src/storage.ts touches the browser's storage.
 6.  Colours are the greys of src/design/greys.ts; no other file writes one.
@@ -71,6 +72,8 @@ def main() -> int:
                 breach(path, text, at, f"imports {target}: src/design stands on its own")
             if folder == "canvas" and (inside.split("/")[0] not in {"canvas", "design", "styles"} if inside else target != "react"):
                 breach(path, text, at, f"imports {target}: src/canvas knows only the design and itself")
+            if folder == "stage" and (inside.split("/")[0] not in {"stage", "canvas", "design", "g6"} if inside else not target.startswith("react")):
+                breach(path, text, at, f"imports {target}: src/stage knows no page")
             if folder == "canvas" and path.suffix == ".ts" and target == "react":
                 breach(path, text, at, "imports react: only an overlay (.tsx) may")
             if here == "source/workspaceState.ts" and (target.startswith("react") or inside and inside.split("/")[0] in {"g6", "panels", "ui"}):
