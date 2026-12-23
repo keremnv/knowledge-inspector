@@ -55,7 +55,7 @@ Corners are sharp, as in the rest of KI. Four marks, no legend beyond two senten
 The rest:
 
 - **Supertype ("is a kind of"):** the one line needing its own form. A tapered line, section 3a.
-- **Folded item:** a small solid bead on the line.
+- **Folded item:** a small solid bead on the line. *Off for now (owner, 2026-12-23).*
 - **A concept with no things of its own:** a dashed outline, as in Palantir. *Changed by the owner, 2026-12-22:* a dotted one; when it is selected, the same dots move.
 - **Not connected, or can't be read:** said in words under the name, never by shape alone.
 

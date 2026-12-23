@@ -39,7 +39,7 @@ Since 2026-12-23 its canvas is section 2's, through the one component both pages
 | "+3" on a mark: what is not shown | van Ham and Perer | the same |
 | A count, "not connected", "can't be read", under a name while one looks at it | KI's own | the same, section 5 |
 | Definition Reader: description, properties, links as sentences, some of its things, read from | Palantir's Object View, for order and grouping | [Defaults](STAGE_3_DEFAULTS.md) |
-| Folding an item onto its line | Palantir's Vertex; KI judges it from structure | [Parts and lists](STAGE_3B_PARTS.md) |
+| Folding an item onto its line (*off for now, owner, 2026-12-23*) | Palantir's Vertex; KI judges it from structure | [Parts and lists](STAGE_3B_PARTS.md) |
 | Show its tables: the bridge to the data | KI's own | [Review](REVIEW.md), section 4 |
 | Switch between ontologies | Decided: one at a time | [Defaults](STAGE_3_DEFAULTS.md), 3d |
 
@@ -67,7 +67,7 @@ Since 2026-12-23 its canvas is section 2's, through the one component both pages
 ## 6. Paper: not designed far enough to build
 
 - **Layouts** beyond the prototype's stand-in: tree, layers, regions by kind.
-- **Transitions,** and the physics the owner has mentioned. **He asked to be reminded to review how an item folds and opens, its animation and its look.**
+- **Transitions,** and the physics the owner has mentioned. Folding, which he had asked to review, is off for now (2026-12-23).
 - **Relationships of three or more.** The Reader lists them; no mark yet. No real export has one.
 - **Keeping an arrangement,** a chosen name, and settings.
 - **Loading part of an ontology:** one with parts KI cannot read is still refused whole. One with no mapping opens since 2026-12-22.
