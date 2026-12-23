@@ -47,13 +47,16 @@ test("only a square has a face; what does not fit in a listed one is counted", a
   // Recorded characters are set in mono; the count is KI's own word.
   expect(cut.words.map((word) => word.ours)).toEqual([false, false, false, true]);
   for (const { place, rules, words, width, height } of [cut, await face(["a"]), await face(["id", "name"], "t"), await face(["x"], "A table of some length")]) {
-    // One step from the name to the first field, and from each field to the next; the rule is halfway in the first of them.
+    // One step from each field to the next. The name is larger, so half the difference more on either side of its middle: the space one sees is the same.
+    const larger = (FACE.name - FACE.size) / 2;
+    expect([place!.size, FACE.size]).toEqual([11, 9]);
     const rows = [place!.y, ...words.map((word) => word.at.y)];
-    for (let i = 1; i < rows.length; i++) expect(rows[i] - rows[i - 1]).toBeCloseTo(FACE.step);
+    for (let i = 1; i < rows.length; i++) expect(rows[i] - rows[i - 1]).toBeCloseTo(FACE.step + (i === 1 ? larger : 0));
     expect(rules).toHaveLength(1);
-    expect(rules[0][0].y).toBeCloseTo((rows[0] + rows[1]) / 2);
+    // Halfway in the space between the two, not between their middles: the name reaches further down than a field reaches up.
+    expect(rules[0][0].y).toBeCloseTo((rows[0] + FACE.name / 2 + rows[1] - FACE.size / 2) / 2);
     // Tight: as far from the top edge to the name as from the last field to the bottom one, whatever it holds.
-    expect(rows[0] + height / 2).toBeCloseTo(FACE.top);
+    expect(rows[0] + height / 2).toBeCloseTo(FACE.top + larger);
     expect(height / 2 - rows.at(-1)!).toBeCloseTo(FACE.top);
     expect(width).toBeLessThanOrEqual(FACE.widest);
   }
@@ -216,7 +219,7 @@ for (const taller of [1, 1.4, 2]) test(`names stand where they are put, whatever
   const squares = seen.filter(({ rows }) => rows.length), discs = seen.filter(({ rows }) => !rows.length);
   expect(squares.length).toBeGreaterThan(0);
   if (taller > 1) expect(Math.max(...seen.map(({ over }) => over))).toBeGreaterThan(2);
-  for (const { id, name, rows } of squares) [name, ...rows].forEach((at, i, all) => { if (i) expect(Math.abs(at - all[i - 1] - FACE.step), `${id} line ${i}`).toBeLessThan(0.7); });
+  for (const { id, name, rows } of squares) [name, ...rows].forEach((at, i, all) => { if (i) expect(Math.abs(at - all[i - 1] - FACE.step - (i === 1 ? (FACE.name - FACE.size) / 2 : 0)), `${id} line ${i}`).toBeLessThan(0.7); });
   for (const { id, name, asked } of discs) expect(Math.abs(name - asked), id).toBeLessThan(0.1);
 });
 

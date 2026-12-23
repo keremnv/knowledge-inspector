@@ -811,4 +811,4 @@ The owner found the definitions page sloppy beside KI's own canvas, in how it lo
 
 **The spacing in tables was uneven on the owner's Mac, and even where it was tested.** His picture, measured: rows 14 px apart, but the title about 3 px too high, so 17 px from the first field. The renderer lifts a name by half of what the font measures over its line's height. That measure is each machine's own: 12 px on Linux and about 16 on his Mac, for a 9 px name. Fields go another way and are not lifted. KI now puts every name back by exactly that much, in circles too, on both pages. The test makes the font measure up to twice as tall and asks for the same places.
 
-**The mono in tables is 9 px,** the size of the title, and was already. The owner asked for 9. DM Mono is drawn wider than Jost at one size, so it looks larger.
+**A table's name is 11 px in Jost, its fields 9 px in mono** (owner, the same day). Both were 9, the "flat hierarchy" of 2026-12-22, and DM Mono is drawn wider than Jost at one size, so the fields looked larger than the name. The gaps one sees are still equal: the larger name has 1 px more above it and below it.

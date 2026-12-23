@@ -55,18 +55,16 @@ export const MARK = {
 /** Inside a square, for each face (`design/language.ts`). Distances from its edges. */
 export const FACE = {
   /**
-   * `listed`: drawn as large as its words ask for. The name and every line under it stand one
-   * `step` apart, and the rule halfway between the first two. `top` is from the edge to the middle
-   * of the line beside it, so capitals clear the edge by what `side` leaves at the sides.
+   * `listed`: drawn as large as its words ask for. Its lines stand one `step` apart, and `top` is
+   * from the edge to the middle of the line beside it, so capitals clear the edge by what `side`
+   * leaves at the sides. The name is larger, so its middle has half the difference more on both
+   * sides: the space one sees, above it and between it and the first line, is that of the others.
    */
   step: 14, top: 10, side: 7, words: 4,
   /** No narrower, or a table called `id` is a sliver; no wider, and what does not fit is cut. */
   narrowest: 40, widest: 130,
-  /**
-   * One size for the name and what is under it: the rule and the typeface already tell them
-   * apart.
-   */
-  size: TYPE_SCALE.count,
+  /** The name, in Jost, and what is under it, in mono (owner, 2026-12-23; one size, 9, until then). */
+  name: TYPE_SCALE.label, size: TYPE_SCALE.count,
   /** `key column`: how wide the column is. */
   key: 15,
 } as const;
