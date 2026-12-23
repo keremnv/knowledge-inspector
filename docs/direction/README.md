@@ -42,7 +42,7 @@ KI as it is today is a SQLite viewer that focuses on relations. It is evidence a
 
 Proposed 2026-12-23; the owner has not settled the order.
 
-1. **Finish definitions.** Small changes as the owner notices them: every behaviour and where to change it is in `docs/CANVAS_BEHAVIOUR.md` on `unify/one-canvas`. Folding is off for now (owner, 2026-12-23); if and how it comes back is open.
+1. **Finish definitions.** Small changes as the owner notices them: every behaviour and where to change it is in `docs/CANVAS_BEHAVIOUR.md` on `unify/one-canvas`. Folding is off for now (owner, 2026-12-23); if and how it comes back is open. *The evening of 2026-12-23:* the owner's own changes are in (`efe596e`: the cup joined at both ends, only the mark pointed at brightens, tables all in mono at 8). Every test passes. Proposed: call the look done here and go on to 2 and 3.
 2. **Bring the branches to `main`.** The definitions work and the one canvas are on `unify/one-canvas`, and this record on `direction/ossie-spine`. Nothing is merged without him.
 3. **The things side** (the rest of stage 3): the things of a concept as a table, a thing in the Reader with the row each value came from, following links with counts. The backend for it exists, hidden since 2026-12-08.
 4. **One workspace** (his to raise): definitions, schema and records as levels of one place.
