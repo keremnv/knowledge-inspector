@@ -8,7 +8,7 @@
 
 - **"Is a kind of" is a cup,** `⊂`, from set theory, its open side to the broader kind. As thick as its line and joined to it. An arrowhead, `->`, says only which way a link or a join was declared, so an arrow has one meaning. (A hollow arrowhead as in UML was used until the owner proposed the cup, the same day.)
 - **Selection is never a second border.** The mark's own edge becomes the dots, so section 4's ring outside the mark is withdrawn.
-- **The room inside a square is used,** so storage differs by more than its corners. The listed square (name on top; columns or values below) is drawn beside two others. The owner leans to it, with one text size and mono for fields, for now.
+- **The room inside a square is used,** so storage differs by more than its corners. The listed square (name on top; columns or values below) is drawn beside two others. The owner leans to it, with one text size and mono for fields, for now. Since 2026-12-23 it is drawn tight round its text, with one spacing from the title to every row (owner).
 
 ## 1. The interface, zoomed out
 

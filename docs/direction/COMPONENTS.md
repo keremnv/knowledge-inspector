@@ -27,9 +27,9 @@
 | Record Reader; references both ways; JSON and text values | Reads one |
 | Schema view | To become the definition canvas of a plain database |
 
-## 3. Prototype: definitions (`/definitions`, branch `prototype/definition-canvas`)
+## 3. Prototype: definitions (`/definitions`, branch `unify/one-canvas`)
 
-Its canvas is the same renderer as section 2's, wired a second time and less completely. The owner prefers section 2's: [where they differ](CANVAS_SURFACES.md).
+Since 2026-12-23 its canvas is section 2's, through the one component both pages share, and so are find, `show`, Back and the keys. [What differed before, and what became of it](CANVAS_SURFACES.md).
 
 | Component | From | Designed in |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Its canvas is the same renderer as section 2's, wired a second time and less com
 | Catalogue: a tree by broader kind, with search; short levels start open | The research on indented lists | [Definition canvas](STAGE_3A_DEFINITIONS.md) |
 | Definition canvas: a working set that starts with the whole, or those linked to the most others | KC-Viz; van Ham and Perer | the same, section 3 |
 | "+3" on a mark: what is not shown | van Ham and Perer | the same |
-| A count, "not connected", "can't be read" | KI's own | the same, section 5 |
+| A count, "not connected", "can't be read", under a name while one looks at it | KI's own | the same, section 5 |
 | Definition Reader: description, properties, links as sentences, some of its things, read from | Palantir's Object View, for order and grouping | [Defaults](STAGE_3_DEFAULTS.md) |
 | Folding an item onto its line | Palantir's Vertex; KI judges it from structure | [Parts and lists](STAGE_3B_PARTS.md) |
 | Show its tables: the bridge to the data | KI's own | [Review](REVIEW.md), section 4 |
