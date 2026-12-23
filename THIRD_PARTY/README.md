@@ -24,8 +24,8 @@ The locked `@antv/layout` 2.0.0 artifact declares MIT, includes its licence and 
 | @antv/scale | 0.4.16 | MIT | license text copied |
 | @antv/util | 3.3.11 | MIT | vendor embedded version unverified |
 | @babel/runtime | 7.29.7 | MIT | license text copied |
-| @fontsource/dm-mono | 5.3.0 | OFL-1.1 | license text copied |
 | @fontsource/jost | 5.3.0 | OFL-1.1 | license text copied |
+| @fontsource/red-hat-mono | 5.3.1 | OFL-1.1 | license text copied |
 | @radix-ui/colors | 3.0.0 | MIT | not installed: three scales copied into `src/design/greys.ts`; license text copied |
 | bubblesets-js | 2.3.4 | MIT | license text copied |
 | color-name | 1.1.4 | MIT | license text copied |

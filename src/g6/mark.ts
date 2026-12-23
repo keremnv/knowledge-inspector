@@ -192,7 +192,7 @@ class Square extends Rect {
     this.upsert("rules", GPath, rules ? { d: rules, stroke: ink, opacity, strokeOpacity: LINE.strength, lineWidth: LINE.width,
       pointerEvents: "none" as const } : false, container);
     for (let i = 0; i < FACE.words; i++) {
-      const word = insideWords[i], family = word?.ours ? FONT_SANS_FAMILY : FONT_MONO_FAMILY;
+      const word = insideWords[i], family = FONT_MONO_FAMILY;
       this.upsert(`word-${i}`, GText, word ? { x: word.at.x * scale, y: (word.at.y + capitalCentring(FACE.size, MARK.name.weight, family)) * scale, text: word.text, fill: ink,
         opacity, fillOpacity: MARK.name.strength, fontFamily: family, fontSize: FACE.size * scale, fontWeight: MARK.name.weight,
         textAlign: "left" as const, textBaseline: "middle" as const, pointerEvents: "none" as const } : false, container);

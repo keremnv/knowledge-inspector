@@ -31,11 +31,12 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | What one sees | Now | Where |
 | --- | --- | --- |
 | A disc; an outline's edge | 90 across; 1.5 | `src/design/sizes.ts: diameter = 90`, `src/design/sizes.ts: edge = 1.5` |
-| **A square is tight round its text,** with one spacing from the title to every row | 14 from line to line, 10 above and below, 7 at the sides | `src/design/sizes.ts: step = 14`, `src/design/sizes.ts: top = 10`, `src/design/sizes.ts: side = 7` |
+| **A square is tight round its text,** in two rooms: the name in the middle of its own, the fields evenly under the rule | 14 from field to field; 10 from the rule and from the bottom edge to the middle of the field beside it (11 for the name, in its room); 7 at the sides. So capitals stand 7 clear of every line | `src/design/sizes.ts: step = 14`, `src/design/sizes.ts: top = 10`, `src/design/sizes.ts: side = 7` |
 | How narrow or wide it may be; how many lines it lists | 40 to 130; 4 | `src/design/sizes.ts: narrowest = 40`, `src/design/sizes.ts: widest = 130`, `src/design/sizes.ts: words = 4` |
 | The same on every machine: a name is put back by what the renderer lifts it, which follows from how tall the font measures there | | `src/g6/mark.ts: settleName` |
-| A table's name, in Jost; its fields, in mono | 11; 9. The larger name has 1 more on either side of its middle, so the space one sees stays even | `src/design/sizes.ts: name = TYPE_SCALE.label`, `src/design/sizes.ts: size = TYPE_SCALE.count`, `src/design/type.ts: label = 11`, `src/design/type.ts: count = 9` |
-| The line under the title: halfway in the space between it and the first field | | `src/canvas/squareFace.ts: squareFace` |
+| A table's name, in Jost; everything under the rule, the count of the rest too, in mono | 11; 9 | `src/design/sizes.ts: name = TYPE_SCALE.label`, `src/design/sizes.ts: size = TYPE_SCALE.count`, `src/design/type.ts: label = 11`, `src/design/type.ts: count = 9` |
+| The mono: Red Hat Mono, on trial. To change it: the package, its two imports, the family's name | | `src/design/type.ts: FONT_MONO_FAMILY`, `src/main.tsx` |
+| Where the rule under the name stands | Between the two rooms | `src/canvas/squareFace.ts: squareFace` |
 | **Lines are quieter than marks** | Half as bright | `src/design/sizes.ts: strength = 0.5` |
 | The arrowhead and the cup: their sizes, and the cup's gap to its mark | 7 by 8; 13 by 12, 4 off | `src/design/sizes.ts: head` |
 | Which meaning gets which shape, edge and end | The register, one table | `src/design/language.ts: markLook`, `src/design/language.ts: lineLook` |

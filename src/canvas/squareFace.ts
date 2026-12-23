@@ -12,8 +12,8 @@ import { fitted, textWidth } from "./text";
 
 export type SceneFace = {
   rules: [from: Point, to: Point][];
-  /** Recorded characters, so in the mono face; `ours` is KI's own word, a count. Each starts at its place and runs right. */
-  words: { text: string; at: Point; ours: boolean }[];
+  /** All in the mono face, the count of the rest too. Each starts at its place and runs right. */
+  words: { text: string; at: Point }[];
 };
 type Faced = SceneFace & { place?: NamePlace; width: number; height: number };
 
@@ -27,20 +27,19 @@ const across = (y: number, width: number): [Point, Point] => [{ x: -width / 2, y
 export function squareFace(face: SquareFace, name: string, holds: readonly string[]): Faced {
   const side = MARK.side, half = side / 2, square = { width: side, height: side };
   if (face === "listed") {
-    const { step, top, size } = FACE, larger = (FACE.name - size) / 2, weight = MARK.name.weight, room = FACE.widest - 2 * FACE.side;
+    const { step, top, size } = FACE, middle = top + (FACE.name - size) / 2, weight = MARK.name.weight, room = FACE.widest - 2 * FACE.side;
     const shown = holds.length > FACE.words ? holds.slice(0, FACE.words - 1) : holds, more = holds.length - shown.length;
-    const lines = [...shown.map((text) => ({ text: fitted(text, size, weight, room, FONT_MONO_FAMILY), ours: false })),
-      ...(more ? [{ text: `+ ${more} more`, ours: true }] : [])];
-    const widest = Math.max(Math.min(room, textWidth(name, FACE.name, weight)), ...lines.map((line) => textWidth(line.text, size, weight, line.ours ? undefined : FONT_MONO_FAMILY)));
+    const lines = [...shown.map((text) => fitted(text, size, weight, room, FONT_MONO_FAMILY)), ...(more ? [`+ ${more} more`] : [])];
+    const widest = Math.max(Math.min(room, textWidth(name, FACE.name, weight)), ...lines.map((line) => textWidth(line, size, weight, FONT_MONO_FAMILY)));
     // Whole pixels, so its edges are drawn sharp.
-    const width = Math.max(FACE.narrowest, 2 * Math.ceil(widest / 2 + FACE.side)), height = 2 * (top + larger) + step * lines.length;
-    const left = -width / 2 + FACE.side, first = -height / 2 + top + larger;
+    const width = Math.max(FACE.narrowest, 2 * Math.ceil(widest / 2 + FACE.side)), height = 2 * middle + (lines.length ? 2 * top + step * (lines.length - 1) : 0);
+    const left = -width / 2 + FACE.side, rule = -height / 2 + 2 * middle;
     return {
       width, height,
       // A little more than it measures, or the renderer cuts a name that just fits.
-      place: { x: left, y: first, align: "left", size: FACE.name, width: width - 2 * FACE.side + 2, lines: 1 },
-      rules: lines.length ? [across(first + step / 2 + larger, width)] : [],
-      words: lines.map((line, i) => ({ ...line, at: { x: left, y: first + larger + step * (i + 1) } })),
+      place: { x: left, y: rule - middle, align: "left", size: FACE.name, width: width - 2 * FACE.side + 2, lines: 1 },
+      rules: lines.length ? [across(rule, width)] : [],
+      words: lines.map((text, i) => ({ text, at: { x: left, y: rule + top + step * i } })),
     };
   }
   // Thirds: the middle one has room for a name of two lines.

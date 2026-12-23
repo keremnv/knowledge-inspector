@@ -812,3 +812,15 @@ The owner found the definitions page sloppy beside KI's own canvas, in how it lo
 **The spacing in tables was uneven on the owner's Mac, and even where it was tested.** His picture, measured: rows 14 px apart, but the title about 3 px too high, so 17 px from the first field. The renderer lifts a name by half of what the font measures over its line's height. That measure is each machine's own: 12 px on Linux and about 16 on his Mac, for a 9 px name. Fields go another way and are not lifted. KI now puts every name back by exactly that much, in circles too, on both pages. The test makes the font measure up to twice as tall and asks for the same places.
 
 **A table's name is 11 px in Jost, its fields 9 px in mono** (owner, the same day). Both were 9, the "flat hierarchy" of 2026-12-22, and DM Mono is drawn wider than Jost at one size, so the fields looked larger than the name. The gaps one sees are still equal: the larger name has 1 px more above it and below it.
+
+## 2026-12-23 · A table is two rooms, and its mono is Red Hat Mono
+
+**Red Hat Mono in place of DM Mono,** everywhere mono is used (owner: "lets try red hat mono"). A trial. It is nearest Jost in the height of its small letters, and its strokes are thinner. What a mono is judged by, and how others compare, is in `docs/direction/VISUAL_IDENTITY.md` on `direction/ossie-spine`.
+
+**Everything under the rule is mono** (owner), so `+ 2 more` too. It was in Jost, as KI's own word.
+
+**Two rooms, not one list with a rule through it.** The owner still found the table not right, and asked for Palantir's. In Vertex's object card (its documentation, `styling_extended_labels_1.jpg`) the name stands in the middle of a room of its own, and the fields have as much space under the rule as over the bottom edge, more than from one to the next. KI had kept one distance from the name to the first field and on to the last, "the same spacing" asked for on 2026-12-22, and drew the rule in the middle of the first gap: so words stood 4 px from the rule and 7 from the edges. Now capitals stand 7 px clear of every line drawn. A table is 6 px taller with its fields full.
+
+**Not taken from it:** the icon, the kind in words under the name, a value at the right of each field. A table's type of column could stand there later.
+
+**Letters past basic Latin** (`ş ğ İ ł`) were drawn in whatever the machine had, since only basic Latin was loaded. Both faces now bring theirs, fetched only when needed.

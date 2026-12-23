@@ -55,10 +55,11 @@ export const MARK = {
 /** Inside a square, for each face (`design/language.ts`). Distances from its edges. */
 export const FACE = {
   /**
-   * `listed`: drawn as large as its words ask for. Its lines stand one `step` apart, and `top` is
-   * from the edge to the middle of the line beside it, so capitals clear the edge by what `side`
-   * leaves at the sides. The name is larger, so its middle has half the difference more on both
-   * sides: the space one sees, above it and between it and the first line, is that of the others.
+   * `listed`: drawn as large as its words ask for, in two rooms with a rule between them: the name
+   * in the middle of its own, and what the thing holds under it, one `step` apart. `top` is from an
+   * edge or the rule to the middle of the line of words beside it, so capitals clear every line
+   * drawn, above, below and at the sides, by the same 7. The name is larger, so its middle has half
+   * the difference more.
    */
   step: 14, top: 10, side: 7, words: 4,
   /** No narrower, or a table called `id` is a sliver; no wider, and what does not fit is cut. */

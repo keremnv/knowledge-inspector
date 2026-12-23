@@ -44,20 +44,16 @@ test("only a square has a face; what does not fit in a listed one is counted", a
   expect((await face(["a", "b", "c", "d"])).words.map((word) => word.text)).toEqual(["a", "b", "c", "d"]);
   const cut = await face(["a", "Theodor-Heuss-Straße 34, Stuttgart", "c", "d", "e"]);
   expect(cut.words.map((word) => word.text)).toEqual(["a", expect.stringMatching(/^Theodor.*…$/), "c", "+ 2 more"]);
-  // Recorded characters are set in mono; the count is KI's own word.
-  expect(cut.words.map((word) => word.ours)).toEqual([false, false, false, true]);
   for (const { place, rules, words, width, height } of [cut, await face(["a"]), await face(["id", "name"], "t"), await face(["x"], "A table of some length")]) {
-    // One step from each field to the next. The name is larger, so half the difference more on either side of its middle: the space one sees is the same.
-    const larger = (FACE.name - FACE.size) / 2;
+    // Two rooms: the name in the middle of its own, the fields as far from the rule as from the bottom edge.
+    const middle = FACE.top + (FACE.name - FACE.size) / 2;
     expect([place!.size, FACE.size]).toEqual([11, 9]);
-    const rows = [place!.y, ...words.map((word) => word.at.y)];
-    for (let i = 1; i < rows.length; i++) expect(rows[i] - rows[i - 1]).toBeCloseTo(FACE.step + (i === 1 ? larger : 0));
+    const rows = words.map((word) => word.at.y);
+    for (let i = 1; i < rows.length; i++) expect(rows[i] - rows[i - 1]).toBeCloseTo(FACE.step);
     expect(rules).toHaveLength(1);
-    // Halfway in the space between the two, not between their middles: the name reaches further down than a field reaches up.
-    expect(rules[0][0].y).toBeCloseTo((rows[0] + FACE.name / 2 + rows[1] - FACE.size / 2) / 2);
-    // Tight: as far from the top edge to the name as from the last field to the bottom one, whatever it holds.
-    expect(rows[0] + height / 2).toBeCloseTo(FACE.top + larger);
-    expect(height / 2 - rows.at(-1)!).toBeCloseTo(FACE.top);
+    const rule = rules[0][0].y;
+    expect([place!.y + height / 2, rule - place!.y]).toEqual([middle, middle]);
+    expect([rows[0] - rule, height / 2 - rows.at(-1)!]).toEqual([FACE.top, FACE.top]);
     expect(width).toBeLessThanOrEqual(FACE.widest);
   }
   // As wide as the widest of its words and no wider, so a longer one makes it wider.
@@ -219,7 +215,7 @@ for (const taller of [1, 1.4, 2]) test(`names stand where they are put, whatever
   const squares = seen.filter(({ rows }) => rows.length), discs = seen.filter(({ rows }) => !rows.length);
   expect(squares.length).toBeGreaterThan(0);
   if (taller > 1) expect(Math.max(...seen.map(({ over }) => over))).toBeGreaterThan(2);
-  for (const { id, name, rows } of squares) [name, ...rows].forEach((at, i, all) => { if (i) expect(Math.abs(at - all[i - 1] - FACE.step - (i === 1 ? (FACE.name - FACE.size) / 2 : 0)), `${id} line ${i}`).toBeLessThan(0.7); });
+  for (const { id, name, rows } of squares) [name, ...rows].forEach((at, i, all) => { if (i) expect(Math.abs(at - all[i - 1] - (i === 1 ? 2 * FACE.top + (FACE.name - FACE.size) / 2 : FACE.step)), `${id} line ${i}`).toBeLessThan(0.7); });
   for (const { id, name, asked } of discs) expect(Math.abs(name - asked), id).toBeLessThan(0.1);
 });
 
@@ -313,4 +309,14 @@ test("changing what is inside a square leaves nothing of the last behind", async
   await expect.poll(inside).toEqual({ rules: true, words: 0, name: 0 });
   await page.getByRole("button", { name: "plain", exact: true }).click();
   await expect.poll(inside).toEqual({ rules: false, words: 0, name: 0 });
+});
+
+test("letters past basic Latin are drawn in KI's own faces, not the machine's", async ({ page }) => {
+  await page.goto("/controls#marks");
+  const loaded = await page.evaluate(async () => {
+    const got: Record<string, number> = {};
+    for (const font of ['400 11px Jost', '500 11px Jost', '600 11px Jost', '400 9px "Red Hat Mono"']) for (const letter of "a\u015f\u011f\u0130\u0142") got[`${font} ${letter}`] = (await document.fonts.load(font, letter)).length;
+    return got;
+  });
+  for (const [what, faces] of Object.entries(loaded)) expect(faces, what).toBeGreaterThan(0);
 });

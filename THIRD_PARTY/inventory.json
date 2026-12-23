@@ -220,20 +220,6 @@
       "status": "license text copied"
     },
     {
-      "package": "@fontsource/dm-mono",
-      "installed_version": "5.3.0",
-      "declared_license": "OFL-1.1",
-      "usage": {
-        "root": true,
-        "vendor": false,
-        "assets": true
-      },
-      "notice_files": [
-        "_fontsource_dm-mono-5.3.0-LICENSE.txt"
-      ],
-      "status": "license text copied"
-    },
-    {
       "package": "@fontsource/jost",
       "installed_version": "5.3.0",
       "declared_license": "OFL-1.1",
@@ -244,6 +230,20 @@
       },
       "notice_files": [
         "_fontsource_jost-5.3.0-LICENSE.txt"
+      ],
+      "status": "license text copied"
+    },
+    {
+      "package": "@fontsource/red-hat-mono",
+      "installed_version": "5.3.1",
+      "declared_license": "OFL-1.1",
+      "usage": {
+        "root": true,
+        "vendor": false,
+        "assets": true
+      },
+      "notice_files": [
+        "_fontsource_red-hat-mono-5.3.1-LICENSE.txt"
       ],
       "status": "license text copied"
     },
