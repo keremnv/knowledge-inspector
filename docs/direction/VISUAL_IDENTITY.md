@@ -126,7 +126,7 @@ Measured from the font files (regular weight, share of Jost's), and drawn as a t
 | JetBrains Mono, Geist Mono, Commit Mono | 115 to 120% | 105 to 112% | 0.60 | Look larger than they are |
 | Martian Mono, Azeret Mono | 120 to 130% | 126 to 138% | 0.65 to 0.70 | Too large, heavy and wide |
 
-**Proposal:** keep DM Mono. If tables feel wide, try M PLUS 1 Code; if the fields feel loud, try Red Hat Mono. *The owner chose to try Red Hat Mono (2026-12-23); it is in on `unify/one-canvas`.*
+**Proposal:** keep DM Mono. If tables feel wide, try M PLUS 1 Code; if the fields feel loud, try Red Hat Mono. *The owner chose to try Red Hat Mono (2026-12-23); it is in on `unify/one-canvas`. In tables it is 8 px, the one text under 9, by his choice.*
 
 **Found on the way:** KI loads only the basic Latin files of both fonts. `ş ğ İ ł ő ž` are in the fonts but not loaded, so they are drawn in whatever the machine has. Both need their `latin-ext` files. *Done the same day.*
 
