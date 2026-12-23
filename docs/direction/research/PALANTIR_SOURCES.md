@@ -70,3 +70,17 @@ The six most worth reading in full:
 
 - [Understand and Explore Your Ontology](https://palantir.com/docs/foundry/learning-application-ontology-01/01): Palantir's own course on Object Explorer, step by step. Excerpt. (Its page 06, on Data Lineage, was a 404.)
 - A free Developer Tier account would show what the documentation leaves out: layout, counts, crowding. Not yet tried.
+
+## What their screens look like (looked at 2026-12-23)
+
+The notes above were from text. These are pictures in Palantir's public documentation, linked and described, not copied. They are light-themed and coloured; what matters here is how things are built.
+
+| What | Picture | What it does | For KI |
+| --- | --- | --- | --- |
+| **Vertex, object card** | [card](https://www.palantir.com/docs/resources/foundry/vertex/styling_extended_labels_1.jpg) | Two rooms with a thin rule. Above: icon, name, its type. Below: a property's name at the left, its value at the right. Each room is padded by itself. Two or so properties, not all | The nearest to KI's table square, which took its two rooms from here |
+| **Vertex, default node** | [nodes and panel](https://www.palantir.com/docs/resources/foundry/vertex/saved-selection-layers-panel-and-borders.png) | A square with an icon, the name on a plate under it, chosen values under that. Coloured borders for saved selections, two on one node when it is in both | Values under a name; one node in several sets |
+| **Vertex, node style** | [the choice](https://www.palantir.com/docs/resources/foundry/vertex/styling_node_type.jpg) | One kind of object is drawn small or as a card, chosen by the reader. What is not in question is faded far back | The same choice for tables, later |
+| **Pipeline Builder** | [graph](https://www.palantir.com/docs/resources/foundry/pipeline-builder/pipe-overview@2x.png?width=0.50) | A dataset is a filled name over one line, `27 columns`. No columns are listed. Lines leave and arrive at fixed points on the sides | A table could show only its count when small or far away |
+| **Data Lineage** | [graph](https://www.palantir.com/docs/resources/foundry/data-lineage/data-lineage-ui-reference.png) | A dataset is only its name in a bar, with arrows at its ends to open what is before and after it. Colour has a legend, and one chooses what it means | Many tables at once; opening neighbours from the mark itself |
+
+**What they share:** name first and strongest; few facts on the mark, the rest in a panel; words level, never along a line; the more there are, the less each says.

@@ -101,7 +101,7 @@ The quiet field, names inside marks, thin lines, light that lifts and never dims
 
 Differences inside a size come from ink (full or muted) and one heavier weight. Jost for words, DM Mono only for identifiers and recorded characters.
 
-### The mono beside Jost (2026-12-23, proposed, for the owner to decide)
+### The mono beside Jost (2026-12-23)
 
 What to judge by, most important first:
 
@@ -126,9 +126,11 @@ Measured from the font files (regular weight, share of Jost's), and drawn as a t
 | JetBrains Mono, Geist Mono, Commit Mono | 115 to 120% | 105 to 112% | 0.60 | Look larger than they are |
 | Martian Mono, Azeret Mono | 120 to 130% | 126 to 138% | 0.65 to 0.70 | Too large, heavy and wide |
 
-**Proposal:** keep DM Mono. If tables feel wide, try M PLUS 1 Code; if the fields feel loud, try Red Hat Mono.
+**Proposal:** keep DM Mono. If tables feel wide, try M PLUS 1 Code; if the fields feel loud, try Red Hat Mono. *The owner chose to try Red Hat Mono (2026-12-23); it is in on `unify/one-canvas`.*
 
-**Found on the way:** KI loads only the basic Latin files of both fonts. `ş ğ İ ł ő ž` are in the fonts but not loaded, so they are drawn in whatever the machine has. Both need their `latin-ext` files.
+**Found on the way:** KI loads only the basic Latin files of both fonts. `ş ğ İ ł ő ž` are in the fonts but not loaded, so they are drawn in whatever the machine has. Both need their `latin-ext` files. *Done the same day.*
+
+**A table is two rooms** (2026-12-23), after Vertex's object card: the name in one, the fields in the other, every line of words 7 px clear of every line drawn. See [what their screens look like](research/PALANTIR_SOURCES.md).
 
 **Density.** Controls stay 26 px high. The added size is paid for by showing less at once, not by tighter rows: groups start closed when large.
 
