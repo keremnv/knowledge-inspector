@@ -84,3 +84,13 @@ The notes above were from text. These are pictures in Palantir's public document
 | **Data Lineage** | [graph](https://www.palantir.com/docs/resources/foundry/data-lineage/data-lineage-ui-reference.png) | A dataset is only its name in a bar, with arrows at its ends to open what is before and after it. Colour has a legend, and one chooses what it means | Many tables at once; opening neighbours from the mark itself |
 
 **What they share:** name first and strongest; few facts on the mark, the rest in a panel; words level, never along a line; the more there are, the less each says.
+
+### For the things side (looked at 2026-12-23)
+
+| What | Picture | What it does | For KI |
+| --- | --- | --- | --- |
+| **Object Explorer, results** | [table and preview](https://www.palantir.com/docs/resources/foundry/object-explorer/results_results_preview.png) | A table of one type's objects, its title first. Pressing a row opens that object at the right: its kind, its name, four chosen properties large, then all of them. An absent value says "No value". Pressing the title opens it in full | The first path of the things side: a concept's things as a table, one of them in the Reader |
+| **Object Explorer, compare** | [two side by side](https://www.palantir.com/docs/resources/foundry/object-explorer/results_results_preview_compare.png) | The same panel twice | Two Readers, later |
+| **Vertex, one object** | [panel beside the graph](https://www.palantir.com/docs/resources/foundry/object-views/panel-object-view-in-vertex.png?width=300) | The object's panel beside the graph. One whose title was not well chosen is called `7311dab2-0924-…` | One Reader for a thing, wherever it was pressed. Names are the weak point even with curation |
+
+**One view of an object, many places.** An object has a full page and a panel, and the panel is the same in Vertex, Map and Gaia ([panel views](https://www.palantir.com/docs/foundry/object-views/use-panel-views-in-platform/)). So Palantir splits by what one is doing, not by how a thing looks. None of the pictures shows which row a value came from.
