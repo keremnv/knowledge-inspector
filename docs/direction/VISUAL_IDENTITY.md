@@ -101,6 +101,35 @@ The quiet field, names inside marks, thin lines, light that lifts and never dims
 
 Differences inside a size come from ink (full or muted) and one heavier weight. Jost for words, DM Mono only for identifiers and recorded characters.
 
+### The mono beside Jost (2026-12-23, proposed, for the owner to decide)
+
+What to judge by, most important first:
+
+1. **Characters are told apart at 9 px:** `I l 1 |`, `O 0`, `rn m`, and a visible underscore. Mono is for recorded characters, so misreading one is a wrong fact.
+2. **It looks the size it is.** The height of its small letters against Jost's: too near 120% and 9 px looks like 11, too low and it is hard to read.
+3. **It weighs the same.** Its strokes against Jost's, so neither looks bold on black.
+4. **It is narrow enough.** Most monos are 0.6 em wide, 21 characters in the widest table; at 0.5 em it is 25.
+5. **It is quiet and related:** round and plain, no letter that draws the eye.
+6. **It has the letters data uses:** accents and Turkish at least, Greek and Cyrillic if possible.
+7. **It can travel:** open licence, file usable in a native app.
+
+Measured from the font files (regular weight, share of Jost's), and drawn as a table at 9 px:
+
+| | Small letters | Stroke | Width | Notes |
+| --- | --- | --- | --- | --- |
+| DM Mono (now) | 108% | 105% | 0.60 | `f` has a tail; no Greek or Cyrillic |
+| Red Hat Mono | 106% | 91% | 0.60 | Plainest and nearest to Jost; thin on black |
+| IBM Plex Mono | 112% | 100% | 0.60 | Has Cyrillic; tried and removed 2026-12-22 |
+| Source Code Pro | 106% | 102% | 0.60 | Greek and Cyrillic; less round |
+| M PLUS 1 Code | 113% | 100% | 0.50 | Narrow, still clear |
+| Space Mono | 108% | 98% | 0.61 | Draws attention; tried and removed 2026-12-22 |
+| JetBrains Mono, Geist Mono, Commit Mono | 115 to 120% | 105 to 112% | 0.60 | Look larger than they are |
+| Martian Mono, Azeret Mono | 120 to 130% | 126 to 138% | 0.65 to 0.70 | Too large, heavy and wide |
+
+**Proposal:** keep DM Mono. If tables feel wide, try M PLUS 1 Code; if the fields feel loud, try Red Hat Mono.
+
+**Found on the way:** KI loads only the basic Latin files of both fonts. `ş ğ İ ł ő ž` are in the fonts but not loaded, so they are drawn in whatever the machine has. Both need their `latin-ext` files.
+
 **Density.** Controls stay 26 px high. The added size is paid for by showing less at once, not by tighter rows: groups start closed when large.
 
 **Panels.** As now: flat, sharp, divided by thin lines, no cards, no shadows, words rather than icons. Two additions:
