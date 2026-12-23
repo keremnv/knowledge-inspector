@@ -203,7 +203,8 @@ test("laid out again, marks go to their places with their lines on them and the 
   await open(async ({ origin }) => {
     await page.goto(`${origin}/definitions`);
     await settled(page);
-    const before = await page.evaluate(() => (window as unknown as { __definitionsGraph: Full }).__definitionsGraph.getNodeData().map(({ id }) => [id, ...(window as unknown as { __definitionsGraph: Full }).__definitionsGraph.getElementPosition(id).slice(0, 2)]));
+    const places = () => page.evaluate(() => { const graph = (window as unknown as { __definitionsGraph: Full }).__definitionsGraph; return graph.getNodeData().map(({ id }) => [id, ...graph.getElementPosition(id).slice(0, 2)]); });
+    const before = await places();
     await drag(page, "Track", -40, -170);
     await page.waitForTimeout(300);
     const frames = await watch(page, (graph) => {
@@ -216,12 +217,11 @@ test("laid out again, marks go to their places with their lines on them and the 
       return { track: at("Track").slice(0, 2), off: Math.max(...off), zoom: graph.getZoom() };
     }, 1100);
     await page.getByRole("button", { name: "arrange", exact: true }).click();
-    const seen = await frames(), places = new Set(seen.map(({ track }) => track.map(Math.round).join()));
-    expect(places.size).toBeGreaterThan(2);
+    const seen = await frames(), stops = new Set(seen.map(({ track }) => track.map(Math.round).join()));
+    expect(stops.size).toBeGreaterThan(2);
     expect(Math.max(...seen.map(({ off }) => off))).toBeLessThan(1.5);
     // Back where it was, exactly: the same ontology gives the same picture.
-    const after = await page.evaluate(() => (window as unknown as { __definitionsGraph: Full }).__definitionsGraph.getNodeData().map(({ id }) => [id, ...(window as unknown as { __definitionsGraph: Full }).__definitionsGraph.getElementPosition(id).slice(0, 2)]));
-    expect(after).toEqual(before);
+    await expect.poll(places).toEqual(before);
   });
 });
 
