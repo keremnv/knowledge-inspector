@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { designVariables } from "../src/design/css";
 import { GREYS } from "../src/design/greys";
 import { ROOMS } from "../src/design/roles";
-import { LINE_NAME, MARK } from "../src/design/sizes";
+import { FACE, LINE_NAME, MARK } from "../src/design/sizes";
 import { TYPE_SCALE } from "../src/design/type";
 
 const sheet = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
@@ -43,8 +43,9 @@ test("words can be read in every room: 4.5:1 on the field and on a panel", () =>
   }
 });
 
-test("no text is smaller than 9 px, on the canvas or in a panel", () => {
+test("no text is smaller than 9 px, on the canvas or in a panel, but for the fields in a table, at 8", () => {
   expect(Math.min(...Object.values(TYPE_SCALE), MARK.name.size, LINE_NAME.size)).toBe(9);
+  expect(FACE.size).toBe(8);
 });
 
 test("every design name a stylesheet reads is one the design writes", () => {

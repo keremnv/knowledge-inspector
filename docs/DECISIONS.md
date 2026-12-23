@@ -824,3 +824,5 @@ The owner found the definitions page sloppy beside KI's own canvas, in how it lo
 **Not taken from it:** the icon, the kind in words under the name, a value at the right of each field. A table's type of column could stand there later.
 
 **Letters past basic Latin** (`ş ğ İ ł`) were drawn in whatever the machine had, since only basic Latin was loaded. Both faces now bring theirs, fetched only when needed.
+
+**The fields are 8 px, no longer 9** (owner, later the same day: "maybe 7 or 8? i know readability but ehh"). It is the one text under the floor of 9, and only in tables on the canvas. Both were drawn; 8 was taken, since a canvas is often fitted at 85 to 90%, where 7 is drawn at about 6. The fields stand 13 px apart instead of 14.

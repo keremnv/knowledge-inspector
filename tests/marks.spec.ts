@@ -46,13 +46,12 @@ test("only a square has a face; what does not fit in a listed one is counted", a
   expect(cut.words.map((word) => word.text)).toEqual(["a", expect.stringMatching(/^Theodor.*…$/), "c", "+ 2 more"]);
   for (const { place, rules, words, width, height } of [cut, await face(["a"]), await face(["id", "name"], "t"), await face(["x"], "A table of some length")]) {
     // Two rooms: the name in the middle of its own, the fields as far from the rule as from the bottom edge.
-    const middle = FACE.top + (FACE.name - FACE.size) / 2;
-    expect([place!.size, FACE.size]).toEqual([11, 9]);
+    expect([place!.size, FACE.size]).toEqual([11, 8]);
     const rows = words.map((word) => word.at.y);
     for (let i = 1; i < rows.length; i++) expect(rows[i] - rows[i - 1]).toBeCloseTo(FACE.step);
     expect(rules).toHaveLength(1);
     const rule = rules[0][0].y;
-    expect([place!.y + height / 2, rule - place!.y]).toEqual([middle, middle]);
+    expect([place!.y + height / 2, rule - place!.y]).toEqual([FACE.middle, FACE.middle]);
     expect([rows[0] - rule, height / 2 - rows.at(-1)!]).toEqual([FACE.top, FACE.top]);
     expect(width).toBeLessThanOrEqual(FACE.widest);
   }
@@ -215,7 +214,7 @@ for (const taller of [1, 1.4, 2]) test(`names stand where they are put, whatever
   const squares = seen.filter(({ rows }) => rows.length), discs = seen.filter(({ rows }) => !rows.length);
   expect(squares.length).toBeGreaterThan(0);
   if (taller > 1) expect(Math.max(...seen.map(({ over }) => over))).toBeGreaterThan(2);
-  for (const { id, name, rows } of squares) [name, ...rows].forEach((at, i, all) => { if (i) expect(Math.abs(at - all[i - 1] - (i === 1 ? 2 * FACE.top + (FACE.name - FACE.size) / 2 : FACE.step)), `${id} line ${i}`).toBeLessThan(0.7); });
+  for (const { id, name, rows } of squares) [name, ...rows].forEach((at, i, all) => { if (i) expect(Math.abs(at - all[i - 1] - (i === 1 ? FACE.middle + FACE.top : FACE.step)), `${id} line ${i}`).toBeLessThan(0.7); });
   for (const { id, name, asked } of discs) expect(Math.abs(name - asked), id).toBeLessThan(0.1);
 });
 

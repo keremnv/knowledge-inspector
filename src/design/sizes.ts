@@ -58,14 +58,17 @@ export const FACE = {
    * `listed`: drawn as large as its words ask for, in two rooms with a rule between them: the name
    * in the middle of its own, and what the thing holds under it, one `step` apart. `top` is from an
    * edge or the rule to the middle of the line of words beside it, so capitals clear every line
-   * drawn, above, below and at the sides, by the same 7. The name is larger, so its middle has half
-   * the difference more.
+   * drawn, above, below and at the sides, by the same 7. `middle` is the same for the name, which
+   * is larger.
    */
-  step: 14, top: 10, side: 7, words: 4,
+  step: 13, top: 10, middle: 11, side: 7, words: 4,
   /** No narrower, or a table called `id` is a sliver; no wider, and what does not fit is cut. */
   narrowest: 40, widest: 130,
-  /** The name, in Jost, and what is under it, in mono (owner, 2026-12-23; one size, 9, until then). */
-  name: TYPE_SCALE.label, size: TYPE_SCALE.count,
+  /**
+   * The name, in Jost, and what is under it, in mono. The one text below 9, and not a step of the
+   * scale: the owner's choice for tables (2026-12-23), as mono looks larger than Jost at one size.
+   */
+  name: TYPE_SCALE.label, size: 8,
   /** `key column`: how wide the column is. */
   key: 15,
 } as const;

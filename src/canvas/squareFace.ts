@@ -27,7 +27,7 @@ const across = (y: number, width: number): [Point, Point] => [{ x: -width / 2, y
 export function squareFace(face: SquareFace, name: string, holds: readonly string[]): Faced {
   const side = MARK.side, half = side / 2, square = { width: side, height: side };
   if (face === "listed") {
-    const { step, top, size } = FACE, middle = top + (FACE.name - size) / 2, weight = MARK.name.weight, room = FACE.widest - 2 * FACE.side;
+    const { step, top, middle, size } = FACE, weight = MARK.name.weight, room = FACE.widest - 2 * FACE.side;
     const shown = holds.length > FACE.words ? holds.slice(0, FACE.words - 1) : holds, more = holds.length - shown.length;
     const lines = [...shown.map((text) => fitted(text, size, weight, room, FONT_MONO_FAMILY)), ...(more ? [`+ ${more} more`] : [])];
     const widest = Math.max(Math.min(room, textWidth(name, FACE.name, weight)), ...lines.map((line) => textWidth(line, size, weight, FONT_MONO_FAMILY)));

@@ -19,7 +19,7 @@
  * they said nothing. Difference inside a size comes from ink, full or muted,
  * and from one heavier weight.
  *
- * Nothing is smaller than 9. At that size contrast matters more, which is why
+ * Nothing is smaller than 9, but for the mono in a table on the canvas (`sizes.ts`, FACE). At that size contrast matters more, which is why
  * muted words are no longer as faint as they were (`roles.ts`).
  */
 

@@ -118,7 +118,7 @@ Inside `src/g6`: `toG6.ts` is the translation, and the only place that writes G6
 | --- | --- |
 | `scripts/check_architecture.py` | The boundaries above; colours only in `greys.ts`; no stale copy of a design value in a stylesheet; distances only from the spacing scale |
 | `scripts/check_field_laws.py` | Sizes, weights and durations in stylesheets come from their scales |
-| `tests/design.spec.ts` | Every name a stylesheet reads exists; every room uses the greys; words keep 4.5:1 as painted; no text is under 9 px |
+| `tests/design.spec.ts` | Every name a stylesheet reads exists; every room uses the greys; words keep 4.5:1 as painted; no text is under 9 px, but for a table's fields, at 8 |
 | `tests/source-workspace-state.spec.ts` | What each action does to the state, without a browser |
 | `tests/ontology.spec.ts`, `tests/definitions-live.spec.ts` | What the definition canvas makes of an ontology, without a browser; and the page over the real server |
 | `tests/marks.spec.ts` | The register, and that the page draws it: beads, arrowheads, squares, selection, names and counts on lines |
