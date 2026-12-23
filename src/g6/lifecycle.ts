@@ -28,7 +28,7 @@ export type CanvasDatum = {
   source?: string;
   target?: string;
   style?: Record<string, unknown>;
-  /** What a mark's style becomes when it is taken off the field, for one whose edge is drawn by an overlay that goes at once. */
+  /** What a mark's style is while it comes and goes, for one whose edge is drawn by an overlay that is only there while it stands. */
   leaving?: Record<string, unknown>;
   /** For a line, or its name: the item folded onto it (`glide.ts`). */
   carries?: string;
@@ -107,6 +107,9 @@ function nodePose(
     },
   };
 }
+
+/** A mark as it comes and goes: with an edge of its own, also when an overlay draws that while it stands. */
+const edged = (node: CanvasDatum): CanvasDatum => node.leaving ? { ...node, style: { ...node.style, ...node.leaving } } : node;
 
 function edgeOpacity(edge: CanvasDatum, opacity: number): CanvasDatum {
   return { ...edge, style: { ...edge.style, opacity } };
@@ -1012,7 +1015,7 @@ export async function transitionCanvasData(
     if (cancelled() || graph.destroyed) return { bornNodes, bornEdges, diedNodeIds, diedEdgeIds };
   }
   const departingNodes = departing
-    .map((node) => node.leaving ? { ...node, style: { ...node.style, ...node.leaving } } : node);
+    .map(edged);
   const occludedNodes = departingNodes.filter((node) =>
     options.retainedNode?.(node.id),
   );
@@ -1031,7 +1034,7 @@ export async function transitionCanvasData(
     nodes: next.nodes.map((node) =>
       previousNodes.has(node.id)
         ? node
-        : nodePose(node, 0, options.returningNode?.(node.id) ? 1 : LIFECYCLE_SCALE),
+        : nodePose(edged(node), 0, options.returningNode?.(node.id) ? 1 : LIFECYCLE_SCALE),
     ),
     edges: next.edges.map((edge) =>
       previousEdges.has(edge.id) ? edge : edgeOpacity(edge, 0),
@@ -1257,7 +1260,7 @@ export async function transitionCanvasData(
       if (gone()) break;
       const nodeWave = waves[index] ?? [];
       if (nodeWave.length) {
-        graph.updateNodeData(nodeWave.map(shown) as never);
+        graph.updateNodeData(nodeWave.map(edged).map(shown) as never);
       }
       const edgeWave = edgeWaves[index];
       if (edgeWave.length) {
@@ -1267,6 +1270,13 @@ export async function transitionCanvasData(
     }
     await Promise.all(drawn);
     await awaitRunningEdgeAnimations(graph, gone);
+    // It came with an edge of its own; now the overlay draws that.
+    const handed = [...arrivingNodes, ...returningNodes].filter((node) => node.leaving);
+    if (handed.length && !gone()) {
+      graph.setOptions({ animation: false });
+      graph.updateNodeData(handed as never);
+      await graph.draw();
+    }
     if (!graph.destroyed) graph.setOptions({ animation: false });
   }
 

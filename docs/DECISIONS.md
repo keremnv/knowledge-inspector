@@ -756,3 +756,41 @@ Mondial showed what Chinook could not. An ontology says a link once, between bro
 - **`arrange` leaves room above a mark with a link to itself.**
 
 **Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.
+
+## 2026-12-23 · One canvas, and it is KI's
+
+The owner found the definitions page sloppy beside KI's own canvas, in how it looks and in how it moves, and strongly prefers **what KI had**. The 52 differences are mapped in `docs/direction/CANVAS_SURFACES.md` (on `direction/ossie-spine`). He answered four questions and left the rest to be worked out overnight.
+
+**His four answers.**
+
+| | |
+| --- | --- |
+| Names on lines | Always shown, as in the schema view, and they come to the mark one looks at. `show` turns them off |
+| The grey of lines | Half as bright as marks, as on KI's canvas |
+| The words under a name (a count, "not connected", "+3") | Only while one looks at the mark. The dotted edge already says "not connected" |
+| Do Source's own marks change | Not yet |
+
+**And of the square:** tight round its text, with the same space between the title and every row. It is as wide as its longest line (40 to 130 px) and as high as it has lines, 14 px each. The line stays, halfway between the title and the first field.
+
+**How it was done.** Definitions moved onto Source's wiring; the second wiring is gone. There is one component between a page and the renderer (`src/stage/CanvasStage.tsx`), so what is right for one page is right for the other.
+
+**What Claude settled, where nobody had said.** Each can be overruled.
+
+- **Pointing at an outline fills it faintly:** 15% of the way to a solid mark, its neighbours 6%. An edge alone is too thin for its own light to be seen. It is the light KI already had, so it means what it meant: near what you touched.
+- **Names stand in the middle of their lines until one looks,** because `arrange` leaves room for them there. Then they come to the mark, and stay where they last were: a name that went back would run away as the pointer came to it.
+- **Several links between two concepts are KI's stack,** "3 links" until one looks, then each by its name and each selectable. This replaces reading them all in the Reader. The Reader of one lists the others. What is declared in both directions has no arrowhead, and the tooltip says which way each goes.
+- **A right press or Delete on a link hides its line.** Find, the Reader and `show` ("1 hidden line") each bring it back.
+- **A refresh brings back** what was placed, where, what was hidden, what is being read, and the view; for each ontology on its own, in this tab only.
+- **`arrange` is a movement:** half a second, speeding up and slowing down evenly, lines attached, marks going round each other, the camera with them. The new picture is turned left for right if that leaves it nearer to the old one. Never upside down while something in it means "above".
+- **Folding is a movement:** the bead is the item, small. It grows as it leaves the line, and the line bends after it. Folded, it goes back the same way. A third of a second.
+- **`clear` empties the canvas and stands at the foot of the left panel,** as in Source. (In Source's schema view the bar still has another `clear`, which leaves that view.)
+- **Back, Escape, the hide key (`.`), find and `show`** are the ones Source has, from the same code.
+
+**Faults found on the way, in the shared renderer, so KI's canvas had them too.**
+
+- **An arriving line flashed at full strength for one frame.**
+- **On a slow start the first fit could be lost for good.** The renderer's own first camera was stored, then found and taken for the one a person had left.
+- **Where two names nearly touch, a press took the one drawn first,** not the nearer.
+- **A selected mark's lines made room for one name each,** also where a stack opens on one.
+
+**Status.** Built on branch `unify/one-canvas`, awaiting the owner's look.

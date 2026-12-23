@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readingClient, type ReadingClient, type ReadingSummary } from "../api/reading";
 import type { SourceContext } from "../api/source";
-import { sourceSession } from "../api/sourceClient";
+import { sourceSession, type SourceReadError } from "../api/sourceClient";
 import { designVariables } from "../design/css";
 import { CanvasFind, type CanvasFindGroup } from "../panels/CanvasFind";
 import { chromeDockVars } from "../panels/chrome";
@@ -25,6 +25,7 @@ import { useNavigationFocus } from "../panels/useNavigationFocus";
 import { Loading, Problem } from "../source/SourceDetails";
 import type { SourceScrollPosition } from "../source/SourcePanel";
 import { originText, useReadingCatalogue } from "../source/SourceReading";
+import { stoppedRecovery } from "../source/sourceExplain";
 import { SOURCE_DOCK_MIN } from "../source/sourceLayout";
 import { useDockLayout } from "../source/useDockLayout";
 import { useSourceRead } from "../source/useSourceRead";
@@ -52,7 +53,10 @@ type Docks = { tablesOpen: boolean; readerOpen: boolean; primary: "tables" | "re
 
 function Ontologies({ context }: { context: SourceContext }) {
   const client = useMemo(() => readingClient(context), [context]);
-  const readings = useSourceRead(useCallback((signal: AbortSignal) => client.readings(signal), [client]));
+  // The database closed, or is not the one that was open: nothing here is known to be so any more.
+  const [stopped, setStopped] = useState<SourceReadError | null>(null);
+  const onFailure = useCallback((error: SourceReadError) => { if (error.stopsContext) setStopped(error); }, []);
+  const readings = useSourceRead(useCallback((signal: AbortSignal) => client.readings(signal), [client]), onFailure);
   const [chosen, setChosen] = useState(() => { const kept = recall("tab", keyOf("ontology", context)); return typeof kept === "string" ? kept : null; });
   useEffect(() => { if (chosen) keep("tab", keyOf("ontology", context), chosen); }, [context, chosen]);
   // Both panels from the start: the Reader introduces the ontology, and what
@@ -63,13 +67,14 @@ function Ontologies({ context }: { context: SourceContext }) {
   const catalogue = useReadingCatalogue(client, reading?.reading_id ?? null);
   const definitions = useMemo(() => catalogue?.data ? readDefinitions(catalogue.data.concepts, catalogue.data.relationships) : null, [catalogue?.data]);
   const error = readings?.error ?? catalogue?.error;
+  if (stopped) return <Page><h2>reads stopped</h2><Problem error={stopped} /><p data-stopped-recovery>{stoppedRecovery(stopped)}</p></Page>;
   if (error) return <Page><Problem error={error} onRetry={readings?.error ? readings.retry : catalogue?.retry} /></Page>;
   if (readings?.data && !reading) return <Page>{readings.data.length ? readings.data.map((item) => <div key={item.reading_id}>
     <p>{item.name} was not accepted. Its checks:</p><ul className="reading-diagnostics">{item.diagnostics.map((check, i) => <li key={i}><code>{check.code}</code> {check.detail} <small>{check.at}</small></li>)}</ul></div>)
     : <p>No ontology was given. Open the database with one: <code>ki open DATABASE --reading ONTOLOGY</code></p>}</Page>;
   if (!reading || !definitions) return <Page><Loading /></Page>;
   // One ontology at a time, each with an arrangement of its own.
-  return <Workspace key={reading.reading_id} context={context} client={client} reading={reading} definitions={definitions} docks={docks}
+  return <Workspace key={reading.reading_id} context={context} client={client} reading={reading} definitions={definitions} docks={docks} onFailure={onFailure}
     others={accepted.length > 1 ? accepted : []} onReading={setChosen} />;
 }
 
@@ -84,9 +89,9 @@ const FOCUS_TARGETS = {
 /** How long a passing remark on what is drawn stays. */
 const REMARK_MS = 6000;
 
-function Workspace({ context, client, reading, definitions, docks: [docks, setDocks], others, onReading }: {
+function Workspace({ context, client, reading, definitions, docks: [docks, setDocks], others, onReading, onFailure }: {
   context: SourceContext; client: ReadingClient; reading: ReadingSummary; definitions: Definitions; docks: [Docks, React.Dispatch<React.SetStateAction<Docks>>];
-  others: ReadingSummary[]; onReading: (id: string) => void;
+  others: ReadingSummary[]; onReading: (id: string) => void; onFailure: (error: SourceReadError) => void;
 }) {
   const { hidden: chromeHidden } = useOverlayChrome();
   const { stageRef, motionReady, layout, resizeDock } = useDockLayout(docks, (primary) => setDocks((now) => ({ ...now, primary })));
@@ -181,7 +186,7 @@ function Workspace({ context, client, reading, definitions, docks: [docks, setDo
         width={layout.reader.width} onWidthChange={(size) => resizeDock("reader", size)} minWidth={SOURCE_DOCK_MIN} maxWidth={layout.reader.maxWidth} reserve={layout.left} flush surface="canvas">
         <Swap id={subject} className="motion-swap--fill"><div className="node-reader"><ReaderPlaceProvider value={{ onClose: closeReader, onBack: history.length ? back : undefined, scroll: scrollOf(subject) }}>
           {set.selected ? <DefinitionReader definitions={definitions} set={set} id={set.selected} client={client} reading={reading.reading_id}
-            onChoose={choose} onPlace={place} onRemove={takeOff} onTables={(id) => change((now) => canvas.toggleTables(definitions, now, id))} onLine={toggleLine} />
+            onChoose={choose} onPlace={place} onRemove={takeOff} onTables={(id) => change((now) => canvas.toggleTables(definitions, now, id))} onLine={toggleLine} onFailure={onFailure} />
             : <OntologyReader reading={reading} definitions={definitions} />}
         </ReaderPlaceProvider></div></Swap>
       </OverlayPanel>

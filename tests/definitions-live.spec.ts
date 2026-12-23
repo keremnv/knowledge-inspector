@@ -356,3 +356,14 @@ test("the other page is one press away and back again, with nothing loaded anew 
     expect(await page.evaluate(() => (window as unknown as { same?: boolean }).same)).toBe(true);
   });
 });
+
+test("when the database is no longer the one that was open, the page stops and says so", async ({ page }) => {
+  await open(async ({ origin }) => {
+    await page.goto(`${origin}/definitions`);
+    await settled(page);
+    await page.route("**/things*", (route) => route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "source_context_mismatch" }) }));
+    await row(page, "Album").click();
+    await expect(page.getByRole("heading", { name: "reads stopped" })).toBeVisible();
+    await expect(page.locator("[data-stopped-recovery]")).not.toBeEmpty();
+  });
+});

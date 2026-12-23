@@ -5,6 +5,7 @@
  */
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import type { ReadingClient, ReadingRelationship, ReadingSummary } from "../api/reading";
+import type { SourceReadError } from "../api/sourceClient";
 import { markLook } from "../design/language";
 import { ReaderAction, ReaderActions, ReaderContent, ReaderHeader } from "../panels/ReaderChrome";
 import { Problem } from "../source/SourceDetails";
@@ -31,7 +32,7 @@ function Panel({ title, kind, meta, children }: { title: string; kind?: string; 
     <ReaderContent className="source-reader-body definition-reader" {...viewport}>{children}</ReaderContent></>;
 }
 
-export function DefinitionReader({ definitions, set, id, client, reading, onChoose, onPlace, onRemove, onTables, onLine }: {
+export function DefinitionReader({ definitions, set, id, client, reading, onChoose, onPlace, onRemove, onTables, onLine, onFailure }: {
   definitions: Definitions; set: WorkingSet; id: string;
   client: ReadingClient; reading: string;
   /** Read another definition; it is placed if it is not there. */
@@ -41,6 +42,7 @@ export function DefinitionReader({ definitions, set, id, client, reading, onChoo
   onTables: (concept: string) => void;
   /** Hide a link's line, or show it again. */
   onLine: (link: string) => void;
+  onFailure: (error: SourceReadError) => void;
 }) {
   const concept = definitions.concepts.get(id), table = tableOf(id), link = definitions.links.find((item) => item.id === id);
   const go = (target: string, label = target) => <button type="button" className="source-reach definition-reach" onClick={() => onChoose(target)}>{label}</button>;
@@ -67,7 +69,7 @@ export function DefinitionReader({ definitions, set, id, client, reading, onChoo
         })}</ul>}</Few></Section>}
         <Properties definitions={definitions} concept={concept} />
         <Links definitions={definitions} id={id} sentence={sentence} />
-        {concept.grounding === "read" && <Some key={id} client={client} reading={reading} concept={concept} />}
+        {concept.grounding === "read" && <Some key={id} onFailure={onFailure} client={client} reading={reading} concept={concept} />}
         {definitions.connected && <Section title="read from">{concept.tables.length ? <ul className="definition-list">{concept.tables.map((name) =>
           <li key={name}><Sign look={markLook("table", { face: "listed" })} />{go(tableMark(name), name)}<small>{definitions.tables.get(name)!.columns.length} columns</small></li>)}</ul>
           : <p className="definition-quiet">{concept.grounding === "not connected" ? "No table. The ontology names it, and its mapping does not say where it is recorded."
@@ -167,9 +169,9 @@ function Links({ definitions, id, sentence }: { definitions: Definitions; id: st
 }
 
 /** A few of its things, by name: what a definition is about is easiest to see from them. */
-function Some({ client, reading, concept }: { client: ReadingClient; reading: string; concept: Concept }) {
+function Some({ client, reading, concept, onFailure }: { client: ReadingClient; reading: string; concept: Concept; onFailure: (error: SourceReadError) => void }) {
   const load = useCallback((signal: AbortSignal) => client.things(reading, concept.id, SOME, 0, signal), [client, reading, concept.id]);
-  const things = useSourceRead(load);
+  const things = useSourceRead(load, onFailure);
   if (things?.error) return <Section title="some of them"><Problem error={things.error} onRetry={things.retry} /></Section>;
   if (!things?.data?.things.length) return null;
   return <Section title={concept.count !== null && concept.count <= SOME ? "all of them" : "some of them"}><ul className="definition-list">{things.data.things.map((thing, i) =>

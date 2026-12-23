@@ -163,6 +163,6 @@ list of what comes next.
    - **The development pages** (`/sqlite`, `/controls`, `/icon-preview`) would not be ported.
 
 17. **To review with the owner** (he asked to be reminded, 2026-12-22): how an item folds onto its line and opens
-    again, the animation and its look in general. Today opening replaces the bead with a mark that arrives, and
-    folding removes the mark; nothing shows that they are one item. To see on `/definitions`: press the bead on
-    `InvoiceLine`, then *fold*. With transitions, step 8 of the design order.
+    again, the movement and its look in general. Since 2026-12-23 it is one movement on `unify/one-canvas`: the
+    bead grows into its mark as it leaves the line, and goes back the same way. To see on `/definitions`: press
+    the bead on `InvoiceLine`, then *fold*.
