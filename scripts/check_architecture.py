@@ -116,12 +116,22 @@ def main() -> int:
                 if float(number) and (number, unit) != ("1", "px"):
                     breach(path, text, match.start(), f"writes the distance {number}{unit}: use a --space step (src/design/sizes.ts)")
 
+    # docs/CANVAS_BEHAVIOUR.md says where each thing is decided, and what its
+    # value is. It is only worth having while that is so.
+    page = ROOT / "docs" / "CANVAS_BEHAVIOUR.md"
+    for file, said, value in re.findall(r"`(src/[\w./]+): ([\w]+)(?: = ([^`]+))?`", page.read_text(encoding="utf-8")):
+        path = ROOT / file
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        wanted = rf"\b{said}\b" + (rf"(?:: \w+)?\s*[:=]\s*{re.escape(value)}(?![\w.])" if value else "")
+        if not re.search(wanted, text):
+            found.append(f"docs/CANVAS_BEHAVIOUR.md: {file} does not say {said}{f' = {value}' if value else ''}")
+
     for line in found:
         print(line)
     if found:
         print(f"\n{len(found)} breaches of the boundaries in docs/ARCHITECTURE.md")
         return 1
-    print("boundaries hold: renderer, design, canvas, state, storage, colours and stylesheets")
+    print("boundaries hold: renderer, design, canvas, state, storage, colours and stylesheets; docs/CANVAS_BEHAVIOUR.md says what the code does")
     return 0
 
 

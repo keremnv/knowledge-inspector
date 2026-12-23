@@ -777,7 +777,7 @@ The owner found the definitions page sloppy beside KI's own canvas, in how it lo
 **What Claude settled, where nobody had said.** Each can be overruled.
 
 - **Pointing at an outline fills it faintly:** 15% of the way to a solid mark, its neighbours 6%. An edge alone is too thin for its own light to be seen. It is the light KI already had, so it means what it meant: near what you touched.
-- **Names stand in the middle of their lines until one looks,** because `arrange` leaves room for them there. Then they come to the mark, and stay where they last were: a name that went back would run away as the pointer came to it.
+- **Names stand in the middle of their lines until one looks,** because `arrange` leaves room for them there. Then they come to the mark, and stay where they last were: a name that went back would run away as the pointer came to it. (Since the next entry, a selected mark holds them.)
 - **Several links between two concepts are KI's stack,** "3 links" until one looks, then each by its name and each selectable. This replaces reading them all in the Reader. The Reader of one lists the others. What is declared in both directions has no arrowhead, and the tooltip says which way each goes.
 - **A right press or Delete on a link hides its line.** Find, the Reader and `show` ("1 hidden line") each bring it back.
 - **A refresh brings back** what was placed, where, what was hidden, what is being read, and the view; for each ontology on its own, in this tab only.
@@ -793,4 +793,14 @@ The owner found the definitions page sloppy beside KI's own canvas, in how it lo
 - **Where two names nearly touch, a press took the one drawn first,** not the nearer.
 - **A selected mark's lines made room for one name each,** also where a stack opens on one.
 
-**Status.** Built on branch `unify/one-canvas`, awaiting the owner's look.
+**Status.** Built on branch `unify/one-canvas`. The owner's first look, 2026-12-23: "much better, feels much better matched".
+
+## 2026-12-23 · The selected mark keeps the names of its lines
+
+**Decided by the owner, for Source and definitions.** With X selected, the names on its lines stay at X, and never go toward the other end. With nothing selected they may come to either.
+
+**Before,** the pointer won over the selection, because it was the more recent act. So with Track selected, pointing at Album took the name on their line away to Album, by up to 700 px on Source's schema. Selection is what a person chose and is reading. The pointer only passes.
+
+**Settled along with it.** A selected *line* keeps its name where it stands. Pointing at a name nobody had looked at yet no longer moves it from under the pointer. On a line too short for a name's usual distance from its mark (52 px), it stands in the middle, as before: nearer would be on the mark.
+
+**Recorded so that small changes stay small.** [CANVAS_BEHAVIOUR.md](CANVAS_BEHAVIOUR.md) lists every behaviour of the canvas, its value and the one place that decides it. CI checks each entry against the code.

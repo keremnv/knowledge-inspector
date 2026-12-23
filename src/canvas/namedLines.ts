@@ -115,9 +115,7 @@ export function namedLines(group: readonly NamedLine[], options: NamedLinesOptio
   const { first } = plan, { from, to } = first;
   // One physical orientation and station for the pair, also when what it stands for goes both ways.
   const siblings = new Map(group.flatMap((line) => [[line.id, line], [options.summaryId(line), line]] as const));
-  const looked = [subjects.hovered, subjects.selected].some((id) => id !== null && (id === from || id === to || siblings.has(id)));
-  const middle = options.rest === "middle" && !looked && !memory.has(first.id);
-  const near = middle ? undefined : bondStation(first, subjects, memory, first.id, (id) => siblings.get(id) ?? null, options.rest === "to" ? "to" : "from");
+  const near = bondStation(first, subjects, memory, first.id, (id) => siblings.get(id) ?? null, options.rest === "middle" ? null : options.rest) ?? undefined;
   const rims = { ...(options.rim?.(from) ? { fromRim: options.rim(from) } : {}), ...(options.rim?.(to) ? { toRim: options.rim(to) } : {}) };
   const half = Math.max(...group.map((line) => lineNameWidth(reserved(line)) / 2));
   const beside = aside ? { aside } : {};

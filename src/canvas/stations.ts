@@ -30,9 +30,8 @@ export type StationSubjects = {
 /**
  * What each filament last measured from, keyed by the assertion it draws.
  *
- * Only one clause reads it — see `bondStation` — and it exists because the renderer
- * retargets hover from a disc to the plate as the pointer crosses onto a name.
- * Pointing at a name must not restation the name.
+ * It exists because the renderer retargets hover from a disc to the plate as
+ * the pointer crosses onto a name. Pointing at a name must not restation it.
  *
  * Per filament, not one latch for the field. A single latch went stale the
  * moment the pointer moved to unrelated matter, and then spoke for filaments
@@ -41,18 +40,17 @@ export type StationSubjects = {
 export type StationMemory = Map<string, LineEnd>;
 
 /**
- * Whether the pointer is on this filament's own name, or a sibling's.
+ * Whether this is the filament's own name, or a sibling's.
  *
- * Parallel claims share a stroke and a count, so pointing at any of them is
- * pointing at all of them: the group opens as one and it must not restation
- * as several.
+ * Parallel claims share a stroke and a count, so any of them stands for all of
+ * them: the group opens as one and it must not restation as several.
  */
-function pointingAtOwnName(
-  hovered: string,
+function isOwnName(
+  id: string,
   bond: { from: string; to: string },
   siblingsOf: (assertionId: string) => { from: string; to: string } | null,
 ): boolean {
-  const at = siblingsOf(hovered);
+  const at = siblingsOf(id);
   if (!at) return false;
   return (
     (at.from === bond.from && at.to === bond.to) ||
@@ -61,15 +59,22 @@ function pointingAtOwnName(
 }
 
 /**
- * The end a bond's name stands at.
+ * The end a bond's name stands at. Null: the middle, where a canvas may rest a
+ * name nobody has looked at yet.
  *
- * Order is the rule's meaning. Hover outranks selection because the pointer is
- * the more recent act, and dropping the hover falls straight through to the
- * selection clause — which is why a name returns to the selected mark when the
- * pointer leaves, without anything having to remember that it should.
+ * Order is the rule's meaning (owner, 2026-12-23):
  *
- * `remember` is written on every clause that resolves from an actual subject,
- * and read on none of them. Only the pointing-at-the-name clause reads it.
+ * 1. **The selected mark keeps the names of its own lines.** With X selected,
+ *    no name on a line of X's goes toward the other end, whatever is pointed
+ *    at, pressed or dragged. Selection is what a person chose and is reading;
+ *    the pointer only passes. (It was the other way round until then.)
+ * 2. **A selected line keeps its name where it is.**
+ * 3. With neither, the name comes to the mark pointed at.
+ * 4. **Pointing at a name does not move it,** and one nobody looks at any more
+ *    stays where it last was: it must not travel while it fades.
+ *
+ * `memory` is where a name last stood: written whenever a mark decides, read
+ * only where the rule says a name stays.
  */
 export function bondStation(
   bond: { from: string; to: string },
@@ -77,32 +82,12 @@ export function bondStation(
   memory: StationMemory,
   key: string,
   siblingsOf: (assertionId: string) => { from: string; to: string } | null,
-  fallback: LineEnd,
-): LineEnd {
-  const settle = (end: LineEnd): LineEnd => {
-    memory.set(key, end);
-    return end;
-  };
+  rest: LineEnd | null,
+): LineEnd | null {
   const { hovered, selected } = subjects;
-  if (hovered !== null) {
-    if (hovered === bond.from) return settle("from");
-    if (hovered === bond.to) return settle("to");
-    if (pointingAtOwnName(hovered, bond, siblingsOf)) {
-      // Held, not resolved: the pointer is on the name, and a name does not
-      // move because you looked at it. Selection still answers if this
-      // filament has never been stationed.
-      const held = memory.get(key);
-      if (held) return held;
-      if (selected === bond.from) return settle("from");
-      if (selected === bond.to) return settle("to");
-      return settle(fallback);
-    }
-  }
-  if (selected === bond.from) return settle("from");
-  if (selected === bond.to) return settle("to");
-  // Nobody is looking at either end, so this name is not shown. Hold where it
-  // stood rather than resolve somewhere new — a name on its way out must not
-  // travel while it fades. No `settle`: nothing acted, so nothing is recorded.
-  return memory.get(key) ?? fallback;
+  const at = (mark: string | null): LineEnd | null => mark === null ? null : mark === bond.from ? "from" : mark === bond.to ? "to" : null;
+  const lineSelected = selected !== null && isOwnName(selected, bond, siblingsOf);
+  const end = at(selected) ?? (lineSelected ? null : at(hovered));
+  if (end) memory.set(key, end);
+  return end ?? memory.get(key) ?? rest;
 }
-

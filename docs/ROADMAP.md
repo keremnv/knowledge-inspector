@@ -7,6 +7,8 @@ list of what comes next.
 
 **Order amended 2026-12-16 (owner):** architecture (10) now, without the owner; then keep all and what surrounds it (11), reviewed together; then the ontology interface (8, 15); then canvas layouts (13–14), "because layouts must be done considering ontology ui".
 
+**The larger plan** (2026-12-23): KI's expansion with Ossie has its own stages, in `docs/direction/README.md` on branch `direction/ossie-spine`. It carries items 8, 9, 13, 14 and 15 of this list. What is here and not there is work on Source.
+
 1. **Column filtering** (decision of 2026-11-28): server mode, the chip row and "+ filter", the column menu and one
    footer (merged).
 2. **Reader** (merged): a follow read its record twice (fixed). The hidden keyboard-only list of what is on
@@ -166,3 +168,8 @@ list of what comes next.
     again, the movement and its look in general. Since 2026-12-23 it is one movement on `unify/one-canvas`: the
     bead grows into its mark as it leaves the line, and goes back the same way. To see on `/definitions`: press
     the bead on `InvoiceLine`, then *fold*.
+18. **Source takes the new marks** (owner, 2026-12-23: "not tonight"): tables and rows as squares, outlines for kinds, as
+    on definitions. It is a change of look only, since both pages share one canvas. To settle with it: whether rows of a
+    plain database become squares, and Source's second `clear`, which means "back to records".
+19. **A drag starts late** (seen 2026-12-23, both pages): a tenth of a second and 10 px after the press. The renderer's
+    default; to try shorter.

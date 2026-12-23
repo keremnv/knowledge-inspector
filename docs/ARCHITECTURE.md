@@ -104,6 +104,7 @@ Inside `src/g6`: `toG6.ts` is the translation, and the only place that writes G6
 | A colour, size, duration or typeface | `src/design`, in the file for that kind of value |
 | What a kind of thing looks like | `design/language.ts` |
 | What is drawn | `source/sourceScene.ts`, `ontology/drawing.ts` |
+| **Any one behaviour or value of the canvas** | [CANVAS_BEHAVIOUR.md](CANVAS_BEHAVIOUR.md) says where, for each |
 | Where names stand, and when they show | `canvas/namedLines.ts`, `canvas/lineNames.ts` |
 | What a canvas does when something is pointed at, selected or put down | `stage/CanvasStage.tsx` |
 | How dragging, picking or animation behaves | `src/g6` |

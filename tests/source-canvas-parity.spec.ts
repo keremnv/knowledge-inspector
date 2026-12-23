@@ -148,11 +148,12 @@ async function plateNames(page: import('@playwright/test').Page, context: 'sourc
   }, { context });
 }
 
-// Hovering an endpoint restations a selected bond's name without a draw. The
-// box must follow the name: World retraces on its station subjects; Source
-// once traced only on selection, so the box stayed at the old station.
+// A selected line keeps its name where it stands, also when the mark at the
+// other end is pointed at (owner, 2026-12-23; until then it went there). When
+// that mark is dragged the line turns and its name with it, and the box must
+// follow: Source once traced only on selection, and it stayed behind.
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
-  test(`a selected plate's box follows its name when hover moves it, and names sit centred: ${reducedMotion}`, async ({ browser }) => {
+  test(`a selected plate stays when the far end is pointed at, its box follows when that is dragged, and names sit centred: ${reducedMotion}`, async ({ browser }) => {
     test.skip(!prepared(), 'Prepare pinned Chinook');
     await serveSource(UPSTREAM, async ({ origin }) => {
       {
@@ -194,6 +195,17 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
             const ends = await Promise.all([named.source, named.target].map((id: string) => canvasPoint(page, id, false, driver.context)));
             const far = ends.sort((p, q) => Math.hypot(q.x - centre[0], q.y - centre[1]) - Math.hypot(p.x - centre[0], p.y - centre[1]))[0];
             await page.mouse.move(far.x, far.y, { steps: 5 }); await canvasRest(page, driver.context, 2);
+            const pointed = await plateAndAnts(page, driver.context, named.id);
+            for (let i = 0; i < 4; i++) {
+              expect(Math.abs(pointed.plate[i] - before.plate[i])).toBeLessThan(1);
+              expect(Math.abs(pointed.ants![i] - pointed.plate[i])).toBeLessThan(1);
+            }
+            // Across the line, toward the middle of the canvas.
+            const near = ends[1], along = Math.hypot(far.x - near.x, far.y - near.y), across = { x: -(far.y - near.y) / along, y: (far.x - near.x) / along };
+            const side = across.x * (720 - far.x) + across.y * (500 - far.y) > 0 ? 260 : -260;
+            await page.mouse.down(); await page.waitForTimeout(150);
+            await page.mouse.move(far.x + across.x * side, far.y + across.y * side, { steps: 12 }); await page.mouse.up();
+            await canvasRest(page, driver.context, 2);
             const after = await plateAndAnts(page, driver.context, named.id);
             // The name really moved, and the box moved with it.
             expect(Math.hypot((after.plate[0] + after.plate[2]) / 2 - centre[0], (after.plate[1] + after.plate[3]) / 2 - centre[1])).toBeGreaterThan(20);
