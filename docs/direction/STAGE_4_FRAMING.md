@@ -28,7 +28,25 @@
 
 A local program: a Python service that opens a SQLite file read-only, takes a private copy for as long as it runs and answers bounded reads; an adapter that reads Ossie documents; and a web interface it serves to the browser. What a person arranged lives in the browser and is lost with it.
 
-## To decide, in this order
+## First: what the product consists of
+
+The owner, 2026-12-24, on the questions below: "before thinking about folder, like its physical manifestation on a machine", go back to what was decided. So this comes first, and everything about files and programs after it.
+
+*Proposed, put together from decisions already made* (round is meaning, square is storage; outline is a kind, solid is one of them; two levels, one shown at a time; rows without a thing stay placeable):
+
+| | Meaning (Ossie) | Storage (the database) |
+| --- | --- | --- |
+| **Kinds** | Concept | Table |
+| **Recorded** | Thing | Row |
+
+- Down is from a kind to what is recorded of it. Across is the link to the data.
+- A plain database has only the right column: today's schema view and record canvas are its two levels, not separate products.
+- An ontology alone has only its concepts.
+- Each level has the same three places: find, canvas, Reader.
+
+Not confirmed by the owner. If it holds, "one workspace" is mostly answered, and what remains is how one moves between the four.
+
+## Later: how it exists on a machine
 
 1. **What does one open?** Today a database, with a folder of Ossie documents beside it on the command line. Leaning: a folder that holds a small plain file (where the data is, which documents) and what the person arranged.
 2. **What does KI keep, and where?** Follows from 1.
