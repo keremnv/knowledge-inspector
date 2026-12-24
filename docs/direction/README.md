@@ -20,7 +20,7 @@ KI as it is today is a SQLite viewer that focuses on relations. It is evidence a
 2. **Each document is optional.** A semantic model alone, an ontology alone, both, or both with a mapping. Mappings are shown when present; without them, each document is explored on its own.
 3. **KI is primarily an Ossie consumer.** To be usable on a plain database, it may also include deterministic database-to-Ossie converters, its own or others'. They never infer an ontology, and they are invisible to the user, who sees their database, not Ossie.
 4. **The link to the underlying data is crucial and is shown.** Ossie describes data but does not contain records, so KI also needs read-only access to the data.
-5. **Out of scope:** generating ontologies, enriching or repairing them, judging their completeness or mapping coverage, and general database management.
+5. **Out of scope:** generating ontologies, enriching or repairing them, judging their completeness or mapping coverage, general database management, and operations: nothing is run or written from KI (owner, 2026-12-24).
 6. **Ossie churn stops at intake.** KI reads Ossie at one boundary into a small internal model of its own (concepts, relationships with roles, datasets, fields, mappings, identifiers), and everything else is written against that model. This is KI's view of what it read, not a second format; decisions are phrased in that vocabulary, not in Ossie's keys.
 7. **Not a database browser.** Abstraction and information loss in conversion are acceptable.
 8. **KI works without curation.** Real inputs rarely say what a thing is called, what matters most or how things group. Everything KI offers needs a fallback that is derived honestly and says where it came from. The owner's most important point of the four that Palantir's split leaves to KI (2026-12-21). Test: does it still work on the NVIDIA and Unity exports, and on a plain database, with nothing curated?
@@ -34,13 +34,13 @@ KI as it is today is a SQLite viewer that focuses on relations. It is evidence a
 | 2 | What information each Ossie layer makes available | [Done](STAGE_2_INVENTORY.md), with a census of real exports; open to revision |
 | 3 | Exploration operations: what a mark can be; nodes, edges and properties; following, expanding, moving between levels, comparing | In progress: [3a framing](STAGE_3A_FRAMING.md) |
 | — | Review; visual identity discussion; prototype of the definition canvas ([plan](REVIEW.md#7-order-from-here)) | In progress: built on Chinook 2026-12-22, `/definitions` on branch `prototype/definition-canvas`. NPD's 342 concepts the same day, then Mondial, a real ontology over its own database. 2026-12-23: the two canvases are one, on KI's own terms ([what became of each difference](CANVAS_SURFACES.md)), with the fold and `arrange` as movements, on branch `unify/one-canvas`. The owner's first look: "much better matched". Next: [the order below](#next-in-order) |
-| 4 | Architecture, components, data access | Pending |
+| 4 | Architecture, components, data access | **The immediate goal** (owner, 2026-12-24): what KI physically is. [Framing](STAGE_4_FRAMING.md), all proposals until discussed |
 | 5 | Interface, navigation and canvas. **Before starting: remind the owner to try Palantir's free Developer Tier** (he asked, 2026-12-21), to see layout, crowding and counts first-hand | Pending |
 | 6 | Implement and evaluate | Pending |
 
 ### Next, in order
 
-Proposed 2026-12-23; the owner has not settled the order.
+Proposed 2026-12-23; the owner has not settled the order. *2026-12-24:* he put stage 4 first, ahead of the things side.
 
 1. **Finish definitions.** Small changes as the owner notices them: every behaviour and where to change it is in `docs/CANVAS_BEHAVIOUR.md` on `unify/one-canvas`. Folding is off for now (owner, 2026-12-23); if and how it comes back is open. *The evening of 2026-12-23:* the owner's own changes are in (`efe596e`: the cup joined at both ends, only the mark pointed at brightens, tables all in mono at 8). Every test passes. Proposed: call the look done here and go on to 2 and 3.
 2. **Bring the branches to `main`.** The definitions work and the one canvas are on `unify/one-canvas`, and this record on `direction/ossie-spine`. Nothing is merged without him.
