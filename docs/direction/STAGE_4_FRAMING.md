@@ -46,6 +46,26 @@ The owner, 2026-12-24, on the questions below: "before thinking about folder, li
 
 Not confirmed by the owner. If it holds, "one workspace" is mostly answered, and what remains is how one moves between the four.
 
+### Words, and the links between the parts
+
+**Palantir's words for now** (owner, 2026-12-24): object type (concept), object (thing), property, link type and link, backing datasource (the table or tables), row. This is for the discussion; what the interface says is not decided.
+
+He holds that object types and objects can be explored separately, and asked which link between a type, its objects and their source is worth keeping. *Proposed:*
+
+| Link | Example, Chinook | Where it comes from |
+| --- | --- | --- |
+| Object type to table | `Invoice` is made from the table `Invoice`, one object for each `InvoiceId` | The mapping. The only one that has to be supplied |
+| Object to its type | Invoice 98 is an `Invoice` | Follows |
+| Object to its row or rows | Invoice 98 is the row where `InvoiceId` is 98 | Follows from the mapping and the identifier |
+| Value to its column in that row | total 3.98 is `Invoice.Total` | Follows |
+| Link to the row that records it | "billed to Customer 1" is `Invoice.CustomerId`, in the same row | Follows |
+
+- An object reaches its row directly, not through its type.
+- It works backwards: a row says which objects and links it backs (`/reading/v1/backed`).
+- Usually one row. Several when tables share an object (CTM's `Judgment`: one row in `records`, one in `judgment`), so each value has to say which row it is from.
+
+**Open: an object repeated inside one table.** "Brazil" is in many customer rows, and is no table's key. Today KI makes an object only from a declared key, so it stays a value.
+
 ## Later: how it exists on a machine
 
 1. **What does one open?** Today a database, with a folder of Ossie documents beside it on the command line. Leaning: a folder that holds a small plain file (where the data is, which documents) and what the person arranged.
