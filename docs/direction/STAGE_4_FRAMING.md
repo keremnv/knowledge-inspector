@@ -70,6 +70,29 @@ He holds that object types and objects can be explored separately, and asked whi
 
 **Several databases, one object:** not discussed yet. It is the case of several rows, with each value also naming its database. KI opens one database today.
 
+### Ossie, and no local database
+
+The owner, 2026-12-24: this is "probably more serious usage". Two cases:
+
+1. **No data at all.** Object types and what they are bound to can be explored; objects cannot. KI should open Ossie documents alone.
+2. **The data is on a server** (Postgres, Snowflake, Databricks). *Proposed:* KI is a client. It connects with the person's own account and asks small questions as they explore: a page of objects, one object by its key, what is linked to it. No copy of the database.
+
+What Ossie gives and does not: the names of the tables and columns, in `source` strings whose meaning is the consumer's; no address, no account. So the person supplies a connection once, and it is never written beside the documents.
+
+What changes from today:
+
+| Today | On a server |
+| --- | --- |
+| A private copy, so nothing moves while one looks | The data can change between two questions. Say when each was read |
+| Every key is checked by reading all of it | Too slow and costs money. Warehouses often only declare keys and do not enforce them ([Snowflake](https://docs.snowflake.com/en/sql-reference/constraints-overview), [Databricks](https://docs.databricks.com/aws/en/tables/constraints)). So: declared, and checked for the object one opens. If two rows answer to one identifier, show both and say so |
+| Counts are free | Asked for, or an estimate from the server marked as one |
+| Hundreds of small reads | Fewer, bigger, cancellable; what was read is kept for the session |
+| SQLite's way of writing queries | One per kind of server, behind one boundary |
+
+*Proposed order:* Ossie alone; then Postgres, which enforces its keys and is free to test on; then one warehouse. A local extract stays possible for whoever wants one, as an ordinary SQLite file.
+
+**If this is the main use, it decides more than the folder does:** KI's own model must not assume a copy, a checked key or a cheap count.
+
 ## Later: how it exists on a machine
 
 1. **What does one open?** Today a database, with a folder of Ossie documents beside it on the command line. Leaning: a folder that holds a small plain file (where the data is, which documents) and what the person arranged.
