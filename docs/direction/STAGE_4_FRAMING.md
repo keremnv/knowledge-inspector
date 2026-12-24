@@ -66,6 +66,10 @@ He holds that object types and objects can be explored separately, and asked whi
 
 **Open: an object repeated inside one table.** "Brazil" is in many customer rows, and is no table's key. Today KI makes an object only from a declared key, so it stays a value.
 
+**Why others stop at the table** (the owner asked, 2026-12-24; our reading, not their statement). Some have no objects, so nothing to trace. Where there are objects, the row behind one is in a prepared table, and the original is several joins and clean-ups further back; the product is made to spare its users the tables; and seeing an object need not mean one may see its table. Integrating several databases adds to the first of these but does not forbid the step. KI can take it because nothing stands between it and the database. **Its limit:** if the database it opens is itself a prepared copy, KI reaches that copy's row and no further.
+
+**Several databases, one object:** not discussed yet. It is the case of several rows, with each value also naming its database. KI opens one database today.
+
 ## Later: how it exists on a machine
 
 1. **What does one open?** Today a database, with a folder of Ossie documents beside it on the command line. Leaning: a folder that holds a small plain file (where the data is, which documents) and what the person arranged.
