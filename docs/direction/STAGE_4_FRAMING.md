@@ -70,6 +70,24 @@ He holds that object types and objects can be explored separately, and asked whi
 
 **Several databases, one object:** not discussed yet. It is the case of several rows, with each value also naming its database. KI opens one database today.
 
+### The boundary
+
+The owner, 2026-12-24: "ossie doesnt map to individual instances correct? so i think we really do seem to have a boundary here".
+
+Correct. Ossie never names an object. Its mapping says how a type's objects are made: which table, which column tells one from another. It exists only at the level of kinds ([inventory](STAGE_2_INVENTORY.md)).
+
+The boundary runs between the two levels, not between meaning and storage: object types **and** tables are above it, objects **and** rows below.
+
+| | Above: kinds | Below: what is recorded |
+| --- | --- | --- |
+| Comes from | Ossie documents, and the database's own schema | The database, when asked |
+| Needs | A file. No account | A connection and permission |
+| Changes | When someone edits it | At any moment |
+| Size | Tens to hundreds | Millions |
+| Can be shared | Mostly | It is the data itself |
+
+*Proposed:* this is KI's main architectural line. Above it everything can be read whole and kept. Below it nothing is assumed, and all is asked for in small pieces. One part crosses it, the one that applies the mapping. That is KI's own work: Ossie stops above the line, and a database knows nothing of what is above it.
+
 ### Ossie, and no local database
 
 The owner, 2026-12-24: this is "probably more serious usage". Two cases:
