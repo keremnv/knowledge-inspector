@@ -74,7 +74,7 @@ He holds that object types and objects can be explored separately, and asked whi
 
 The owner, 2026-12-24: this is "probably more serious usage". Two cases:
 
-1. **No data at all.** Object types and what they are bound to can be explored; objects cannot. KI should open Ossie documents alone.
+1. **No data at all.** Object types and what they are bound to can be explored; objects cannot. An ontology on its own already opens (`ki open <ontology>`, on `unify/one-canvas`).
 2. **The data is on a server** (Postgres, Snowflake, Databricks). *Proposed:* KI is a client. It connects with the person's own account and asks small questions as they explore: a page of objects, one object by its key, what is linked to it. No copy of the database.
 
 What Ossie gives and does not: the names of the tables and columns, in `source` strings whose meaning is the consumer's; no address, no account. So the person supplies a connection once, and it is never written beside the documents.
@@ -89,7 +89,7 @@ What changes from today:
 | Hundreds of small reads | Fewer, bigger, cancellable; what was read is kept for the session |
 | SQLite's way of writing queries | One per kind of server, behind one boundary |
 
-*Proposed order:* Ossie alone; then Postgres, which enforces its keys and is free to test on; then one warehouse. A local extract stays possible for whoever wants one, as an ordinary SQLite file.
+*Proposed order:* Postgres first, which enforces its keys and is free to test on; then one warehouse. The queries already sit apart from the pages, in `adapters/`, but are written for SQLite throughout. A local extract stays possible for whoever wants one, as an ordinary SQLite file.
 
 **If this is the main use, it decides more than the folder does:** KI's own model must not assume a copy, a checked key or a cheap count.
 
