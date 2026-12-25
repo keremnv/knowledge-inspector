@@ -152,6 +152,8 @@ export function CanvasFind({ find, selected, onPick }: {
       ref={listRef}
       id={listId}
       role="listbox"
+      // It scrolls, so a browser would stop at it on Tab. The arrow keys move in it from the field.
+      tabIndex={-1}
       aria-label="On canvas"
       className={`nodefind__list motion-layer motion-layer--rise motion-layer--above${presence.shown ? " is-in" : ""}`}
     >

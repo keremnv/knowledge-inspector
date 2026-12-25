@@ -943,6 +943,8 @@ A broader kind that also has a table of its own (`Mountain` in Mondial) keeps on
 - What is off is now muted, with no line under it; it was at 28%, less than other text is allowed. Faint is kept for what cannot be used.
 - The bar keeps its box while a menu of its own is open.
 
+**Tab from find goes on to the next word.** With its list open it stopped at the list itself, because the list scrolls.
+
 **A mark lights again when the pointer comes straight back to it from a panel.** Since light goes out when the pointer jumps onto a panel, the same mark stayed dark until the pointer had been somewhere else on the canvas.
 
 ## 2026-12-25 · A switch for each type of line

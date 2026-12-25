@@ -140,7 +140,9 @@ test("a menu comes and goes as one thing, its box with its words; one for the ne
 test("the keyboard reaches all of it", async ({ page }) => {
   await open(page, async () => {
     await page.getByLabel("Find on canvas").focus();
+    await expect(list(page)).toHaveClass(/is-in/);
     await page.keyboard.press("Tab");
+    await expect(list(page)).toBeHidden();
     await expect(word(page, "arrange")).toBeFocused();
     // Passing over a word opens nothing.
     await expect(ways(page)).toBeHidden();
