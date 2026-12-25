@@ -40,6 +40,8 @@ How sure each part is, is said lightly: one sentence that nothing was checked, a
 
 Six ways to arrange the same marks were built to be tried: near, tree, layers, sides (types and their tables), rings, groups. Which stay is open.
 
+`show` has a switch for each type of line that is here (links, kind of, comes from, joins). The switches say what is drawn, and an arrangement goes by what is drawn. `tree` and `sides` are each about one type, so they set the switches to it.
+
 **Not marks and lines, and not built:** a coverage matrix (types by tables, or by the questions they must answer) as a grid; two definitions compared side by side; competency questions as a list.
 
 ## Open
