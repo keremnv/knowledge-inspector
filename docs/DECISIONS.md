@@ -917,3 +917,30 @@ A broader kind that also has a table of its own (`Mountain` in Mondial) keeps on
 ## 2026-12-25 · Every button answers in the same time
 
 **A button's answer to the pointer is `hold` (68 ms), wherever it is** (owner: "which buttons are animated, which ones are not and does that make sense?", then "lets try that"). The top bar and the canvas bar took 210 both ways, three times the panels' buttons; links and fold arrows in the panels were not animated; the Reader's actions faded their ground and snapped their words. `emit` and `absorb` are for what arrives and leaves: the bars' boxes, menus, a chip's box. Rows of a list still answer at once, since a pointer crosses many of them. Being tried.
+
+## 2026-12-25 · Rules for menus
+
+**Seven rules, for every menu there is and any that comes** (owner: "we should debug how overlay menu items appear and disappear, and make proper rules", then "we will go with your rules and record them"). They are written once, with their numbers, in `docs/CANVAS_BEHAVIOUR.md`, "Menus", and held by `tests/bar-menus.spec.ts`:
+
+1. Only one menu is open at a time.
+2. Pressing a word opens or closes its menu, and only a choice inside acts.
+3. Hovering opens a menu after a short pause. If one is already open, moving along the bar switches at once.
+4. Escape closes the menu first, then the panels.
+5. Every menu appears and leaves the same way, box and text together.
+6. Mouse, keyboard and touch can all reach everything.
+7. Off, unavailable and current each look different.
+
+**What was wrong.** There were three kinds of menu, none knowing of the others. `arrange` and `show` could be open together, one over the other, and find's list under both. Escape closed the Reader and left the menu standing. A pointer only crossing the bar opened them. Their words were there from the first frame and the box behind them came later. By touch `arrange` could not be opened at all. The same faintness meant "off" in one menu and "cannot be used" in the next.
+
+**`arrange` no longer lays out when pressed.** It opens its menu, as every word does; laying out again is pressing the marked one in it, two presses for one. A press that acted, beside a press that opened, was two meanings for one gesture.
+
+**Chosen in building it, and open to change:**
+- The pause is 150, and a menu opened by hovering waits 250 after the pointer leaves.
+- A first press on a menu that hovering opened keeps it open, rather than closing it: the hand was on its way to press when it opened.
+- A menu that was pressed open still gives way when the pointer goes to the next word.
+- Going from one menu to the next is on `hold`, in place, and not a leaving and an arriving: the bar was there all along and answers the pointer.
+- A choice in the bar's menus leaves them open.
+- What is off is now muted, with no line under it; it was at 28%, less than other text is allowed. Faint is kept for what cannot be used.
+- The bar keeps its box while a menu of its own is open.
+
+**A mark lights again when the pointer comes straight back to it from a panel.** Since light goes out when the pointer jumps onto a panel, the same mark stayed dark until the pointer had been somewhere else on the canvas.

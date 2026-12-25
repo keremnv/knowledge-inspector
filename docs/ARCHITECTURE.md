@@ -124,12 +124,12 @@ Inside `src/g6`: `toG6.ts` is the translation, and the only place that writes G6
 | `tests/ossie-files.spec.ts` | Ossie files opened with no database |
 | `tests/ontology.spec.ts`, `tests/definitions-live.spec.ts` | What the definition canvas makes of an ontology, without a browser; and the page over the real server |
 | `tests/marks.spec.ts` | The register, and that the page draws it: beads, arrowheads, squares, selection, names and counts on lines |
+| `tests/bar-menus.spec.ts` | The rules for menus, by mouse, keyboard and touch |
 | `tests/ways.spec.ts`, `tests/dots.spec.ts` | Marks going to new places keep apart; dots never jump |
 | The browser tests | Everything a person can see. CI runs all of them |
 
 ## Known debts
 
-- **A choice that is off in the `show` menu is drawn at 28%,** below the contrast the rest of the text keeps. It is the only sign that it is off; the new marks should give it a better one.
 - **Class names from an earlier interface** (`world-reader`, `node-reader`, `gm__list`) remain. The sheets are sorted; the names are not.
 - **Motion has parts nothing uses yet,** kept for the work on transitions.
 - **`SourceWorkspace.tsx` is still about 890 lines,** mostly what the panels show. Its Reader and table halves could become components.

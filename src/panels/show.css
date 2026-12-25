@@ -17,34 +17,36 @@
   bottom: 100%;
   left: 50%;
   z-index: var(--layer-list);
-  display: none;
+  display: flex;
   justify-content: center;
   /* A pad, not a gap: the pointer has to be able to travel from the cell
      onto the keys without leaving the hover target. */
   padding-bottom: var(--space-4);
-  transform: translateX(-50%);
-  pointer-events: auto;
+  /* `translate`, so that `transform` is the rise's (styles/presence.css). */
+  translate: -50%;
+  /* Its box is whole from its first frame: the menu comes and goes as one
+     thing, not as words first and then the box behind them. */
+  --chrome-box: 1;
 }
 
-.world-filter.is-open .world-filter__menu {
-  display: flex;
+/* The word whose menu is open. */
+.world-filter.is-open .world-filter__summary {
+  color: var(--ink);
 }
 
 /* Keys parked: the options read as names alone until the symbols earn their
    place back. Nothing is deleted — the spans stay in the markup and every
-   rule below stays written; this one line hides them, and the pressed dim
-   moves to the name (the key's own 0.28) so on and off still read. */
+   rule below stays written; this one line hides them. */
 .world-show__filter .world-show__key {
   display: none;
 }
 
-.world-show__filter[aria-pressed="false"] .world-show__name {
-  opacity: var(--fade-off);
-}
-
-/* What cannot be chosen now is quieter than what is only not chosen, and still answers when pointed at. */
-.world-ways .world-show__filter[aria-pressed="false"]:not([aria-disabled]) .world-show__name { opacity: 1; }
-.world-ways .world-show__filter[aria-disabled] { cursor: default; }
+/* Three things a key can say, each in its own way, in every menu of the bar:
+   on, or the current one, is in ink with a line under it (shell.css); off, or
+   only not the current one, is muted; what cannot be chosen now is faint, and
+   still answers when pointed at, to say why. */
+.world-show__filter[aria-disabled] { cursor: default; }
+.world-show__filter[aria-disabled] .world-show__name { opacity: var(--fade-disabled); }
 /* One sentence, on one line, so the menu is as high whichever is pointed at. */
 .world-ways + .world-show__note { max-width: none; white-space: nowrap; }
 

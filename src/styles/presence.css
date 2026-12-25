@@ -20,6 +20,11 @@
   transform: translateY(calc(-1 * var(--motion-travel)));
 }
 
+/* What opens over its opener comes up out of it. */
+.motion-layer--above.motion-layer--rise {
+  transform: translateY(var(--motion-travel));
+}
+
 .motion-layer--fade {
   transform: none;
 }
@@ -32,6 +37,27 @@
   transition-duration: var(--motion-emit-duration);
   transition-timing-function: var(--motion-emit-curve);
   transition-delay: 0s;
+}
+
+/* Visible from the first frame of the emit, so what is in it can take focus at
+   once; the opacity and the rise still carry the motion. */
+.motion-layer--rise.is-in {
+  transition-property: opacity, transform;
+  transform: none;
+}
+
+/* One menu of the bar for the next: nothing arrives or leaves, the bar answers
+   the pointer, so it is on hold and stays where it is. The one that has gone is
+   put back where a menu rises from once it is out of sight. */
+.motion-layer--swapped.motion-layer--rise {
+  transition:
+    opacity var(--motion-hold-duration) linear,
+    transform 0s linear var(--motion-hold-duration),
+    visibility 0s linear var(--motion-hold-duration);
+}
+
+.motion-layer--swapped.motion-layer--rise.is-in {
+  transition: opacity var(--motion-hold-duration) linear;
 }
 
 /* Emit on mount, for things that appear in a list rather than in a slot.
@@ -137,6 +163,9 @@
 @media (prefers-reduced-motion: reduce) {
   .motion-layer,
   .motion-layer.is-in,
+  .motion-layer--above.motion-layer--rise,
+  .motion-layer--swapped.motion-layer--rise,
+  .motion-layer--swapped.motion-layer--rise.is-in,
   .motion-emit,
   .motion-swap__was,
   .motion-swap__is {

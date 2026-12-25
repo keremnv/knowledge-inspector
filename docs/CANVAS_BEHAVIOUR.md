@@ -61,7 +61,7 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | **What one points at brightens, and nothing else** | 0.55 of what is left. With `neighbour glow` on, in `show` on either page, what is near brightens a little too: down to a quarter at 1.6 steps | `src/design/light.ts: lift = 0.55`, `src/design/light.ts: falloff = 1.6` |
 | An outline fills faintly, and its edges stay as they are | 0.28 of that light | `src/canvas/scene.ts: GLOW = 0.28` |
 | Light comes and goes as a button's answer does | 68, even | `src/design/motion.ts: hold = 68` |
-| The light goes too when the pointer jumps from a mark onto a panel | After the same wait as over open canvas | `src/g6/renderer.ts: leaveCanvas` |
+| The light goes too when the pointer jumps from a mark onto a panel, and comes back if it goes straight back | After the same wait as over open canvas | `src/g6/renderer.ts: leaveCanvas` |
 | **Selected or pointed at, never both:** a selected mark has its moving dots and no light, with the pointer on it or not | The same on both pages. Others still brighten when pointed at | `src/ontology/drawing.ts: drawScene` |
 | With `neighbour glow` on, light runs along lines: a selected line lights its two marks | Off until asked for; kept in the browser, one answer for both pages | `src/canvas/namedLines.ts: attentionOver` |
 | The words under a name (a count, "not connected", "+3") show while one looks at the mark | In mono at 8, 15 under the last line of the name | `src/ontology/drawing.ts: noteShown`, `src/design/sizes.ts: under = 15` |
@@ -91,18 +91,32 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 
 | What one does | Now | Where |
 | --- | --- | --- |
-| **Escape** closes the Reader, then the left panel; `.` hides everything but the canvas | | `src/panels/overlayChrome.tsx: useDismissableLayer` |
+| **Escape** closes an open menu, then the Reader, then the left panel; `.` hides everything but the canvas | | `src/panels/overlayChrome.tsx: useDismissableLayer` |
 | **Back** in the Reader | | `src/source/SourceWorkspace.tsx: onBack`, `src/ontology/DefinitionsPage.tsx: history` |
 | What the Reader shows fades into the next, and remembers where one had scrolled | | `src/styles/Swap.tsx: Swap`, `src/source/SourcePanel.tsx: useSourceScroll` |
 | **Find** and **`show`** in the bar | | `src/panels/CanvasFind.tsx: CanvasFind`, `src/panels/ShowMenu.tsx: ShowMenu` |
 | **Right press or Delete** takes a mark off, and hides a line | On definitions find, the Reader and `show` bring the line back | `src/ontology/workingSet.ts: hide`, `src/ontology/workingSet.ts: unhide` |
 | **A refresh** brings back what was placed, where, and the view | In this tab; each ontology its own | `src/ontology/workingSet.ts: takeOut`, `src/g6/cameraRecorder.ts: createCameraRecorder` |
-| **`arrange`** on definitions | Pressed, lays out again as last time. Its menu has six ways: `near`, `tree`, `layers`, `sides`, `rings`, `groups` | `src/ontology/layouts/index.ts: LAYOUTS`, `src/ontology/ArrangeMenu.tsx: ArrangeMenu` |
+| **`arrange`** on definitions | Six ways, the last one used marked; pressing that one lays out again: `near`, `tree`, `layers`, `sides`, `rings`, `groups` | `src/ontology/layouts/index.ts: LAYOUTS`, `src/ontology/ArrangeMenu.tsx: ArrangeMenu` |
 | One that cannot be used is faint, and says why when pointed at | | `src/ontology/layouts/index.ts: whyNot` |
 | `tree` and `sides` draw only the lines they are about | `other links` in `show` draws the rest; so does asking for one by name | `src/ontology/workingSet.ts: ABOUT` |
 | `tree` brings the broader kinds, `sides` the tables | They go when another way is chosen, unless one was dragged or is being read | `src/ontology/layouts/index.ts: layOut` |
 | The remark on what definitions opens with goes away | After 6 s | `src/ontology/DefinitionsPage.tsx: REMARK_MS = 6000` |
 | How many definitions it opens with | All, up to 28; else the 8 linked to the most others | `src/ontology/workingSet.ts: SMALL = 28`, `src/ontology/workingSet.ts: STARTERS = 8` |
+
+## Menus
+
+The rules for every menu: `show` and `arrange` in the bar, find's list, a column's menu. Accepted 2026-12-25; a new menu follows them too.
+
+| Rule | Now | Where |
+| --- | --- | --- |
+| **1. Only one is open at a time** | Whoever draws it. Opening one closes the one that was open | `src/ui/oneMenu.ts: useOnlyMenu` |
+| **2. Pressing a word opens or closes its menu; only a choice inside acts** | One already open because the pointer rests there stays open at the first press, and closes at the next. In the bar a choice leaves the menu open, so another can be tried; a column's menu closes | `src/panels/ShowMenu.tsx: BarMenu` |
+| **3. Resting on a word opens it; crossing it does not** | After 150. With a menu of the bar open already, the next word's opens at once. Opened so, it goes 250 after the pointer has | `src/ui/oneMenu.ts: open = 150`, `src/ui/oneMenu.ts: close = 250` |
+| **4. Escape closes the menu first, then the panels** | The focus goes back to the word | `src/panels/overlayChrome.tsx: menu = 250` |
+| **5. All come and go the same way, box and words together** | Out of their word, 8.6 of travel, on emit and absorb. One menu of the bar for the next is an answer, not an arrival: on hold, in place | `src/styles/presence.css`, `src/design/motion.ts: travel = 8.6` |
+| **6. Mouse, keyboard and touch reach all of it** | Enter or an arrow opens, arrows move inside, Tab goes on. A tap opens and closes. What one can only learn by pointing is said on focus and on a tap too | `src/panels/ShowMenu.tsx: BarMenu` |
+| **7. On, off and unavailable each look different** | On, or the current one: in ink, with a line under it. Off, or only not the current one: muted. Unavailable: faint, and says why | `src/panels/show.css` |
 
 ## Where the pages differ, on purpose
 
@@ -121,4 +135,4 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 
 ## Tests that hold this
 
-`stations` and `names-live` (names and the selection), `marks` (the register, squares, counts, light), `dots`, `ways`, `definitions-live` (arrange, folding, hiding, refresh, keys), and Source's own `source-canvas-*`.
+`stations` and `names-live` (names and the selection), `marks` (the register, squares, counts, light), `dots`, `ways`, `bar-menus` (the rules for menus), `definitions-live` (arrange, folding, hiding, refresh, keys), and Source's own `source-canvas-*`.

@@ -18,6 +18,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { usePresence } from "../styles/usePresence";
+import { useOnlyMenu } from "./oneMenu";
 
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ");
 
@@ -85,6 +86,7 @@ export function Menu({ anchor, items, label, open, onClose }: {
   anchor: HTMLElement | null; items: MenuItem[]; label: string; open: boolean; onClose: (refocus: boolean) => void;
 }) {
   const { mounted, shown } = usePresence(open);
+  useOnlyMenu(open, () => onClose(true));
   const list = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number; above: boolean; minWidth: number } | null>(null);
 
@@ -168,7 +170,7 @@ export function Menu({ anchor, items, label, open, onClose }: {
   if (!mounted || !anchor) return null;
   const root = anchor.closest<HTMLElement>("[data-ui-root], .product-shell") ?? document.body;
   return createPortal(<div ref={list} role="menu" aria-label={label} tabIndex={-1} onKeyDown={keys}
-    className={cx("ui-menu", "motion-layer", "motion-layer--rise", place?.above && "ui-menu--above", shown && place && "is-in")}
+    className={cx("ui-menu", "motion-layer", "motion-layer--rise", place?.above && "motion-layer--above", shown && place && "is-in")}
     style={{ left: place?.left ?? -9999, top: place?.top ?? -9999, minWidth: place?.minWidth }}>
     {items.map((item) => item.kind === "note" ? <div key={item.key} role="none" className={cx("ui-menu__note", item.separated && "ui-menu__item--separated")}>{item.label}</div>
       : <div key={item.key} role={item.kind === "radio" ? "menuitemradio" : item.kind === "checkbox" ? "menuitemcheckbox" : "menuitem"}

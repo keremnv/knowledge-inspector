@@ -119,17 +119,6 @@
   outline: none;
 }
 
-/* Visible from the first frame of the emit, so its item can take focus at
-   once; the opacity and the rise still carry the motion. */
-.ui-menu.motion-layer.is-in {
-  transition-property: opacity, transform;
-}
-
-/* Opening over its button, it rises from below rather than falling from above. */
-.ui-menu--above.motion-layer--rise:not(.is-in) {
-  transform: translateY(var(--motion-travel));
-}
-
 .ui-menu__item {
   display: flex;
   align-items: center;

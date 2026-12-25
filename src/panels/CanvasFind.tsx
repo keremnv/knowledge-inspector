@@ -10,6 +10,7 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { still } from "../design/motion";
 import { usePresence } from "../styles/usePresence";
+import { useOnlyMenu } from "../ui/oneMenu";
 
 const PROMPT = "find…";
 
@@ -36,6 +37,7 @@ export function CanvasFind({ find, selected, onPick }: {
   const items = useMemo(() => groups.flatMap((group) => group.items), [groups]);
   const safeActive = items.length ? Math.min(active, items.length - 1) : 0;
   const presence = usePresence(open);
+  useOnlyMenu(open, () => setOpen(false));
 
   useEffect(() => {
     if (!open) return;
@@ -151,7 +153,7 @@ export function CanvasFind({ find, selected, onPick }: {
       id={listId}
       role="listbox"
       aria-label="On canvas"
-      className={`nodefind__list motion-layer motion-layer--fade${presence.shown ? " is-in" : ""}`}
+      className={`nodefind__list motion-layer motion-layer--rise motion-layer--above${presence.shown ? " is-in" : ""}`}
     >
       {groups.map((group, at) => <Fragment key={group.title}>
         {headed(group) && <li className={`nodefind__group${at ? " nodefind__group--separated" : ""}`} role="presentation">{group.title}</li>}

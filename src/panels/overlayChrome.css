@@ -86,14 +86,17 @@
 }
 
 /* One system, not four independent flickers: approaching any cluster brings all
-   of them up, so the chrome appears and recedes as a single object. */
+   of them up, so the chrome appears and recedes as a single object. An open
+   menu keeps them up: its bar does not fade under it. */
 .product-shell:has(.chrome:hover),
-.product-shell:has(.chrome:focus-within) {
+.product-shell:has(.chrome:focus-within),
+.product-shell:has(.chrome .is-open) {
   --chrome-box: 1;
 }
 
 .product-shell:has(.chrome:hover) .chrome,
 .product-shell:has(.chrome:focus-within) .chrome,
+.product-shell:has(.chrome .is-open) .chrome,
 .chrome:hover,
 .chrome:focus-within {
   --chrome-box: 1;
