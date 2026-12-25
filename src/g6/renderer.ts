@@ -1085,11 +1085,17 @@ export function bindFieldPointer(
   host.addEventListener("wheel", personTakesCamera, { capture: true, passive: true });
   host.addEventListener("pointerdown", personTakesCamera, true);
 
-  graph.on("node:pointerenter", (event) => {
+  /** The pointer has left the canvas and G6 has not been told: for it the mark it left is still pointed at. */
+  let leftUnheard = false;
+  const pointedAt = (event: Parameters<typeof elementIdOf>[0]) => {
+    leftUnheard = false;
     const id = options.subject(elementIdOf(event));
     host.title = options.title(id);
     hovering(id);
-  });
+  };
+  graph.on("node:pointerenter", pointedAt);
+  // Straight back to the mark it left, there is no arrival for G6 to tell of.
+  graph.on("node:pointermove", (event) => { if (leftUnheard) pointedAt(event); });
   graph.on("node:pointerleave", () => {
     host.title = "";
     hovering(null);
@@ -1097,6 +1103,7 @@ export function bindFieldPointer(
   // A fast hand goes from a mark onto a panel with no canvas in between, and G6
   // hears nothing of a pointer that is no longer over it.
   const leaveCanvas = () => {
+    leftUnheard = true;
     host.title = "";
     hovering(null);
   };

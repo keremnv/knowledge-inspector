@@ -218,6 +218,7 @@ test("laid out again, marks go to their places with their lines on them and the 
       return { track: at("Track").slice(0, 2), off: Math.max(...off), zoom: graph.getZoom() };
     }, 2500);
     await page.getByRole("button", { name: "arrange", exact: true }).click();
+    await page.getByRole("button", { name: "near", exact: true }).click();
     const seen = await frames(), stops = new Set(seen.map(({ track }) => track.map(Math.round).join()));
     expect(stops.size).toBeGreaterThan(2);
     expect(Math.max(...seen.map(({ off }) => off))).toBeLessThan(1.5);
@@ -417,6 +418,12 @@ test("only the mark pointed at brightens; its neighbours too once that is asked 
     await expect(reader(page).getByRole("heading", { name: "Track" })).toBeVisible();
     await expect.poll(lit).toEqual([]);
     await pointAt("Album");
+    await expect.poll(lit).toEqual(["Album"]);
+    // Onto a panel in one leap, and straight back to the same one.
+    const [x0, y0] = await onScreen(page, "Album");
+    await page.mouse.move(60, 500);
+    await expect.poll(lit).toEqual([]);
+    await page.mouse.move(x0, y0); await page.mouse.move(x0 + 3, y0);
     await expect.poll(lit).toEqual(["Album"]);
     await pointAt("Track");
     await expect.poll(lit).toEqual([]);
