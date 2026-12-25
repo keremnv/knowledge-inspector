@@ -201,8 +201,10 @@ export function toggleTables(definitions: Definitions, set: WorkingSet, id: stri
 
 export const groundingWords = { written: "", "not connected": "not connected", "cannot be read": "can't be read", "no data given": "" } as const;
 
-/** False when it is stated and nothing is recorded under it directly, or nothing says where. An ontology on its own says that of none of them. */
-export const isRecorded = ({ grounding, own }: Concept) => grounding === "no data given" || (grounding === "read" || grounding === "written") && own;
+/** False when it is stated and nothing says where any of it is recorded. An ontology on its own says that of none of them. */
+export const isRecorded = ({ grounding }: Concept) => grounding !== "not connected" && grounding !== "cannot be read";
+/** It has no table and follows no rule: what is in it is in its narrower kinds. Only a mapping tells that, so an ontology on its own never says it. */
+export const isThrough = ({ grounding, own }: Concept) => (grounding === "read" || grounding === "written") && !own;
 
 /** What an arrangement is about, when it is one kind of line: with all the others drawn too, it could not be seen. */
 export const ABOUT: Partial<Record<LayoutName, Join["is"]>> = { tree: "is a kind of", sides: "mapping" };
@@ -215,7 +217,7 @@ export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
     const concept = concepts.get(id)!;
     const hidden = [...neighboursOf(definitions, id)].filter((near) => !isShown(definitions, set, near)).length;
     const said = concept.grounding === "read" ? concept.count?.toLocaleString("en-US") : groundingWords[concept.grounding];
-    return { id, is: "concept", name: id, recorded: isRecorded(concept), note: said ?? "", more: hidden };
+    return { id, is: "concept", name: id, recorded: isRecorded(concept), through: isThrough(concept), note: said ?? "", more: hidden };
   };
   for (const [id, where] of at) {
     const table = tableOf(id);

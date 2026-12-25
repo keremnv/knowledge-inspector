@@ -22,7 +22,7 @@ export const DRAWINGS: Record<DrawingName, SampleDrawing> = {
       { id: "table", is: "table", name: "table", holds: ["column", "column", "column", "column", "column"], at: [450, 0] },
       { id: "row", is: "row", name: "row", holds: ["value", "value", "value"], at: [600, 0] },
       { id: "l1", is: "concept", name: "concept", at: [-20, 150] }, { id: "l2", is: "concept", name: "concept", at: [170, 150] },
-      { id: "k1", is: "concept", name: "narrower", at: [-20, 265] }, { id: "k2", is: "concept", name: "broader", at: [170, 265] },
+      { id: "k1", is: "concept", name: "narrower", at: [-20, 265] }, { id: "k2", is: "concept", name: "broader", through: true, at: [170, 265] },
       { id: "m1", is: "concept", name: "concept", at: [430, 150] }, { id: "m2", is: "table", name: "table", holds: ["column", "column"], at: [620, 150] },
       { id: "j1", is: "table", name: "table", holds: ["column", "column"], at: [430, 265] }, { id: "j2", is: "table", name: "table", holds: ["column", "column"], at: [620, 265] },
       { id: "b1", is: "thing", name: "thing", at: [-20, 380] }, { id: "b2", is: "thing", name: "thing", at: [170, 380] },
@@ -41,7 +41,7 @@ export const DRAWINGS: Record<DrawingName, SampleDrawing> = {
   },
   definitions: {
     items: [
-      { id: "Person", is: "concept", name: "Person", note: "none recorded", recorded: false, at: [0, -170] },
+      { id: "Person", is: "concept", name: "Person", note: "67", through: true, at: [0, -170] },
       { id: "Customer", is: "concept", name: "Customer", note: "59", at: [-110, 0] },
       { id: "Employee", is: "concept", name: "Employee", note: "8", at: [110, 0] },
       { id: "Invoice", is: "concept", name: "Invoice", note: "412", at: [-110, 180] },

@@ -81,7 +81,7 @@ test("a small ontology is shown whole, folded; a large one starts with those lin
   expect([...shop.concepts.keys()].every((id) => canvas.isShown(shop, set, id))).toBe(true);
   const { items, joins } = canvas.drawingOf(shop, set);
   expect(joins.find((join) => join.folded)).toMatchObject({ from: "Order", to: "Item", folded: { id: "Line" } });
-  expect(items.find((item) => item.id === "Brand")).toMatchObject({ recorded: false, note: "not connected" });
+  expect(items.find((item) => item.id === "Brand")).toMatchObject({ recorded: false, through: false, note: "not connected" });
   expect(joins.filter((join) => join.is === "is a kind of").map((join) => join.from)).toEqual(["Buyer", "Clerk"]);
   expect(joins.find((join) => join.id === "Item.made_by")!.is).toBe("unverified link");
 

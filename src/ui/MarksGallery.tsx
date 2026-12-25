@@ -44,6 +44,7 @@ export function MarksGallery({ mode }: { mode: Appearance }) {
       <ul>
         <li><Sign look={markLook("concept")} /> concept <span>a kind of thing</span></li>
         <li><Sign look={markLook("concept", { recorded: false })} /> concept <span>nothing recorded under it</span></li>
+        <li><Sign look={markLook("concept", { through: true })} /> concept <span>only through its narrower kinds</span></li>
         <li><Sign look={markLook("thing")} /> thing <span>one of them</span></li>
         <li><Sign look={markLook("table", { face })} /> table <span>a kind of row</span></li>
         <li><Sign look={markLook("row", { face })} /> row <span>one of them</span></li>
@@ -51,6 +52,7 @@ export function MarksGallery({ mode }: { mode: Appearance }) {
       <h2>the rules</h2>
       <p>Round is meaning, square is storage. An outline is a kind, a solid mark is one of them.</p>
       <p>Dotted: stated, with nothing recorded or checked behind it.</p>
+      <p>A second, thinner edge inside: no table of its own. What is in it is in its narrower kinds.</p>
       <p>A cup, ⊂: is a kind of. It opens toward the broader kind. With the line run into it, ∈: is one of.</p>
       <p>An arrowhead: which way a link or a join was declared.</p>
       {folding && <p>A bead: an item folded onto the line it joins. Press it to open the item.</p>}

@@ -44,6 +44,8 @@ export type SceneMark = {
   ground: string;
   /** Null for a mass, and for a mark something else draws the edge of. */
   edge: SceneEdge | null;
+  /** A second edge inside the first, `inset` from the rim to its middle. The canvas draws it even where something else draws the first. */
+  inner: { ink: string; width: number; strength: number; inset: number } | null;
   /** Paint order: higher is in front (`fieldLayers.ts`). */
   depth: number;
   name: { text: string; ink: string; place: NamePlace };
@@ -129,6 +131,7 @@ export function sceneMark(id: string, at: Point, name: string, look: MarkLook, m
     strength: solid ? MARK.strength : 1,
     ground: matter.field,
     edge: look.body === "outline" ? outlineOf(look, matter, MARK.edge) : null,
+    inner: look.double ? { ink: matter.mark, width: MARK.inner.width, strength: MARK.strength, inset: MARK.edge / 2 + MARK.inner.gap + MARK.inner.width / 2 } : null,
     depth: PAINT_LAYER_MARK,
     name: { text: name, ink, place },
     face: { rules, words },
@@ -154,6 +157,7 @@ const GLOW = 0.28;
 export function lightMark(mark: SceneMark, lift: number): void {
   const outline = mark.edge ?? mark.left;
   if (outline) mark.fill = premixedInk(outline.ink, mark.ground, GLOW * lift);
+  if (mark.inner) mark.inner.strength = reflected(mark.inner.strength, lift);
   if (mark.edge) mark.edge.strength = reflected(mark.edge.strength, lift);
   else if (!outline) mark.strength = reflected(mark.strength, lift);
 }

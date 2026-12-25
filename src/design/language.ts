@@ -10,6 +10,8 @@
  *   outline        a kind
  *   solid          one of them
  *   dotted         stated, with nothing recorded or verified behind it
+ *   double edge    a kind with no table of its own: what is in it is in its
+ *                  narrower kinds. What Palantir calls an interface
  *   dots moving    selected: the mark's own edge, never a second one round it
  *   cup            is a kind of, as in A ⊂ B: it opens toward the broader kind.
  *                  With the line run into it, as in a ∈ B, is one of
@@ -51,7 +53,8 @@ export const SQUARE_FACES = ["listed", "ruled", "key column", "plain"] as const;
 export type SquareFace = typeof SQUARE_FACES[number];
 
 /** `edge` is how an outline is drawn. A solid or open mark has none. */
-export type MarkLook = { shape: MarkShape; body: MarkBody; edge: LinePattern; face: SquareFace };
+/** `double`: a second, thinner edge just inside the first. It is there whether the mark is selected or not. */
+export type MarkLook = { shape: MarkShape; body: MarkBody; edge: LinePattern; double: boolean; face: SquareFace };
 
 export type MarkMeaning = "concept" | "thing" | "table" | "row";
 
@@ -64,18 +67,19 @@ const MARKS: Record<MarkMeaning, { shape: MarkShape; body: "solid" | "outline" }
 
 /**
  * What a mark looks like. `recorded: false` is a kind that nothing is recorded
- * under directly, such as a concept that only has narrower kinds. A selected
- * mark's own edge becomes the dots; a solid one opens so they can be seen.
+ * under at all. `through` is one with nothing of its own, whose narrower kinds
+ * have it. A selected mark's own edge becomes the dots; a solid one opens so
+ * they can be seen.
  */
-export function markLook(meaning: MarkMeaning, { recorded = true, selected = false, face = "plain" }:
-  { recorded?: boolean; selected?: boolean; face?: SquareFace } = {}): MarkLook {
+export function markLook(meaning: MarkMeaning, { recorded = true, through = false, selected = false, face = "plain" }:
+  { recorded?: boolean; through?: boolean; selected?: boolean; face?: SquareFace } = {}): MarkLook {
   const look = MARKS[meaning];
-  return { ...look, ...(selected ? { body: "open" } : {}), edge: look.body === "outline" && !recorded && !selected ? "dotted" : null, face: look.shape === "square" ? face : "plain" };
+  return { ...look, ...(selected ? { body: "open" } : {}), edge: look.body === "outline" && !recorded && !selected ? "dotted" : null, double: look.body === "outline" && through, face: look.shape === "square" ? face : "plain" };
 }
 
 /** The Source workspace's marks, for now. */
 export const markLookToday = (selected: boolean): MarkLook =>
-  ({ shape: "round", body: selected ? "open" : "solid", edge: null, face: "plain" });
+  ({ shape: "round", body: selected ? "open" : "solid", edge: null, double: false, face: "plain" });
 
 export type LineMeaning =
   /** Between tables, or rows. */

@@ -20,8 +20,10 @@ export type Item = {
   note?: string;
   /** How many others it is tied to that are not here. */
   more?: number;
-  /** False when nothing is recorded under it directly. */
+  /** False when nothing is recorded under it. */
   recorded?: boolean;
+  /** Nothing of its own is, and its narrower kinds' is. */
+  through?: boolean;
   /** What a square lists: a table's columns, a row's values. */
   holds?: string[];
 };
@@ -85,7 +87,7 @@ export function drawScene({ items, joins }: Drawing, { positions: now, hovered, 
   /** The edge the overlay draws in the canvas's place, for a mark that would have one if it were left alone. */
   const edges = new Map<string, OwnEdge>();
   const marks = new Map<string, SceneMark>(items.map((item) => {
-    const look = (selected: boolean) => markLook(item.is, { recorded: item.recorded, selected, face });
+    const look = (selected: boolean) => markLook(item.is, { recorded: item.recorded, through: item.through, selected, face });
     const draw = (selected: boolean) => sceneMark(item.id, at(item.id), look(selected).face === "plain" ? nameLines(item.name).text : item.name, look(selected), matter,
       { holds: item.holds, note: noteOf(item), noteShown: notes || item.id === subjects.hovered || item.id === subjects.selected });
     const taken = item.id === selected || settling.has(item.id), mark = draw(taken);
@@ -121,7 +123,7 @@ export function drawScene({ items, joins }: Drawing, { positions: now, hovered, 
     // One side for all of them, whichever way each goes, or two that go opposite ways would be moved onto each other.
     const aside = from === to ? 0 : (place - (beside.length - 1) / 2) * ASIDE * (from < to ? 1 : -1);
     if (folded || !textOf(first)) {
-      scene.lines.push({ ...sceneStroke(strokeId(first.id), from, to, lineLook(first.is), matter, folded ? markLook(folded.is, { recorded: folded.recorded }) : null, LINE.strength), aside, carries: folded?.id });
+      scene.lines.push({ ...sceneStroke(strokeId(first.id), from, to, lineLook(first.is), matter, folded ? markLook(folded.is, { recorded: folded.recorded, through: folded.through }) : null, LINE.strength), aside, carries: folded?.id });
       const text = textOf(first), id = nameId(first.id);
       if (!folded || !text) return;
       const pose: NamePose = { from, to, near: undefined, offset: { x: 0, y: 0 }, half: lineNameWidth(text) / 2, owner: id, count: false, bead: true };

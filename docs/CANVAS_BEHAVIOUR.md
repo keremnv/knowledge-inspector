@@ -44,6 +44,15 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | Two lines side by side between the same two | 14 apart | `src/ontology/drawing.ts: ASIDE` |
 | Text sizes | One scale | `src/design/type.ts: TYPE_SCALE` |
 
+## What an edge says
+
+| What one sees | Now | Where |
+| --- | --- | --- |
+| One edge: a kind with a table, or a rule, of its own | 1.5 wide | `src/design/sizes.ts: edge = 1.5` |
+| **A second, thinner one just inside:** none of its own; what is in it is in its narrower kinds | 0.75 wide, 1.5 clear of the first. It stays when the mark is selected | `src/design/sizes.ts: MARK`, `src/ontology/workingSet.ts: isThrough` |
+| Dotted: nothing says where any of it is | | `src/ontology/workingSet.ts: isRecorded` |
+| An ontology on its own has only single edges | No mapping, so none of this is known | `src/ontology/workingSet.ts: isThrough` |
+
 ## Pointing and selecting
 
 | What one sees | Now | Where |

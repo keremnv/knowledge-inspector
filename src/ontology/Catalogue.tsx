@@ -9,12 +9,12 @@ import { markLook, type MarkLook } from "../design/language";
 import { Sign } from "../ui/Sign";
 import { narrowerOf, type Concept, type Definitions } from "./definitions";
 import { byName, matching, openAtFirst, wayDown } from "./treeOrder";
-import { groundingWords, isRecorded, tableMark, tablesOf } from "./workingSet";
+import { groundingWords, isRecorded, isThrough, tableMark, tablesOf } from "./workingSet";
 
 /** What a concept says beside its name: how many, or why not. */
 export const amountOf = (concept: Concept) =>
   concept.grounding === "read" ? concept.count?.toLocaleString("en-US") ?? "" : groundingWords[concept.grounding];
-export const signOf = (concept: Concept): MarkLook => markLook("concept", { recorded: isRecorded(concept) });
+export const signOf = (concept: Concept): MarkLook => markLook("concept", { recorded: isRecorded(concept), through: isThrough(concept) });
 /** Where there is no data to count, how much of the ontology stands under a concept. */
 export const kindsText = (count: number) => count ? `${count} ${count === 1 ? "kind" : "kinds"}` : "";
 

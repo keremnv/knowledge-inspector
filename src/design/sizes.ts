@@ -19,6 +19,8 @@ export const MARK = {
   side: 80,
   /** An outline, drawn astride the rim. A little more than a line, so a kind is not mistaken for a loop of line. */
   edge: 1.5,
+  /** The second edge of a kind with no table of its own: half as thick, and as far inside the first as that one is thick. */
+  inner: { width: 0.75, gap: 1.5 },
   /**
    * What a mark rests at, so that light has somewhere to take it.
    *

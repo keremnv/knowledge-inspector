@@ -18,6 +18,23 @@ test("dotted says one thing, on a mark and on a line; only a kind can be dotted"
   expect(markLook("thing", { recorded: false }).edge).toBeNull();
 });
 
+test("a second edge is for a kind whose narrower kinds alone are recorded; it is unbroken, and stays when selected", async ({ page }) => {
+  expect([markLook("concept", { through: true }), markLook("concept"), markLook("concept", { recorded: false })].map((look) => [look.edge, look.double])).toEqual([[null, true], [null, false], ["dotted", false]]);
+  expect(markLook("thing", { through: true }).double).toBe(false);
+  await open(page, "definitions");
+  const inner = (id: string) => page.evaluate((id) => { const shape = (window as unknown as { __marksGraph: Graph }).__marksGraph.context.element.getElement(id).getShape("inner"); return shape && { r: shape.attributes.r, width: shape.attributes.lineWidth }; }, id);
+  const drawn = (await inner("Person")) as { r: number; width: number };
+  expect(drawn.width).toBe(MARK.edge / 2);
+  // Clear of the first edge, and very near it.
+  const gap = MARK.diameter / 2 - MARK.edge / 2 - (drawn.r + drawn.width / 2);
+  expect(gap).toBeCloseTo(MARK.inner.gap, 5);
+  for (const id of ["Customer", "Label"]) expect(await inner(id), id).toBeFalsy();
+  const mark = await at(page, "Person");
+  await page.mouse.click(mark.x, mark.y);
+  await expect(page.locator('.ants__mark[d^="M"]')).toBeVisible();
+  expect(await inner("Person")).toEqual(drawn);
+});
+
 test("an arrowhead only for a declared direction; a cup for kinds", () => {
   expect([lineLook("is a kind of").head, lineLook("is one of").head]).toEqual(["subset", "member"]);
   for (const meaning of ["reference", "unverified reference", "link"] as const) expect(lineLook(meaning).head).toBe("open");
@@ -82,8 +99,8 @@ test("a square has the area of a disc", () => {
 });
 
 test("the Source workspace's marks and lines have not changed yet", () => {
-  expect(markLookToday(false)).toEqual({ shape: "round", body: "solid", edge: null, face: "plain" });
-  expect(markLookToday(true)).toEqual({ shape: "round", body: "open", edge: null, face: "plain" });
+  expect(markLookToday(false)).toEqual({ shape: "round", body: "solid", edge: null, double: false, face: "plain" });
+  expect(markLookToday(true)).toEqual({ shape: "round", body: "open", edge: null, double: false, face: "plain" });
   expect(lineLookToday("reference")).toEqual({ head: null, pattern: null });
 });
 

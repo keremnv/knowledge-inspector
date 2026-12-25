@@ -881,3 +881,11 @@ The owner found the definitions page sloppy beside KI's own canvas, in how it lo
 ## 2026-12-25 · Selected or pointed at, never both
 
 **A selected mark has its moving dots and nothing else** (owner: "select and hover should be mutually exclusive ... like in /source"). On definitions it also had the light inside that pointing at one gives, so the two looked half alike, and the light left it whenever the pointer went to another. Now light means "the pointer is here", on what is not selected, and dots mean "selected". Pointing at the selected one changes nothing. Being tried.
+
+## 2026-12-25 · A second edge for a kind that is only its narrower kinds
+
+**`Person`, which has no table while `Customer` and `Employee` have, gets a second edge just inside the first:** unbroken, and half as thick (owner: "i want to try double border on interfaces ... solid rather than dotted, might make more semantic sense"). It was dotted, as `RecordLabel` is, and the two are not alike. Nothing says where record labels are. Persons are all recorded, as customers and employees. Dotted now means only the first, so it keeps to one meaning.
+
+**It is what Palantir calls an interface, found and not declared.** Ossie has no word for it: `Person` is a concept like the others, which two extend. KI says it of a concept when the mapping gives it no table and no rule, and gives one to something narrower. With no mapping that cannot be known, and nothing gets a second edge. Palantir marks interfaces with a dashed line; here dots are taken.
+
+A broader kind that also has a table of its own (`Mountain` in Mondial) keeps one edge. Drawn at half size on an ordinary screen, the two edges run together and read as one a little heavier. Being tried.

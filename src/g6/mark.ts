@@ -39,6 +39,7 @@ type OwnStyle = {
   insideRules?: SceneFace["rules"]; insideWords?: SceneFace["words"];
   dotted?: unknown; dotSize?: number; stroke?: unknown; opacity?: unknown;
   bodyWidth?: number; bodyHeight?: number;
+  inner?: { stroke: string; width: number; inset: number } | null;
 };
 
 /**
@@ -113,6 +114,9 @@ class Disc extends Circle {
   }
 
   private drawOwn(attributes: OwnStyle, now: Presence, container: Group) {
+    const { inner, bodyWidth = 0 } = attributes, { scale, opacity } = now;
+    this.upsert("inner", GCircle, inner && scale > 0 ? { cx: 0, cy: 0, r: (bodyWidth / 2 - inner.inset) * scale, stroke: inner.stroke, lineWidth: inner.width * scale, opacity,
+      pointerEvents: "none" as const } : false, container);
     this.upsert("dots", GPath, dotsStyle(attributes, "round", now), container);
     this.upsert("words", GText, noteStyle(attributes, now), container);
   }

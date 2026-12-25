@@ -59,27 +59,27 @@ test("dots start from rest, never go back, and stop on a resting place without a
 type Graph = { getNodeData: () => { id: string }[]; getElementPosition: (id: string) => number[]; getViewportByCanvas: (at: number[]) => number[];
   context: { element: { getElement: (id: string) => { getShape: (name: string) => unknown } } } };
 
-/** The definitions drawing, with `Person` dotted at rest, and time that passes only when told to. */
+/** The definitions drawing, with `Label` dotted at rest, and time that passes only when told to. */
 async function open(page: Page) {
   await page.clock.install();
   await page.goto("/controls#marks");
   await page.getByRole("button", { name: "definitions", exact: true }).click();
   await expect.poll(async () => { await page.clock.runFor(50); return page.evaluate(() => {
     const graph = (window as unknown as { __marksGraph?: Graph }).__marksGraph;
-    return Boolean(graph?.getNodeData().some((node) => node.id === "Person") && graph.context.element.getElement("Person")?.getShape("dots"));
+    return Boolean(graph?.getNodeData().some((node) => node.id === "Label") && graph.context.element.getElement("Label")?.getShape("dots"));
   }); }).toBe(true);
   await page.clock.runFor(1500);
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
   return page.evaluate(() => {
     const graph = (window as unknown as { __marksGraph: Graph }).__marksGraph, host = document.querySelector(".world__surface")!.getBoundingClientRect();
-    const [x, y] = graph.getViewportByCanvas(graph.getElementPosition("Person"));
+    const [x, y] = graph.getViewportByCanvas(graph.getElementPosition("Label"));
     return { x: x + host.x, y: y + host.y };
   });
 }
-/** Who draws Person's dots now, and where the overlay's first one is. */
+/** Who draws its dots now, and where the overlay's first one is. */
 const hands = (page: Page) => page.evaluate(() => {
   const ring = [...document.querySelectorAll<SVGPathElement>(".ants__mark")].find((path) => path.getAttribute("d") && path.style.visibility !== "hidden");
-  const canvas = Boolean((window as unknown as { __marksGraph: Graph }).__marksGraph.context.element.getElement("Person").getShape("dots"));
+  const canvas = Boolean((window as unknown as { __marksGraph: Graph }).__marksGraph.context.element.getElement("Label").getShape("dots"));
   const first = ring?.getAttribute("d")?.match(/M(-?[\d.]+) (-?[\d.]+)/);
   return { canvas, ring: Boolean(ring), strength: Number(ring?.style.strokeOpacity ?? 0), first: first ? [Number(first[1]), Number(first[2])] : null };
 });

@@ -23,7 +23,8 @@ export function Sign({ look }: { look: MarkLook }) {
     return { begin, length: (cuts[i] ?? from + side) - begin };
   });
   return <svg className="ui-sign" width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
-    {look.shape === "round" ? <circle cx={SIZE / 2} cy={SIZE / 2} r={inner / 2} {...paint} />
+    {look.shape === "round" ? <><circle cx={SIZE / 2} cy={SIZE / 2} r={inner / 2} {...paint} />
+      {look.double && <circle cx={SIZE / 2} cy={SIZE / 2} r={inner / 2 - EDGE * 1.7} fill="none" stroke="currentColor" strokeWidth={EDGE / 2} />}</>
       : solid ? parts(across).flatMap((row) => parts(down).map((column) =>
         <rect key={`${row.begin}:${column.begin}`} x={column.begin} y={row.begin} width={column.length} height={row.length} {...paint} />))
         : <>
