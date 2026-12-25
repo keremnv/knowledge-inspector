@@ -59,7 +59,9 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | What one sees | Now | Where |
 | --- | --- | --- |
 | **What one points at brightens, and nothing else** | 0.55 of what is left. With `neighbour glow` on, in `show` on either page, what is near brightens a little too: down to a quarter at 1.6 steps | `src/design/light.ts: lift = 0.55`, `src/design/light.ts: falloff = 1.6` |
-| An outline has too little edge to show that, so it fills faintly | 0.28 of that light | `src/canvas/scene.ts: GLOW = 0.28` |
+| An outline fills faintly, and its edges stay as they are | 0.28 of that light | `src/canvas/scene.ts: GLOW = 0.28` |
+| Light comes and goes as a button's answer does | 68, even | `src/design/motion.ts: hold = 68` |
+| The light goes too when the pointer jumps from a mark onto a panel | After the same wait as over open canvas | `src/g6/renderer.ts: leaveCanvas` |
 | **Selected or pointed at, never both:** a selected mark has its moving dots and no light, with the pointer on it or not | The same on both pages. Others still brighten when pointed at | `src/ontology/drawing.ts: drawScene` |
 | With `neighbour glow` on, light runs along lines: a selected line lights its two marks | Off until asked for; kept in the browser, one answer for both pages | `src/canvas/namedLines.ts: attentionOver` |
 | The words under a name (a count, "not connected", "+3") show while one looks at the mark | In mono at 8, 15 under the last line of the name | `src/ontology/drawing.ts: noteShown`, `src/design/sizes.ts: under = 15` |

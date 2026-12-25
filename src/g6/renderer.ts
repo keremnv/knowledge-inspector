@@ -509,6 +509,8 @@ export function createFieldLane(lane: FieldLaneOptions): () => void {
                 labelPlan: reducedMotion() ? undefined : lane.motion().emit,
                 revealPlan: reducedMotion() ? undefined : lane.motion().emit,
                 releasePlan: reducedMotion() ? undefined : lane.motion().absorb,
+                // As a button does under the pointer.
+                lightPlan: reducedMotion() ? undefined : lane.motion().hold,
               })
             ) {
               lane.authored.current = next;
@@ -1092,6 +1094,13 @@ export function bindFieldPointer(
     host.title = "";
     hovering(null);
   });
+  // A fast hand goes from a mark onto a panel with no canvas in between, and G6
+  // hears nothing of a pointer that is no longer over it.
+  const leaveCanvas = () => {
+    host.title = "";
+    hovering(null);
+  };
+  host.addEventListener("pointerleave", leaveCanvas);
   /** The mark keeping the live field awake, whether or not it becomes a drag. */
   let physicsHeld: string | null = null;
   /**
@@ -1283,6 +1292,7 @@ export function bindFieldPointer(
     dispose: () => {
       host.removeEventListener("wheel", personTakesCamera, true);
       host.removeEventListener("pointerdown", personTakesCamera, true);
+      host.removeEventListener("pointerleave", leaveCanvas);
       window.removeEventListener("pointerup", releasePointer);
       window.removeEventListener("pointercancel", cancelPointer);
       window.removeEventListener("blur", cancelPointer);

@@ -113,6 +113,8 @@ test("opening a folded item, and folding it again, moves nothing else", () => {
 test("tables stand beside what is read from them, and go again", () => {
   const shop = read(SHOP), set = canvas.start(shop), shown = canvas.toggleTables(shop, set, "Buyer");
   expect(canvas.drawingOf(shop, shown).joins.find((join) => join.is === "mapping")).toMatchObject({ from: "Buyer", to: "table:t_Buyer" });
+  // The only kind of line between a concept and a table, so it says nothing.
+  expect(canvas.drawingOf(shop, shown).joins.find((join) => join.is === "mapping")!.name).toBeUndefined();
   expect(canvas.drawingOf(shop, shown).items.find((item) => item.is === "table")!.holds).toEqual(["id", "name"]);
   expect([...canvas.toggleTables(shop, shown, "Buyer").at.keys()]).toEqual([...set.at.keys()]);
 });

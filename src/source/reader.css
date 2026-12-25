@@ -7,7 +7,7 @@
 /* Its box is the value's cell, as World's button fills its grid column: the
    press and the wash belong to the cell, not to the glyphs of "1". */
 .source-reach { display: block; width: 100%; min-width: 0; overflow-wrap: anywhere; text-align: left; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer;
-  text-decoration: underline dotted; text-decoration-color: var(--ink-muted); text-underline-offset: 0.18em; }
+  text-decoration: underline dotted; text-decoration-color: var(--ink-muted); text-underline-offset: 0.18em; transition: background-color var(--motion-hold-duration) linear; }
 
 .source-reach:hover, .source-reach:focus-visible { background: var(--tint-hover); }
 .source-reach:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
@@ -62,7 +62,7 @@
 .source-json { display: block; min-width: 0; font-family: var(--font-mono); font-size: var(--type-label); line-height: 1.5; overflow-wrap: anywhere; }
 .source-json__members { list-style: none; margin: 0; padding: 0 0 0 var(--space-6); border-left: 1px solid var(--rule); }
 .source-json__members > li { margin: 0; padding: 0; }
-.source-json__toggle { border: 0; background: none; padding: 0 var(--space-1); font: inherit; color: inherit; cursor: pointer; }
+.source-json__toggle { border: 0; background: none; padding: 0 var(--space-1); font: inherit; color: inherit; cursor: pointer; transition: background-color var(--motion-hold-duration) linear; }
 .source-json__toggle small { display: inline; margin-left: var(--space-4); color: var(--ink-muted); font-family: var(--font-sans); }
 .source-json__toggle:hover, .source-json__toggle:focus-visible { background: var(--tint-hover); }
 .source-json__toggle:focus-visible, .source-json__more:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
@@ -88,6 +88,7 @@
 .source-discovery { margin: var(--space-2) 0 0; color: var(--ink-muted); }
 
 /* Text controls answer hover as chips do: muted to ink. */
+.source-text__more, .source-json__more, .source-workspace .reader-disclosure > summary { transition: color var(--motion-hold-duration) linear; }
 .source-text__more:hover, .source-json__more:hover,
 .source-workspace .reader-disclosure > summary:hover { color: var(--ink); }
 

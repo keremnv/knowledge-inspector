@@ -152,19 +152,17 @@ export const rimOf = ({ shape, width, height }: Pick<SceneMark, "shape" | "width
   shape === "square" ? { shape: "box", halfWidth: width / 2, halfHeight: height / 2 } : { shape: "round", radius: width / 2 };
 
 /**
- * How much of the light an outline's body takes. An edge is too thin for its
- * own lift to be seen, so the field inside it warms too, and stays far from a
- * solid mark: at most this times `LIFT` of the way to one.
+ * How much of the light an outline's body takes. The field inside it warms and
+ * its edges stay as they are; it stays far from a solid mark: at most this
+ * times `LIFT` of the way to one.
  */
 const GLOW = 0.28;
 
-/** Light reaching a mark lifts what it is drawn in, its body or its edge. Never its name: a name is not lit, it is read. */
+/** Light reaching a mark lifts its body, never its edges, and never its name: a name is not lit, it is read. */
 export function lightMark(mark: SceneMark, lift: number): void {
   const outline = mark.edge ?? mark.left;
   if (outline) mark.fill = premixedInk(outline.ink, mark.ground, GLOW * lift);
-  if (mark.inner) mark.inner.strength = reflected(mark.inner.strength, lift);
-  if (mark.edge) mark.edge.strength = reflected(mark.edge.strength, lift);
-  else if (!outline) mark.strength = reflected(mark.strength, lift);
+  else mark.strength = reflected(mark.strength, lift);
 }
 
 /**

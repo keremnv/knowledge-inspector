@@ -11,7 +11,6 @@ import type { OwnEdge } from "../canvas/SelectionRing";
 import type { StationMemory, StationSubjects } from "../canvas/stations";
 import { lineNameWidth, nameLines, noteFits } from "../canvas/text";
 import { lineLook, markLook, type LineMeaning, type MarkMeaning, type SquareFace } from "../design/language";
-import { lift } from "../design/light";
 import { LINE, LINE_NAME, MARK } from "../design/sizes";
 
 export type Item = {
@@ -93,8 +92,6 @@ export function drawScene({ items, joins }: Drawing, { positions: now, hovered, 
     const taken = item.id === selected || settling.has(item.id), mark = draw(taken);
     if (taken) {
       const left = draw(false);
-      // As lit as it is without its selection: how it was drawn a moment ago, or will be in a moment.
-      lightMark(left, item.id === selected ? lift(hovered === item.id ? 0 : null) : attention.incident?.(item.id) ?? 0);
       edges.set(item.id, { width: MARK.edge, resting: left.edge?.pattern ? left.edge.strength : null });
       mark.left = left.edge;
     }

@@ -242,7 +242,8 @@ export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
   for (const { id, broader, tables: from } of concepts.values()) {
     if (!at.has(id)) continue;
     for (const to of broader) if (at.has(to)) joins.push({ id: `${id} is a ${to}`, from: id, to, is: "is a kind of" });
-    for (const table of from) if (at.has(tableMark(table))) joins.push({ id: `${id} from ${table}`, from: id, to: tableMark(table), is: "mapping", name: definitions.counted ? "read from" : "comes from" });
+    // Unnamed: it is the only kind of line between a concept and a table.
+    for (const table of from) if (at.has(tableMark(table))) joins.push({ id: `${id} from ${table}`, from: id, to: tableMark(table), is: "mapping" });
   }
   const about = set.others ? undefined : ABOUT[set.how];
   return { items, joins: set.hidden.size || about ? joins.filter((join) => !set.hidden.has(join.id) && (!about || join.is === about)) : joins };

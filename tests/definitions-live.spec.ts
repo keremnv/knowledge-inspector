@@ -341,6 +341,64 @@ test("names on lines can wait until one looks, and that is kept", async ({ page 
   });
 });
 
+test("light in a mark comes and goes on hold, as a button's answer does", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(async ({ origin }) => {
+    await page.goto(`${origin}/definitions`);
+    await settled(page);
+    type Fades = { __fades: { fill: string[]; ms: number }[]; __definitionsGraph: { context: { element: { getElement: (id: string) => { getShape: (name: string) => { animate: (frames: { fill: string }[], how: { duration: number }) => unknown } } } } } };
+    await page.evaluate(() => {
+      const at = window as unknown as Fades, body = at.__definitionsGraph.context.element.getElement("Track").getShape("key"), animate = body.animate.bind(body);
+      at.__fades = [];
+      body.animate = (frames, how) => { if (frames[0].fill) at.__fades.push({ fill: frames.map(({ fill }) => fill), ms: how.duration }); return animate(frames, how); };
+    });
+    const fades = () => page.evaluate(() => (window as unknown as Fades).__fades);
+    const [x, y] = await onScreen(page, "Track");
+    await page.mouse.move(x - 5, y); await page.mouse.move(x, y);
+    await expect.poll(async () => (await fades()).length).toBe(1);
+    await page.waitForTimeout(150);
+    await page.mouse.move(5, 5);
+    await expect.poll(async () => (await fades()).length).toBe(2);
+    const [up, down] = await fades();
+    expect([up.ms, down.ms]).toEqual([68, 68]);
+    // Between the two shades it has always had: the field, and lit.
+    expect([up.fill[0], down.fill[1]]).toEqual(["#000000", "#000000"]);
+    expect(down.fill[0]).toBe(up.fill[1]);
+  });
+});
+
+test("a mark is not left lit when the pointer jumps from it onto a panel", async ({ page }) => {
+  await open(async ({ origin }) => {
+    await page.goto(`${origin}/definitions`);
+    await settled(page);
+    /** A body at rest is the field itself. */
+    const lit = () => page.evaluate(() => {
+      const nodes = (window as unknown as { __definitionsGraph: { getNodeData: () => { id: string; style: { fill: string; groundFill: string } }[] } }).__definitionsGraph.getNodeData();
+      return nodes.filter(({ style }) => style.fill !== style.groundFill).map(({ id }) => id);
+    });
+    const [x, y] = await onScreen(page, "Track");
+    await page.mouse.move(x - 5, y); await page.mouse.move(x, y);
+    await expect.poll(lit).toEqual(["Track"]);
+    // In one step, with no canvas in between.
+    await page.mouse.move(5, 5);
+    await expect.poll(lit).toEqual([]);
+  });
+});
+
+test("every button answers the pointer in the same short time; rows of a list at once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(async ({ origin }) => {
+    const times = (selector: string) => page.locator(selector).first().evaluate((node) => { const { transitionProperty, transitionDuration } = getComputedStyle(node); return [transitionProperty, ...new Set(transitionDuration.split(", "))].join(" "); });
+    await page.goto(`${origin}/definitions`);
+    await settled(page);
+    await row(page, "Person").click();
+    await expect(reader(page).getByRole("heading", { name: "Person" })).toBeVisible();
+    for (const button of [".product-shell__theme", ".world-filter__summary", ".panel__close", ".definition-row__fold", "#source-reader .source-reach", "#source-reader .node-reader__link"])
+      expect(await times(button), button).toMatch(/(color).* 0\.068s$/);
+    expect(await times(".source-table-list .table__row, #source-tables .table__row")).toBe("all 0s");
+  });
+});
+
 test("only the mark pointed at brightens; its neighbours too once that is asked for, here and in Source, and it is kept", async ({ page }) => {
   await open(async ({ origin }) => {
     await page.goto(`${origin}/definitions`);

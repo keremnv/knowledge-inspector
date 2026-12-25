@@ -903,3 +903,17 @@ A broader kind that also has a table of its own (`Mountain` in Mondial) keeps on
 **The words under a mark's name (`3,503`, `not connected`, `+2`) are in mono, and closer to it** (owner: "not connected can be a bit closer, lets try mono"). At 8, the size mono already has in tables on the canvas. 15 under the name's last line, so a name of two lines has them as near as one of one; they stood at one height for both before.
 
 **His rule, to be worked out for all of KI later:** "mono is closer to data, jost is closer to abstraction, and everything else". Only these words have been changed by it.
+
+## 2026-12-25 · Lines to tables say nothing, and light stays inside the border
+
+**A line from a concept to a table has no name** (owner: "leave those edges unlabelled, because i think its only a single type anyway, users can infer"). It said "comes from" or "read from". It is the only kind of line between the two, and the Reader still says it in words. Arrangements no longer leave room for it.
+
+**Pointing at an outlined mark warms the field inside it and leaves its borders as they were** (owner: "the centre hover glow leaves the border unaffected"). They brightened with it before. The same on both pages.
+
+**A light brightest in the middle, that came up on `emit` and went on `absorb`, was tried and taken back** (owner: "revert nodes to old"). It is an even fill again.
+
+**That fill comes and goes on `hold`** (owner: "keeping the end state the same, what transition could we use", then "lets try hold"), as every button's answer does. It was there or not from one frame to the next. Being tried.
+
+## 2026-12-25 · Every button answers in the same time
+
+**A button's answer to the pointer is `hold` (68 ms), wherever it is** (owner: "which buttons are animated, which ones are not and does that make sense?", then "lets try that"). The top bar and the canvas bar took 210 both ways, three times the panels' buttons; links and fold arrows in the panels were not animated; the Reader's actions faded their ground and snapped their words. `emit` and `absorb` are for what arrives and leaves: the bars' boxes, menus, a chip's box. Rows of a list still answer at once, since a pointer crosses many of them. Being tried.

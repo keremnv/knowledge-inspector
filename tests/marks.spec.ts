@@ -148,7 +148,7 @@ const scene = (page: Page, looking: { hovered?: string; selected?: string; opene
   const said = drawn.scene.lines.flatMap((line) => line.kind === "stroke" || !line.shown ? [] : [line.text]).sort();
   return { said, strokes: drawn.scene.lines.flatMap((line) => line.kind === "stroke" ? [{ from: line.from, to: line.to, head: line.head, aside: line.aside }] : []),
     notes: drawn.scene.marks.filter((mark) => mark.noteShown).map((mark) => mark.id), strengths: [...new Set(drawn.scene.lines.flatMap((line) => line.kind === "stroke" ? [line.strength] : []))],
-    fills: drawn.scene.marks.map((mark) => mark.fill), alone: drawn.scene.lines.find((line) => line.id === "name:alone" && line.kind !== "stroke")! as { station: { share: number } } };
+    fills: drawn.scene.marks.map((mark) => mark.fill), edges: drawn.scene.marks.map((mark) => mark.edge?.strength), alone: drawn.scene.lines.find((line) => line.id === "name:alone" && line.kind !== "stroke")! as { station: { share: number } } };
 }, looking);
 
 test("several links between two share one line and are counted on it until one looks; an 'is a kind of' keeps its own, beside", async ({ page }) => {
@@ -205,6 +205,8 @@ test("what is known of a mark stands under its name only while one looks at it; 
   expect((await scene(page, { selected: "B", hovered: "B" })).fills.map(grey)).toEqual(rest);
   expect((await scene(page, { selected: "B", hovered: "A", glow: true })).fills.map(grey)[1]).toBe(rest[1]);
   expect((await scene(page, { selected: "B", hovered: "A" })).fills.map(grey)).toEqual([looked[1], rest[1], rest[2]]);
+  // The light is inside: no border changes with it.
+  expect((await scene(page, { hovered: "B", glow: true })).edges).toEqual((await scene(page)).edges);
   // Its lines are named all the same.
   expect((await scene(page, { hovered: "B", names: false })).said).toEqual((await scene(page, { hovered: "B", names: false, glow: true })).said);
 });

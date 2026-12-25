@@ -36,7 +36,7 @@ const disc: Box = { width: MARK.diameter, height: MARK.diameter };
 
 export function graphOf(definitions: Definitions, set: WorkingSet, aspect = 1): Graph {
   const boxes = new Map([...set.at.keys()].map((id) => { const table = tableOf(id); return [id, table === null ? disc : squareFace("listed", table, definitions.tables.get(table)?.columns ?? []) as Box]; }));
-  const mapped = [...set.at.keys()].flatMap((id) => (definitions.concepts.get(id)?.tables ?? []).map((table) => ({ from: id, to: tableMark(table), name: definitions.counted ? "read from" : "comes from" })));
+  const mapped = [...set.at.keys()].flatMap((id) => (definitions.concepts.get(id)?.tables ?? []).map((table) => ({ from: id, to: tableMark(table) })));
   return { ids: [...set.at.keys()], ties: [...tiesOf(definitions), ...mapped].filter(({ from, to }) => set.at.has(from) && set.at.has(to)), box: (id) => boxes.get(id)!, aspect };
 }
 

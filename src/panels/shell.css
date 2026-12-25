@@ -263,10 +263,12 @@ html.is-panel-resizing .product-shell {
   padding: 0;
 }
 
+/* A button answers the pointer on hold, here as in the panels (controls.css).
+   Emit and absorb are for what arrives and leaves: the bar's own box does. */
 .product-shell__utils > * {
   transition:
-    color var(--motion-emit-duration) var(--motion-emit-curve),
-    box-shadow var(--motion-emit-duration) var(--motion-emit-curve);
+    color var(--motion-hold-duration) linear,
+    box-shadow var(--motion-hold-duration) linear;
 }
 
 .product-shell__utils > *:hover {
@@ -414,9 +416,9 @@ html.is-panel-resizing .product-shell {
   text-decoration: none;
   cursor: pointer;
   transition:
-    color var(--motion-emit-duration) var(--motion-emit-curve),
-    box-shadow var(--motion-emit-duration) var(--motion-emit-curve),
-    opacity var(--motion-absorb-duration) var(--motion-absorb-curve);
+    color var(--motion-hold-duration) linear,
+    box-shadow var(--motion-hold-duration) linear,
+    opacity var(--motion-hold-duration) linear;
 }
 
 .instrument__group > *:hover:not(:disabled):not(.gm__reading) {

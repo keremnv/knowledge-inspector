@@ -327,8 +327,9 @@
   line-height: 1.3;
   text-align: left;
   cursor: pointer;
-  transition: background var(--motion-hold-duration)
-    var(--motion-hold-curve);
+  transition:
+    background-color var(--motion-hold-duration) linear,
+    color var(--motion-hold-duration) linear;
 }
 
 .node-reader__link:focus {

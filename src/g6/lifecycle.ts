@@ -554,6 +554,8 @@ export function restyleCanvasData(
      */
     revealPlan?: MotionPlan;
     releasePlan?: MotionPlan;
+    /** Light in a mark, coming and going: an answer to the pointer. Absent means at once. */
+    lightPlan?: MotionPlan;
   } = {},
 ): boolean {
   if (!authored) return false;
@@ -676,7 +678,10 @@ export function restyleCanvasData(
     // name is, so they come and go as one does.
     const words = plan !== undefined && "noteOpacity" in delta ? element.words() : null;
     const wordsFrom = words ? liveOpacity(words, 1 - Number(delta.noteOpacity)) : 0;
+    const channel = kind === "node" && options.lightPlan ? lightIn(delta) : null;
+    const body = channel ? element.keyShape() : null, shade = channel && body?.style?.[channel];
     element.update(delta);
+    if (body && channel) fadeLight(body, channel, shade, delta[channel], options.lightPlan!);
     if (plan !== undefined) {
       for (const { part, from, to } of travel) fadeShape(part, from, to, plan);
       if (words) fadeShape(words, wordsFrom, Number(delta.noteOpacity), plan);
@@ -686,6 +691,38 @@ export function restyleCanvasData(
     }
   }
   return true;
+}
+
+/**
+ * What light changes in a mark: an outline's fill, a mass's strength. In a
+ * change of room the ground changes too, and that is not light: it is at once.
+ */
+const lightIn = (delta: Record<string, unknown>) =>
+  "groundFill" in delta ? null : "fill" in delta ? "fill" as const : "fillOpacity" in delta ? "fillOpacity" as const : null;
+
+const fadingLights = new WeakMap<object, LiveAnimation>();
+
+/** A mark's body from the shade the eye last saw to the one it has been given. */
+function fadeLight(shape: LiveShape, channel: "fill" | "fillOpacity", from: unknown, to: unknown, plan: MotionPlan) {
+  fadingLights.get(shape)?.cancel();
+  fadingLights.delete(shape);
+  // Cancelling gives back what was there before that fade began.
+  if (shape.style) shape.style[channel] = to;
+  if (from === undefined || from === null || from === to) return;
+  try {
+    const running = shape.animate([{ [channel]: from }, { [channel]: to }], g6KeyframeMotion(plan));
+    if (!running) return;
+    fadingLights.set(shape, running);
+    running.finished?.then(() => {
+      if (fadingLights.get(shape) !== running) return;
+      fadingLights.delete(shape);
+      if (shape.destroyed) return;
+      running.cancel();
+      if (shape.style) shape.style[channel] = to;
+    }).catch(() => undefined);
+  } catch {
+    // As in `fadeShape`: it is already what it was to become.
+  }
 }
 
 type QueuedChange = { type: string; value?: { id?: unknown } };
