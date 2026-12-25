@@ -101,6 +101,17 @@ The quiet field, names inside marks, thin lines, light that lifts and never dims
 
 Differences inside a size come from ink (full or muted) and one heavier weight. Jost for words, DM Mono only for identifiers and recorded characters.
 
+### Which is which: the rule to settle (owner, 2026-12-25)
+
+> "in my head mono is closer to data, jost is closer to abstraction, and everything else"
+
+Done by it so far: tables on the canvas, and the words under a mark's name (counts, "not connected"). Not yet looked at with it, and today in Jost:
+
+- counts in the list at the left and in the Reader
+- the names of tables in the list, the Reader and find
+- the names of joins on lines, which are columns
+- in the Reader, whether "not connected" beside a link or a property is data or a remark about it
+
 ### The mono beside Jost (2026-12-23)
 
 What to judge by, most important first:
