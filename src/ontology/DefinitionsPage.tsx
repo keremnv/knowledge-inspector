@@ -39,6 +39,7 @@ import { Catalogue } from "./Catalogue";
 import { DefinitionReader, OntologyReader, ReaderPlaceProvider } from "./DefinitionReader";
 import { fromFiles, readDefinitions, type Definitions } from "./definitions";
 import { DrawingCanvas } from "./DrawingCanvas";
+import { OFFERED, useRoom } from "./useRoom";
 import * as canvas from "./workingSet";
 
 export function DefinitionsPage() {
@@ -47,7 +48,10 @@ export function DefinitionsPage() {
     : <Page>{session?.error ? <Problem error={session.error} onRetry={session.retry} /> : <Loading />}</Page>}</OverlayChromeProvider>;
 }
 
-const Page = ({ children }: { children: React.ReactNode }) => <main className="source-start" style={designVariables("definitions")}><h1>definitions</h1>{children}</main>;
+function Page({ children }: { children: React.ReactNode }) {
+  const [room] = useRoom();
+  return <main className="source-start" style={designVariables(room)}><h1>definitions</h1>{children}</main>;
+}
 
 /** Kept in this tab, for this capture and one ontology of it (`storage.ts`). */
 const keyOf = (what: string, context: SourceContext, reading = "") => `ki.definitions.${what}:${context.source_namespace}:${context.capture_digest}${reading && `:${reading}`}`;
@@ -111,6 +115,7 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
   useEffect(() => keep("tab", setKey, canvas.putAway(set)), [setKey, set]);
   useEffect(() => keep("tab", namesKey, names), [namesKey, names]);
   const [glow, toggleGlow] = useNeighbourGlow();
+  const [room, setRoom] = useRoom();
   /** What was read before, to go back to: the Reader's subjects, not the canvas's states. */
   const [history, setHistory] = useState<readonly (string | null)[]>([]);
   const [reveal, setReveal] = useState<{ id: string; token: number } | null>(null);
@@ -161,18 +166,18 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
   const remark = usePresence(set.began === "most linked" && !remarked), empty = usePresence(!set.at.size);
   const layer = ({ shown }: { shown: boolean }) => ({ className: `motion-layer motion-layer--fade${shown ? " is-in" : ""}`, "aria-hidden": !shown, inert: !shown || undefined });
   const subject = set.selected ?? "";
-  return <main {...navigation} className={`product-shell source-workspace definitions-page${chromeHidden ? " is-chrome-hidden" : ""}${motionReady ? " is-motion-ready" : ""}${layout.compact ? " is-compact" : ""}`}
-    style={{ ...designVariables("definitions"), ...chromeDockVars({ tablesWidth: layout.tables.width, readerWidth: layout.reader.width }) }}>
+  return <main {...navigation} className={`product-shell source-workspace definitions-page${chromeHidden ? " is-chrome-hidden" : ""}${room === "light" ? "" : " is-dark"}${motionReady ? " is-motion-ready" : ""}${layout.compact ? " is-compact" : ""}`}
+    style={{ ...designVariables(room), ...chromeDockVars({ tablesWidth: layout.tables.width, readerWidth: layout.reader.width }) }}>
     <header className={chromeClass("product-shell__top")}><div className="product-shell__bar">
       <span className="product-shell__workspace">Knowledge Inspector</span><span>definitions</span>
-      <div className="product-shell__utils">
+      {(others.length > 0 || database) && <div className="product-shell__utils">
         {others.map((item) => <button type="button" key={item.digest} title={item.files.map(({ file }) => file).join(", ")} aria-pressed={item.digest === files.digest} onClick={() => onFiles(item.digest)}>{item.name}</button>)}
-        {database && <PageLink to="/source">source</PageLink>}</div>
+        {database && <PageLink to="/source">source</PageLink>}</div>}
     </div></header>
     <div className="source-stage" ref={stageRef}>
       <section className="source-canvas" tabIndex={-1} aria-label="Definition canvas" data-marks={set.at.size} data-hidden-lines={set.hidden.size}>
         <DrawingCanvas drawing={drawing} depth={set.depth} names={names} glow={glow} standing cameraRoom={`definitions:${context.source_namespace}:${context.capture_digest}:${files.digest}`}
-          room="definitions" handleName="__definitionsGraph" selected={set.selected} reveal={reveal} arrangeToken={arrangeToken} insets={layout.camera}
+          room={room} handleName="__definitionsGraph" selected={set.selected} reveal={reveal} arrangeToken={arrangeToken} insets={layout.camera}
           onSelect={look} onOpen={place} onRemove={takeOff} onMoved={(moved, dropped) => change((now) => canvas.move(now, moved, dropped))} />
         {remark.mounted && <div {...layer(remark)}><p className="source-restore" role="status">the {concepts || set.at.size} linked to the most others, of {all}</p></div>}
         {empty.mounted && <div {...layer(empty)} className={`source-quiet ${layer(empty).className}`} style={{ left: layout.left, right: layout.right }}><div className="source-quiet__hidden">
@@ -181,7 +186,8 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
           {set.at.size > 0 && <><div className="instrument__group" role="group" aria-label="find"><CanvasFind find={find} selected={set.selected} onPick={choose} /></div>
             <div className="instrument__group" role="group" aria-label="Arrange"><button type="button" disabled={(concepts || set.at.size) < 2} title="lay out what is here again"
               onClick={() => { change((now) => canvas.arrangeAgain(definitions, now, aspect)); setArrangeToken((now) => now + 1); }}>arrange</button></div>
-            <ShowMenu>
+            <ShowMenu note={<div className="instrument__group" role="group" aria-label="Colours">{OFFERED.map((one) =>
+              <ShowKey key={one} name={one} on={one === room} title={`draw definitions in ${one}`} onToggle={() => setRoom(one)} layer={`room-${one}`} />)}</div>}>
               <ShowKey name="names" on={names} title={names ? "show names on focus only" : "keep names visible"} onToggle={() => setNames(!names)} layer="names" />
               <GlowKey on={glow} onToggle={toggleGlow} />
               {set.hidden.size > 0 && <ShowKey name={`${set.hidden.size} hidden ${set.hidden.size === 1 ? "line" : "lines"}`} on={false} title="show them again" onToggle={() => change((now) => canvas.unhide(now))} layer="hidden-lines" />}

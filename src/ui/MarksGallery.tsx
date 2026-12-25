@@ -28,7 +28,7 @@ export function MarksGallery({ mode }: { mode: Appearance }) {
     const now = arranged(DRAWINGS[drawing], opened);
     return { ...now, items: now.items.map((item) => { const at = moved.get(item.id); return at ? { ...item, at: [at.x, at.y] as [number, number] } : item; }) };
   }, [drawing, opened, moved]);
-  const room = drawing === "definitions" ? "definitions" : mode;
+  const room = drawing === "definitions" ? "black" : mode;
   const allOpen = folds.every((id) => opened.has(id));
   return <div className="marks-gallery">
     <aside className="marks-gallery__side">
@@ -56,7 +56,7 @@ export function MarksGallery({ mode }: { mode: Appearance }) {
       {folding && <p>A bead: an item folded onto the line it joins. Press it to open the item.</p>}
       <p>Dots that travel: selected. Press a mark to see it.</p>
     </aside>
-    {/* The black room says "definitions", so only they are drawn in it. */}
+    {/* Definitions are drawn in the black room, and only they are. */}
     <div className="marks-gallery__room" style={designVariables(room)}><DrawingCanvas key={drawing} className="marks-gallery__stage" drawing={shown} room={room} face={face} notes standing
       handleName="__marksGraph" selected={chosen} onSelect={setChosen} onOpen={(id) => setOpened((now) => new Set([...now, id]))} onMoved={(at) => setMoved(new Map(at))} /></div>
   </div>;

@@ -738,7 +738,7 @@ function Workspace({ context }: { context: SourceContext }) {
     if ((filtering && (event.key !== "Escape" || clearsFilter)) ||
         ((event.key === "Enter" || event.key === " ") && target.closest('[aria-label="Row windows"]'))) navigation.onPointerDownCapture();
     else navigation.onKeyDownCapture(event);
-  }} className={`product-shell source-workspace${schemaView ? " is-schema" : ""}${hidden ? " is-chrome-hidden" : ""}${mode === "dark" ? " is-dark" : ""}${motionReady ? " is-motion-ready" : ""}${layout.compact ? " is-compact" : ""}`} style={{ ...designVariables(schemaView ? "definitions" : mode), ...chromeDockVars({ tablesWidth: layout.tables.width, readerWidth: layout.reader.width }) }}>
+  }} className={`product-shell source-workspace${schemaView ? " is-schema" : ""}${hidden ? " is-chrome-hidden" : ""}${mode === "dark" ? " is-dark" : ""}${motionReady ? " is-motion-ready" : ""}${layout.compact ? " is-compact" : ""}`} style={{ ...designVariables(schemaView ? "black" : mode), ...chromeDockVars({ tablesWidth: layout.tables.width, readerWidth: layout.reader.width }) }}>
     <header className={chromeClass("product-shell__top")}><div className="product-shell__bar">
       <span className="product-shell__workspace">Knowledge Inspector</span><span>source</span>
       <div className="product-shell__utils"><button type="button" className="product-shell__theme" onClick={() => setLocalTheme(mode === "light" ? "dark" : "light")} aria-label={`Use ${mode === "light" ? "dark" : "light"} appearance`}>{mode === "light" ? "dark" : "light"}</button></div>
@@ -768,7 +768,7 @@ function Workspace({ context }: { context: SourceContext }) {
           {/* Table names are the labels: a schema disc has no key to show. The
               schema arrives whole, so it stands rather than being born: centred,
               or framed as last left. */}
-          <SourceCanvas standing room="definitions" fit namedAtRest={schemaNamed(show)} glow={glow} handleName="__sourceSchemaGraph" cameraRoom={`${sourceCameraRoom(context)}:schema`} presentation={presentation} labels={schemaLabels} field={schemaField}
+          <SourceCanvas standing room="black" fit namedAtRest={schemaNamed(show)} glow={glow} handleName="__sourceSchemaGraph" cameraRoom={`${sourceCameraRoom(context)}:schema`} presentation={presentation} labels={schemaLabels} field={schemaField}
             selected={now.canvas.schemaSelected} reveal={null} insets={layout.camera} onSelect={chooseSchemaMark} onRemove={() => {}}
             onPositions={(moved, dropped) => change((s) => s.canvas.schema ? state.readSchema(s, moveSourceRecords(s.canvas.schema, moved, dropped)) : s)} /></div>}
         {schemaView && !schemaRead?.data && <p className="source-restore" role="status">{schemaRead?.error ? "schema unavailable" : "reading the schema…"}</p>}

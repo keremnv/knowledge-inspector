@@ -838,3 +838,19 @@ The owner found the definitions page sloppy beside KI's own canvas, in how it lo
 ## 2026-12-23 · A table is all mono, and of one size
 
 **Its name too** (owner: "lets make the table full mono, pay attention to spacing"). It was in Jost over fields in mono. Then one size for all of it (owner: "equal font size on table please"): 8, which he had chosen for the fields; the name was 11. The rule says which is the name. Its room is as much lower, 20 for 22, so capitals still stand 7 clear of every line.
+
+## 2026-12-25 · The half that is only the files
+
+**KI opens Ossie files by themselves,** any one of an ontology, a mapping and a semantic model, or all of them (owner: "lets focus on the half of the application that is just the ossie file for now"). They are read as written, in a reader of their own ([OSSIE_DOCUMENTS.md](OSSIE_DOCUMENTS.md)). The reading layer stays strict, because it answers about data: one wrong reference there refuses the mapping. Here it costs only itself, and the rest is shown.
+
+**The definitions page draws from the files, always.** With a database open and read with the same files, the counts come from that. Without one there are no counts, and none is shown as 0.
+
+**What is not known is said once** (owner: "be explicit about that but dont overweight that"). One sentence stands under "its data": tables and columns are as the files name them, and none of it was checked. After that two words carry it: a thing "comes from" a table where a file says so, and is "read from" it where a database was read. No badge, and no mark of its own. Dotted keeps the meaning it had: nothing says where this is recorded.
+
+**A semantic model is on the same canvas.** Its tables are squares and its joins the lines a reference already had in Source. Alone, it opens with its tables placed. Metrics are listed and read, and have no mark: a metric is a formula over tables, and its tables can be placed.
+
+**The Reader says what tells one from another** ("told apart by designator and airport"), rules and conditions as written, and what a model says to agents, which a person can read too.
+
+## 2026-12-25 · Definitions in black, dark or light
+
+**Black stays what definitions are drawn in; dark and light can be asked for,** in `show` (owner: "i want light and dark modes for this half too, maintaining the black and white one also"). They are the two Source has. It is kept in the browser, for every ontology. This loosens "black says which level one is on" (2026-12-22): it still does until a person asks otherwise, and Source's schema is always black. Chosen, light stays light whatever the system says; it does not follow the browser, as Source does.

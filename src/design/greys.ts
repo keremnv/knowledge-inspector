@@ -3,7 +3,7 @@
  *
  * Three families of twelve steps, from Radix Colors 3.0.0 (MIT): `gray` for the
  * light room, `slateDark` for the dark one, `grayDark` for matter on the black
- * field of definitions. Copied rather than depended on: KI uses the values and
+ * field of the black one. Copied rather than depended on: KI uses the values and
  * nothing else of the package.
  */
 export const GREYS = {

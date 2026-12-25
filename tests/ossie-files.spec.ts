@@ -91,3 +91,25 @@ test("what cannot be read is said, and the rest is shown; two sets are one press
     await expect(part(page, "what must hold")).toContainText("EmploymentStatus");
   });
 });
+
+test("definitions are black until dark or light is asked for: panels and canvas together, at once, and kept", async ({ page }) => {
+  const field = () => page.locator("main").evaluate((main) => getComputedStyle(main).getPropertyValue("--canvas").trim()).then((said) => said.startsWith("rgb") ? `#${said.match(/\d+/g)!.map((part) => Number(part).toString(16).padStart(2, "0")).join("")}` : said);
+  /** What the inside of a mark is filled with: the field, so that lines pass behind it. */
+  const inside = () => page.evaluate(() => {
+    const graph = (window as unknown as { __definitionsGraph: { context: { element: { getElement: (id: string) => { getShape: (name: string) => { attributes: { fill: string } } } } } } }).__definitionsGraph;
+    return graph.context.element.getElement("Employee").getShape("key").attributes.fill;
+  });
+  await open(page, ["examples/ossie/people"], async () => {
+    await expect.poll(() => marks(page)).toHaveLength(3);
+    expect([await field(), await inside()]).toEqual(["#000000", "#000000"]);
+    await page.getByRole("button", { name: "show", exact: true }).click();
+    for (const [name, colour] of [["light", "#f9f9f9"], ["dark", "#111113"]]) {
+      await page.getByRole("group", { name: "Colours" }).getByRole("button", { name }).click();
+      expect(await field()).toBe(colour);
+      await expect.poll(inside).toBe(colour);
+    }
+    await page.reload();
+    await expect.poll(() => marks(page)).toHaveLength(3);
+    expect(await field()).toBe("#111113");
+  });
+});

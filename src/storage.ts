@@ -19,6 +19,7 @@
  * | `ki.definitions.names:<capture>`, `ki.definitions.ontology:<capture>` | tab | whether lines keep their names; the ontology open |
  * | `ki.source.tables.width`, `ki.source.reader.width` | browser | panel widths |
  * | `ki.canvas.neighbourGlow` | browser | whether what is near the mark looked at brightens too |
+ * | `ki.definitions.room` | browser | whether definitions are black, dark or light |
  * | `ki.copy.review.v1` | browser | marks on the copy table (`/controls#copy`) |
  * | `ki.source.<feature>` = `on` | browser | a finished feature that is hidden for now |
  */

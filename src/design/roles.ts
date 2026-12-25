@@ -2,10 +2,11 @@
  * What each grey is for, in each room. Layer 2 of the design: it reads the
  * greys and nothing else, and everything that paints reads this.
  *
- * Three rooms. `light` and `dark` are the person's choice. `definitions` is
- * black in both: it says which level one is on, not which appearance was
- * chosen (DECISIONS.md, 2026-12-22). It is grey where `dark` is slate, and
- * black where `dark` is not, so opening it never looks like dimming the lights.
+ * Three rooms. `light` and `dark` follow the browser. `black` is where
+ * definitions are drawn unless a person asks for another (DECISIONS.md,
+ * 2026-12-22 and 2026-12-25): Source's schema is always in it. It is grey where
+ * `dark` is slate, and black where `dark` is not, so opening it never looks
+ * like dimming the lights.
  *
  * Monochrome on purpose. Shape, fill and pattern carry meaning
  * (`language.ts`); a colour would have to earn one.
@@ -13,7 +14,7 @@
 import { BLACK, GREYS } from "./greys";
 
 export type Appearance = "light" | "dark";
-export type Room = Appearance | "definitions";
+export type Room = Appearance | "black";
 
 export type Roles = {
   /** The canvas, and the Reader that stands on it. */
@@ -62,7 +63,7 @@ export const ROOMS: Record<Room, Roles> = {
     mark: slateDark[11],
     onMark: slateDark[1],
   },
-  definitions: {
+  black: {
     // Off the scale, so it cannot share a colour with the dark room's field.
     field: BLACK,
     panel: BLACK,
