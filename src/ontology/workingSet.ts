@@ -8,7 +8,7 @@ import { restackDepths } from "../canvas/fieldDepth";
 import type { Point } from "../canvas/fieldPlacement";
 import { MARK_ROOM, RING } from "../design/sizes";
 import { arrange, type Tie } from "./arrange";
-import { linksBetween, neighboursOf, type Concept, type Definitions, type Link } from "./definitions";
+import { joinedTo, linksBetween, neighboursOf, type Concept, type Definitions, type Link, type TableJoin } from "./definitions";
 import type { Drawing, Item, Join } from "./drawing";
 
 export type WorkingSet = {
@@ -44,9 +44,13 @@ export const isShown = (definitions: Definitions, set: WorkingSet, id: string) =
 
 const several = (count: number) => `${count} links`;
 
+/** What a join says on its line: the columns it is made on, as a connection between tables does everywhere in KI. */
+export const joinWords = ({ from_columns, name }: TableJoin) => from_columns.join(", ") || name;
+
 function tiesOf(definitions: Definitions): Tie[] {
-  const { concepts, links, foldable } = definitions;
+  const { concepts, links, foldable, joins } = definitions;
   return [
+    ...joins.map((join) => ({ from: tableMark(join.from), to: tableMark(join.to), name: joinWords(join) })),
     ...links.filter((link) => !foldable.has(link.from)).map((link) => {
       const count = linksBetween(definitions, link.from, link.to).length;
       return { from: link.from, to: link.to, name: count > 1 ? several(count) : link.words };
@@ -56,7 +60,19 @@ function tiesOf(definitions: Definitions): Tie[] {
   ];
 }
 
+/** Squares are larger than discs, so what holds only them is spread as much. */
+const SPREAD = { x: 1.45, y: 1.15 };
+const spread = (laid: Map<string, Point>) => new Map([...laid].map(([id, { x, y }]) => [id, { x: Math.round(x * SPREAD.x), y: Math.round(y * SPREAD.y) }]));
+
+/** A semantic model alone: its tables, those joined to the most others when there are many. */
+function startWithTables(definitions: Definitions, aspect?: number): WorkingSet {
+  const all = [...definitions.tables.keys()], whole = all.length <= SMALL;
+  const ids = whole ? all : [...all].sort((a, b) => joinedTo(definitions, b).size - joinedTo(definitions, a).size || a.localeCompare(b)).slice(0, STARTERS);
+  return { ...emptySet, at: spread(arrange(ids.map(tableMark), tiesOf(definitions), aspect && aspect * SPREAD.y / SPREAD.x)), began: whole ? "whole" : "most linked" };
+}
+
 export function start(definitions: Definitions, aspect?: number): WorkingSet {
+  if (!definitions.concepts.size) return startWithTables(definitions, aspect);
   const all = [...definitions.concepts.keys()].filter((id) => !definitions.foldable.has(id));
   const whole = definitions.concepts.size <= SMALL;
   // How many others it is linked to, not how many links it has: in NPD the most links by far are 24 from one concept to itself.
@@ -83,6 +99,10 @@ function nearest(laid: ReadonlyMap<string, Point>, now: ReadonlyMap<string, Poin
 /** Every concept on the canvas laid out again. Tables go back beside what is read from them. */
 export function arrangeAgain(definitions: Definitions, set: WorkingSet, aspect?: number): WorkingSet {
   const ids = [...set.at.keys()].filter((id) => tableOf(id) === null), tables = [...set.at.keys()].filter((id) => tableOf(id) !== null);
+  if (!ids.length) {
+    const laid = spread(arrange(tables, tiesOf(definitions).filter(({ from, to }) => set.at.has(from) && set.at.has(to)), aspect && aspect * SPREAD.y / SPREAD.x));
+    return { ...set, at: nearest(laid, set.at, false) };
+  }
   const ties = tiesOf(definitions).filter(({ from, to }) => set.at.has(from) && set.at.has(to));
   let next: WorkingSet = { ...set, at: nearest(arrange(ids, ties, aspect), set.at, ties.some((tie) => tie.above || tie.from === tie.to)) };
   for (const id of tables) next = place(definitions, next, id);
@@ -95,7 +115,7 @@ const APART = MARK_ROOM * 2.9;
 /** What is drawn from this one to marks already there. */
 function drawnTo(definitions: Definitions, set: WorkingSet, id: string): string[] {
   const table = tableOf(id);
-  if (table !== null) return (definitions.tables.get(table)?.concepts ?? []).filter((concept) => set.at.has(concept));
+  if (table !== null) return [...definitions.tables.get(table)?.concepts ?? [], ...[...joinedTo(definitions, table)].map(tableMark)].filter((near) => set.at.has(near));
   return [...neighboursOf(definitions, id), ...(definitions.concepts.get(id)?.tables ?? []).map(tableMark)].filter((near) => set.at.has(near));
 }
 
@@ -162,18 +182,21 @@ export const move = (set: WorkingSet, moved: ReadonlyMap<string, Point>, dropped
   ({ ...set, at: new Map([...set.at].map(([id, at]) => [id, moved.get(id) ?? at])), depth: dropped && set.at.has(dropped) ? restackDepths(set.depth, dropped) : set.depth });
 export const clear = (): WorkingSet => emptySet;
 
-/** The tables a concept is read from, placed beside it; or, once they are all there, taken off. */
-export function toggleTables(definitions: Definitions, set: WorkingSet, concept: string): WorkingSet {
-  const marks = (definitions.concepts.get(concept)?.tables ?? []).map(tableMark);
+/** The tables a concept is read from, or a metric is worked out from. */
+export const tablesOf = ({ concepts, metrics }: Definitions, id: string) => concepts.get(id)?.tables ?? metrics.get(id)?.datasets ?? [];
+
+/** Those tables placed beside it; or, once they are all there, taken off. */
+export function toggleTables(definitions: Definitions, set: WorkingSet, id: string): WorkingSet {
+  const marks = tablesOf(definitions, id).map(tableMark);
   const next = marks.every((mark) => set.at.has(mark)) ? marks.reduce(remove, set)
-    : marks.reduce((so, mark) => place(definitions, so, mark, concept), set);
+    : marks.reduce((so, mark) => place(definitions, so, mark, id), set);
   return { ...next, selected: set.selected };
 }
 
-export const groundingWords = { "not connected": "not connected", "cannot be read": "can't be read", "no data given": "" } as const;
+export const groundingWords = { written: "", "not connected": "not connected", "cannot be read": "can't be read", "no data given": "" } as const;
 
-/** False when it is stated and nothing is recorded under it directly. An ontology without data says that of none of them. */
-export const isRecorded = ({ grounding, own }: Concept) => grounding === "no data given" || grounding === "read" && own;
+/** False when it is stated and nothing is recorded under it directly, or nothing says where. An ontology on its own says that of none of them. */
+export const isRecorded = ({ grounding, own }: Concept) => grounding === "no data given" || (grounding === "read" || grounding === "written") && own;
 
 /** What is on the canvas, by meaning (`drawing.ts`). */
 export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
@@ -195,7 +218,11 @@ export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
   const standsFor = (link: Link) => link.narrower && said.has(link.relationship.id);
   for (const link of links) {
     if (!at.has(link.from) || !at.has(link.to) || standsFor(link)) continue;
-    joins.push({ id: link.id, from: link.from, to: link.to, is: link.grounding === "read" || link.grounding === "no data given" ? "link" : "unverified link", name: link.words });
+    joins.push({ id: link.id, from: link.from, to: link.to, is: link.grounding === "read" || link.grounding === "written" || link.grounding === "no data given" ? "link" : "unverified link", name: link.words });
+  }
+  for (const join of definitions.joins) {
+    const from = tableMark(join.from), to = tableMark(join.to);
+    if (at.has(from) && at.has(to)) joins.push({ id: join.id, from, to, is: "reference", name: joinWords(join) });
   }
   for (const id of foldable.keys()) {
     const ends = foldedEnds(definitions, set, id);
@@ -204,7 +231,7 @@ export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
   for (const { id, broader, tables: from } of concepts.values()) {
     if (!at.has(id)) continue;
     for (const to of broader) if (at.has(to)) joins.push({ id: `${id} is a ${to}`, from: id, to, is: "is a kind of" });
-    for (const table of from) if (at.has(tableMark(table))) joins.push({ id: `${id} from ${table}`, from: id, to: tableMark(table), is: "mapping", name: "read from" });
+    for (const table of from) if (at.has(tableMark(table))) joins.push({ id: `${id} from ${table}`, from: id, to: tableMark(table), is: "mapping", name: definitions.counted ? "read from" : "comes from" });
   }
   return { items, joins: set.hidden.size ? joins.filter((join) => !set.hidden.has(join.id)) : joins };
 }
@@ -219,6 +246,6 @@ export function takeOut(definitions: Definitions, kept: unknown): WorkingSet | n
   const set: WorkingSet = { ...emptySet, at: standing, depth: new Map((depth as [string, number][]).filter(([id, z]) => standing.has(id) && Number.isFinite(z))),
     hidden: new Map((hidden as [string, [string, string]][]).filter(([, ends]) => Array.isArray(ends) && ends.every((id) => standing.has(id)))),
     began: began === "whole" || began === "most linked" ? began : null };
-  const there = typeof selected === "string" && (isShown(definitions, set, selected) || definitions.links.some((link) => link.id === selected));
+  const there = typeof selected === "string" && (isShown(definitions, set, selected) || definitions.metrics.has(selected) || [...definitions.links, ...definitions.joins].some((link) => link.id === selected));
   return { ...set, selected: there ? selected : null };
 }

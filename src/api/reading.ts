@@ -50,16 +50,21 @@ export type ReadingRole = { concept: string; name: string | null };
 export type ReadingConcept = {
   kind: "concept"; concept: string; type: "EntityType" | "ValueType"; extends: string[]; subtypes: string[];
   description: string | null; iri: string | null; ki: Record<string, unknown>; requires: unknown[];
-  identifier: { root: string; relationships: string[]; paths: string[]; sources: { table: string; columns: string[]; key_kind: string }[] } | null;
+  identifier: { root: string; relationships: string[]; paths: string[]; sources: { table: string; columns: string[]; key_kind: string; expressions?: string[] }[] } | null;
   identity: { concept: string; table: string; key_kind: string; key_columns: string[]; status: string; reason: string | null }[];
-  count: ReadingCount | null; evaluation: "evaluated" | "not_mapped" | "not_applicable";
+  /** `written`: the files say where, and no database was read (`api/ossie.ts`). */
+  count: ReadingCount | null; evaluation: "evaluated" | "written" | "not_mapped" | "not_applicable";
+  derived_by?: string[]; identify_by?: string[];
+  /** A mapping names it, and the ontology that says what it is was not among the files. */
+  named_only?: boolean;
 };
 export type ReadingRelationship = {
   kind: "relationship"; id: string; roles: ReadingRole[]; multiplicity: string | null; link_identity: "prefix" | "tuple";
   verbalizations: string[]; description: string | null; iri: string | null;
-  evaluation: "evaluated" | "definition_only" | "not_mapped"; definition: unknown;
+  evaluation: "evaluated" | "written" | "definition_only" | "not_mapped"; definition: unknown;
+  derived_by?: string[]; requires?: string[];
   /** Where it is read: what stands in each role there (the declared concept or a narrower one) and its columns, and how many times. */
-  sources: { table: string; columns: string[]; roles: { concept: string; columns: string[] }[]; count: ReadingCount | null }[]; count: ReadingCount | null; unresolved: ReadingCount | null;
+  sources: { table: string; columns: string[]; roles: { concept: string; columns: string[] }[]; count: ReadingCount | null; expressions?: string[] }[]; count: ReadingCount | null; unresolved: ReadingCount | null;
 };
 export type ReadingCatalogue = {
   items: (ReadingConcept | ReadingRelationship)[]; total: number; offset: number; returned: number;

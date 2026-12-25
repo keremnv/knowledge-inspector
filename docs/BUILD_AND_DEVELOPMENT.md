@@ -53,7 +53,7 @@ With the development server (`npm run dev`), `/source` is the workspace. Four mo
 | Page | For |
 | --- | --- |
 | `/controls` | Every panel control in every state, light and dark. `/controls#copy` records every sentence the interface says, what it became and why. `/controls#marks` draws every mark and line of the visual language, to press, drag and open |
-| `/definitions` | The definition canvas, a prototype: what an ontology given with `--reading` defines. Try `bin/ki open examples/chinook/data/Chinook_Sqlite.sqlite --reading examples/chinook/ossie`; a real ontology over its own database (`python3 examples/mondial/prepare.py`, then `bin/ki open examples/mondial/data/mondial.sqlite --reading examples/mondial/ossie`); or a large one with no database, `bin/ki open examples/npd/ossie` |
+| `/definitions` | The definition canvas: what Ossie files define, opened alone (`bin/ki open examples/ossie/flights`, or any of the examples in [examples/ossie](../examples/ossie/README.md)) or over a database with `--reading`. Try `bin/ki open examples/chinook/data/Chinook_Sqlite.sqlite --reading examples/chinook/ossie`; a real ontology over its own database (`python3 examples/mondial/prepare.py`, then `bin/ki open examples/mondial/data/mondial.sqlite --reading examples/mondial/ossie`); or a large one with no database, `bin/ki open examples/npd/ossie` |
 | `/sqlite` | A plain, structural table view with its own small server (`adapters/sqlite/server.py`), for looking at components and data on their own |
 | `/icon-preview` | The browser tab's icon |
 

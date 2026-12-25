@@ -20,3 +20,6 @@
 .definition-more { display: block; width: 100%; padding: var(--space-3) 0; border: 0; border-top: 1px solid var(--rule); background: none; color: var(--ink-muted); font: inherit; font-size: var(--type-label); text-align: left; cursor: pointer; }
 .definition-more:hover { color: var(--ink); }
 .definition-more:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+/* As a file has it. It wraps: a rule read in pieces is no rule. */
+.definition-written { margin: 0 0 var(--space-3); color: var(--ink); font-family: var(--font-mono); font-size: var(--type-label); line-height: var(--lead-reading); white-space: pre-wrap; overflow-wrap: anywhere; }
+.definition-address { overflow-wrap: anywhere; }

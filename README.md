@@ -90,6 +90,12 @@ To open it through a reading, a description of what its tables mean (an [Apache 
 ki open examples/chinook/data/Chinook_Sqlite.sqlite --reading docs/format-test/chinook/ossie
 ```
 
+To open Ossie files with no database, name them, any one of an ontology, a mapping and a semantic model, or a directory. They are shown [as written](docs/OSSIE_DOCUMENTS.md):
+
+```bash
+ki open examples/ossie/flights
+```
+
 The preparer downloads and verifies the sample. Dataset provenance and licensing are recorded in the [Chinook documentation](examples/chinook/README.md). Detailed packaging, checkout and development instructions are in [Build and develop Source](docs/BUILD_AND_DEVELOPMENT.md).
 
 ## Technical architecture and engineering

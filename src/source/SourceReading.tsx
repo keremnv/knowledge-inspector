@@ -27,7 +27,7 @@ const ORIGIN: Record<string, string> = {
   agent: "written by an agent", converted: "converted", unstated: "origin not stated",
 };
 
-export function originText(reading: ReadingSummary): string {
+export function originText(reading: Pick<ReadingSummary, "origin">): string {
   const kind = ORIGIN[reading.origin.kind] ?? reading.origin.kind;
   return reading.origin.kind === "converted" && reading.origin.from_format ? `${kind} from ${reading.origin.from_format}` : kind;
 }

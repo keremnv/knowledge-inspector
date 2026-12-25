@@ -37,7 +37,8 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 from adapters.capture import CaptureError, SnapshotUnavailable
 from adapters.sqlite.server import request_allowed
-from adapters.reading.reading import SUFFIXES as ONTOLOGY_SUFFIXES, ReadingLoadError, load as load_reading
+from adapters.ossie.documents import is_documents, read_documents
+from adapters.reading.reading import ReadingLoadError, load as load_reading
 from adapters.source.server import Handler, SessionManager, SourceHTTPServer
 
 SQLITE_HEADER = b"SQLite format 3\x00"
@@ -107,7 +108,7 @@ class AppHandler(Handler):
 
     def do_GET(self):
         path = urlparse(self.path).path
-        if path.startswith(("/source/v1/", "/reading/v1/")):
+        if path.startswith(("/source/v1/", "/reading/v1/", "/ossie/v1/")):
             super().do_GET()
             return
         # The same gates the API applies, before anything else.
@@ -197,23 +198,34 @@ def check_database(path: Path) -> Path:
     return path.resolve()
 
 
-def is_ontology(path: Path) -> bool:
-    """What was given to open is an ontology and not a database: a document, or a directory of them."""
-    if path.is_dir():
-        return any(found.suffix in ONTOLOGY_SUFFIXES and found.stem.endswith((".ontology", ".mapping")) for found in path.iterdir())
-    return path.is_file() and path.suffix in ONTOLOGY_SUFFIXES
+def reading_of(path: Path):
+    """What the database is read with. Files that cannot do that, a semantic model alone say, are still shown as written."""
+    try:
+        return load_reading(path)
+    except ReadingLoadError:
+        if read_documents([path])["sets"]:
+            return None
+        raise
 
 
 def run(args: argparse.Namespace) -> int:
-    if not is_ontology(args.database):
-        return serve(args, args.database, [])
-    # An ontology on its own has nothing to be read from. The rest of KI is
+    first, *more = args.database
+    if not is_documents(first):
+        if more:
+            raise LaunchError(f"one database at a time: {first}\n  Ossie files that describe it go after --reading", 2)
+        return serve(args, first, [])
+    for path in more:
+        if not is_documents(path):
+            raise LaunchError(f"not an Ossie file (.json, .yaml) or a directory of them: {path}", 2)
+    if getattr(args, "reading", []):
+        raise LaunchError("--reading describes a database. To open Ossie files alone, name them all: ki open FILE [FILE …]", 2)
+    # Files on their own have nothing to be read from. The rest of KI is
     # written over a capture, so it is given one of a database with no tables.
     with tempfile.TemporaryDirectory(prefix="ki-no-database-") as directory:
         empty = Path(directory) / "no database.sqlite"
         with contextlib.closing(sqlite3.connect(empty)) as connection:
             connection.execute("PRAGMA user_version = 1")
-        return serve(args, empty, [args.database])
+        return serve(args, empty, args.database)
 
 
 def serve(args: argparse.Namespace, opened: Path, alone: list[Path]) -> int:
@@ -221,9 +233,14 @@ def serve(args: argparse.Namespace, opened: Path, alone: list[Path]) -> int:
                               getattr(args, "require_manifest", False))
     database = check_database(opened)
     try:
-        readings = [load_reading(path) for path in [*alone, *getattr(args, "reading", [])]]
+        # A mapping is evaluated only over a database. Files alone are shown as written.
+        readings = [] if alone else [found for path in getattr(args, "reading", []) if (found := reading_of(path))]
     except ReadingLoadError as failure:
         raise LaunchError(f"cannot load reading: {failure}") from failure
+    documents = {"database": not alone, **read_documents(alone or getattr(args, "reading", []))}
+    if alone and not documents["sets"]:
+        said = "\n  ".join(f"{problem['at']}: {problem['detail']}" for problem in documents["problems"]) or "it holds no Ossie document"
+        raise LaunchError(f"nothing to open in {', '.join(map(str, alone))}\n  {said}", 2)
     manager = server = None
 
     def terminate(signum, frame):
@@ -235,10 +252,11 @@ def serve(args: argparse.Namespace, opened: Path, alone: list[Path]) -> int:
     signal.signal(signal.SIGTERM, terminate)
     signal.signal(signal.SIGINT, terminate)
     try:
-        print(f"reading {alone[0]} …" if alone else f"capturing {database} …", flush=True)
+        named = ", ".join(map(str, alone))
+        print(f"reading {named} …" if alone else f"capturing {database} …", flush=True)
         try:
             manager = SessionManager(database, ttl_s=None, capture_deadline_s=args.capture_deadline,
-                                     readings=readings)
+                                     readings=readings, documents=documents)
         except (SnapshotUnavailable, CaptureError, sqlite3.Error) as failure:
             raise LaunchError(f"cannot capture {database}: {getattr(failure, 'code', None) or failure}") from failure
         except ValueError as failure:
@@ -248,7 +266,7 @@ def serve(args: argparse.Namespace, opened: Path, alone: list[Path]) -> int:
         except OSError as failure:
             raise LaunchError(f"cannot listen on 127.0.0.1:{args.port}: {failure.strerror or failure}") from failure
         url = f"http://127.0.0.1:{server.server_port}/{'definitions' if alone else 'source'}"
-        print(f"Knowledge Inspector: {url}\n  {f'{alone[0]} (an ontology, no database)' if alone else f'{database} (read-only capture)'}\n  Ctrl+C to stop", flush=True)
+        print(f"Knowledge Inspector: {url}\n  {f'{named} (Ossie files, no database)' if alone else f'{database} (read-only capture)'}\n  Ctrl+C to stop", flush=True)
         if not args.no_browser:
             threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
         server.serve_forever()
@@ -274,8 +292,9 @@ def main(argv: list[str] | None = None, *, frontend: Path | None = None, fronten
     if version:
         parser.add_argument("--version", action="version", version=f"ki {version}")
     commands = parser.add_subparsers(dest="command", required=True)
-    open_ = commands.add_parser("open", help="open one SQLite file, or an ontology, in the browser")
-    open_.add_argument("database", type=Path, help="the SQLite file to inspect (never written), or an Ossie ontology on its own")
+    open_ = commands.add_parser("open", help="open one SQLite file, or Ossie files, in the browser")
+    open_.add_argument("database", type=Path, nargs="+", metavar="PATH",
+                       help="the SQLite file to inspect (never written); or Ossie files on their own: an ontology, a mapping, a semantic model, any of them, or a directory")
     open_.add_argument("--port", type=int, default=0, help="loopback port (default: a free one)")
     open_.add_argument("--no-browser", action="store_true", help="print the address instead of opening a browser")
     open_.add_argument("--frontend", type=Path, default=frontend or _ROOT / "dist", help=argparse.SUPPRESS)

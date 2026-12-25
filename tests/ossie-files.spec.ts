@@ -1,0 +1,93 @@
+/** Ossie files opened with no database (`ki open FILES`): whichever there are,
+ * drawn as they are written, with what is missing said and nothing counted. */
+import { expect, test, type Page } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { serveSource } from "./source-serve";
+
+const FLIGHTS = "examples/ossie/flights";
+const catalogue = (page: Page) => page.locator("#source-tables");
+const reader = (page: Page) => page.locator("#source-reader");
+const part = (page: Page, name: string) => reader(page).getByRole("region", { name, exact: true });
+const row = (page: Page, id: string) => catalogue(page).locator(`[data-definition="${id}"]`).first();
+type Graph = { getNodeData: () => { id: string }[]; getEdgeData: () => { id: string }[] };
+const marks = (page: Page) => page.evaluate(() => (window as unknown as { __definitionsGraph?: Graph }).__definitionsGraph?.getNodeData().map((node) => node.id).sort() ?? []);
+const lines = (page: Page) => page.evaluate(() => (window as unknown as { __definitionsGraph: Graph }).__definitionsGraph.getEdgeData().map((edge) => edge.id).filter((id) => id.startsWith("stroke:")));
+
+let at: string;
+test.beforeEach(() => { at = mkdtempSync(join(tmpdir(), "ki-files-")); execFileSync("python3", ["-c", "import sqlite3,sys;sqlite3.connect(sys.argv[1]).execute('VACUUM')", join(at, "empty.sqlite")]); });
+test.afterEach(() => rmSync(at, { recursive: true }));
+
+/** The page over these files, with nothing going wrong in it. */
+async function open(page: Page, files: string[], use: () => Promise<void>) {
+  const errors: string[] = []; page.on("pageerror", (error) => errors.push(error.message));
+  await serveSource(join(at, "empty.sqlite"), async ({ origin }) => { await page.goto(`${origin}/definitions`); await use(); }, { files });
+  expect(errors).toEqual([]);
+}
+
+test("the three together: types, the tables they come from, and one sentence on what that is worth", async ({ page }) => {
+  await open(page, [FLIGHTS], async () => {
+    await expect.poll(() => marks(page)).toHaveLength(12);
+    await expect(part(page, "files")).toContainText("flights.semantic_model.json");
+    await expect(part(page, "its data")).toContainText("No database is open here, so none of it was checked against one.");
+    // Nothing was counted, so there is no number to take for a count, and nowhere to go to see rows.
+    await expect(row(page, "Runway")).toHaveText("Runway");
+    await expect(page.getByRole("link", { name: "source" })).toHaveCount(0);
+    await row(page, "Runway").click();
+    await expect(reader(page)).toContainText("told apart by designator and airport");
+    await expect(part(page, "properties")).toContainText("RUNWAY.length");
+    await expect(part(page, "comes from")).toContainText("RUNWAY");
+    await reader(page).getByRole("button", { name: "show its tables" }).click();
+    await expect.poll(() => lines(page)).toContain("stroke:Runway from RUNWAY");
+  });
+});
+
+test("a semantic model alone is its tables, joined, with its metrics to read", async ({ page }) => {
+  await open(page, ["examples/ossie/shop"], async () => {
+    await expect.poll(() => marks(page)).toEqual(["table:customer", "table:date_dim", "table:item", "table:store", "table:store_sales"]);
+    expect(await lines(page)).toHaveLength(4);
+    await expect(catalogue(page)).toContainText("5 tables");
+    await row(page, "table:store_sales").click();
+    await expect(part(page, "columns")).toContainText("Ticket number identifying the sales transaction");
+    await part(page, "joins").getByRole("button", { name: "ss_customer_sk" }).click();
+    await expect(part(page, "where these are the same")).toContainText("c_customer_sk");
+    await expect(reader(page)).toContainText("Each row of store_sales has at most one row of customer.");
+    await reader(page).getByRole("button", { name: "hide its line" }).click();
+    await expect.poll(() => lines(page)).toHaveLength(3);
+    await catalogue(page).getByLabel("search definitions").fill("gross sales");
+    await row(page, "metric:total_sales").click();
+    await expect(part(page, "worked out as")).toContainText("SUM(store_sales.ss_ext_sales_price)");
+    // A metric is read and has no place of its own.
+    expect(await marks(page)).toHaveLength(5);
+    await page.reload();
+    await expect(reader(page).getByRole("heading", { name: "total_sales" })).toBeVisible();
+  });
+});
+
+test("a mapping by itself shows what it names, and says which files it names that are not here", async ({ page }) => {
+  copyFileSync(`${FLIGHTS}/flights.mapping.json`, join(at, "m.json"));
+  await open(page, [join(at, "m.json")], async () => {
+    await expect.poll(() => marks(page)).toHaveLength(12);
+    await expect(part(page, "files")).toContainText("not here");
+    await row(page, "Runway").click();
+    await expect(reader(page)).toContainText("Only the mapping names it.");
+    await expect(part(page, "properties")).toContainText("RUNWAY.length");
+  });
+});
+
+test("what cannot be read is said, and the rest is shown; two sets are one press apart", async ({ page }) => {
+  writeFileSync(join(at, "broken.json"), "{");
+  writeFileSync(join(at, "a.json"), JSON.stringify({ version: "0.3.0", name: "wells", concepts: [{ name: "Well", type: "EntityType", extends: ["Hole"], derived_by: ["Well(w) :- Hole(w)"] }] }));
+  await open(page, [at, "examples/ossie/people"], async () => {
+    await expect.poll(() => marks(page)).toEqual(["Well"]);
+    await expect(part(page, "what KI could not follow")).toContainText("extends no concept: Hole");
+    await expect(part(page, "what KI could not follow")).toContainText("broken.json");
+    await row(page, "Well").click();
+    await expect(part(page, "worked out by a rule")).toContainText("Well(w) :- Hole(w)");
+    await page.getByRole("button", { name: "people" }).click();
+    await expect.poll(() => marks(page)).toEqual(["Department", "Employee", "ExitEvent"]);
+    await expect(part(page, "what must hold")).toContainText("EmploymentStatus");
+  });
+});

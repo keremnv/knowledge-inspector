@@ -168,7 +168,7 @@ test("links are drawn between what the data joins, and a property is read where 
 test("without an ontology the page says how to give one", async ({ page }) => {
   await serveSource(UPSTREAM, async ({ origin }) => {
     await page.goto(`${origin}/definitions`);
-    await expect(page.locator("main")).toContainText("No ontology was given");
+    await expect(page.locator("main")).toContainText("No Ossie files were given");
   });
 });
 

@@ -4,6 +4,7 @@
  * serves of an Ossie ontology and mapping. Plain data; nothing here is inferred
  * from a name, and nothing says how it is drawn.
  */
+import type { OssieDataset, OssieJoin, OssieMetric, OssieSet } from "../api/ossie";
 import type { ReadingConcept, ReadingRelationship } from "../api/reading";
 
 /**
@@ -11,10 +12,13 @@ import type { ReadingConcept, ReadingRelationship } from "../api/reading";
  * about the documents: they do not say where the data is. `cannot be read` is a
  * limit of KI or of the database: they say, and KI could not. Neither is 0.
  *
+ * `written` is what the files alone can tell: they say where it is, or give the
+ * rule it follows, and no database was read.
+ *
  * `no data given` is an ontology on its own, where nothing is connected. Then
  * it is a fact about the ontology, said once, and no mark is singled out for it.
  */
-export type Grounding = "read" | "not connected" | "cannot be read" | "no data given";
+export type Grounding = "read" | "written" | "not connected" | "cannot be read" | "no data given";
 
 export type Concept = {
   id: string;
@@ -30,6 +34,14 @@ export type Concept = {
   tables: string[];
   /** Relationships to a value: its properties. */
   properties: ReadingRelationship[];
+  /** The properties or links that tell one from another, by name. */
+  identifiedBy: string[];
+  /** The rule it follows, when it is worked out and not recorded; and what must hold of it. */
+  derivedBy: string[];
+  requires: string[];
+  iri: string | null;
+  /** A mapping names it and the ontology is not here, so its name is all that is known. */
+  namedOnly: boolean;
 };
 
 /**
@@ -51,15 +63,34 @@ export type Link = {
   relationship: ReadingRelationship;
 };
 
+/** A table, as the ontology reads it and, where there is a semantic model, as that describes it. */
+export type Table = {
+  /** The model's fields in their order, or only the columns that are read. */
+  columns: string[];
+  /** The types it gives objects to. */
+  concepts: string[];
+  dataset: OssieDataset | null;
+};
+/** Two tables a semantic model joins. */
+export type TableJoin = OssieJoin & { id: string };
+export type Metric = OssieMetric & { id: string };
+
 export type Definitions = {
   concepts: ReadonlyMap<string, Concept>;
   links: readonly Link[];
-  /** Each table something is read from, with the columns that are read. */
-  tables: ReadonlyMap<string, { columns: string[]; concepts: string[] }>;
+  tables: ReadonlyMap<string, Table>;
+  joins: readonly TableJoin[];
+  metrics: ReadonlyMap<string, Metric>;
   /** Relationships the ontology gives to no concept in particular. */
   unplaced: readonly ReadingRelationship[];
-  /** Whether anything in it leads to data. */
+  /** Whether anything in it leads to data, or says where data would be. */
   connected: boolean;
+  /** Whether a database was read, so that there are counts. */
+  counted: boolean;
+  /** The files it is from, what they name that is not here, and what KI could not make out. */
+  files: OssieSet | null;
+  /** What must hold of all of it, and any type's value: `Latitude <= 90`. */
+  rules: ReadonlyMap<string, string[]>;
   /** Items that only lead somewhere, and the two links that make each a line. */
   foldable: ReadonlyMap<string, readonly [Link, Link]>;
 };
@@ -72,7 +103,7 @@ export type Definitions = {
 const EVERYTHING = new Set(["owl:Thing", "http://www.w3.org/2002/07/owl#Thing"]);
 
 const groundingOf = (evaluation: string, unread: boolean): Grounding =>
-  evaluation === "not_mapped" ? "not connected" : unread || evaluation === "definition_only" ? "cannot be read" : "read";
+  evaluation === "written" ? "written" : evaluation === "not_mapped" ? "not connected" : unread || evaluation === "definition_only" ? "cannot be read" : "read";
 
 /** `{Invoice} is billed to {Customer}` gives "is billed to". */
 function wordsOf(relationship: ReadingRelationship): string {
@@ -81,12 +112,14 @@ function wordsOf(relationship: ReadingRelationship): string {
 }
 
 /** `folding`: whether an item that only links two others may stand on the line between them. Not offered for now (`storage.ts`). */
-export function readDefinitions(served: ReadonlyMap<string, ReadingConcept>, relationships: ReadonlyMap<string, ReadingRelationship>, folding: boolean): Definitions {
+export function readDefinitions(served: ReadonlyMap<string, ReadingConcept>, relationships: ReadonlyMap<string, ReadingRelationship>, folding: boolean, files: OssieSet | null = null): Definitions {
   const isEverything = (name: string) => EVERYTHING.has(served.get(name)?.iri ?? "");
   const isEntity = (name: string) => served.get(name)?.type === "EntityType" && !isEverything(name);
   const unplaced: ReadingRelationship[] = [];
   const concepts = new Map<string, Concept>(), links: Link[] = [];
   const tables = new Map<string, { columns: Set<string>; concepts: Set<string> }>();
+  // A database's reading names tables, and a model may give them names of its own.
+  const datasets = new Map(files?.datasets.map((dataset) => [dataset.name, dataset]));
   const reads = (concept: string, sources: readonly { table: string; columns: string[] }[], identifies: boolean) => {
     for (const { table, columns } of sources) {
       const read = tables.get(table) ?? { columns: new Set(), concepts: new Set() };
@@ -103,7 +136,8 @@ export function readDefinitions(served: ReadonlyMap<string, ReadingConcept>, rel
     concepts.set(item.concept, { id: item.concept, description: item.description,
       broader: item.extends.filter(isEntity), narrower: item.subtypes.filter(isEntity),
       grounding: groundingOf(item.evaluation, unread), count: item.count?.status === "exact" ? item.count.value : null,
-      own: sources.length > 0, tables: [...new Set(sources.map((source) => source.table))], properties: [] });
+      own: sources.length > 0 || !!item.derived_by?.length, identifiedBy: item.identify_by ?? item.identifier?.relationships ?? [],
+      derivedBy: item.derived_by ?? [], requires: (item.requires ?? []).filter((rule): rule is string => typeof rule === "string"), iri: item.iri, namedOnly: !!item.named_only, tables: [...new Set(sources.map((source) => source.table))], properties: [] });
   }
   for (const relationship of relationships.values()) {
     const [from, to] = relationship.roles.map((role) => role.concept);
@@ -125,14 +159,32 @@ export function readDefinitions(served: ReadonlyMap<string, ReadingConcept>, rel
       const all = relationship.count?.status === "exact" ? relationship.count.value : null;
       const shared = { words: wordsOf(relationship), relationship };
       links.push({ ...shared, id: relationship.id, from, to, count: all, grounding: groundingOf(relationship.evaluation, false), narrower: false });
-      for (const pair of joined.values()) if (pair.from !== from || pair.to !== to) links.push({ ...shared, ...pair, id: `${relationship.id}:${pair.from}:${pair.to}`, grounding: "read", narrower: true });
+      for (const pair of joined.values()) if (pair.from !== from || pair.to !== to) links.push({ ...shared, ...pair, id: `${relationship.id}:${pair.from}:${pair.to}`, grounding: groundingOf(relationship.evaluation, false), narrower: true });
     }
   }
-  const connected = [...concepts.values(), ...links].some((item) => item.grounding !== "not connected");
+  // A rule alone leads to no data: only a table does.
+  const connected = tables.size > 0 || [...concepts.values(), ...links].some((item) => item.grounding === "read" || item.grounding === "cannot be read");
   if (!connected) for (const item of [...concepts.values(), ...links]) item.grounding = "no data given";
-  return { concepts, links, unplaced, connected, foldable: folding ? foldableOf(concepts, links) : new Map(),
-    tables: new Map([...tables].map(([name, read]) => [name, { columns: [...read.columns], concepts: [...read.concepts] }])) };
+  const read = new Map([...tables].map(([name, { columns, concepts: of }]): [string, Table] => {
+    const dataset = datasets.get(name) ?? null;
+    return [name, { columns: dataset ? [...new Set([...dataset.fields.map((field) => field.name), ...columns])] : [...columns], concepts: [...of], dataset }];
+  }));
+  // A table of the model that no mapping reads is a table all the same.
+  for (const [name, dataset] of datasets) if (!read.has(name)) read.set(name, { columns: dataset.fields.map((field) => field.name), concepts: [], dataset });
+  const metrics = [...files?.datasets.flatMap((dataset) => dataset.metrics) ?? [], ...files?.metrics ?? []]
+    .map((metric): [string, Metric] => { const id = metricMark(metric.dataset ? `${metric.dataset}.${metric.name}` : metric.name); return [id, { ...metric, id }]; });
+  return { concepts, links, unplaced, connected, counted: [...concepts.values()].some(({ grounding }) => grounding === "read" || grounding === "cannot be read"), files,
+    joins: (files?.joins ?? []).map((join, i) => ({ ...join, id: `join:${i}:${join.name}` })), metrics: new Map(metrics),
+    rules: new Map([...served.values()].flatMap((item) => item.type === "ValueType" && item.requires?.length ? [[item.concept, item.requires.filter((rule): rule is string => typeof rule === "string")]] : [])), foldable: folding ? foldableOf(concepts, links) : new Map(),
+    tables: read };
 }
+
+const METRIC = "metric:";
+export const metricMark = (name: string) => `${METRIC}${name}`;
+
+/** The definitions the files give by themselves. */
+export const fromFiles = (files: OssieSet, folding: boolean): Definitions =>
+  readDefinitions(new Map(files.concepts.map((item) => [item.concept, item])), new Map(files.relationships.map((item) => [item.id, item])), folding, files);
 
 /**
  * Nothing points at it, it is no kind of anything, and it links exactly two
@@ -161,13 +213,14 @@ export function neighboursOf({ concepts, links }: Definitions, id: string): Set<
  * What can be said of one of these: its own properties, then those of its
  * broader kinds, with whose they are. Where there is data, a broader kind's is
  * here only if it is recorded for this one, or a river would have an inflation.
+ * From files alone it is what the ontology declares.
  */
 export function propertiesOf(definitions: Definitions, id: string): { property: ReadingRelationship; from: string | null }[] {
-  const { concepts, unplaced, connected } = definitions;
+  const { concepts, unplaced, counted } = definitions;
   const said = (property: ReadingRelationship) => property.sources.some((source) => source.roles[0].concept === id);
   return [...(concepts.get(id)?.properties ?? []).map((property) => ({ property, from: null })),
     ...unplaced.filter(said).map((property) => ({ property, from: null })),
-    ...broaderOf(definitions, id).flatMap((from) => concepts.get(from)!.properties.filter((property) => !connected || said(property)).map((property) => ({ property, from })))];
+    ...broaderOf(definitions, id).flatMap((from) => concepts.get(from)!.properties.filter((property) => !counted || said(property)).map((property) => ({ property, from })))];
 }
 
 /** Every kind of it, at any depth. */
@@ -179,6 +232,13 @@ export function narrowerOf({ concepts }: Definitions, id: string): Set<string> {
     queue.push(...(concepts.get(next)?.narrower ?? []));
   }
   return found;
+}
+
+/** The tables a semantic model joins to this one. */
+export function joinedTo({ joins }: Definitions, table: string): Set<string> {
+  const near = new Set(joins.flatMap(({ from, to }) => from === table ? [to] : to === table ? [from] : []));
+  near.delete(table);
+  return near;
 }
 
 /** The links between two concepts, whichever way each goes, or of one to itself: what one line on the canvas stands for. */

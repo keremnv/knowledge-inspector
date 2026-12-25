@@ -1,15 +1,17 @@
 /**
- * The definition canvas, a prototype at `/definitions`: what an Ossie ontology
- * defines, explored as KI explores records. A catalogue to find a definition,
- * a canvas to hold several together, a Reader for one. Everything on it comes
- * from the documents given with `--reading`, over this capture.
+ * The definition canvas at `/definitions`: what Ossie files define, explored
+ * as KI explores records. A catalogue to find a definition, a canvas to hold
+ * several together, a Reader for one. Everything on it comes from the files
+ * (`api/ossie.ts`), whichever there are. Where a database is open and was read
+ * with them, how much there is of each comes from that reading.
  *
  * It behaves as the Source workspace does because it is made of the same
  * parts: the canvas, the panels, find and `show` in the bar, Back, Escape and
  * the hide key, and what a refresh brings back.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { readingClient, type ReadingClient, type ReadingSummary } from "../api/reading";
+import { ossieDocuments, type OssieProblem, type OssieSet } from "../api/ossie";
+import { readingClient, type ReadingClient, type ReadingDiagnostic } from "../api/reading";
 import type { SourceContext } from "../api/source";
 import { sourceSession, type SourceReadError } from "../api/sourceClient";
 import { designVariables } from "../design/css";
@@ -35,7 +37,7 @@ import { Swap } from "../styles/Swap";
 import { usePresence } from "../styles/usePresence";
 import { Catalogue } from "./Catalogue";
 import { DefinitionReader, OntologyReader, ReaderPlaceProvider } from "./DefinitionReader";
-import { readDefinitions, type Definitions } from "./definitions";
+import { fromFiles, readDefinitions, type Definitions } from "./definitions";
 import { DrawingCanvas } from "./DrawingCanvas";
 import * as canvas from "./workingSet";
 
@@ -57,26 +59,30 @@ function Ontologies({ context }: { context: SourceContext }) {
   // The database closed, or is not the one that was open: nothing here is known to be so any more.
   const [stopped, setStopped] = useState<SourceReadError | null>(null);
   const onFailure = useCallback((error: SourceReadError) => { if (error.stopsContext) setStopped(error); }, []);
+  const documents = useSourceRead(ossieDocuments, onFailure);
   const readings = useSourceRead(useCallback((signal: AbortSignal) => client.readings(signal), [client]), onFailure);
   const [chosen, setChosen] = useState(() => { const kept = recall("tab", keyOf("ontology", context)); return typeof kept === "string" ? kept : null; });
   useEffect(() => { if (chosen) keep("tab", keyOf("ontology", context), chosen); }, [context, chosen]);
   // Both panels from the start: the Reader introduces the ontology, and what
   // is drawn first is fitted to the canvas they leave.
   const docks = useState<Docks>({ tablesOpen: true, readerOpen: true, primary: "tables" });
-  const accepted = readings?.data?.filter((item) => item.state === "accepted") ?? [];
-  const reading = accepted.find((item) => item.reading_id === chosen) ?? accepted[0] ?? null;
+  const sets = documents?.data?.sets ?? [], elsewhere = documents?.data?.problems ?? [];
+  const files = sets.find((item) => item.digest === chosen) ?? sets[0] ?? null;
+  // The database's reading of these same files, when there is one and it was accepted.
+  const given = readings?.data?.find((item) => item.reading_digest === files?.digest), reading = given?.state === "accepted" ? given : null;
   const catalogue = useReadingCatalogue(client, reading?.reading_id ?? null);
-  const definitions = useMemo(() => catalogue?.data ? readDefinitions(catalogue.data.concepts, catalogue.data.relationships, featureShown("folding")) : null, [catalogue?.data]);
-  const error = readings?.error ?? catalogue?.error;
+  const definitions = useMemo(() => !files || !readings?.data ? null : !reading ? fromFiles(files, featureShown("folding"))
+    : catalogue?.data ? readDefinitions(catalogue.data.concepts, catalogue.data.relationships, featureShown("folding"), files) : null, [files, readings?.data, reading, catalogue?.data]);
+  const failed = [documents, readings, catalogue].find((item) => item?.error);
   if (stopped) return <Page><h2>reads stopped</h2><Problem error={stopped} /><p data-stopped-recovery>{stoppedRecovery(stopped)}</p></Page>;
-  if (error) return <Page><Problem error={error} onRetry={readings?.error ? readings.retry : catalogue?.retry} /></Page>;
-  if (readings?.data && !reading) return <Page>{readings.data.length ? readings.data.map((item) => <div key={item.reading_id}>
-    <p>{item.name} was not accepted. Its checks:</p><ul className="reading-diagnostics">{item.diagnostics.map((check, i) => <li key={i}><code>{check.code}</code> {check.detail} <small>{check.at}</small></li>)}</ul></div>)
-    : <p>No ontology was given. Open the database with one: <code>ki open DATABASE --reading ONTOLOGY</code></p>}</Page>;
-  if (!reading || !definitions) return <Page><Loading /></Page>;
-  // One ontology at a time, each with an arrangement of its own.
-  return <Workspace key={reading.reading_id} context={context} client={client} reading={reading} definitions={definitions} docks={docks} onFailure={onFailure}
-    others={accepted.length > 1 ? accepted : []} onReading={setChosen} />;
+  if (failed) return <Page><Problem error={failed.error!} onRetry={failed.retry} /></Page>;
+  if (documents?.data && !files) return <Page>{elsewhere.length ? <><p>Nothing here could be read as Ossie.</p><ul className="reading-diagnostics">{elsewhere.map((check, i) =>
+    <li key={i}>{check.detail ?? check.code} <small>{check.at}</small></li>)}</ul></>
+    : <p>No Ossie files were given. Open them by themselves with <code>ki open FILES</code>, or with a database: <code>ki open DATABASE --reading FILES</code></p>}</Page>;
+  if (!files || !definitions) return <Page><Loading /></Page>;
+  // One at a time, each with an arrangement of its own.
+  return <Workspace key={files.digest} context={context} client={client} reading={reading?.reading_id ?? null} refused={given && !reading ? given.diagnostics : []} files={files} elsewhere={elsewhere} database={documents!.data!.database}
+    definitions={definitions} docks={docks} onFailure={onFailure} others={sets.length > 1 ? sets : []} onFiles={setChosen} />;
 }
 
 const FOCUS_TARGETS = {
@@ -90,14 +96,15 @@ const FOCUS_TARGETS = {
 /** How long a passing remark on what is drawn stays. */
 const REMARK_MS = 6000;
 
-function Workspace({ context, client, reading, definitions, docks: [docks, setDocks], others, onReading, onFailure }: {
-  context: SourceContext; client: ReadingClient; reading: ReadingSummary; definitions: Definitions; docks: [Docks, React.Dispatch<React.SetStateAction<Docks>>];
-  others: ReadingSummary[]; onReading: (id: string) => void; onFailure: (error: SourceReadError) => void;
+function Workspace({ context, client, reading, refused, files, elsewhere, database, definitions, docks: [docks, setDocks], others, onFiles, onFailure }: {
+  context: SourceContext; client: ReadingClient; reading: string | null; refused: readonly ReadingDiagnostic[]; files: OssieSet; elsewhere: readonly OssieProblem[]; database: boolean;
+  definitions: Definitions; docks: [Docks, React.Dispatch<React.SetStateAction<Docks>>];
+  others: readonly OssieSet[]; onFiles: (digest: string) => void; onFailure: (error: SourceReadError) => void;
 }) {
   const { hidden: chromeHidden } = useOverlayChrome();
   const { stageRef, motionReady, layout, resizeDock } = useDockLayout(docks, (primary) => setDocks((now) => ({ ...now, primary })));
   const aspect = Math.max(0.6, Math.min(2.2, layout.canvas / Math.max(1, window.innerHeight - 120)));
-  const setKey = keyOf("canvas", context, reading.reading_id), namesKey = keyOf("names", context);
+  const setKey = keyOf("canvas", context, files.digest), namesKey = keyOf("names", context);
   const [opening] = useState(() => canvas.takeOut(definitions, recall("tab", setKey)));
   const [set, change] = useState(() => opening ?? canvas.start(definitions, aspect));
   const [names, setNames] = useState(() => recall("tab", namesKey) !== false);
@@ -114,10 +121,12 @@ function Workspace({ context, client, reading, definitions, docks: [docks, setDo
   const read = (id: string | null) => { if (id !== set.selected) setHistory((now) => [...now.slice(-63), set.selected]); if (id) openReader(); };
   const look = (id: string | null) => { read(id); change((now) => canvas.select(now, id)); };
   const place = (id: string) => { read(id); change((now) => canvas.place(definitions, now, id)); bring(id); };
-  const isLink = (id: string) => definitions.links.some((link) => link.id === id);
+  const isLink = (id: string) => [...definitions.links, ...definitions.joins].some((link) => link.id === id);
   const choose = (id: string) => {
     // A line that was hidden is shown again, or nothing would answer.
     if (isLink(id)) { read(id); change((now) => canvas.select(canvas.unhide(now, id), id)); }
+    // A metric has no place of its own: it is read, and its tables can be placed.
+    else if (definitions.metrics.has(id)) look(id);
     // One already here is only looked at: a folded item stays on its line.
     else if (canvas.isShown(definitions, set, id)) { look(id); if (set.at.has(id)) bring(id); }
     else place(id);
@@ -130,7 +139,7 @@ function Workspace({ context, client, reading, definitions, docks: [docks, setDo
   const closeReader = () => setDocks((now) => ({ ...now, readerOpen: false })), closeCatalogue = () => setDocks((now) => ({ ...now, tablesOpen: false }));
   useDismissableLayer(layout.reader.open, OVERLAY_RANK.reader, closeReader);
   useDismissableLayer(layout.tables.open, OVERLAY_RANK.drawer, closeCatalogue);
-  const navigation = useNavigationFocus({ reader: set.selected ?? "", table: reading.reading_id, readerOpen: layout.reader.open, tablesOpen: layout.tables.open }, FOCUS_TARGETS);
+  const navigation = useNavigationFocus({ reader: set.selected ?? "", table: files.digest, readerOpen: layout.reader.open, tablesOpen: layout.tables.open }, FOCUS_TARGETS);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Delete" && event.key !== "Backspace" || (event.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable='true']")) return;
@@ -141,6 +150,8 @@ function Workspace({ context, client, reading, definitions, docks: [docks, setDo
   });
   const drawing = useMemo(() => canvas.drawingOf(definitions, set), [definitions, set.at, set.hidden]);
   const concepts = [...set.at.keys()].filter((id) => canvas.tableOf(id) === null).length;
+  /** What there is to choose from: concepts, or tables where there are none. */
+  const all = definitions.concepts.size || definitions.tables.size, what = definitions.concepts.size ? "concepts" : all === 1 ? "table" : "tables";
   const find = useCallback((query: string) => onCanvas(definitions, set, query), [definitions, set.at, set.hidden]);
   // Where the Reader's text was scrolled to, for each thing read.
   const scrolls = useRef(new Map<string, SourceScrollPosition>());
@@ -155,20 +166,20 @@ function Workspace({ context, client, reading, definitions, docks: [docks, setDo
     <header className={chromeClass("product-shell__top")}><div className="product-shell__bar">
       <span className="product-shell__workspace">Knowledge Inspector</span><span>definitions</span>
       <div className="product-shell__utils">
-        {others.map((item) => <button type="button" key={item.reading_id} aria-pressed={item.reading_id === reading.reading_id} onClick={() => onReading(item.reading_id)}>{item.name}</button>)}
-        <PageLink to="/source">source</PageLink></div>
+        {others.map((item) => <button type="button" key={item.digest} title={item.files.map(({ file }) => file).join(", ")} aria-pressed={item.digest === files.digest} onClick={() => onFiles(item.digest)}>{item.name}</button>)}
+        {database && <PageLink to="/source">source</PageLink>}</div>
     </div></header>
     <div className="source-stage" ref={stageRef}>
       <section className="source-canvas" tabIndex={-1} aria-label="Definition canvas" data-marks={set.at.size} data-hidden-lines={set.hidden.size}>
-        <DrawingCanvas drawing={drawing} depth={set.depth} names={names} glow={glow} standing cameraRoom={`definitions:${context.source_namespace}:${context.capture_digest}:${reading.reading_id}`}
+        <DrawingCanvas drawing={drawing} depth={set.depth} names={names} glow={glow} standing cameraRoom={`definitions:${context.source_namespace}:${context.capture_digest}:${files.digest}`}
           room="definitions" handleName="__definitionsGraph" selected={set.selected} reveal={reveal} arrangeToken={arrangeToken} insets={layout.camera}
           onSelect={look} onOpen={place} onRemove={takeOff} onMoved={(moved, dropped) => change((now) => canvas.move(now, moved, dropped))} />
-        {remark.mounted && <div {...layer(remark)}><p className="source-restore" role="status">the {concepts} linked to the most others, of {definitions.concepts.size}</p></div>}
+        {remark.mounted && <div {...layer(remark)}><p className="source-restore" role="status">the {concepts || set.at.size} linked to the most others, of {all}</p></div>}
         {empty.mounted && <div {...layer(empty)} className={`source-quiet ${layer(empty).className}`} style={{ left: layout.left, right: layout.right }}><div className="source-quiet__hidden">
           <h1>choose a definition to place</h1><TableAction onClick={() => change(canvas.start(definitions, aspect))}>start again</TableAction></div></div>}
         <Instrument>
           {set.at.size > 0 && <><div className="instrument__group" role="group" aria-label="find"><CanvasFind find={find} selected={set.selected} onPick={choose} /></div>
-            <div className="instrument__group" role="group" aria-label="Arrange"><button type="button" disabled={concepts < 2} title="lay out what is here again"
+            <div className="instrument__group" role="group" aria-label="Arrange"><button type="button" disabled={(concepts || set.at.size) < 2} title="lay out what is here again"
               onClick={() => { change((now) => canvas.arrangeAgain(definitions, now, aspect)); setArrangeToken((now) => now + 1); }}>arrange</button></div>
             <ShowMenu>
               <ShowKey name="names" on={names} title={names ? "show names on focus only" : "keep names visible"} onToggle={() => setNames(!names)} layer="names" />
@@ -180,7 +191,7 @@ function Workspace({ context, client, reading, definitions, docks: [docks, setDo
       <OverlayPanel id="source-tables" title="definitions" open={layout.tables.open} onToggle={(open) => setDocks((now) => ({ ...now, tablesOpen: open, primary: "tables" }))} handleWhen="closed"
         width={layout.tables.width} onWidthChange={(size) => resizeDock("tables", size)} minWidth={SOURCE_DOCK_MIN} maxWidth={layout.tables.maxWidth} reserve={layout.right} flush surface="panel">
         <div className="table source-dock">
-          <Catalogue name={reading.name} meta={`${definitions.concepts.size} concepts · ${originText(reading)}`} definitions={definitions}
+          <Catalogue name={files.name} meta={`${all} ${what} · ${originText(files)}`} definitions={definitions}
             shown={(id) => canvas.isShown(definitions, set, id)} selected={set.selected} onChoose={choose} onTakeOff={takeOff}
             onClear={set.at.size ? () => change(canvas.clear()) : null} onClose={closeCatalogue} />
         </div>
@@ -188,9 +199,9 @@ function Workspace({ context, client, reading, definitions, docks: [docks, setDo
       <OverlayPanel id="source-reader" side="right" title="reader" open={layout.reader.open} onToggle={(open) => setDocks((now) => ({ ...now, readerOpen: open, primary: "reader" }))} handleWhen="closed"
         width={layout.reader.width} onWidthChange={(size) => resizeDock("reader", size)} minWidth={SOURCE_DOCK_MIN} maxWidth={layout.reader.maxWidth} reserve={layout.left} flush surface="canvas">
         <Swap id={subject} className="motion-swap--fill"><div className="node-reader"><ReaderPlaceProvider value={{ onClose: closeReader, onBack: history.length ? back : undefined, scroll: scrollOf(subject) }}>
-          {set.selected ? <DefinitionReader definitions={definitions} set={set} id={set.selected} client={client} reading={reading.reading_id}
+          {set.selected ? <DefinitionReader definitions={definitions} set={set} id={set.selected} client={client} reading={reading}
             onChoose={choose} onPlace={place} onRemove={takeOff} onTables={(id) => change((now) => canvas.toggleTables(definitions, now, id))} onLine={toggleLine} onFailure={onFailure} />
-            : <OntologyReader reading={reading} definitions={definitions} />}
+            : <OntologyReader files={files} definitions={definitions} database={database} refused={refused} elsewhere={elsewhere} />}
         </ReaderPlaceProvider></div></Swap>
       </OverlayPanel>
     </div>
@@ -205,9 +216,10 @@ function onCanvas(definitions: Definitions, set: canvas.WorkingSet, query: strin
   const { items, joins } = canvas.drawingOf(definitions, { ...set, hidden: new Map() });
   const marks = [...items.map(({ id, name, is }) => ({ elementId: id, label: name, anchor: is === "table" ? "table" : "" })),
     ...joins.flatMap((join) => join.folded ? [{ elementId: join.id, label: join.folded.name, anchor: "on a line" }] : [])].filter((item) => matches(item.label));
-  const lines = joins.filter((join) => join.is === "link" || join.is === "unverified link").filter((join) => matches(join.name ?? "", join.from, join.to)).map((join) => {
+  const end = (id: string) => canvas.tableOf(id) ?? id;
+  const lines = joins.filter((join) => join.is === "link" || join.is === "unverified link" || join.is === "reference").filter((join) => matches(join.name ?? "", join.from, join.to)).map((join) => {
     const hidden = set.hidden.has(join.id);
-    return { elementId: join.id, label: join.name ?? "", anchor: `${join.from} to ${join.to}${hidden ? " · hidden" : ""}`, hidden };
+    return { elementId: join.id, label: join.name ?? "", anchor: `${end(join.from)} to ${end(join.to)}${hidden ? " · hidden" : ""}`, hidden };
   });
   return [{ title: "definitions", lines: false, items: marks.sort(byLabel) }, { title: "links", lines: true, items: lines.sort(byLabel) }];
 }
