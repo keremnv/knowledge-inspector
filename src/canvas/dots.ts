@@ -64,14 +64,17 @@ const STEP = 1 / 240;
 /** Close enough to a resting place to be on it: about a fiftieth of a pixel. */
 const THERE = 0.005;
 
+/** How much faster they can be after `dt` seconds: as fast as they like where `SELECTION.start` is 0. */
+const gain = (cruise: number, dt: number) => SELECTION.start ? cruise / SELECTION.start * dt : Infinity;
+
 const steps = (seconds: number) => Math.max(1, Math.ceil(Math.min(seconds, 0.1) / STEP));
 
-/** Selected: pick up speed from wherever it is, to `cruise`, and keep it. */
+/** Selected: go at `cruise`, picking up speed to it if they are to, and keep it. */
 export function travel(now: Travel, seconds: number, cruise: number): Travel {
   let { at, speed } = now;
-  const n = steps(seconds), dt = Math.min(seconds, 0.1) / n, pull = cruise / SELECTION.start;
+  const n = steps(seconds), dt = Math.min(seconds, 0.1) / n;
   for (let i = 0; i < n; i++) {
-    speed = Math.min(cruise, speed + pull * dt);
+    speed = Math.min(cruise, speed + gain(cruise, dt));
     at += speed * dt;
   }
   return { at, speed };
@@ -79,17 +82,17 @@ export function travel(now: Travel, seconds: number, cruise: number): Travel {
 
 /** The first resting place it can stop at without braking harder than it started. */
 export function restingPlace({ at, speed }: Travel, cruise: number): number {
-  return Math.ceil(at + speed ** 2 / (2 * cruise / SELECTION.start) - THERE);
+  return Math.ceil(at + speed ** 2 * SELECTION.start / (2 * cruise) - THERE);
 }
 
-/** No longer selected: go on to `rest`, slow down, and stop on it. */
+/** No longer selected: go on to `rest` and stop on it, slowing down before it if they are to. */
 export function settle(now: Travel, seconds: number, cruise: number, rest: number): Travel {
   let { at, speed } = now;
-  const n = steps(seconds), dt = Math.min(seconds, 0.1) / n, pull = cruise / SELECTION.start;
+  const n = steps(seconds), dt = Math.min(seconds, 0.1) / n, brake = SELECTION.start ? cruise / SELECTION.start : Infinity;
   for (let i = 0; i < n; i++) {
     const left = rest - at;
     if (left <= THERE) return { at: rest, speed: 0 };
-    speed = Math.min(cruise, speed + pull * dt, Math.sqrt(2 * pull * left));
+    speed = Math.min(cruise, speed + gain(cruise, dt), Math.sqrt(2 * brake * left));
     at = Math.min(rest, at + speed * dt);
   }
   return { at, speed };

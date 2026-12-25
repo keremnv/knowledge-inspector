@@ -31,7 +31,7 @@ test("a whole number of gaps along, dots stand where they stood", () => {
   }
 });
 
-test("dots start from rest, never go back, and stop on a resting place without a jolt", () => {
+test("dots never go back, and stop on a resting place without a jump", () => {
   const cruise = SELECTION.speed / DOTS.gap;
   // Left at every moment, from the first frame on, and on slow and fast screens.
   for (const frame of [1 / 30, 1 / 60, 1 / 120]) for (let held = 0; held < 1.5; held += 0.037) {
@@ -46,7 +46,7 @@ test("dots start from rest, never go back, and stop on a resting place without a
     let frames = 0;
     while (now.at !== rest) {
       const next = settle(now, frame, cruise, rest);
-      expect(next.at).toBeGreaterThanOrEqual(now.at);
+      expect(next.at).toBeGreaterThanOrEqual(now.at - 1e-9);
       expect(next.speed).toBeLessThanOrEqual(cruise + 1e-9);
       // The last step onto the resting place is one nobody can see.
       if (next.at === rest) expect((rest - now.at) * DOTS.gap).toBeLessThan(0.4);
@@ -54,6 +54,16 @@ test("dots start from rest, never go back, and stop on a resting place without a
       expect(++frames * frame).toBeLessThan(1.4);
     }
   }
+});
+
+test("for now they go at one speed: no picking it up, no losing it", () => {
+  const cruise = SELECTION.speed / DOTS.gap, frame = 1 / 60;
+  const first = travel({ at: 0, speed: 0 }, frame, cruise);
+  expect(first.at).toBeCloseTo(cruise * frame, 9);
+  const left = settle({ at: 3.4, speed: cruise }, frame, cruise, 4);
+  expect(left.at - 3.4).toBeCloseTo(cruise * frame, 9);
+  // A frame of no time at all moves nothing.
+  expect(travel(first, 0, cruise).at).toBe(first.at);
 });
 
 type Graph = { getNodeData: () => { id: string }[]; getElementPosition: (id: string) => number[]; getViewportByCanvas: (at: number[]) => number[];

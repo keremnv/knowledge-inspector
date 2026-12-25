@@ -68,6 +68,7 @@ function markNode(mark: SceneMark): CanvasDatum {
       ...markEdge(mark),
       inner: mark.inner && { stroke: premixedInk(mark.inner.ink, mark.ground, mark.inner.strength), width: mark.inner.width, inset: mark.inner.inset },
       noteText: mark.note,
+      noteDrop: mark.noteDrop,
       noteOpacity: mark.noteShown ? 1 : 0,
       noteFill: mark.name.ink,
       insideRules: mark.face.rules,

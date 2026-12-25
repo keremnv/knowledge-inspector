@@ -19,12 +19,12 @@ import type { CameraInsets } from "../canvas/framing";
 import { movedNames, type NamePose } from "../canvas/namedLines";
 import { orderScene } from "../canvas/paintOrder";
 import { PassThrough } from "../canvas/PassThrough";
-import type { Matter, Scene } from "../canvas/scene";
+import { MATTER, type Matter, type Scene } from "../canvas/scene";
 import { SelectionRing, type OwnEdge, type RingTarget } from "../canvas/SelectionRing";
 import type { StationMemory, StationSubjects } from "../canvas/stations";
 import type { VisibilityRank } from "../canvas/visibility";
 import { NODE_BIRTH_PLAN } from "../design/motion";
-import { ROOMS, type Room } from "../design/roles";
+import type { Room } from "../design/roles";
 import { openCanvas, type FieldCanvas } from "../g6";
 
 /** A callback that is always the newest one given, for a renderer that is handed it once. */
@@ -130,7 +130,7 @@ export function CanvasStage({ positions, depth, lines, draw, members, arrangeTok
     if (pressed) return frozenSubjects.current;
     return frozenSubjects.current = { hovered, selected };
   }, [hovered, selected, pressed]);
-  const matter = ROOMS[room];
+  const matter = MATTER[room];
 
   /**
    * Where marks are, a drag in flight included. Adopted only when a new map is

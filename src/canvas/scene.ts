@@ -9,17 +9,20 @@
 import type { LineHead, LineLook, LinePattern, MarkLook } from "../design/language";
 import { premixedInk } from "../design/ink";
 import { reflected } from "../design/light";
-import type { Roles } from "../design/roles";
+import { OUTLINES, ROOMS, type Roles, type Room } from "../design/roles";
 import { BEAD, DOTS, LINE, MARK } from "../design/sizes";
 import { squareFace, type SceneFace } from "./squareFace";
 import type { Point } from "./fieldPlacement";
 import type { Rim } from "./lineNames";
 import { PAINT_LAYER_MARK, PAINT_LAYER_NAME, PAINT_LAYER_STROKE } from "./fieldLayers";
 import type { LineNameStation } from "./lineNames";
-import { lineNameWidth } from "./text";
+import { lineNameWidth, noteDrop } from "./text";
 
 /** The greys a scene is drawn in: one room's roles for matter. */
-export type Matter = Pick<Roles, "field" | "mark" | "onMark">;
+export type Matter = Pick<Roles, "field" | "mark" | "onMark"> & { /** How strongly an outline is drawn at rest. */ outline: number };
+
+const matterOf = (room: Room): Matter => ({ ...ROOMS[room], outline: OUTLINES[room] });
+export const MATTER: Record<Room, Matter> = { light: matterOf("light"), dark: matterOf("dark"), black: matterOf("black") };
 
 /** Where a name stands in its mark, from the middle, and the room it has. */
 export type NamePlace = { x: number; y: number; align: "left" | "center"; size: number; width: number; lines: number; /** Its face, where that is not Jost. */ family?: string };
@@ -51,9 +54,11 @@ export type SceneMark = {
   name: { text: string; ink: string; place: NamePlace };
   /** What a square shows inside it besides its name. */
   face: SceneFace;
-  /** A few words under the name, and whether they are showing now. */
+  /** What is known of its data, under the name, and whether it is showing now. */
   note: string;
   noteShown: boolean;
+  /** How far under the middle they stand. */
+  noteDrop: number;
   /** For a mark something else draws the edge of: the edge it is given back if it leaves the canvas so. */
   left: SceneEdge | null;
 };
@@ -131,16 +136,16 @@ export function sceneMark(id: string, at: Point, name: string, look: MarkLook, m
     strength: solid ? MARK.strength : 1,
     ground: matter.field,
     edge: look.body === "outline" ? outlineOf(look, matter, MARK.edge) : null,
-    inner: look.double ? { ink: matter.mark, width: MARK.inner.width, strength: MARK.strength, inset: MARK.edge / 2 + MARK.inner.gap + MARK.inner.width / 2 } : null,
+    inner: look.double ? { ink: matter.mark, width: MARK.inner.width, strength: matter.outline, inset: MARK.edge / 2 + MARK.inner.gap + MARK.inner.width / 2 } : null,
     depth: PAINT_LAYER_MARK,
     name: { text: name, ink, place },
     face: { rules, words },
-    note, noteShown, left: null,
+    note, noteShown, noteDrop: noteDrop(name), left: null,
   };
 }
 
 const outlineOf = (look: MarkLook, matter: Matter, width: number): SceneEdge =>
-  ({ ink: matter.mark, width, strength: MARK.strength, pattern: look.edge });
+  ({ ink: matter.mark, width, strength: matter.outline, pattern: look.edge });
 
 /** The rim a line and its name measure from. */
 export const rimOf = ({ shape, width, height }: Pick<SceneMark, "shape" | "width" | "height">): Rim =>

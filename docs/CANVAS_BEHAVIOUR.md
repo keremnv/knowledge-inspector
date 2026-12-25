@@ -34,7 +34,7 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | **A square is tight round its text,** in two rooms: the name in the middle of its own, the fields evenly under the rule | 13 from field to field; 10 from the rule and from the bottom edge to the middle of the words beside it, the name's too; 7 at the sides. So capitals stand 7 clear of every line | `src/design/sizes.ts: step = 13`, `src/design/sizes.ts: top = 10`, `src/design/sizes.ts: side = 7` |
 | How narrow or wide it may be; how many lines it lists | 40 to 130; 4 | `src/design/sizes.ts: narrowest = 40`, `src/design/sizes.ts: widest = 130`, `src/design/sizes.ts: words = 4` |
 | The same on every machine: a name is put back by what the renderer lifts it, which follows from how tall the font measures there | | `src/g6/mark.ts: settleName` |
-| Everything in a table is in mono and of one size: its name, and under the rule its fields and the count of the rest | 8. A new size wants a new `step`: about 5 more than it | `src/design/sizes.ts: size = 8`, `src/canvas/squareFace.ts: FONT_MONO_FAMILY` |
+| Everything in a table is in mono and of one size: its name, and under the rule its fields and the count of the rest | 8. A new size wants a new `step`: about 5 more than it | `src/design/sizes.ts: SMALL_MONO = 8`, `src/canvas/squareFace.ts: FONT_MONO_FAMILY` |
 | The mono: Red Hat Mono, on trial. To change it: the package, its two imports, the family's name | | `src/design/type.ts: FONT_MONO_FAMILY`, `src/main.tsx` |
 | Where the rule under the name stands | Between the two rooms | `src/canvas/squareFace.ts: squareFace` |
 | **Lines are quieter than marks** | Half as bright | `src/design/sizes.ts: strength = 0.5` |
@@ -49,8 +49,9 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | What one sees | Now | Where |
 | --- | --- | --- |
 | One edge: a kind with a table, or a rule, of its own | 1.5 wide | `src/design/sizes.ts: edge = 1.5` |
-| **A second, thinner one just inside:** none of its own; what is in it is in its narrower kinds | 0.75 wide, 1.5 clear of the first. It stays when the mark is selected | `src/design/sizes.ts: MARK`, `src/ontology/workingSet.ts: isThrough` |
-| Dotted: nothing says where any of it is | | `src/ontology/workingSet.ts: isRecorded` |
+| **A second, thinner one just inside:** none of its own; what is in it is in its narrower kinds | 0.75 wide, 3 clear of the first. It stays when the mark is selected | `src/design/sizes.ts: MARK`, `src/ontology/workingSet.ts: isThrough` |
+| **An outline is the grey of the lines** in light and dark; brighter than them in black | 0.5 of the mark's colour, 0.78 in black | `src/design/roles.ts: OUTLINES` |
+| Dotted: nothing says where any of it is | A dot every 5.5 | `src/ontology/workingSet.ts: isRecorded` |
 | An ontology on its own has only single edges | No mapping, so none of this is known | `src/ontology/workingSet.ts: isThrough` |
 
 ## Pointing and selecting
@@ -61,8 +62,8 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | An outline has too little edge to show that, so it fills faintly | 0.28 of that light | `src/canvas/scene.ts: GLOW = 0.28` |
 | **Selected or pointed at, never both:** a selected mark has its moving dots and no light, with the pointer on it or not | The same on both pages. Others still brighten when pointed at | `src/ontology/drawing.ts: drawScene` |
 | With `neighbour glow` on, light runs along lines: a selected line lights its two marks | Off until asked for; kept in the browser, one answer for both pages | `src/canvas/namedLines.ts: attentionOver` |
-| The words under a name (a count, "+3") show while one looks at the mark | | `src/ontology/drawing.ts: noteShown` |
-| A selected mark's edge turns to dots that move, and settles again when it is let go | 8 a second, reached in 0.4 s | `src/design/sizes.ts: speed = 8`, `src/design/sizes.ts: start = 0.4` |
+| The words under a name (a count, "not connected", "+3") show while one looks at the mark | In mono at 8, 15 under the last line of the name | `src/ontology/drawing.ts: noteShown`, `src/design/sizes.ts: under = 15` |
+| A selected mark's edge turns to dots that move, and settles again when it is let go | 8 a second from the first moment; no picking up or losing speed, for now | `src/design/sizes.ts: speed = 8`, `src/design/sizes.ts: start = 0` |
 | While a mark is held, light and names stay as they were | | `src/stage/CanvasStage.tsx: frozenSubjects` |
 | Selecting one of a mark's lines keeps its lines spread | | `src/canvas/fan.ts: fanOwnerForSelection` |
 | A mark that is put down stays in front | | `src/canvas/fieldDepth.ts: restackDepths` |

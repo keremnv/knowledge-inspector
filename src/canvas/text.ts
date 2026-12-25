@@ -4,7 +4,7 @@
  * that asks the browser for font metrics.
  */
 import { LINE_NAME, MARK } from "../design/sizes";
-import { FONT_SANS_FAMILY } from "../design/type";
+import { FONT_MONO_FAMILY, FONT_SANS_FAMILY } from "../design/type";
 
 let measurer: CanvasRenderingContext2D | null = null;
 
@@ -126,9 +126,12 @@ export function nameLines(name: string): { text: string; cut: boolean } {
   return { text: out.map((line) => line.trim()).join("\n"), cut: out.some((line) => !fits(line.trim())) };
 }
 
-/** Whether a few words fit in a mark under its name, where a disc has already begun to narrow. */
-export const noteFits = (text: string) =>
-  textWidth(text, MARK.note.size, MARK.name.weight) <= 2 * Math.sqrt((MARK.diameter / 2) ** 2 - (MARK.note.drop + MARK.note.size / 2) ** 2) - 6;
+/** How far under a mark's middle the words about its data stand: as near to a name of two lines as to one of one. */
+export const noteDrop = (name: string) => MARK.note.under + (name.split("\n").length - 1) / 2 * MARK.name.size * MARK.name.leading;
+
+/** Whether they fit there, where a disc has already begun to narrow. `name` as it is drawn, in its lines. */
+export const noteFits = (text: string, name: string) =>
+  textWidth(text, MARK.note.size, MARK.name.weight, FONT_MONO_FAMILY) <= 2 * Math.sqrt((MARK.diameter / 2) ** 2 - (noteDrop(name) + MARK.note.size / 2) ** 2) - 6;
 
 /** The words, or as many of their letters as fit with an ellipsis after them. */
 export function fitted(text: string, size: number, weight: number, width: number, family?: string): string {

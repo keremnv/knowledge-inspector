@@ -43,9 +43,9 @@ test("words can be read in every room: 4.5:1 on the field and on a panel", () =>
   }
 });
 
-test("no text is smaller than 9 px, on the canvas or in a panel, but for what is in a table, at 8", () => {
+test("no text is smaller than 9 px, on the canvas or in a panel, but for mono on the canvas, at 8", () => {
   expect(Math.min(...Object.values(TYPE_SCALE), MARK.name.size, LINE_NAME.size)).toBe(9);
-  expect(FACE.size).toBe(8);
+  expect([FACE.size, MARK.note.size]).toEqual([8, 8]);
 });
 
 test("every design name a stylesheet reads is one the design writes", () => {

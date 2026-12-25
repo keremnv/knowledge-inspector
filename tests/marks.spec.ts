@@ -35,6 +35,21 @@ test("a second edge is for a kind whose narrower kinds alone are recorded; it is
   expect(await inner("Person")).toEqual(drawn);
 });
 
+test("in light and dark every border is the grey of the lines; in black it is brighter", async ({ page }) => {
+  await page.goto("/controls#marks");
+  const greys = await page.evaluate(async () => {
+    const at = (path: string) => import(/* @vite-ignore */ path), [{ MATTER, sceneMark, sceneStroke }, { markLook, lineLook }, { LINE }, { premixedInk }] = await Promise.all(["/src/canvas/scene.ts", "/src/design/language.ts", "/src/design/sizes.ts", "/src/design/ink.ts"].map(at));
+    return Object.fromEntries(["light", "dark", "black"].map((room) => {
+      const matter = MATTER[room], painted = ({ ink, strength }: { ink: string; strength: number }) => premixedInk(ink, matter.field, strength);
+      const marks = [markLook("concept"), markLook("concept", { through: true }), markLook("concept", { recorded: false }), markLook("table")].map((look: unknown) => sceneMark("m", { x: 0, y: 0 }, "a", look, matter));
+      return [room, { line: painted(sceneStroke("l", "a", "b", lineLook("link"), matter, null, LINE.strength)), borders: [...new Set([...marks.map(({ edge }) => painted(edge)), painted(marks[1].inner)])] }];
+    }));
+  }) as Record<string, { line: string; borders: string[] }>;
+  for (const room of ["light", "dark"]) expect(greys[room].borders, room).toEqual([greys[room].line]);
+  expect(greys.black.borders).toHaveLength(1);
+  expect(greys.black.borders[0]).not.toBe(greys.black.line);
+});
+
 test("an arrowhead only for a declared direction; a cup for kinds", () => {
   expect([lineLook("is a kind of").head, lineLook("is one of").head]).toEqual(["subset", "member"]);
   for (const meaning of ["reference", "unverified reference", "link"] as const) expect(lineLook(meaning).head).toBe("open");
@@ -121,15 +136,15 @@ test("a bead's name clears its line and its bead at every angle", () => {
 type Drawn = { attributes: Record<string, number> };
 /** A drawing as the canvas is handed it, with nothing looked at unless said. */
 const scene = (page: Page, looking: { hovered?: string; selected?: string; opened?: string; names?: boolean; glow?: boolean } = {}) => page.evaluate(async (looking) => {
-  const [drawing, roles] = ["/src/ontology/drawing.ts", "/src/design/roles.ts"];
+  const [drawing, roles] = ["/src/ontology/drawing.ts", "/src/canvas/scene.ts"];
   const { drawScene } = await import(/* @vite-ignore */ drawing) as typeof import("../src/ontology/drawing");
-  const { ROOMS } = await import(/* @vite-ignore */ roles) as typeof import("../src/design/roles");
+  const { MATTER } = await import(/* @vite-ignore */ roles) as typeof import("../src/canvas/scene");
   const { hovered = null, selected = null, opened = null, names = true, glow = false } = looking;
   const link = (id: string, from: string, to: string) => ({ id, from, to, is: "link" as const, name: id });
   const drawn = drawScene({
     items: [{ id: "A", is: "concept", name: "A", note: "12", at: [0, 0] }, { id: "B", is: "concept", name: "B", note: "3", at: [400, 0] }, { id: "C", is: "concept", name: "C", at: [0, 400] }],
     joins: [link("one", "A", "B"), link("two", "B", "A"), link("three", "A", "B"), { id: "kind", from: "A", to: "B", is: "is a kind of" }, link("alone", "A", "C")],
-  }, { positions: new Map(), hovered, selected, opened, names, glow, subjects: { hovered, selected }, memory: new Map(), settling: new Set(), matter: ROOMS.black });
+  }, { positions: new Map(), hovered, selected, opened, names, glow, subjects: { hovered, selected }, memory: new Map(), settling: new Set(), matter: MATTER.black });
   const said = drawn.scene.lines.flatMap((line) => line.kind === "stroke" || !line.shown ? [] : [line.text]).sort();
   return { said, strokes: drawn.scene.lines.flatMap((line) => line.kind === "stroke" ? [{ from: line.from, to: line.to, head: line.head, aside: line.aside }] : []),
     notes: drawn.scene.marks.filter((mark) => mark.noteShown).map((mark) => mark.id), strengths: [...new Set(drawn.scene.lines.flatMap((line) => line.kind === "stroke" ? [line.strength] : []))],
@@ -156,6 +171,20 @@ test("names stay on lines, or wait until one looks; either way they come to the 
   expect((await scene(page, { names: false })).said).toEqual([]);
   expect((await scene(page, { names: false, hovered: "C" })).said).toEqual(["alone"]);
   expect((await scene(page)).strengths).toEqual([LINE.strength]);
+});
+
+test("what is known of a mark's data is in mono, as near to a name of two lines as to one of one", async ({ page }) => {
+  await page.goto("/controls#marks");
+  const [one, two, fits] = await page.evaluate(async () => {
+    const at = (path: string) => import(/* @vite-ignore */ path), [{ noteDrop, noteFits }] = await Promise.all(["/src/canvas/text.ts"].map(at));
+    return [noteDrop("Person"), noteDrop("Administrative\nSubdivision"), ["Person", "Administrative\nSubdivision"].map((name) => noteFits("not connected", name))] as const;
+  });
+  expect(two - one).toBeCloseTo(MARK.name.size * MARK.name.leading / 2, 5);
+  expect(fits).toEqual([true, true]);
+  await open(page, "definitions");
+  const words = await page.evaluate(() => { const { fontFamily, fontSize } = (window as unknown as { __marksGraph: { context: { element: { getElement: (id: string) => { getShape: (name: string) => { attributes: { fontFamily: string; fontSize: number } } } } } } }).__marksGraph.context.element.getElement("Label").getShape("words").attributes; return { fontFamily, fontSize }; });
+  expect(words.fontFamily).toContain("Mono");
+  expect(words.fontSize).toBe(MARK.note.size);
 });
 
 test("what is known of a mark stands under its name only while one looks at it; the field inside it warms, and its neighbours' a little if that is asked for", async ({ page }) => {

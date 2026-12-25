@@ -28,14 +28,14 @@ import type { SceneFace } from "../canvas/squareFace";
 import { dotsPath } from "../canvas/dots";
 import { capitalCentring } from "../canvas/text";
 import { FACE, LINE, MARK } from "../design/sizes";
-import { FONT_MONO_FAMILY, FONT_SANS_FAMILY } from "../design/type";
+import { FONT_MONO_FAMILY } from "../design/type";
 
 export const DISC_NODE = "ki-disc";
 export const SQUARE_NODE = "ki-square";
 
 /** `noteText` rather than `note`: G6 hands each part of a mark the keys that begin with its name. */
 type OwnStyle = {
-  groundFill?: unknown; noteText?: unknown; noteFill?: unknown; noteOpacity?: unknown;
+  groundFill?: unknown; noteText?: unknown; noteFill?: unknown; noteOpacity?: unknown; noteDrop?: number;
   insideRules?: SceneFace["rules"]; insideWords?: SceneFace["words"];
   dotted?: unknown; dotSize?: number; stroke?: unknown; opacity?: unknown;
   bodyWidth?: number; bodyHeight?: number;
@@ -60,9 +60,9 @@ function dotsStyle({ dotted, dotSize, stroke, bodyWidth = 0, bodyHeight = 0 }: O
     lineCap: "round" as const, pointerEvents: "none" as const } : false;
 }
 
-function noteStyle({ noteText, noteFill, noteOpacity }: OwnStyle, { opacity }: Presence) {
-  return typeof noteText === "string" && noteText ? { x: 0, y: MARK.note.drop + capitalCentring(MARK.note.size, MARK.name.weight), text: noteText, fill: String(noteFill),
-    opacity: Number(noteOpacity ?? 1) * opacity, fillOpacity: MARK.name.strength, fontFamily: FONT_SANS_FAMILY, fontSize: MARK.note.size, fontWeight: MARK.name.weight,
+function noteStyle({ noteText, noteFill, noteOpacity, noteDrop = 0 }: OwnStyle, { opacity }: Presence) {
+  return typeof noteText === "string" && noteText ? { x: 0, y: noteDrop + capitalCentring(MARK.note.size, MARK.name.weight, FONT_MONO_FAMILY), text: noteText, fill: String(noteFill),
+    opacity: Number(noteOpacity ?? 1) * opacity, fillOpacity: MARK.name.strength, fontFamily: FONT_MONO_FAMILY, fontSize: MARK.note.size, fontWeight: MARK.name.weight,
     textAlign: "center" as const, textBaseline: "middle" as const, pointerEvents: "none" as const } : false;
 }
 

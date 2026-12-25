@@ -12,6 +12,7 @@
  * (`language.ts`); a colour would have to earn one.
  */
 import { BLACK, GREYS } from "./greys";
+import { LINE, MARK } from "./sizes";
 
 export type Appearance = "light" | "dark";
 export type Room = Appearance | "black";
@@ -74,6 +75,14 @@ export const ROOMS: Record<Room, Roles> = {
     onMark: grayDark[1],
   },
 };
+
+/**
+ * How strongly a mark's outline is drawn at rest, over the field. In light and
+ * dark it is the grey of the lines, so that marks and lines are one drawing
+ * (owner, 2026-12-25). Black keeps outlines brighter than lines: it is the
+ * stark one.
+ */
+export const OUTLINES: Record<Room, number> = { light: LINE.strength, dark: LINE.strength, black: MARK.strength };
 
 /**
  * Ink laid thinly over whatever is beneath, in percent, so it shows on the

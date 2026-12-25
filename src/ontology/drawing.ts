@@ -65,9 +65,9 @@ export const joinOf = (id: string) => /^(?:stroke|name):/.test(id) ? id.slice(id
 const ASIDE = LINE_NAME.height + 1;
 
 /** What stands under a name: what is known of it, and how many others are not shown. One of them when both do not fit; the edge already says "not connected". */
-function noteOf({ note = "", more = 0, recorded }: Omit<Item, "at">): string {
+function noteOf({ name, note = "", more = 0, recorded }: Omit<Item, "at">): string {
   const rest = more ? `+${more}` : "", both = [note, rest].filter(Boolean).join(" · ");
-  return !note || !rest || noteFits(both) ? both : recorded === false ? rest : note;
+  return !note || !rest || noteFits(both, nameLines(name).text) ? both : recorded === false ? rest : note;
 }
 
 const textOf = (join: Join) => join.folded?.name ?? join.name ?? "";

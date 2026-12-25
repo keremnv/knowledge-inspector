@@ -7,11 +7,11 @@
  * close they look and never how many are counted; when they would touch there
  * are fewer, because a solid outline means something else here.
  *
- * They move as bodies do: they pick up speed when something is selected and
- * keep it, whatever the camera does. A mark that is dotted at rest
+ * They move at one speed, whatever the camera does. (They picked it up and lost
+ * it as bodies do until 2026-12-25; `SELECTION.start` brings that back.) A mark that is dotted at rest
  * (`design/language.ts`) shows the same dots either way. So for it nothing
  * appears: the ring lies exactly on what the canvas drew, brightens, and sets
- * off from there; and when the selection goes, the dots coast to the next
+ * off from there; and when the selection goes, the dots go on to the next
  * place where they lie on it again, and only then does the canvas take it back.
  *
  * Two shapes, each tracing what is already drawn:

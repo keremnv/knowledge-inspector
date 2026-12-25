@@ -8,6 +8,9 @@
 
 import { TYPE_SCALE } from "./type";
 
+/** Mono on the canvas, in tables and under a mark's name. The one text below 9, and not a step of the scale: the owner's choice (2026-12-23 and 2026-12-25). */
+const SMALL_MONO = 8;
+
 export const MARK = {
   /** Across the disc. */
   diameter: 90,
@@ -19,8 +22,8 @@ export const MARK = {
   side: 80,
   /** An outline, drawn astride the rim. A little more than a line, so a kind is not mistaken for a loop of line. */
   edge: 1.5,
-  /** The second edge of a kind with no table of its own: half as thick, and as far inside the first as that one is thick. */
-  inner: { width: 0.75, gap: 1.5 },
+  /** The second edge of a kind with no table of its own: half as thick, and far enough inside the first to be told from it at half zoom. */
+  inner: { width: 0.75, gap: 3 },
   /**
    * What a mark rests at, so that light has somewhere to take it.
    *
@@ -48,10 +51,11 @@ export const MARK = {
     strength: 0.85,
   },
   /**
-   * A few quiet words under the name: how many, or what is wrong. They stand
-   * at one height whatever the name wraps to, clear of its second line.
+   * What is known of the data behind it, under its name: how many, or "not
+   * connected". In mono, as what is said of data is, at the size mono has on
+   * the canvas. `under` is from the middle of the name's last line to theirs.
    */
-  note: { size: TYPE_SCALE.count, drop: 22 },
+  note: { size: SMALL_MONO, under: 15 },
 } as const;
 
 /** Inside a square, for each face (`design/language.ts`). Distances from its edges. */
@@ -66,10 +70,9 @@ export const FACE = {
   /** No narrower, or a table called `id` is a sliver; no wider, and what does not fit is cut. */
   narrowest: 40, widest: 130,
   /**
-   * The name and what is under it: one size, in mono. The one text below 9, and not a step of the
-   * scale: the owner's choice for tables (2026-12-23). What is the name is said by the rule under it.
+   * The name and what is under it: one size, in mono. What is the name is said by the rule under it.
    */
-  size: 8,
+  size: SMALL_MONO,
   /** `key column`: how wide the column is. */
   key: 15,
 } as const;
@@ -129,12 +132,12 @@ export const LINE_NAME = {
 } as const;
 
 /** An edge or a line made of dots: from one to the next, and across one. As thick as an outline, so dots are an edge too. */
-export const DOTS = { gap: 4.5, size: MARK.edge } as const;
+export const DOTS = { gap: 5.5, size: MARK.edge } as const;
 
 export const SELECTION = {
-  /** How fast the dots travel, in screen pixels a second, and how long they take to reach it, in seconds. */
+  /** How fast the dots travel, in screen pixels a second, and how long they take to reach it, in seconds. 0: they go at that speed from the first moment and stop from it (owner, 2026-12-25, for now; it was 0.4). */
   speed: 8,
-  start: 0.4,
+  start: 0,
   /** Across a dot that may not move, for a person who asked for less motion: larger, since stillness cannot say it. */
   still: 2.5,
 } as const;

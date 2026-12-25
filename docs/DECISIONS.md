@@ -889,3 +889,17 @@ The owner found the definitions page sloppy beside KI's own canvas, in how it lo
 **It is what Palantir calls an interface, found and not declared.** Ossie has no word for it: `Person` is a concept like the others, which two extend. KI says it of a concept when the mapping gives it no table and no rule, and gives one to something narrower. With no mapping that cannot be known, and nothing gets a second edge. Palantir marks interfaces with a dashed line; here dots are taken.
 
 A broader kind that also has a table of its own (`Mountain` in Mondial) keeps one edge. Drawn at half size on an ordinary screen, the two edges run together and read as one a little heavier. Being tried.
+
+## 2026-12-25 · Borders in the grey of the lines, wider apart, and dots at one speed
+
+**In light and dark, a mark's border is the grey of the lines** (owner: "lets ensure the borders of nodes match the colour of the lines"). It was stronger, 0.78 of the mark's colour against 0.5. Being thicker still tells it from a line. It holds for every border: the second one, the dotted one, tables. What is selected now stands out more, since its dots are at full strength. **Black is as it was,** borders brighter than lines, because he asked for the other two and black is the stark one.
+
+**The second border is 3 inside the first, not 1.5, and dots are 5.5 apart, not 4.5,** so that both can be told zoomed out. Four spacings were compared at half zoom, on sharp and ordinary screens. At 7 the dots no longer held together as a ring.
+
+**The dots round what is selected go at one speed** (owner: "there is a physics accel/slow down effect, lets take that off for now"). No picking up speed, no slowing down. A dotted mark's go on to the next place where they lie on the canvas's own, less than a gap away, and stop. `arrange` still starts and ends softly.
+
+## 2026-12-25 · What is known of the data is in mono
+
+**The words under a mark's name (`3,503`, `not connected`, `+2`) are in mono, and closer to it** (owner: "not connected can be a bit closer, lets try mono"). At 8, the size mono already has in tables on the canvas. 15 under the name's last line, so a name of two lines has them as near as one of one; they stood at one height for both before.
+
+**His rule, to be worked out for all of KI later:** "mono is closer to data, jost is closer to abstraction, and everything else". Only these words have been changed by it.
