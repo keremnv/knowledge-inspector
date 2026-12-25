@@ -84,6 +84,10 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | **Find** and **`show`** in the bar | | `src/panels/CanvasFind.tsx: CanvasFind`, `src/panels/ShowMenu.tsx: ShowMenu` |
 | **Right press or Delete** takes a mark off, and hides a line | On definitions find, the Reader and `show` bring the line back | `src/ontology/workingSet.ts: hide`, `src/ontology/workingSet.ts: unhide` |
 | **A refresh** brings back what was placed, where, and the view | In this tab; each ontology its own | `src/ontology/workingSet.ts: takeOut`, `src/g6/cameraRecorder.ts: createCameraRecorder` |
+| **`arrange`** on definitions | Pressed, lays out again as last time. Its menu has six ways: `near`, `tree`, `layers`, `sides`, `rings`, `groups` | `src/ontology/layouts/index.ts: LAYOUTS`, `src/ontology/ArrangeMenu.tsx: ArrangeMenu` |
+| One that cannot be used is faint, and says why when pointed at | | `src/ontology/layouts/index.ts: whyNot` |
+| `tree` and `sides` draw only the lines they are about | `other links` in `show` draws the rest; so does asking for one by name | `src/ontology/workingSet.ts: ABOUT` |
+| `tree` brings the broader kinds, `sides` the tables | They go when another way is chosen, unless one was dragged or is being read | `src/ontology/layouts/index.ts: layOut` |
 | The remark on what definitions opens with goes away | After 6 s | `src/ontology/DefinitionsPage.tsx: REMARK_MS = 6000` |
 | How many definitions it opens with | All, up to 28; else the 8 linked to the most others | `src/ontology/workingSet.ts: SMALL = 28`, `src/ontology/workingSet.ts: STARTERS = 8` |
 
@@ -95,11 +99,11 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | Ends of lines | None | None | Arrowhead; cup for "is a kind of" |
 | Names on lines | Near what one looks at | Always; `show` turns them off | Always; `show` turns them off |
 | A line behind a mark it doesn't join | Goes on faintly across it | Hidden by it | Hidden by it |
-| Where new marks go | A ring round what they came from | A ring, by name | A free place; `arrange` on request |
+| Where new marks go | A ring round what they came from | A ring, by name | A free place; `arrange` on request, in six ways |
 | First view | 100% | Fitted | Fitted |
 | Pressing in the left list | A table opens; a row is placed and read | A table opens | Placed and read |
 | Pressing the empty canvas | The Reader shows the table | The same | The Reader introduces the ontology |
-| Ground | Light or dark | Black | Black |
+| Ground | Light or dark, as the browser | Black | Black, or dark or light from `show` |
 | `clear` | Empties the canvas, at the foot of the tables panel | *In the bar, and it means "back to records"* | Empties the canvas, at the foot of the left panel |
 
 ## Tests that hold this

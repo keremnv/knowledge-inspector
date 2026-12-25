@@ -854,3 +854,26 @@ The owner found the definitions page sloppy beside KI's own canvas, in how it lo
 ## 2026-12-25 · Definitions in black, dark or light
 
 **Black stays what definitions are drawn in; dark and light can be asked for,** in `show` (owner: "i want light and dark modes for this half too, maintaining the black and white one also"). They are the two Source has. It is kept in the browser, for every ontology. This loosens "black says which level one is on" (2026-12-22): it still does until a person asks otherwise, and Source's schema is always black. Chosen, light stays light whatever the system says; it does not follow the browser, as Source does.
+
+## 2026-12-25 · Six ways to arrange definitions, to be tried
+
+**`arrange` has a menu** (owner: "experiment with different layouts, tree, etc."). The marks and lines are the same in all of them, and nothing moves until one is asked for. Which of them stay is the owner's to say after using them.
+
+| | Where things stand | For |
+|---|---|---|
+| `near` | What is linked is near each other. As before | Reading a few together |
+| `tree` | Every kind over its narrower ones | Where something is in the ontology |
+| `layers` | Left to right: each before all it links to | What depends on what |
+| `sides` | Types at the left, the tables they come from at the right | What has no table, and which table gives nothing |
+| `rings` | The selected one in the middle, the rest by how many lines away | What is around one thing |
+| `groups` | What is of one kind together | Weakest so far: with no name on a group, one must know what sets them apart |
+
+**An arrangement that is about one kind of line draws only that kind.** `tree` draws "is a kind of", `sides` "comes from". With links drawn as well, the tree of all of Mondial has 321 crossings. Its own lines have 64, which is what several broader kinds cost. `other links` in `show` brings the rest back.
+
+**Two bring what they need.** `tree` brings the kinds over what is there, or eight starting concepts of NPD would have no tree. `sides` brings the tables. They leave again with the arrangement, unless a person took hold of one.
+
+**Our own code, not ELK.** `layers` follows Sugiyama's steps, as ELK's layered method does. ELK (elkjs, 1.6 MB) was run beside it on nine cases, in a scratch folder and never as a dependency. On the small ones both cross nothing. On Mondial's dense eight, KI's has 2 crossings and ELK's 9; with twenty-odd kinds under one, ELK's lines ran behind 12 marks they do not join and KI's behind none. This is not a verdict on ELK: it routes lines with bends, which KI does not draw, so it was judged at something it is not made for. The measure was KI's own too. It says that nothing is missing here that ELK would bring, while KI's lines are straight.
+
+**What no arrangement does.** All 49 concepts of Mondial with every link are unreadable in each of them (137 crossings at best). Fewer lines at a time helps there, and no placing does. A row of twenty kinds under one is twenty marks wide: straight lines need to see each mark.
+
+**The tree on the canvas is for the shape.** Studies of ontology tools found lists that indent better for finding something, and graphs better where kinds have several broader ones (Fu, Noy and Storey, 2013 and 2017). KI has both: the list at the left finds, the canvas shows.

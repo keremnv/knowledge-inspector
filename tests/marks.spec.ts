@@ -112,7 +112,7 @@ const scene = (page: Page, looking: { hovered?: string; selected?: string; opene
   const drawn = drawScene({
     items: [{ id: "A", is: "concept", name: "A", note: "12", at: [0, 0] }, { id: "B", is: "concept", name: "B", note: "3", at: [400, 0] }, { id: "C", is: "concept", name: "C", at: [0, 400] }],
     joins: [link("one", "A", "B"), link("two", "B", "A"), link("three", "A", "B"), { id: "kind", from: "A", to: "B", is: "is a kind of" }, link("alone", "A", "C")],
-  }, { positions: new Map(), hovered, selected, opened, names, glow, subjects: { hovered, selected }, memory: new Map(), settling: new Set(), matter: ROOMS.definitions });
+  }, { positions: new Map(), hovered, selected, opened, names, glow, subjects: { hovered, selected }, memory: new Map(), settling: new Set(), matter: ROOMS.black });
   const said = drawn.scene.lines.flatMap((line) => line.kind === "stroke" || !line.shown ? [] : [line.text]).sort();
   return { said, strokes: drawn.scene.lines.flatMap((line) => line.kind === "stroke" ? [{ from: line.from, to: line.to, head: line.head, aside: line.aside }] : []),
     notes: drawn.scene.marks.filter((mark) => mark.noteShown).map((mark) => mark.id), strengths: [...new Set(drawn.scene.lines.flatMap((line) => line.kind === "stroke" ? [line.strength] : []))],

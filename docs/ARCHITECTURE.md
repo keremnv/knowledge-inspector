@@ -37,7 +37,7 @@ flowchart TB
 | `src/g6` | The only renderer. Turns a scene into AntV G6 and reports what a person did to it | `canvas`, `design`, `storage` |
 | `src/stage` | `CanvasStage.tsx`, the one component between a page and the renderer: what is looked at, what a press freezes, the dots round what is selected, a drag, what arrives and what returns | `canvas`, `design`, `g6` |
 | `src/source` | The application: its state, its reads, its panels and what they say | Everything, `g6` only through its index |
-| `src/ontology` | The definition canvas (a prototype, `/definitions`): `definitions.ts` is what an ontology says, `workingSet.ts` what a person placed, `drawing.ts` both as a scene. All plain data; `DrawingCanvas.tsx` shows a drawing, here and on the marks page | `stage`, `canvas`, `design`, `panels`, `ui`, `api`, and what it shares of `source` |
+| `src/ontology` | The definition canvas (a prototype, `/definitions`): `definitions.ts` is what an ontology says, `workingSet.ts` what a person placed, `drawing.ts` both as a scene, `arrange.ts` and `layouts/` where marks stand. All plain data; `DrawingCanvas.tsx` shows a drawing, here and on the marks page | `stage`, `canvas`, `design`, `panels`, `ui`, `api`, and what it shares of `source` |
 | `src/panels`, `src/ui` | Docks, bars, and the one drawing of each control. `src/ui` also holds the development page at `/controls`, whose marks view uses `ontology`'s drawing | `design`, `storage` |
 | `src/api` | Requests to the service, and the shape of its answers | Nothing |
 | `src/storage.ts` | Everything kept in the browser, with a list of the keys | Nothing |
@@ -120,6 +120,8 @@ Inside `src/g6`: `toG6.ts` is the translation, and the only place that writes G6
 | `scripts/check_field_laws.py` | Sizes, weights and durations in stylesheets come from their scales |
 | `tests/design.spec.ts` | Every name a stylesheet reads exists; every room uses the greys; words keep 4.5:1 as painted; no text is under 9 px, but for a table's fields, at 8 |
 | `tests/source-workspace-state.spec.ts` | What each action does to the state, without a browser |
+| `tests/layouts.spec.ts` | What each way of laying out definitions promises, without a browser |
+| `tests/ossie-files.spec.ts` | Ossie files opened with no database |
 | `tests/ontology.spec.ts`, `tests/definitions-live.spec.ts` | What the definition canvas makes of an ontology, without a browser; and the page over the real server |
 | `tests/marks.spec.ts` | The register, and that the page draws it: beads, arrowheads, squares, selection, names and counts on lines |
 | `tests/ways.spec.ts`, `tests/dots.spec.ts` | Marks going to new places keep apart; dots never jump |

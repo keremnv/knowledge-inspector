@@ -113,3 +113,37 @@ test("definitions are black until dark or light is asked for: panels and canvas 
     expect(await field()).toBe("#111113");
   });
 });
+
+test("arrange offers other ways, says what each does or why it cannot, and a refresh keeps the one chosen", async ({ page }) => {
+  await open(page, ["examples/chinook/ossie"], async () => {
+    await expect.poll(() => marks(page)).toHaveLength(12);
+    const arrange = page.getByRole("button", { name: "arrange", exact: true }), ways = page.getByRole("group", { name: "Ways to arrange" }), says = page.locator("#arrange-says");
+    const way = async (name: string) => { await arrange.hover(); await ways.getByRole("button", { name, exact: true }).click(); };
+    await arrange.hover();
+    await ways.getByRole("button", { name: "rings" }).hover();
+    await expect(says).toHaveText("rings: select the one to stand in the middle");
+    // It answers when pointed at, and does nothing when pressed.
+    await ways.getByRole("button", { name: "rings" }).click({ force: true });
+    await expect(ways.getByRole("button", { name: "near" })).toHaveAttribute("aria-pressed", "true");
+    await way("sides");
+    await expect.poll(() => marks(page)).toHaveLength(23);
+    // Each type, and the table it comes from; Person and RecordLabel come from none.
+    await expect.poll(() => lines(page)).toHaveLength(10);
+    await page.reload();
+    await expect.poll(() => marks(page)).toHaveLength(23);
+    await expect.poll(() => lines(page)).toHaveLength(10);
+    await page.getByRole("button", { name: "show", exact: true }).hover();
+    await page.getByRole("button", { name: "other links" }).click();
+    await expect.poll(async () => (await lines(page)).length).toBeGreaterThan(20);
+    await way("near");
+    await expect.poll(() => marks(page)).toHaveLength(12);
+    // Chosen anew, one draws what it is about again.
+    await way("tree");
+    await expect.poll(() => lines(page)).toHaveLength(2);
+    // Asked for by name, a link is drawn, and the others with it.
+    await row(page, "Invoice").click();
+    await page.locator(".nodefind__input").fill("is billed to");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => lines(page)).toContain("stroke:Invoice.billed_to");
+  });
+});

@@ -1,17 +1,21 @@
 /**
- * A first arrangement for a small set of marks: linked ones near each other,
+ * `near`, the arrangement a canvas opens in: linked marks near each other,
  * broader kinds above narrower, few crossings. The same input always gives the
  * same picture.
  *
- * For the prototype. How the canvas lays things out is a discussion of its own
- * (roadmap items 13 and 14), and this decides nothing about it.
+ * What makes one picture better than another is here too (`costOf`), and the
+ * other arrangements are judged and touched up by it (`layouts/`).
  */
 import type { Point } from "../canvas/fieldPlacement";
 import { LINE_NAME, MARK, MARK_ROOM, RING } from "../design/sizes";
 
+/** How large a mark is. */
+export type Box = { width: number; height: number };
 export type Tie = { from: string; to: string; /** What the line will say, which has to fit on it. */ name?: string; /** `to` is the broader kind, and belongs above. */ above?: boolean };
 
 const STARTS = 60, STEPS = 260;
+/** Between two marks that have nothing between them. */
+export const BETWEEN = 24;
 /** What one ring's distance more across the whole costs, beside a crossing at 2 and a name that cannot be read at 4: small words are not read either. */
 const SIZE = 6;
 /** Middle to middle. Between the two rims it leaves about a mark's own width. */
@@ -24,19 +28,7 @@ export const roomFor = (name = "") => Math.max(RING.radius, Math.min(RING.radius
 
 /** `aspect` is the width over the height of the canvas it has to fit. */
 export function arrange(ids: readonly string[], ties: readonly Tie[], aspect = 1): Map<string, Point> {
-  const index = new Map(ids.map((id, i) => [id, i]));
-  /** Marks with a link to themselves: it is drawn as a loop on top, which wants the room there. */
-  const looped = new Set(ties.flatMap(({ from, to }) => from === to && index.has(from) ? [index.get(from)!] : []));
-  const between = new Map<string, Pair>();
-  for (const { from, to, above, name = "" } of ties) {
-    const a = index.get(from), b = index.get(to);
-    if (a === undefined || b === undefined || a === b) continue;
-    // Several ties between the same two pull once, and leave room for the longest name.
-    const key = `${Math.min(a, b)}:${Math.max(a, b)}`, same = between.get(key);
-    if (same && !above) { if (roomFor(name) > same.room) Object.assign(same, { room: roomFor(name), name }); continue; }
-    between.set(key, { a, b, above, name: same?.name || name, room: Math.max(same?.room ?? 0, roomFor(name)) });
-  }
-  const pairs = [...between.values()];
+  const { pairs, looped } = pairsOf(ids, ties);
   let best: { cost: number; at: Point[] } | null = null;
   // The work grows with the square of how many there are; a crowd gets fewer tries.
   const starts = Math.max(4, Math.round(STARTS * Math.min(1, (28 / Math.max(1, ids.length)) ** 2)));
@@ -49,7 +41,23 @@ export function arrange(ids: readonly string[], ties: readonly Tie[], aspect = 1
   return new Map(ids.map((id, i) => [id, { x: Math.round(marks[i].x - middle.x), y: Math.round(marks[i].y - middle.y) }]));
 }
 
-type Pair = { a: number; b: number; above?: boolean; name: string; room: number };
+/** The pairs that are tied, once each, and the marks tied to themselves: that is drawn as a loop on top, which wants the room there. */
+export function pairsOf(ids: readonly string[], ties: readonly Tie[]): { pairs: Pair[]; looped: Set<number> } {
+  const index = new Map(ids.map((id, i) => [id, i]));
+  const looped = new Set(ties.flatMap(({ from, to }) => from === to && index.has(from) ? [index.get(from)!] : []));
+  const between = new Map<string, Pair>();
+  for (const { from, to, above, name = "" } of ties) {
+    const a = index.get(from), b = index.get(to);
+    if (a === undefined || b === undefined || a === b) continue;
+    // Several ties between the same two pull once, and leave room for the longest name.
+    const key = `${Math.min(a, b)}:${Math.max(a, b)}`, same = between.get(key);
+    if (same && !above) { if (roomFor(name) > same.room) Object.assign(same, { room: roomFor(name), name }); continue; }
+    between.set(key, { a, b, above, name: same?.name || name, room: Math.max(same?.room ?? 0, roomFor(name)) });
+  }
+  return { pairs: [...between.values()], looped };
+}
+
+export type Pair = { a: number; b: number; above?: boolean; name: string; room: number };
 const mean = (values: number[]) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
 
 /** Linked marks pull to one ring's distance, all marks push apart, cooling as it goes. */
@@ -88,8 +96,12 @@ function settle(count: number, pairs: readonly Pair[], start: number, aspect: nu
  * Move one mark at a time, or swap two, while it makes the picture better: the
  * pulling and pushing above settles into a shape, and does not see crossings or
  * names. By count and never by the clock, so the same input gives the same picture.
+ *
+ * `ways` are the directions a mark may move in, all round unless an arrangement
+ * has marks that belong on a line; `alike` whether two may change places.
  */
-function refine(start: readonly Point[], cost: (at: readonly Point[]) => number): Point[] {
+const ALL_ROUND: readonly Point[] = Array.from({ length: 8 }, (_, turn) => ({ x: Math.cos(turn * Math.PI / 4), y: Math.sin(turn * Math.PI / 4) }));
+export function refine(start: readonly Point[], cost: (at: readonly Point[]) => number, ways = ALL_ROUND, alike: (a: number, b: number) => boolean = () => true): Point[] {
   const at = start.map((p) => ({ ...p })), n = at.length;
   let now = cost(at), left = Math.round(90000 / Math.max(6, n) ** 1.3);
   const better = (change: () => void, back: () => void) => {
@@ -103,12 +115,13 @@ function refine(start: readonly Point[], cost: (at: readonly Point[]) => number)
   for (let step = RING.radius; step > 12 && left > 0; ) {
     let moved = false;
     for (let i = 0; i < n && left > 0; i++) {
-      for (let turn = 0; turn < 8 && left > 0; turn++) {
-        const { x, y } = at[i], angle = turn * Math.PI / 4;
-        const put = () => { at[i] = { x: x + Math.cos(angle) * step, y: y + Math.sin(angle) * step }; };
+      for (const way of ways) {
+        if (left <= 0) break;
+        const { x, y } = at[i];
+        const put = () => { at[i] = { x: x + way.x * step, y: y + way.y * step }; };
         if (better(put, () => { at[i] = { x, y }; })) moved = true;
       }
-      if (step > RING.radius / 2) for (let k = i + 1; k < n && left > 0; k++) {
+      if (step > RING.radius / 2) for (let k = i + 1; k < n && left > 0; k++) if (alike(i, k)) {
         const swap = () => { [at[i], at[k]] = [at[k], at[i]]; };
         if (better(swap, swap)) moved = true;
       }
@@ -130,7 +143,10 @@ function distance(p: Point, a: Point, b: Point): number {
 
 const side = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 
-function costOf(at: readonly Point[], pairs: readonly Pair[], looped: ReadonlySet<number>, aspect: number): number {
+/** `boxes`: how large each mark is, where they are not all discs. `crossing`: what one costs, more where an arrangement began without any. */
+export function costOf(at: readonly Point[], pairs: readonly Pair[], looped: ReadonlySet<number>, aspect: number, boxes?: readonly Box[], crossing = 2): number {
+  /** How near a line may pass to a mark it does not join. */
+  const clear = (k: number) => boxes ? (Math.min(boxes[k].width, boxes[k].height) / 2 + 7) * 1.15 : MARK_ROOM * 1.15;
   const across = (values: number[]) => Math.max(...values) - Math.min(...values);
   // The smaller it is in the shape of the canvas, the larger it is drawn.
   let cost = at.length ? Math.max((across(at.map((p) => p.x)) + MARK.diameter) / aspect, across(at.map((p) => p.y)) + MARK.diameter) / RING.radius * SIZE : 0;
@@ -144,17 +160,19 @@ function costOf(at: readonly Point[], pairs: readonly Pair[], looped: ReadonlySe
     for (const other of pairs.slice(i + 1)) {
       if (new Set([one.a, one.b, other.a, other.b]).size < 4) continue;
       const [c, d] = [at[other.a], at[other.b]];
-      if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) cost += 2;
+      if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) cost += crossing;
     }
     // A line that runs behind a mark it does not join reads as joining it.
     at.forEach((p, k) => {
       if (k === one.a || k === one.b) return;
-      if (distance(p, a, b) < MARK_ROOM * 1.15) cost += 4;
+      if (distance(p, a, b) < clear(k)) cost += 4;
     });
   });
   for (const k of looped) at.forEach((p, i) => { if (i !== k && Math.hypot(p.x - at[k].x, p.y - loopAt(at[k]).y) < MARK.diameter / 2 + LOOP.reach) cost += 5; });
   for (let a = 0; a < at.length; a++) for (let b = a + 1; b < at.length; b++) {
-    if (Math.hypot(at[a].x - at[b].x, at[a].y - at[b].y) < MARK_ROOM * 2.5) cost += 6;
+    if (boxes && (boxes[a].width > MARK.diameter || boxes[b].width > MARK.diameter)
+      ? Math.abs(at[a].x - at[b].x) < (boxes[a].width + boxes[b].width) / 2 + BETWEEN && Math.abs(at[a].y - at[b].y) < (boxes[a].height + boxes[b].height) / 2 + BETWEEN
+      : Math.hypot(at[a].x - at[b].x, at[a].y - at[b].y) < (boxes ? MARK.diameter + BETWEEN * 0.8 : MARK_ROOM * 2.5)) cost += boxes ? 12 : 6;
   }
   // Names stand about the middle of their lines. Two that meet cannot be read, nor one across another line.
   const names = pairs.filter((pair) => pair.name).map((pair) => ({ pair, half: wide(pair.name) / 2, x: (at[pair.a].x + at[pair.b].x) / 2, y: (at[pair.a].y + at[pair.b].y) / 2 }));

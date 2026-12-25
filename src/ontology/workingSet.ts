@@ -10,6 +10,7 @@ import { MARK_ROOM, RING } from "../design/sizes";
 import { arrange, type Tie } from "./arrange";
 import { joinedTo, linksBetween, neighboursOf, type Concept, type Definitions, type Link, type TableJoin } from "./definitions";
 import type { Drawing, Item, Join } from "./drawing";
+import type { LayoutName } from "./layouts";
 
 export type WorkingSet = {
   /** Marks on the canvas, by concept, or by `tableMark` for a table. */
@@ -21,6 +22,11 @@ export type WorkingSet = {
   hidden: ReadonlyMap<string, readonly [string, string]>;
   /** How it began, while nothing has been added or taken away. */
   began: "whole" | "most linked" | null;
+  /** How it was last laid out (`layouts/`). Some are about one kind of line (`ABOUT`) and draw only that, until `others` asks for the rest. */
+  how: LayoutName;
+  others: boolean;
+  /** Tables `sides` put here and nobody asked for by name. */
+  brought: ReadonlySet<string>;
 };
 
 /** Up to this many concepts are shown whole. A guess for the prototype to test (about 25 to 30). */
@@ -32,7 +38,7 @@ const TABLE = "table:";
 export const tableMark = (table: string) => `${TABLE}${table}`;
 export const tableOf = (id: string) => id.startsWith(TABLE) ? id.slice(TABLE.length) : null;
 
-export const emptySet: WorkingSet = { at: new Map(), selected: null, depth: new Map(), hidden: new Map(), began: null };
+export const emptySet: WorkingSet = { at: new Map(), selected: null, depth: new Map(), hidden: new Map(), began: null, how: "near", others: false, brought: new Set() };
 
 /** The two ends of a folded item, when both are on the canvas and it is not. */
 function foldedEnds(definitions: Definitions, { at }: WorkingSet, id: string): [string, string] | null {
@@ -47,7 +53,7 @@ const several = (count: number) => `${count} links`;
 /** What a join says on its line: the columns it is made on, as a connection between tables does everywhere in KI. */
 export const joinWords = ({ from_columns, name }: TableJoin) => from_columns.join(", ") || name;
 
-function tiesOf(definitions: Definitions): Tie[] {
+export function tiesOf(definitions: Definitions): Tie[] {
   const { concepts, links, foldable, joins } = definitions;
   return [
     ...joins.map((join) => ({ from: tableMark(join.from), to: tableMark(join.to), name: joinWords(join) })),
@@ -87,7 +93,7 @@ export function start(definitions: Definitions, aspect?: number): WorkingSet {
  * should not cost them their bearings. Never top for bottom while something in
  * it means above (a broader kind, a link to itself, which is drawn on top).
  */
-function nearest(laid: ReadonlyMap<string, Point>, now: ReadonlyMap<string, Point>, upright: boolean): Map<string, Point> {
+export function nearest(laid: ReadonlyMap<string, Point>, now: ReadonlyMap<string, Point>, upright: boolean): Map<string, Point> {
   const ids = [...laid.keys()].filter((id) => now.has(id)), middle = (at: ReadonlyMap<string, Point>, key: "x" | "y") => ids.reduce((sum, id) => sum + at.get(id)![key], 0) / (ids.length || 1);
   const [cx, cy, nx, ny] = [middle(laid, "x"), middle(laid, "y"), middle(now, "x"), middle(now, "y")];
   const turned = (x: number, y: number) => new Map([...laid].map(([id, at]) => [id, { x: at.x * x, y: at.y * y }]));
@@ -165,7 +171,7 @@ export function place(definitions: Definitions, set: WorkingSet, id: string, nea
 export function remove(set: WorkingSet, id: string): WorkingSet {
   const at = new Map(set.at), depth = new Map(set.depth);
   at.delete(id); depth.delete(id);
-  return { at, depth, hidden: new Map([...set.hidden].filter(([, ends]) => !ends.includes(id))), selected: set.selected === id ? null : set.selected, began: null };
+  return { ...set, at, depth, hidden: new Map([...set.hidden].filter(([, ends]) => !ends.includes(id))), selected: set.selected === id ? null : set.selected, began: null, brought: new Set([...set.brought].filter((one) => one !== id)) };
 }
 
 /** Take a line away, and bring back one, or all of them. */
@@ -197,6 +203,9 @@ export const groundingWords = { written: "", "not connected": "not connected", "
 
 /** False when it is stated and nothing is recorded under it directly, or nothing says where. An ontology on its own says that of none of them. */
 export const isRecorded = ({ grounding, own }: Concept) => grounding === "no data given" || (grounding === "read" || grounding === "written") && own;
+
+/** What an arrangement is about, when it is one kind of line: with all the others drawn too, it could not be seen. */
+export const ABOUT: Partial<Record<LayoutName, Join["is"]>> = { tree: "is a kind of", sides: "mapping" };
 
 /** What is on the canvas, by meaning (`drawing.ts`). */
 export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
@@ -233,19 +242,23 @@ export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
     for (const to of broader) if (at.has(to)) joins.push({ id: `${id} is a ${to}`, from: id, to, is: "is a kind of" });
     for (const table of from) if (at.has(tableMark(table))) joins.push({ id: `${id} from ${table}`, from: id, to: tableMark(table), is: "mapping", name: definitions.counted ? "read from" : "comes from" });
   }
-  return { items, joins: set.hidden.size ? joins.filter((join) => !set.hidden.has(join.id)) : joins };
+  const about = set.others ? undefined : ABOUT[set.how];
+  return { items, joins: set.hidden.size || about ? joins.filter((join) => !set.hidden.has(join.id) && (!about || join.is === about)) : joins };
 }
 
+const LAYOUT_NAMES: Record<LayoutName, true> = { near: true, tree: true, layers: true, sides: true, rings: true, groups: true };
+
 /** As it is kept through a refresh (`storage.ts`), and read back: what the ontology no longer defines is left out. (1 was kept while items folded, and lacks those.) */
-export const putAway = ({ at, selected, depth, hidden, began }: WorkingSet) => ({ version: 2, at: [...at], selected, depth: [...depth], hidden: [...hidden], began });
+export const putAway = ({ at, selected, depth, hidden, began, how, others, brought }: WorkingSet) => ({ version: 2, how, others, brought: [...brought], at: [...at], selected, depth: [...depth], hidden: [...hidden], began });
 export function takeOut(definitions: Definitions, kept: unknown): WorkingSet | null {
-  const { version, at, depth, hidden, selected, began } = (kept ?? {}) as Record<string, unknown>;
+  const { version, at, depth, hidden, selected, began, how, others, brought } = (kept ?? {}) as Record<string, unknown>;
   if (version !== 2 || !Array.isArray(at) || !Array.isArray(depth) || !Array.isArray(hidden)) return null;
   const known = (id: unknown) => typeof id === "string" && (definitions.concepts.has(id) || definitions.tables.has(tableOf(id) ?? ""));
   const standing = new Map((at as [string, Point][]).filter(([id, where]) => known(id) && Number.isFinite(where?.x) && Number.isFinite(where?.y)));
   const set: WorkingSet = { ...emptySet, at: standing, depth: new Map((depth as [string, number][]).filter(([id, z]) => standing.has(id) && Number.isFinite(z))),
     hidden: new Map((hidden as [string, [string, string]][]).filter(([, ends]) => Array.isArray(ends) && ends.every((id) => standing.has(id)))),
-    began: began === "whole" || began === "most linked" ? began : null };
+    began: began === "whole" || began === "most linked" ? began : null, how: typeof how === "string" && how in LAYOUT_NAMES ? how as LayoutName : "near", others: others === true,
+    brought: new Set((Array.isArray(brought) ? brought : []).filter((id) => standing.has(id))) };
   const there = typeof selected === "string" && (isShown(definitions, set, selected) || definitions.metrics.has(selected) || [...definitions.links, ...definitions.joins].some((link) => link.id === selected));
   return { ...set, selected: there ? selected : null };
 }

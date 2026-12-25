@@ -127,6 +127,9 @@ list of what comes next.
    Research done 2026-12-08 ([CANVAS_PRESENTATION.md](CANVAS_PRESENTATION.md)): measured sprawl and crossings, one
    experiment, three directions; recommended A (World's `gather` and `separate` back, links on expansion), then B
    (regions by table). Waiting for the owner's choice.
+   **On definitions, six ways to choose from** (2026-12-25, DECISIONS.md): `near`, `tree`, `layers`, `sides`, `rings`,
+   `groups`. Source's records are untouched. Open: which of them stay; regions with a name for `groups`; whether Source's
+   schema should have `layers`.
 14. **Canvas layering and overlaps** (added 2026-12-01): review how layers and overlaps are rendered and ordered —
    when a line crosses an unrelated node (strokes vs pass-through segments), when nodes overlap each other (stacking
    order, readability, hit-testing), and how labels and selection rings sit over crowded marks.

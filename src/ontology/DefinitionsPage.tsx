@@ -35,10 +35,12 @@ import { useSourceRead } from "../source/useSourceRead";
 import { featureShown, keep, recall } from "../storage";
 import { Swap } from "../styles/Swap";
 import { usePresence } from "../styles/usePresence";
+import { ArrangeMenu } from "./ArrangeMenu";
 import { Catalogue } from "./Catalogue";
 import { DefinitionReader, OntologyReader, ReaderPlaceProvider } from "./DefinitionReader";
 import { fromFiles, readDefinitions, type Definitions } from "./definitions";
 import { DrawingCanvas } from "./DrawingCanvas";
+import { layOut } from "./layouts";
 import { OFFERED, useRoom } from "./useRoom";
 import * as canvas from "./workingSet";
 
@@ -129,7 +131,7 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
   const isLink = (id: string) => [...definitions.links, ...definitions.joins].some((link) => link.id === id);
   const choose = (id: string) => {
     // A line that was hidden is shown again, or nothing would answer.
-    if (isLink(id)) { read(id); change((now) => canvas.select(canvas.unhide(now, id), id)); }
+    if (isLink(id)) { read(id); change((now) => canvas.select({ ...canvas.unhide(now, id), others: true }, id)); }
     // A metric has no place of its own: it is read, and its tables can be placed.
     else if (definitions.metrics.has(id)) look(id);
     // One already here is only looked at: a folded item stays on its line.
@@ -153,8 +155,8 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-  const drawing = useMemo(() => canvas.drawingOf(definitions, set), [definitions, set.at, set.hidden]);
-  const concepts = [...set.at.keys()].filter((id) => canvas.tableOf(id) === null).length;
+  const drawing = useMemo(() => canvas.drawingOf(definitions, set), [definitions, set.at, set.hidden, set.how, set.others]);
+  const concepts = [...set.at.keys()].filter((id) => canvas.tableOf(id) === null && !set.brought.has(id)).length;
   /** What there is to choose from: concepts, or tables where there are none. */
   const all = definitions.concepts.size || definitions.tables.size, what = definitions.concepts.size ? "concepts" : all === 1 ? "table" : "tables";
   const find = useCallback((query: string) => onCanvas(definitions, set, query), [definitions, set.at, set.hidden]);
@@ -184,12 +186,12 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
           <h1>choose a definition to place</h1><TableAction onClick={() => change(canvas.start(definitions, aspect))}>start again</TableAction></div></div>}
         <Instrument>
           {set.at.size > 0 && <><div className="instrument__group" role="group" aria-label="find"><CanvasFind find={find} selected={set.selected} onPick={choose} /></div>
-            <div className="instrument__group" role="group" aria-label="Arrange"><button type="button" disabled={(concepts || set.at.size) < 2} title="lay out what is here again"
-              onClick={() => { change((now) => canvas.arrangeAgain(definitions, now, aspect)); setArrangeToken((now) => now + 1); }}>arrange</button></div>
+            <ArrangeMenu definitions={definitions} set={set} onArrange={(how) => { change((now) => layOut(definitions, now, how, aspect)); setArrangeToken((now) => now + 1); }} />
             <ShowMenu note={<div className="instrument__group" role="group" aria-label="Colours">{OFFERED.map((one) =>
               <ShowKey key={one} name={one} on={one === room} title={`draw definitions in ${one}`} onToggle={() => setRoom(one)} layer={`room-${one}`} />)}</div>}>
               <ShowKey name="names" on={names} title={names ? "show names on focus only" : "keep names visible"} onToggle={() => setNames(!names)} layer="names" />
               <GlowKey on={glow} onToggle={toggleGlow} />
+              {canvas.ABOUT[set.how] && <ShowKey name="other links" on={set.others} title={set.others ? `only what ${set.how} is about` : `${set.how} draws only the lines it is about`} onToggle={() => change((now) => ({ ...now, others: !now.others }))} layer="other-links" />}
               {set.hidden.size > 0 && <ShowKey name={`${set.hidden.size} hidden ${set.hidden.size === 1 ? "line" : "lines"}`} on={false} title="show them again" onToggle={() => change((now) => canvas.unhide(now))} layer="hidden-lines" />}
             </ShowMenu></>}
         </Instrument>
@@ -219,7 +221,7 @@ function onCanvas(definitions: Definitions, set: canvas.WorkingSet, query: strin
   const wanted = query.trim().toLowerCase(), matches = (...words: string[]) => !wanted || words.some((word) => word.toLowerCase().includes(wanted));
   const byLabel = (a: { label: string }, b: { label: string }) =>
     Number(b.label.toLowerCase().startsWith(wanted)) - Number(a.label.toLowerCase().startsWith(wanted)) || a.label.localeCompare(b.label);
-  const { items, joins } = canvas.drawingOf(definitions, { ...set, hidden: new Map() });
+  const { items, joins } = canvas.drawingOf(definitions, { ...set, hidden: new Map(), others: true });
   const marks = [...items.map(({ id, name, is }) => ({ elementId: id, label: name, anchor: is === "table" ? "table" : "" })),
     ...joins.flatMap((join) => join.folded ? [{ elementId: join.id, label: join.folded.name, anchor: "on a line" }] : [])].filter((item) => matches(item.label));
   const end = (id: string) => canvas.tableOf(id) ?? id;

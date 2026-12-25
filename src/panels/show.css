@@ -42,6 +42,12 @@
   opacity: var(--fade-off);
 }
 
+/* What cannot be chosen now is quieter than what is only not chosen, and still answers when pointed at. */
+.world-ways .world-show__filter[aria-pressed="false"]:not([aria-disabled]) .world-show__name { opacity: 1; }
+.world-ways .world-show__filter[aria-disabled] { cursor: default; }
+/* One sentence, on one line, so the menu is as high whichever is pointed at. */
+.world-ways + .world-show__note { max-width: none; white-space: nowrap; }
+
 .world-show__key {
   position: relative;
   display: block;
