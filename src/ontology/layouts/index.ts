@@ -27,7 +27,7 @@ export const LAYOUT_SAYS: Record<LayoutName, string> = {
   near: "what is linked stands near each other",
   tree: "every kind over its narrower ones",
   layers: "left to right: each before all it links to",
-  sides: "types at the left, the tables they come from at the right",
+  sides: "concepts at the left, the tables they come from at the right",
   rings: "the selected one in the middle, the rest by how many lines away",
   groups: "what is of one kind stands together",
 };
@@ -44,7 +44,7 @@ export function graphOf(definitions: Definitions, set: WorkingSet, aspect = 1): 
 export function whyNot(definitions: Definitions, set: WorkingSet, how: LayoutName): string | null {
   const ids = [...set.at.keys()], concepts = ids.filter((id) => tableOf(id) === null);
   if (how === "sides") return !definitions.concepts.size ? "there are only tables here" : !definitions.connected ? "no file says which tables these come from"
-    : concepts.length ? null : "no type is on the canvas";
+    : concepts.length ? null : "no concept is on the canvas";
   if (how === "tree") return concepts.some((id) => { const { broader, narrower } = definitions.concepts.get(id)!; return broader.length || narrower.some((kind) => set.at.has(kind)); }) ? null : "nothing here is a kind of anything";
   if (ids.length < 2) return "there is one thing on the canvas";
   if (how === "layers") return graphOf(definitions, set).ties.some(({ from, to }) => from !== to) ? null : "nothing here is linked";
