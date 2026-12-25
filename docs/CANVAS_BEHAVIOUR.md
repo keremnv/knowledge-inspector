@@ -65,7 +65,8 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | **Selected or pointed at, never both:** a selected mark has its moving dots and no light, with the pointer on it or not | The same on both pages. Others still brighten when pointed at | `src/ontology/drawing.ts: drawScene` |
 | With `neighbour glow` on, light runs along lines: a selected line lights its two marks | Off until asked for; kept in the browser, one answer for both pages | `src/canvas/namedLines.ts: attentionOver` |
 | The words under a name (a count, "not connected", "+3") show while one looks at the mark | In mono at 8, 15 under the last line of the name | `src/ontology/drawing.ts: noteShown`, `src/design/sizes.ts: under = 15` |
-| A selected mark's edge turns to dots that move, and settles again when it is let go | 8 a second from the first moment; no picking up or losing speed, for now | `src/design/sizes.ts: speed = 8`, `src/design/sizes.ts: start = 0` |
+| **An unbroken edge breaks into its dots where it stands,** then they set off. Let go, they are drawn out until they meet, and are the edge again | Breaks as things arrive, 210; closes as they leave, 142 | `src/canvas/dots.ts: dotsPath`, `src/canvas/SelectionRing.tsx: level` |
+| A selected mark's dots move, and one that is dotted at rest settles again when it is let go | 8 a second from the first moment; no picking up or losing speed, for now | `src/design/sizes.ts: speed = 8`, `src/design/sizes.ts: start = 0` |
 | While a mark is held, light and names stay as they were | | `src/stage/CanvasStage.tsx: frozenSubjects` |
 | Selecting one of a mark's lines keeps its lines spread | | `src/canvas/fan.ts: fanOwnerForSelection` |
 | A mark that is put down stays in front | | `src/canvas/fieldDepth.ts: restackDepths` |

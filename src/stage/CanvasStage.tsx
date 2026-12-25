@@ -46,7 +46,7 @@ export type Looking = {
   memory: StationMemory;
   /** The count a person opened, on a line that carries several names. */
   opened: string | null;
-  /** Marks no longer selected whose dots are still coming to rest: the overlay draws their edge until they have. */
+  /** Marks no longer selected whose dots are still becoming the edge they have at rest: the overlay draws it until they have. */
   settling: ReadonlySet<string>;
   matter: Matter;
 };
@@ -145,9 +145,9 @@ export function CanvasStage({ positions, depth, lines, draw, members, arrangeTok
   }
 
   /**
-   * Marks that were selected and are dotted at rest. Each keeps its overlay
-   * until its dots lie where the canvas draws them (`moving`), and then until
-   * the canvas has drawn them (`still`), so there is never a frame with none.
+   * Marks that were selected and have an edge at rest. Each keeps its overlay
+   * until its dots are that edge again (`moving`), and then until the canvas
+   * has drawn it (`still`), so there is never a frame with none.
    */
   const [settling, setSettling] = useState<ReadonlyMap<string, "moving" | "still">>(new Map());
   const [was, setWas] = useState(selected);

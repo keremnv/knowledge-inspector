@@ -33,12 +33,17 @@ export function dotsOf({ shape, width, height }: Outline): { count: number; alon
  * round ends, `gone` places along. A disc's begin at its right and go
  * anticlockwise, a square's at its first corner and clockwise. `scale` is how
  * much of its size it is drawn at: zoomed, or still arriving.
+ *
+ * `whole` is how much of an unbroken edge is still there. At 1 each dot is
+ * drawn out along the edge until it meets the next, and together they are the
+ * edge; at 0 they are dots. Between the two every one keeps its middle, so an
+ * edge breaks into dots where it stands.
  */
-export function dotsPath(outline: Outline, middle: Point, scale = 1, gone = 0): string {
+export function dotsPath(outline: Outline, middle: Point, scale = 1, gone = 0, whole = 0): string {
   const { count, along } = dotsOf(outline), halfWidth = outline.width / 2 * scale, halfHeight = outline.height / 2 * scale, down = count / 2 - along;
-  let path = "";
-  for (let i = 0; i < count; i++) {
-    const place = ((i + gone) % count + count) % count;
+  /** Where one is that has gone so many places round, on the page. */
+  const at = (gone: number) => {
+    const place = (gone % count + count) % count;
     let x: number, y: number;
     if (outline.shape === "round") {
       x = Math.cos(place / count * 2 * Math.PI); y = -Math.sin(place / count * 2 * Math.PI);
@@ -47,10 +52,23 @@ export function dotsPath(outline: Outline, middle: Point, scale = 1, gone = 0): 
       const half = place < count / 2 ? 1 : -1, on = place % (count / 2);
       [x, y] = on < along ? [half * (2 * on / along - 1), -half] : [half, half * (2 * (on - along) / down - 1)];
     }
+    return `${(middle.x + x * halfWidth).toFixed(3)} ${(middle.y + y * halfHeight).toFixed(3)}`;
+  };
+  let path = "";
+  for (let i = 0; i < count; i++) {
+    const place = i + gone, from = place - whole / 2, to = place + whole / 2;
     // Not of no length: a canvas leaves those out.
-    path += `M${(middle.x + x * halfWidth).toFixed(3)} ${(middle.y + y * halfHeight).toFixed(3)}h.01`;
+    if (!whole) path += `M${at(place)}h.01`;
+    else if (outline.shape === "round") path += `M${at(from)}A${halfWidth} ${halfHeight} 0 0 0 ${at(to)}`;
+    else path += `M${at(from)}${cornersIn(from, to, count, along).map((corner) => `L${at(corner)}`).join("")}L${at(to)}`;
   }
   return path;
+}
+
+/** The corners of a square passed on the way from one place to another, less than a side away. */
+function cornersIn(from: number, to: number, count: number, along: number): number[] {
+  const half = count / 2, turn = Math.floor(from / half) * half;
+  return [turn, turn + along, turn + half, turn + half + along].filter((corner) => corner > from && corner < to);
 }
 
 /**

@@ -31,6 +31,21 @@ test("a whole number of gaps along, dots stand where they stood", () => {
   }
 });
 
+test("an unbroken edge is its dots drawn out until they meet, round a square's corners too", () => {
+  const ends = (path: string) => path.split("M").slice(1).map((piece) => { const numbers = piece.match(/-?[\d.]+ -?[\d.]+(?=[AL]|$)/g)!.map((at) => at.split(" ").map(Number)); return { from: numbers[0], to: numbers.at(-1)!, corners: numbers.slice(1, -1) }; });
+  for (const outline of [DISC, SQUARE, WIDE]) for (const gone of [0, 0.3, 12.5]) {
+    const whole = ends(dotsPath(outline, middle, 1, gone, 1)), { count } = dotsOf(outline);
+    expect(whole).toHaveLength(count);
+    // Each ends where the next begins.
+    whole.forEach(({ to }, i) => { const next = whole[(i + 1) % count].from; expect(Math.hypot(to[0] - next[0], to[1] - next[1])).toBeLessThan(0.01); });
+    // Half broken, each still has its dot in its middle. On a square that is measured along the edge.
+    const half = ends(dotsPath(outline, middle, 1, gone, 0.5)), dots = places(dotsPath(outline, middle, 1, gone));
+    if (outline.shape === "round") half.forEach(({ from, to }, i) => expect(Math.abs(Math.hypot(from[0] - dots[i][0], from[1] - dots[i][1]) - Math.hypot(to[0] - dots[i][0], to[1] - dots[i][1]))).toBeLessThan(0.01));
+    // No piece cuts across a corner.
+    else for (const { from, to, corners } of [...whole, ...half]) [from, ...corners, to].slice(1).forEach((at, i, all) => { const was = i ? all[i - 1] : from; expect(Math.min(Math.abs(at[0] - was[0]), Math.abs(at[1] - was[1]))).toBeLessThan(0.01); });
+  }
+});
+
 test("dots never go back, and stop on a resting place without a jump", () => {
   const cruise = SELECTION.speed / DOTS.gap;
   // Left at every moment, from the first frame on, and on slow and fast screens.
@@ -69,8 +84,8 @@ test("for now they go at one speed: no picking it up, no losing it", () => {
 type Graph = { getNodeData: () => { id: string }[]; getElementPosition: (id: string) => number[]; getViewportByCanvas: (at: number[]) => number[];
   context: { element: { getElement: (id: string) => { getShape: (name: string) => unknown } } } };
 
-/** The definitions drawing, with `Label` dotted at rest, and time that passes only when told to. */
-async function open(page: Page) {
+/** The definitions drawing, where `Label` is dotted at rest and `Artist` is not, and time that passes only when told to. */
+async function open(page: Page, id = "Label") {
   await page.clock.install();
   await page.goto("/controls#marks");
   await page.getByRole("button", { name: "definitions", exact: true }).click();
@@ -80,18 +95,20 @@ async function open(page: Page) {
   }); }).toBe(true);
   await page.clock.runFor(1500);
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
-  return page.evaluate(() => {
+  return page.evaluate((id) => {
     const graph = (window as unknown as { __marksGraph: Graph }).__marksGraph, host = document.querySelector(".world__surface")!.getBoundingClientRect();
-    const [x, y] = graph.getViewportByCanvas(graph.getElementPosition("Label"));
+    const [x, y] = graph.getViewportByCanvas(graph.getElementPosition(id));
     return { x: x + host.x, y: y + host.y };
-  });
+  }, id);
 }
 /** Who draws its dots now, and where the overlay's first one is. */
 const hands = (page: Page) => page.evaluate(() => {
   const ring = [...document.querySelectorAll<SVGPathElement>(".ants__mark")].find((path) => path.getAttribute("d") && path.style.visibility !== "hidden");
   const canvas = Boolean((window as unknown as { __marksGraph: Graph }).__marksGraph.context.element.getElement("Label").getShape("dots"));
   const first = ring?.getAttribute("d")?.match(/M(-?[\d.]+) (-?[\d.]+)/);
-  return { canvas, ring: Boolean(ring), strength: Number(ring?.style.strokeOpacity ?? 0), first: first ? [Number(first[1]), Number(first[2])] : null };
+  // A shade between the field, black here, and the mark's own.
+  const grey = (shade: string) => Number(shade.match(/\d+/)?.[0] ?? 0), strength = ring ? grey(ring.style.stroke) / grey(getComputedStyle(ring.parentElement!).color) : 0;
+  return { canvas, ring: Boolean(ring), strength, first: first ? [Number(first[1]), Number(first[2])] : null };
 });
 
 test("a dotted mark is selected and left without its dots jumping, doubling or going missing", async ({ page }) => {
@@ -137,6 +154,54 @@ test("a dotted mark is selected and left without its dots jumping, doubling or g
   expect(await watch(120, async () => (await hands(page)).canvas)).toBeLessThan(90);
   await page.clock.runFor(16);
   expect(await hands(page)).toMatchObject({ canvas: true, ring: false });
+});
+
+test("an unbroken edge breaks into dots where it stands, and is whole again before the canvas has it back", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const at = await open(page, "Artist"), { count } = dotsOf(DISC), host = (await page.locator(".world__surface").boundingBox())!;
+  /** Who draws its edge; how much of the way round the overlay's covers; and how far round the first piece's middle is, in gaps. */
+  const look = () => page.evaluate(({ count, x, y }) => {
+    const canvas = Number((window as unknown as { __marksGraph: { context: { element: { getElement: (id: string) => { getShape: (name: string) => { attributes: { lineWidth: number } } } } } } }).__marksGraph.context.element.getElement("Artist").getShape("key").attributes.lineWidth) > 0;
+    const d = [...document.querySelectorAll<SVGPathElement>(".ants__mark")].find((path) => path.getAttribute("d") && path.style.visibility !== "hidden")?.getAttribute("d");
+    if (!d) return { canvas, ring: false, whole: 0, middle: 0 };
+    const [first] = d.split("M").slice(1), [a, b] = [...first.matchAll(/(-?[\d.]+) (-?[\d.]+)(?=A|h|$)/g)].map((m) => Math.atan2(-(Number(m[2]) - y), Number(m[1]) - x) / (2 * Math.PI) * count);
+    return b === undefined || first.includes("h") ? { canvas, ring: true, whole: 0, middle: a } : { canvas, ring: true, whole: b - a, middle: (a + b) / 2 };
+  }, { count, x: at.x - host.x, y: at.y - host.y });
+  const frames = async (until: (now: Awaited<ReturnType<typeof look>>) => boolean) => {
+    const seen = [];
+    for (let i = 0; i < 60; i++) {
+      const now = await look(); seen.push(now);
+      expect(now.canvas || now.ring, `frame ${i}`).toBe(true);
+      // The canvas and the overlay both draw it only while it is whole, in one shade.
+      if (now.canvas && now.ring) expect(now.whole).toBeCloseTo(1, 1);
+      if (until(now)) return seen;
+      await page.clock.runFor(16);
+    }
+    throw new Error("never came");
+  };
+  expect(await look()).toMatchObject({ canvas: true, ring: false });
+  await page.mouse.move(at.x, at.y + 12); await page.clock.runFor(100);
+  await page.mouse.down(); await page.mouse.up();
+  const broke = await frames(({ ring, whole }) => ring && whole === 0);
+  expect(broke[0].whole).toBeCloseTo(1, 1);
+  broke.slice(1).forEach(({ whole }, i) => expect(whole).toBeLessThanOrEqual(broke[i].whole + 0.01));
+  expect(broke.length).toBeGreaterThan(8);
+  // Until it has, nothing goes round: they set off in the frame in which they are dots.
+  for (const { middle } of broke.slice(0, -1)) expect(Math.abs(middle)).toBeLessThan(0.01);
+  await page.clock.runFor(500);
+  expect((await look()).middle).toBeGreaterThan(0.3);
+  const leave = async () => { await page.mouse.move(host.x + 12, host.y + host.height - 12); await page.mouse.down(); await page.mouse.up(); };
+  // Taken up again half way, it comes apart again from there.
+  await leave(); await page.clock.runFor(100);
+  const { whole } = await look();
+  expect(whole).toBeGreaterThan(0.05); expect(whole).toBeLessThan(0.95);
+  await page.mouse.move(at.x, at.y + 12); await page.mouse.down(); await page.mouse.up();
+  expect((await look()).whole).toBeCloseTo(whole, 1);
+  await frames(({ whole }) => whole === 0);
+  await leave();
+  const closed = await frames(({ canvas, ring }) => canvas && !ring);
+  expect(closed.length).toBeGreaterThan(6);
+  expect(closed.filter(({ ring }) => ring).at(-1)!.whole).toBeCloseTo(1, 1);
 });
 
 test("with less motion the dots stand still, larger, so what is selected can still be told", async ({ page }) => {

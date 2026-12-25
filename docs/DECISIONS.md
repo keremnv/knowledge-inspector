@@ -958,3 +958,21 @@ A broader kind that also has a table of its own (`Mountain` in Mondial) keeps on
 - Asking for a line by name, in find or the Reader, or for a concept's tables, turns its type back on. Nothing would answer otherwise.
 
 A line hidden by itself is still counted by an arrangement; only types are left out. Being tried.
+
+## 2026-12-25 · An edge breaks into the dots that go round
+
+**Selecting a mark with an unbroken border breaks that border into its dots, and then they set off** (owner: "what sort of animation can we add to when we switch from solid border to dotted spinning border", then "lets build break-apart"). It was a border in one frame and dots in the next. Every dot is a piece of the border that shrinks to its own middle, so nothing moves while it breaks; `emit`, 210. Let go, the pieces are drawn out until they meet; `absorb`, 142. Taken up again half way, it goes on from there. Names on lines did this already. With less motion asked for it is at once, as before. **Kept** (owner: "this looks really nice, definitely keep").
+
+How strong the dots are now follows the same two curves. It took their times, and changed evenly.
+
+## 2026-12-25 · Vinyl, where some of this comes from
+
+**The owner's own inspiration for some of the design is vinyl:** "like on the vinyl, or around it". Dots round the rim are on a turntable already, where they show whether it goes at the right speed. What to borrow is how it behaves and is proportioned, never a picture of a record.
+
+| Kept in mind | What it would be here | Where it stands |
+|---|---|---|
+| Light on grooves | Two soft wedges opposite each other that stay where they are while the record turns, for a mark pointed at | **The likely next one to try** (owner) |
+| Record and sleeve | Concepts are round and tables square: showing its tables slides one out of the other | Kept in mind (owner) |
+| Grooves, and other physical features | Hierarchy: "also good ways to communicate hierarchies" (owner). `Person`'s second border is near one | Not worked out |
+| The obi, the paper strip round a Japanese pressing | Balance, mostly by its type (owner) | Not worked out |
+| Needle drop | The border breaks from where it was pressed, both ways round | After this one has been judged |

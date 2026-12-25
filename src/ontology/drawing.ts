@@ -42,7 +42,7 @@ export type LookingAt = {
   subjects: StationSubjects;
   memory: StationMemory;
   opened: string | null;
-  /** Marks no longer selected whose dots are still coming to rest: the overlay draws their edge until they have. */
+  /** Marks no longer selected whose dots are still becoming the edge they have at rest: the overlay draws it until they have. */
   settling: ReadonlySet<string>;
   matter: Matter;
   face?: SquareFace;
@@ -92,7 +92,7 @@ export function drawScene({ items, joins }: Drawing, { positions: now, hovered, 
     const taken = item.id === selected || settling.has(item.id), mark = draw(taken);
     if (taken) {
       const left = draw(false);
-      edges.set(item.id, { width: MARK.edge, resting: left.edge?.pattern ? left.edge.strength : null });
+      edges.set(item.id, { width: MARK.edge, resting: left.edge?.strength ?? null, dotted: Boolean(left.edge?.pattern), ground: left.ground });
       mark.left = left.edge;
     }
     // Selected is said by its dots alone, whether the pointer is on it or not. Light inside is for the others.

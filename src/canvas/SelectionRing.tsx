@@ -13,6 +13,9 @@
  * appears: the ring lies exactly on what the canvas drew, brightens, and sets
  * off from there; and when the selection goes, the dots go on to the next
  * place where they lie on it again, and only then does the canvas take it back.
+ * A mark with an unbroken edge has it break into the dots, each where it will
+ * stand, before they set off; and when the selection goes they are drawn out
+ * until they meet, and are that edge again.
  *
  * Two shapes, each tracing what is already drawn:
  *
@@ -26,6 +29,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_MOTION_PLANS as MOTION, motionPoseKeyframes } from "../design/motion";
+import { premixedInk } from "../design/ink";
 import { reflected } from "../design/light";
 import { DOTS, SELECTION } from "../design/sizes";
 import { useMotion } from "../styles/useMotion";
@@ -45,8 +49,12 @@ export type RingTarget =
 export type OwnEdge = {
   /** On the canvas, so it is larger zoomed in, like the edge it replaces. */
   width: number;
-  /** Set for a mark that is dotted at rest: how strongly the canvas draws its dots. */
+  /** How strongly the canvas draws it at rest. Null for a mark that has none until it is selected: a mass. */
   resting: number | null;
+  /** Whether it is made of dots at rest too, or unbroken. */
+  dotted: boolean;
+  /** What it lies on: the canvas draws an edge as one opaque shade, and so must whatever lies over it for a frame. */
+  ground: string;
 };
 
 type Traced = { d: string; screenLength: number; canvasLength: number; middle: Point };
@@ -98,7 +106,7 @@ export function SelectionRing({ view, target, color, edge = null, leaving = fals
   target: RingTarget | null;
   color: string;
   edge?: OwnEdge | null;
-  /** No longer selected, and still here: the dots go on to where the canvas draws them, dim, and stop. */
+  /** No longer selected, and still here: the dots go back to the edge the canvas draws at rest. */
   leaving?: boolean;
   /** They have. */
   onStill?: () => void;
@@ -127,25 +135,25 @@ export function SelectionRing({ view, target, color, edge = null, leaving = fals
   /** The traced path as last read: the camera, how many dots and from one to the next on the screen, and, for a mark, where it stands and its outline. */
   const spacing = useRef<{ zoom: number; gap: number; count: number; middle: Point; outline: Outline | null }>({ zoom: 1, gap: 0, count: 0, middle: { x: 0, y: 0 }, outline: null });
   const going = useRef<Travel>({ at: 0, speed: 0 });
-  /** 0 as the canvas draws the mark at rest, 1 as what is selected. */
-  const glow = useRef(0);
-  const latest = useRef({ edge, onStill });
-  latest.current = { edge, onStill };
+  /** 0 as the canvas draws the mark at rest, 1 as what is selected: how strong its edge is and, for an unbroken one, how far it has come apart. */
+  const level = useRef(0);
+  const latest = useRef({ edge, onStill, color });
+  latest.current = { edge, onStill, color };
 
   /** Put the dots where they have got to, as strong and as large as they are by now. */
   const place = useCallback(() => {
-    const path = pathRef.current, { edge } = latest.current, { zoom, gap, count, middle, outline } = spacing.current;
+    const path = pathRef.current, { edge, color } = latest.current, { zoom, gap, count, middle, outline } = spacing.current;
     if (!path || !count) return;
-    const resting = edge?.resting ?? null, level = resting === null ? 1 : glow.current;
+    const resting = edge?.resting ?? null, now = resting === null ? 1 : level.current, whole = resting === null || edge?.dotted ? 0 : 1 - now;
     const drawn = edge ? edge.width * zoom : DOTS.size;
     // Zoomed out, what is selected stays large enough to see, up to where its dots would touch.
     const room = gap * 0.6, asked = edge && lessMotion() ? SELECTION.still * Math.max(1, zoom) : DOTS.size;
     const full = edge ? Math.max(drawn, Math.min(asked, room)) : DOTS.size;
     // As its own edge, each dot is placed where the canvas would place it.
-    if (edge && outline) path.setAttribute("d", dotsPath(outline, middle, zoom, going.current.at));
+    if (edge && outline) path.setAttribute("d", dotsPath(outline, middle, zoom, going.current.at, whole));
     else path.style.strokeDashoffset = String(-(going.current.at % 1) * 100 / count);
-    path.style.strokeWidth = String(drawn + (full - drawn) * level);
-    path.style.strokeOpacity = String(resting === null ? 1 : reflected(resting, level));
+    path.style.strokeWidth = String(drawn + (full - drawn) * now);
+    path.style.stroke = resting === null ? "" : premixedInk(color, edge!.ground, reflected(resting, now));
   }, []);
   const revealAt = useRef(0);
   /** Armed by an arrival, fired by the first `update` that has a pattern. */
@@ -340,12 +348,15 @@ export function SelectionRing({ view, target, color, edge = null, leaving = fals
     if (!view || view.closed || !id) return;
     if (lessMotion()) {
       going.current = { at: 0, speed: 0 };
-      glow.current = leaving ? 0 : 1;
+      level.current = leaving ? 0 : 1;
       place();
       if (leaving) latest.current.onStill?.();
       return;
     }
     let last = performance.now(), rest: number | null = null, frame = 0;
+    // From however far it had got: one left or taken up again half way turns back there.
+    const from = level.current, to = leaving ? 0 : 1, plan = leaving ? MOTION.absorb : MOTION.emit;
+    let elapsed = 0;
     const next = (now: number) => {
       if (view.closed) return;
       frame = requestAnimationFrame(next);
@@ -356,18 +367,20 @@ export function SelectionRing({ view, target, color, edge = null, leaving = fals
         if (leaving) { cancelAnimationFrame(frame); latest.current.onStill?.(); }
         return;
       }
-      const cruise = SELECTION.speed / gap;
-      if (leaving) {
+      const cruise = SELECTION.speed / gap, { edge } = latest.current, unbroken = Boolean(edge && edge.resting !== null && !edge.dotted);
+      // Over an edge the canvas has yet to let go of, nothing changes.
+      const held = !leaving && Boolean(edge) && view.hasEdge(id);
+      if (!held) elapsed += seconds * 1000;
+      level.current = from + (to - from) * plan.sample(elapsed);
+      if (leaving && !unbroken) {
         rest ??= restingPlace(going.current, cruise);
         going.current = settle(going.current, seconds, cruise, rest);
-        glow.current = Math.max(0, glow.current - seconds * 1000 / MOTION.absorb.durationMs);
-      } else {
-        glow.current = Math.min(1, glow.current + seconds * 1000 / MOTION.emit.durationMs);
-        // Not before a name's edge has broken into dots, nor over dots the canvas has yet to let go of.
-        if (now >= march.current && !(latest.current.edge && view.hasEdge(id))) going.current = travel(going.current, seconds, cruise);
+      } else if (going.current.speed > 0 || !held && now >= march.current && (!unbroken || level.current === 1)) {
+        // Not before an edge has broken into dots. Once they go they go on, while it closes too: whole, it looks the same from anywhere.
+        going.current = travel(going.current, seconds, cruise);
       }
       place();
-      if (leaving && going.current.at === rest && glow.current === 0) {
+      if (leaving && level.current === 0 && (unbroken || going.current.at === rest)) {
         cancelAnimationFrame(frame);
         latest.current.onStill?.();
       }
