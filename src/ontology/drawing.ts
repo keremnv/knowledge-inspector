@@ -96,7 +96,8 @@ export function drawScene({ items, joins }: Drawing, { positions: now, hovered, 
       edges.set(item.id, { width: MARK.edge, resting: left.edge?.pattern ? left.edge.strength : null });
       mark.left = left.edge;
     }
-    if (attention.incident) lightMark(mark, attention.incident(item.id));
+    // Selected is said by its dots alone, whether the pointer is on it or not. Light inside is for the others.
+    if (attention.incident && item.id !== selected) lightMark(mark, attention.incident(item.id));
     return [item.id, mark];
   }));
   const scene: Scene = { marks: [...marks.values()], lines: [] };

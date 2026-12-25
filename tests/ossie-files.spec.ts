@@ -102,15 +102,17 @@ test("definitions are black until dark or light is asked for: panels and canvas 
   await open(page, ["examples/ossie/people"], async () => {
     await expect.poll(() => marks(page)).toHaveLength(3);
     expect([await field(), await inside()]).toEqual(["#000000", "#000000"]);
-    await page.getByRole("button", { name: "show", exact: true }).click();
+    const words = page.locator(".product-shell__theme");
+    await expect(words).toHaveText(["dark", "light"]);
     for (const [name, colour] of [["light", "#f9f9f9"], ["dark", "#111113"]]) {
-      await page.getByRole("group", { name: "Colours" }).getByRole("button", { name }).click();
+      await page.getByRole("button", { name: `Use ${name} appearance` }).click();
       expect(await field()).toBe(colour);
       await expect.poll(inside).toBe(colour);
     }
     await page.reload();
     await expect.poll(() => marks(page)).toHaveLength(3);
     expect(await field()).toBe("#111113");
+    await expect(words).toHaveText(["black", "light"]);
   });
 });
 

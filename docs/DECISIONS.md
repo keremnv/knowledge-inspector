@@ -853,7 +853,7 @@ The owner found the definitions page sloppy beside KI's own canvas, in how it lo
 
 ## 2026-12-25 · Definitions in black, dark or light
 
-**Black stays what definitions are drawn in; dark and light can be asked for,** in `show` (owner: "i want light and dark modes for this half too, maintaining the black and white one also"). They are the two Source has. It is kept in the browser, for every ontology. This loosens "black says which level one is on" (2026-12-22): it still does until a person asks otherwise, and Source's schema is always black. Chosen, light stays light whatever the system says; it does not follow the browser, as Source does.
+**Black stays what definitions are drawn in; dark and light can be asked for,** in the top bar, where Source has its own (first in `show`; moved the same day). As there, a word says what a press changes it to (owner: "i want light and dark modes for this half too, maintaining the black and white one also"). They are the two Source has. It is kept in the browser, for every ontology. This loosens "black says which level one is on" (2026-12-22): it still does until a person asks otherwise, and Source's schema is always black. Chosen, light stays light whatever the system says; it does not follow the browser, as Source does.
 
 ## 2026-12-25 · Six ways to arrange definitions, to be tried
 
@@ -877,3 +877,7 @@ The owner found the definitions page sloppy beside KI's own canvas, in how it lo
 **What no arrangement does.** All 49 concepts of Mondial with every link are unreadable in each of them (137 crossings at best). Fewer lines at a time helps there, and no placing does. A row of twenty kinds under one is twenty marks wide: straight lines need to see each mark.
 
 **The tree on the canvas is for the shape.** Studies of ontology tools found lists that indent better for finding something, and graphs better where kinds have several broader ones (Fu, Noy and Storey, 2013 and 2017). KI has both: the list at the left finds, the canvas shows.
+
+## 2026-12-25 · Selected or pointed at, never both
+
+**A selected mark has its moving dots and nothing else** (owner: "select and hover should be mutually exclusive ... like in /source"). On definitions it also had the light inside that pointing at one gives, so the two looked half alike, and the light left it whenever the pointer went to another. Now light means "the pointer is here", on what is not selected, and dots mean "selected". Pointing at the selected one changes nothing. Being tried.

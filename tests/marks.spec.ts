@@ -152,9 +152,13 @@ test("what is known of a mark stands under its name only while one looks at it; 
   expect(looked[1]).toBeGreaterThan(looked[0]);
   expect(looked[0]).toBeGreaterThan(looked[2]);
   expect(looked[1]).toBeLessThan(60);
-  // Not asked for: B as lit as before, and nothing else, whether pointed at or selected.
+  // Not asked for: B as lit as before, and nothing else.
   expect((await scene(page, { hovered: "B" })).fills.map(grey)).toEqual([rest[0], looked[1], rest[2]]);
-  expect((await scene(page, { selected: "B" })).fills.map(grey).filter((_, i) => i !== 1)).toEqual([rest[0], rest[2]]);
+  // Selected is dots and no light, with the pointer on it or not; another one pointed at has its light.
+  expect((await scene(page, { selected: "B" })).fills.map(grey)).toEqual(rest);
+  expect((await scene(page, { selected: "B", hovered: "B" })).fills.map(grey)).toEqual(rest);
+  expect((await scene(page, { selected: "B", hovered: "A", glow: true })).fills.map(grey)[1]).toBe(rest[1]);
+  expect((await scene(page, { selected: "B", hovered: "A" })).fills.map(grey)).toEqual([looked[1], rest[1], rest[2]]);
   // Its lines are named all the same.
   expect((await scene(page, { hovered: "B", names: false })).said).toEqual((await scene(page, { hovered: "B", names: false, glow: true })).said);
 });

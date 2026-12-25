@@ -354,6 +354,15 @@ test("only the mark pointed at brightens; its neighbours too once that is asked 
     const glow = page.getByRole("group", { name: "Show" }).getByRole("button", { name: "neighbour glow", exact: true });
     await pointAt("Track");
     await expect.poll(lit).toEqual(["Track"]);
+    // Pressed, it is selected and no longer lit, though the pointer is still on it. Another can be pointed at beside it.
+    await page.mouse.down(); await page.mouse.up();
+    await expect(reader(page).getByRole("heading", { name: "Track" })).toBeVisible();
+    await expect.poll(lit).toEqual([]);
+    await pointAt("Album");
+    await expect.poll(lit).toEqual(["Album"]);
+    await pointAt("Track");
+    await expect.poll(lit).toEqual([]);
+    await row(page, "Artist").click();
     await page.getByRole("button", { name: "show", exact: true }).click();
     await expect(glow).toHaveAttribute("aria-pressed", "false");
     await glow.click();

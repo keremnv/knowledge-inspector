@@ -50,6 +50,7 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | --- | --- | --- |
 | **What one points at brightens, and nothing else** | 0.55 of what is left. With `neighbour glow` on, in `show` on either page, what is near brightens a little too: down to a quarter at 1.6 steps | `src/design/light.ts: lift = 0.55`, `src/design/light.ts: falloff = 1.6` |
 | An outline has too little edge to show that, so it fills faintly | 0.28 of that light | `src/canvas/scene.ts: GLOW = 0.28` |
+| **Selected or pointed at, never both:** a selected mark has its moving dots and no light, with the pointer on it or not | The same on both pages. Others still brighten when pointed at | `src/ontology/drawing.ts: drawScene` |
 | With `neighbour glow` on, light runs along lines: a selected line lights its two marks | Off until asked for; kept in the browser, one answer for both pages | `src/canvas/namedLines.ts: attentionOver` |
 | The words under a name (a count, "+3") show while one looks at the mark | | `src/ontology/drawing.ts: noteShown` |
 | A selected mark's edge turns to dots that move, and settles again when it is let go | 8 a second, reached in 0.4 s | `src/design/sizes.ts: speed = 8`, `src/design/sizes.ts: start = 0.4` |
@@ -103,7 +104,7 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | First view | 100% | Fitted | Fitted |
 | Pressing in the left list | A table opens; a row is placed and read | A table opens | Placed and read |
 | Pressing the empty canvas | The Reader shows the table | The same | The Reader introduces the ontology |
-| Ground | Light or dark, as the browser | Black | Black, or dark or light from `show` |
+| Ground | Light or dark, as the browser | Black | Black, or dark or light from the top bar |
 | `clear` | Empties the canvas, at the foot of the tables panel | *In the bar, and it means "back to records"* | Empties the canvas, at the foot of the left panel |
 
 ## Tests that hold this

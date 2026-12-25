@@ -172,9 +172,11 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
     style={{ ...designVariables(room), ...chromeDockVars({ tablesWidth: layout.tables.width, readerWidth: layout.reader.width }) }}>
     <header className={chromeClass("product-shell__top")}><div className="product-shell__bar">
       <span className="product-shell__workspace">Knowledge Inspector</span><span>definitions</span>
-      {(others.length > 0 || database) && <div className="product-shell__utils">
+      <div className="product-shell__utils">
         {others.map((item) => <button type="button" key={item.digest} title={item.files.map(({ file }) => file).join(", ")} aria-pressed={item.digest === files.digest} onClick={() => onFiles(item.digest)}>{item.name}</button>)}
-        {database && <PageLink to="/source">source</PageLink>}</div>}
+        {database && <PageLink to="/source">source</PageLink>}
+        {/* As in Source, a word says what a press changes it to. There are three here, so two words. */}
+        {OFFERED.filter((one) => one !== room).map((one) => <button type="button" key={one} className="product-shell__theme" onClick={() => setRoom(one)} aria-label={`Use ${one} appearance`}>{one}</button>)}</div>
     </div></header>
     <div className="source-stage" ref={stageRef}>
       <section className="source-canvas" tabIndex={-1} aria-label="Definition canvas" data-marks={set.at.size} data-hidden-lines={set.hidden.size}>
@@ -187,8 +189,7 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
         <Instrument>
           {set.at.size > 0 && <><div className="instrument__group" role="group" aria-label="find"><CanvasFind find={find} selected={set.selected} onPick={choose} /></div>
             <ArrangeMenu definitions={definitions} set={set} onArrange={(how) => { change((now) => layOut(definitions, now, how, aspect)); setArrangeToken((now) => now + 1); }} />
-            <ShowMenu note={<div className="instrument__group" role="group" aria-label="Colours">{OFFERED.map((one) =>
-              <ShowKey key={one} name={one} on={one === room} title={`draw definitions in ${one}`} onToggle={() => setRoom(one)} layer={`room-${one}`} />)}</div>}>
+            <ShowMenu>
               <ShowKey name="names" on={names} title={names ? "show names on focus only" : "keep names visible"} onToggle={() => setNames(!names)} layer="names" />
               <GlowKey on={glow} onToggle={toggleGlow} />
               {canvas.ABOUT[set.how] && <ShowKey name="other links" on={set.others} title={set.others ? `only what ${set.how} is about` : `${set.how} draws only the lines it is about`} onToggle={() => change((now) => ({ ...now, others: !now.others }))} layer="other-links" />}
