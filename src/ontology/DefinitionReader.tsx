@@ -18,7 +18,7 @@ import { useSourceRead } from "../source/useSourceRead";
 import { Sign } from "../ui/Sign";
 import { amountOf, kindsText, signOf } from "./Catalogue";
 import { broaderOf, linksBetween, narrowerOf, propertiesOf, type Concept, type Definitions, type Link, type Metric, type TableJoin } from "./definitions";
-import { isShown, joinWords, tableMark, tableOf, type WorkingSet } from "./workingSet";
+import { isDrawn, isShown, joinWords, tableMark, tableOf, type WorkingSet } from "./workingSet";
 
 /** How many of its things are shown: enough to see what they are like. */
 const SOME = 5;
@@ -126,7 +126,7 @@ export function DefinitionReader({ definitions, set, id, client, reading, onChoo
   }
   if (link) return <LinkReader definitions={definitions} set={set} link={link} sentence={sentence} go={go} onLine={onLine} />;
   const join = definitions.joins.find((item) => item.id === id), metric = definitions.metrics.get(id);
-  if (join) return <JoinReader set={set} join={join} go={go} onLine={onLine} />;
+  if (join) return <JoinReader definitions={definitions} set={set} join={join} go={go} onLine={onLine} />;
   if (metric) return <MetricReader set={set} metric={metric} go={go} onTables={() => onTables(id)} />;
   return <Panel title="reader">{null}</Panel>;
 }
@@ -168,7 +168,7 @@ const HOW_MANY: Record<string, (join: TableJoin) => string> = {
   ManyToMany: ({ from, to }) => `A row of ${from} can have several rows of ${to}, and the other way round.`,
 };
 
-function JoinReader({ set, join, go, onLine }: { set: WorkingSet; join: TableJoin; go: (id: string, label?: string) => ReactNode; onLine: (join: string) => void }) {
+function JoinReader({ definitions, set, join, go, onLine }: { definitions: Definitions; set: WorkingSet; join: TableJoin; go: (id: string, label?: string) => ReactNode; onLine: (join: string) => void }) {
   const drawn = set.at.has(tableMark(join.from)) && set.at.has(tableMark(join.to));
   return <>
     <Panel title={joinWords(join)} kind="join">
@@ -179,7 +179,7 @@ function JoinReader({ set, join, go, onLine }: { set: WorkingSet; join: TableJoi
       <p className="definition-quiet">{HOW_MANY[join.cardinality]?.(join)}{!join.stated && " (Not stated: this is what the format takes it to mean.)"}</p>
       <Notes notes={join.notes} />
     </Panel>
-    {drawn && <ReaderActions><ReaderAction onClick={() => onLine(join.id)}>{set.hidden.has(join.id) ? "show its line" : "hide its line"}</ReaderAction></ReaderActions>}
+    {drawn && <ReaderActions><ReaderAction onClick={() => onLine(join.id)}>{isDrawn(definitions, set, join.id) ? "hide its line" : "show its line"}</ReaderAction></ReaderActions>}
   </>;
 }
 
@@ -278,7 +278,7 @@ function LinkReader({ definitions, set, link, sentence, go, onLine }: { definiti
   const { relationship } = link, sources = relationship.sources.filter((source) => !link.narrower || source.roles[0].concept === link.from && source.roles[1].concept === link.to);
   // They share its line, where only their names tell them apart.
   const beside = linksBetween(definitions, link.from, link.to).filter((other) => other.id !== link.id && (link.narrower || !other.narrower));
-  const drawn = set.at.has(link.from) && set.at.has(link.to), hidden = set.hidden.has(link.id);
+  const drawn = set.at.has(link.from) && set.at.has(link.to), hidden = !isDrawn(definitions, set, link.id);
   const one = relationship.multiplicity === "ManyToOne" || relationship.multiplicity === "OneToOne";
   return <>
     <Panel title={link.words} kind="link" meta={linkAmount(link) || undefined}>

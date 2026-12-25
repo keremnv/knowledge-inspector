@@ -99,7 +99,9 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | **A refresh** brings back what was placed, where, and the view | In this tab; each ontology its own | `src/ontology/workingSet.ts: takeOut`, `src/g6/cameraRecorder.ts: createCameraRecorder` |
 | **`arrange`** on definitions | Six ways, the last one used marked; pressing that one lays out again: `near`, `tree`, `layers`, `sides`, `rings`, `groups` | `src/ontology/layouts/index.ts: LAYOUTS`, `src/ontology/ArrangeMenu.tsx: ArrangeMenu` |
 | One that cannot be used is faint, and says why when pointed at | | `src/ontology/layouts/index.ts: whyNot` |
-| `tree` and `sides` draw only the lines they are about | `other links` in `show` draws the rest; so does asking for one by name | `src/ontology/workingSet.ts: ABOUT` |
+| **`show` has a switch for each type of line here:** `links`, `kind of`, `comes from`, `joins` | Concepts and tables always stay, and nothing moves. Asking for a line by name, or for a concept's tables, turns its type back on | `src/ontology/workingSet.ts: LINE_TYPES`, `src/ontology/workingSet.ts: showLine` |
+| `tree` and `sides` set those switches to the one type they are about | Others can be turned on over it. The next arrangement has them as they were before | `src/ontology/workingSet.ts: ABOUT`, `src/ontology/workingSet.ts: offFor` |
+| Any other arrangement goes by the types that are on | `layers` with only `joins` on goes along the joins | `src/ontology/workingSet.ts: tiesHere` |
 | `tree` brings the broader kinds, `sides` the tables | They go when another way is chosen, unless one was dragged or is being read | `src/ontology/layouts/index.ts: layOut` |
 | The remark on what definitions opens with goes away | After 6 s | `src/ontology/DefinitionsPage.tsx: REMARK_MS = 6000` |
 | How many definitions it opens with | All, up to 28; else the 8 linked to the most others | `src/ontology/workingSet.ts: SMALL = 28`, `src/ontology/workingSet.ts: STARTERS = 8` |

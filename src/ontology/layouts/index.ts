@@ -6,13 +6,14 @@
  *
  * Two also bring marks, because without them there would be nothing to see:
  * `tree` the kinds over those here, `sides` the tables they come from. What
- * was brought goes again when another way is chosen.
+ * was brought goes again when another way is chosen. They are about one type of
+ * line and draw only that; the others go by the lines that are drawn.
  */
 import { squareFace } from "../../canvas/squareFace";
 import { MARK } from "../../design/sizes";
 import type { Box } from "../arrange";
 import { broaderOf, narrowerOf, type Definitions } from "../definitions";
-import { arrangeAgain, remove, tableMark, tableOf, tiesOf, type WorkingSet } from "../workingSet";
+import { arrangeAgain, offFor, remove, tableMark, tableOf, tiesHere, type WorkingSet } from "../workingSet";
 import { centred, type Graph, type Laid } from "./graph";
 import { groups } from "./groups";
 import { layers } from "./layers";
@@ -36,8 +37,8 @@ const disc: Box = { width: MARK.diameter, height: MARK.diameter };
 
 export function graphOf(definitions: Definitions, set: WorkingSet, aspect = 1): Graph {
   const boxes = new Map([...set.at.keys()].map((id) => { const table = tableOf(id); return [id, table === null ? disc : squareFace("listed", table, definitions.tables.get(table)?.columns ?? []) as Box]; }));
-  const mapped = [...set.at.keys()].flatMap((id) => (definitions.concepts.get(id)?.tables ?? []).map((table) => ({ from: id, to: tableMark(table) })));
-  return { ids: [...set.at.keys()], ties: [...tiesOf(definitions), ...mapped].filter(({ from, to }) => set.at.has(from) && set.at.has(to)), box: (id) => boxes.get(id)!, aspect };
+  const mapped = set.off.has("mapping") ? [] : [...set.at.keys()].flatMap((id) => (definitions.concepts.get(id)?.tables ?? []).map((table) => ({ from: id, to: tableMark(table) })));
+  return { ids: [...set.at.keys()], ties: [...tiesHere(definitions, set), ...mapped.filter(({ to }) => set.at.has(to))], box: (id) => boxes.get(id)!, aspect };
 }
 
 /** Why one cannot be used now, or null when it can. */
@@ -47,7 +48,10 @@ export function whyNot(definitions: Definitions, set: WorkingSet, how: LayoutNam
     : concepts.length ? null : "no concept is on the canvas";
   if (how === "tree") return concepts.some((id) => { const { broader, narrower } = definitions.concepts.get(id)!; return broader.length || narrower.some((kind) => set.at.has(kind)); }) ? null : "nothing here is a kind of anything";
   if (ids.length < 2) return "there is one thing on the canvas";
-  if (how === "layers") return graphOf(definitions, set).ties.some(({ from, to }) => from !== to) ? null : "nothing here is linked";
+  if (how === "layers") {
+    const linked = (now: WorkingSet) => graphOf(definitions, now).ties.some(({ from, to }) => from !== to);
+    return linked({ ...set, ...offFor(set, how) }) ? null : linked({ ...set, off: new Set() }) ? "no line is shown" : "nothing here is linked";
+  }
   if (how === "rings") return set.selected && set.at.has(set.selected) ? null : "select the one to stand in the middle";
   if (how === "groups") return new Set(ids.map(groupsOf(definitions, set))).size > 1 ? null : "nothing sets these apart into kinds";
   return null;
@@ -55,7 +59,7 @@ export function whyNot(definitions: Definitions, set: WorkingSet, how: LayoutNam
 
 export function layOut(definitions: Definitions, now: WorkingSet, how: LayoutName, aspect?: number): WorkingSet {
   // What was brought for the last one goes, unless it has been picked up since.
-  const kept = [...now.brought].reduce((so, id) => id === now.selected || now.depth.has(id) ? so : { ...remove(so, id), began: now.began, selected: now.selected }, { ...now, brought: NONE, others: how === now.how && now.others });
+  const kept = [...now.brought].reduce((so, id) => id === now.selected || now.depth.has(id) ? so : { ...remove(so, id), began: now.began, selected: now.selected }, { ...now, brought: NONE, ...offFor(now, how) });
   const brought = new Set((how === "sides" ? tablesFor(definitions, kept) : how === "tree" ? kindsOver(definitions, kept) : []).filter((id) => !kept.at.has(id)));
   const set: WorkingSet = brought.size ? { ...kept, at: new Map([...kept.at, ...[...brought].map((id) => [id, now.at.get(id) ?? { x: 0, y: 0 }] as const)]) } : kept;
   if (how === "near") return { ...arrangeAgain(definitions, set, aspect), how, brought };

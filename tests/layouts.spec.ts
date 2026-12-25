@@ -53,7 +53,7 @@ test("tree stands every kind over its narrower ones, brings those that are not t
     const all = definitions(path), before = canvas.start(all, 0.9), set = layOut(all, before, "tree", 0.9);
     for (const id of set.at.keys()) for (const kind of broaderOf(all, id)) expect(set.at.get(kind)!.y, `${kind} over ${id}`).toBeLessThan(set.at.get(id)!.y);
     expect(new Set(canvas.drawingOf(all, set).joins.map((join) => join.is))).toEqual(new Set(["is a kind of"]));
-    expect(canvas.drawingOf(all, { ...set, others: true }).joins.length).toBeGreaterThan(canvas.drawingOf(all, set).joins.length);
+    expect(canvas.drawingOf(all, { ...set, off: new Set() }).joins.length).toBeGreaterThan(canvas.drawingOf(all, set).joins.length);
     // What it brought goes with it.
     expect([...layOut(all, set, "near", 0.9).at.keys()].sort()).toEqual([...before.at.keys()].sort());
   }
@@ -94,4 +94,46 @@ test("one that has nothing to go by says so", () => {
   expect(says(CHINOOK, "rings")).toBe("select the one to stand in the middle");
   expect(says(FLIGHTS, "groups")).toBe("nothing sets these apart into kinds");
   expect(says(CHINOOK, "layers")).toBeNull();
+});
+
+test("an arrangement goes by the lines that are drawn; hiding a type moves nothing by itself", () => {
+  const all = definitions(CHINOOK), began = layOut(all, canvas.start(all, 0.9), "sides", 0.9);
+  const both = canvas.toggleType(began, "reference");
+  expect(both.at).toBe(began.at);
+  expect(new Set(canvas.drawingOf(all, both).joins.map((join) => join.is))).toEqual(new Set(["mapping", "reference"]));
+  // Only the joins left on, layers goes along those and nothing else.
+  const tables = canvas.start(definitions(SHOP), 0.9), none = canvas.toggleType(tables, "reference");
+  expect(whyNot(definitions(SHOP), tables, "layers")).toBeNull();
+  expect(whyNot(definitions(SHOP), none, "layers")).toBe("no line is shown");
+  for (const path of [CHINOOK, MONDIAL]) {
+    // Mondial opens with a few, none a kind of another: here with the kinds over them.
+    const all = definitions(path), first = canvas.start(all, 0.9), set = { ...first, at: layOut(all, first, "tree", 0.9).at }, kinds = canvas.toggleType(set, "link"), laid = layOut(all, kinds, "layers", 0.9);
+    expect(canvas.typesHere(all, set)).toEqual(["link", "is a kind of"]);
+    expect(new Set(canvas.drawingOf(all, laid).joins.map((join) => join.is))).toEqual(new Set(["is a kind of"]));
+    for (const { from, to } of canvas.drawingOf(all, laid).joins) expect(laid.at.get(from)!.x, `${from} before ${to}`).toBeLessThan(laid.at.get(to)!.x);
+    expect([...laid.at]).not.toEqual([...layOut(all, set, "layers", 0.9).at]);
+    for (const how of LAYOUTS) if (!whyNot(all, kinds, how)) expect(touching(all, layOut(all, kinds, how, 0.9)), `${path} ${how}`).toEqual([]);
+  }
+});
+
+test("one about a type of line draws that alone, and what was off before is off again after it", () => {
+  const all = definitions(CHINOOK), mine = canvas.toggleType(canvas.start(all, 0.9), "is a kind of"), off = (set: canvas.WorkingSet) => [...set.off].sort();
+  const tree = layOut(all, mine, "tree", 0.9);
+  expect(off(tree)).toEqual(["link", "mapping", "reference"]);
+  expect(off(layOut(all, canvas.toggleType(tree, "link"), "tree", 0.9))).toEqual(["mapping", "reference"]);
+  expect(off(layOut(all, layOut(all, tree, "sides", 0.9), "near", 0.9))).toEqual(["is a kind of"]);
+  // Kept through a refresh, and a set kept before there were types to turn off is as its arrangement has it.
+  const kept = canvas.takeOut(all, canvas.putAway(tree))!;
+  expect([off(kept), [...kept.offBefore!]]).toEqual([off(tree), ["is a kind of"]]);
+  const { off: _, offBefore: __, ...older } = canvas.putAway(tree);
+  expect(off(canvas.takeOut(all, { ...older, others: false })!)).toEqual(off(tree));
+});
+
+test("a line, or the tables, asked for by name turns its type back on", () => {
+  const all = definitions(CHINOOK), tree = layOut(all, canvas.start(all, 0.9), "tree", 0.9), link = all.links.find(({ id }) => id === "Invoice.billed_to")!.id;
+  expect(canvas.isDrawn(all, tree, link)).toBe(false);
+  expect([...canvas.showLine(all, tree, link).off].sort()).toEqual(["mapping", "reference"]);
+  const tables = canvas.toggleTables(all, tree, "Track");
+  expect(tables.off.has("mapping")).toBe(false);
+  expect(canvas.toggleTables(all, { ...tables, off: tree.off }, "Track").off).toBe(tree.off);
 });

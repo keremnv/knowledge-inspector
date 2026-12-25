@@ -131,7 +131,7 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
   const isLink = (id: string) => [...definitions.links, ...definitions.joins].some((link) => link.id === id);
   const choose = (id: string) => {
     // A line that was hidden is shown again, or nothing would answer.
-    if (isLink(id)) { read(id); change((now) => canvas.select({ ...canvas.unhide(now, id), others: true }, id)); }
+    if (isLink(id)) { read(id); change((now) => canvas.select(canvas.showLine(definitions, now, id), id)); }
     // A metric has no place of its own: it is read, and its tables can be placed.
     else if (definitions.metrics.has(id)) look(id);
     // One already here is only looked at: a folded item stays on its line.
@@ -142,7 +142,7 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
   const takeOff = (id: string) => set.at.has(id)
     ? change((now) => ({ ...canvas.remove(now, id), selected: definitions.foldable.has(id) ? now.selected : canvas.remove(now, id).selected }))
     : change((now) => canvas.hide(definitions, now, id));
-  const toggleLine = (link: string) => change((now) => now.hidden.has(link) ? canvas.unhide(now, link) : { ...canvas.hide(definitions, now, link), selected: now.selected });
+  const toggleLine = (link: string) => change((now) => canvas.isDrawn(definitions, now, link) ? { ...canvas.hide(definitions, now, link), selected: now.selected } : canvas.showLine(definitions, now, link));
   const closeReader = () => setDocks((now) => ({ ...now, readerOpen: false })), closeCatalogue = () => setDocks((now) => ({ ...now, tablesOpen: false }));
   useDismissableLayer(layout.reader.open, OVERLAY_RANK.reader, closeReader);
   useDismissableLayer(layout.tables.open, OVERLAY_RANK.drawer, closeCatalogue);
@@ -155,11 +155,12 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-  const drawing = useMemo(() => canvas.drawingOf(definitions, set), [definitions, set.at, set.hidden, set.how, set.others]);
+  const drawing = useMemo(() => canvas.drawingOf(definitions, set), [definitions, set.at, set.hidden, set.off]);
+  const types = useMemo(() => canvas.typesHere(definitions, set), [definitions, set.at]);
   const concepts = [...set.at.keys()].filter((id) => canvas.tableOf(id) === null && !set.brought.has(id)).length;
   /** What there is to choose from: concepts, or tables where there are none. */
   const all = definitions.concepts.size || definitions.tables.size, what = definitions.concepts.size ? "concepts" : all === 1 ? "table" : "tables";
-  const find = useCallback((query: string) => onCanvas(definitions, set, query), [definitions, set.at, set.hidden]);
+  const find = useCallback((query: string) => onCanvas(definitions, set, query), [definitions, set.at, set.hidden, set.off]);
   // Where the Reader's text was scrolled to, for each thing read.
   const scrolls = useRef(new Map<string, SourceScrollPosition>());
   const scrollOf = (id: string) => scrolls.current.get(id) ?? scrolls.current.set(id, { top: 0, left: 0 }).get(id)!;
@@ -191,8 +192,8 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
             <ArrangeMenu definitions={definitions} set={set} onArrange={(how) => { change((now) => layOut(definitions, now, how, aspect)); setArrangeToken((now) => now + 1); }} />
             <ShowMenu>
               <ShowKey name="names" on={names} title={names ? "show names on focus only" : "keep names visible"} onToggle={() => setNames(!names)} layer="names" />
+              {types.map((type) => <ShowKey key={type} name={LINES_SAY[type]} on={!set.off.has(type)} title={`${set.off.has(type) ? "show" : "hide"} lines that say ${LINES_MEAN[type]}`} onToggle={() => change((now) => canvas.toggleType(now, type))} layer={`lines-${type.replaceAll(" ", "-")}`} />)}
               <GlowKey on={glow} onToggle={toggleGlow} />
-              {canvas.ABOUT[set.how] && <ShowKey name="other links" on={set.others} title={set.others ? `only what ${set.how} is about` : `${set.how} draws only the lines it is about`} onToggle={() => change((now) => ({ ...now, others: !now.others }))} layer="other-links" />}
               {set.hidden.size > 0 && <ShowKey name={`${set.hidden.size} hidden ${set.hidden.size === 1 ? "line" : "lines"}`} on={false} title="show them again" onToggle={() => change((now) => canvas.unhide(now))} layer="hidden-lines" />}
             </ShowMenu></>}
         </Instrument>
@@ -217,17 +218,21 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
   </main>;
 }
 
+/** Each type of line in `show`, and what a line of it says. */
+const LINES_SAY: Record<canvas.LineType, string> = { link: "links", "is a kind of": "kind of", mapping: "comes from", reference: "joins" };
+const LINES_MEAN: Record<canvas.LineType, string> = { link: "how two concepts are linked", "is a kind of": "one is a kind of the other", mapping: "which table a concept comes from", reference: "how two tables are joined" };
+
 /** What is on the canvas, for find: its marks, what is folded onto its lines, and its links, those hidden too. */
 function onCanvas(definitions: Definitions, set: canvas.WorkingSet, query: string): CanvasFindGroup[] {
   const wanted = query.trim().toLowerCase(), matches = (...words: string[]) => !wanted || words.some((word) => word.toLowerCase().includes(wanted));
   const byLabel = (a: { label: string }, b: { label: string }) =>
     Number(b.label.toLowerCase().startsWith(wanted)) - Number(a.label.toLowerCase().startsWith(wanted)) || a.label.localeCompare(b.label);
-  const { items, joins } = canvas.drawingOf(definitions, { ...set, hidden: new Map(), others: true });
+  const { items, joins } = canvas.drawingOf(definitions, { ...set, hidden: new Map(), off: new Set() });
   const marks = [...items.map(({ id, name, is }) => ({ elementId: id, label: name, anchor: is === "table" ? "table" : "" })),
     ...joins.flatMap((join) => join.folded ? [{ elementId: join.id, label: join.folded.name, anchor: "on a line" }] : [])].filter((item) => matches(item.label));
   const end = (id: string) => canvas.tableOf(id) ?? id;
   const lines = joins.filter((join) => join.is === "link" || join.is === "unverified link" || join.is === "reference").filter((join) => matches(join.name ?? "", join.from, join.to)).map((join) => {
-    const hidden = set.hidden.has(join.id);
+    const hidden = !canvas.isDrawn(definitions, set, join.id);
     return { elementId: join.id, label: join.name ?? "", anchor: `${end(join.from)} to ${end(join.to)}${hidden ? " · hidden" : ""}`, hidden };
   });
   return [{ title: "definitions", lines: false, items: marks.sort(byLabel) }, { title: "links", lines: true, items: lines.sort(byLabel) }];

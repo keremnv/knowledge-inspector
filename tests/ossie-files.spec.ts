@@ -134,9 +134,14 @@ test("arrange offers other ways, says what each does or why it cannot, and a ref
     await page.reload();
     await expect.poll(() => marks(page)).toHaveLength(23);
     await expect.poll(() => lines(page)).toHaveLength(10);
+    // What it draws is said in `show`, one switch for each type there is here, and others can be added.
+    const types = page.getByRole("group", { name: "Show" }).locator('[data-layer^="lines-"]'), shown = () => types.evaluateAll((keys) => keys.map((key) => [key.textContent, key.getAttribute("aria-pressed")]));
     await page.getByRole("button", { name: "show", exact: true }).hover();
-    await page.getByRole("button", { name: "other links" }).click();
-    await expect.poll(async () => (await lines(page)).length).toBeGreaterThan(20);
+    await expect.poll(shown).toEqual([["links", "false"], ["kind of", "false"], ["comes from", "true"], ["joins", "false"]]);
+    await types.filter({ hasText: "joins" }).click();
+    await expect.poll(async () => (await lines(page)).length).toBe(21);
+    await types.filter({ hasText: "links" }).click();
+    await expect.poll(async () => (await lines(page)).length).toBeGreaterThan(30);
     await way("near");
     await expect.poll(() => marks(page)).toHaveLength(12);
     // Chosen anew, one draws what it is about again.

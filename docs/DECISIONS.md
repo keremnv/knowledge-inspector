@@ -944,3 +944,15 @@ A broader kind that also has a table of its own (`Mountain` in Mondial) keeps on
 - The bar keeps its box while a menu of its own is open.
 
 **A mark lights again when the pointer comes straight back to it from a panel.** Since light goes out when the pointer jumps onto a panel, the same mark stayed dark until the pointer had been somewhere else on the canvas.
+
+## 2026-12-25 · A switch for each type of line
+
+**`show` has one switch for each type of line between what is on the canvas: `links`, `kind of`, `comes from`, `joins`** (owner: "im considerig adding a filter for that, but how would it coexist with arrangements?"). They take the place of `other links`, which could only be all or one. A type that is not here has no switch. A link nobody has checked is a link, dotted: that is something about it and not a fifth type.
+
+**The filter says what is drawn; an arrangement says where things stand, and goes by what is drawn.** So:
+- Turning a type off or on moves nothing, and takes no concept or table away.
+- `near`, `layers`, `rings` and `groups` go by the types that are on when they are pressed.
+- `tree` and `sides` are each about one type, so choosing one sets the switches to it. Others can be turned on over it, and stay on when it is pressed again. The next arrangement of another kind has the switches as they were before.
+- Asking for a line by name, in find or the Reader, or for a concept's tables, turns its type back on. Nothing would answer otherwise.
+
+A line hidden by itself is still counted by an arrangement; only types are left out. Being tried.

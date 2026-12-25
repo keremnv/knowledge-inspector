@@ -22,12 +22,22 @@ export type WorkingSet = {
   hidden: ReadonlyMap<string, readonly [string, string]>;
   /** How it began, while nothing has been added or taken away. */
   began: "whole" | "most linked" | null;
-  /** How it was last laid out (`layouts/`). Some are about one kind of line (`ABOUT`) and draw only that, until `others` asks for the rest. */
+  /** How it was last laid out (`layouts/`). */
   how: LayoutName;
-  others: boolean;
+  /** The types of line not drawn now. */
+  off: ReadonlySet<LineType>;
+  /** What was off before an arrangement about one type of line (`ABOUT`) said so itself; it is so again with the next one. */
+  offBefore: ReadonlySet<LineType> | null;
   /** Tables `sides` put here and nobody asked for by name. */
   brought: ReadonlySet<string>;
 };
+
+/** The types of line there are here, in the order `show` lists them. */
+export const LINE_TYPES = ["link", "is a kind of", "mapping", "reference"] as const;
+export type LineType = typeof LINE_TYPES[number];
+const NO_TYPES: ReadonlySet<LineType> = new Set();
+/** That nobody has checked a link is something about it, and not another type. */
+const typeOf = (is: Join["is"]): LineType => is === "is a kind of" || is === "mapping" || is === "reference" ? is : "link";
 
 /** Up to this many concepts are shown whole. A guess for the prototype to test (about 25 to 30). */
 export const SMALL = 28;
@@ -38,7 +48,7 @@ const TABLE = "table:";
 export const tableMark = (table: string) => `${TABLE}${table}`;
 export const tableOf = (id: string) => id.startsWith(TABLE) ? id.slice(TABLE.length) : null;
 
-export const emptySet: WorkingSet = { at: new Map(), selected: null, depth: new Map(), hidden: new Map(), began: null, how: "near", others: false, brought: new Set() };
+export const emptySet: WorkingSet = { at: new Map(), selected: null, depth: new Map(), hidden: new Map(), began: null, how: "near", off: NO_TYPES, offBefore: null, brought: new Set() };
 
 /** The two ends of a folded item, when both are on the canvas and it is not. */
 function foldedEnds(definitions: Definitions, { at }: WorkingSet, id: string): [string, string] | null {
@@ -53,18 +63,20 @@ const several = (count: number) => `${count} links`;
 /** What a join says on its line: the columns it is made on, as a connection between tables does everywhere in KI. */
 export const joinWords = ({ from_columns, name }: TableJoin) => from_columns.join(", ") || name;
 
-export function tiesOf(definitions: Definitions): Tie[] {
+export function tiesOf(definitions: Definitions): (Tie & { is: LineType })[] {
   const { concepts, links, foldable, joins } = definitions;
   return [
-    ...joins.map((join) => ({ from: tableMark(join.from), to: tableMark(join.to), name: joinWords(join) })),
+    ...joins.map((join) => ({ from: tableMark(join.from), to: tableMark(join.to), name: joinWords(join), is: "reference" as const })),
     ...links.filter((link) => !foldable.has(link.from)).map((link) => {
       const count = linksBetween(definitions, link.from, link.to).length;
-      return { from: link.from, to: link.to, name: count > 1 ? several(count) : link.words };
+      return { from: link.from, to: link.to, name: count > 1 ? several(count) : link.words, is: "link" as const };
     }),
-    ...[...foldable.values()].map(([one, other]) => ({ from: one.to, to: other.to })),
-    ...[...concepts.values()].flatMap(({ id, broader }) => broader.map((to) => ({ from: id, to, above: true }))),
+    ...[...foldable.values()].map(([one, other]) => ({ from: one.to, to: other.to, is: "link" as const })),
+    ...[...concepts.values()].flatMap(({ id, broader }) => broader.map((to) => ({ from: id, to, above: true, is: "is a kind of" as const }))),
   ];
 }
+/** Those between marks that are here, of the types that are drawn: what an arrangement goes by. */
+export const tiesHere = (definitions: Definitions, { at, off }: Pick<WorkingSet, "at" | "off">) => tiesOf(definitions).filter(({ from, to, is }) => at.has(from) && at.has(to) && !off.has(is));
 
 /** Squares are larger than discs, so what holds only them is spread as much. */
 const SPREAD = { x: 1.45, y: 1.15 };
@@ -106,10 +118,10 @@ export function nearest(laid: ReadonlyMap<string, Point>, now: ReadonlyMap<strin
 export function arrangeAgain(definitions: Definitions, set: WorkingSet, aspect?: number): WorkingSet {
   const ids = [...set.at.keys()].filter((id) => tableOf(id) === null), tables = [...set.at.keys()].filter((id) => tableOf(id) !== null);
   if (!ids.length) {
-    const laid = spread(arrange(tables, tiesOf(definitions).filter(({ from, to }) => set.at.has(from) && set.at.has(to)), aspect && aspect * SPREAD.y / SPREAD.x));
+    const laid = spread(arrange(tables, tiesHere(definitions, set), aspect && aspect * SPREAD.y / SPREAD.x));
     return { ...set, at: nearest(laid, set.at, false) };
   }
-  const ties = tiesOf(definitions).filter(({ from, to }) => set.at.has(from) && set.at.has(to));
+  const ties = tiesHere(definitions, set);
   let next: WorkingSet = { ...set, at: nearest(arrange(ids, ties, aspect), set.at, ties.some((tie) => tie.above || tie.from === tie.to)) };
   for (const id of tables) next = place(definitions, next, id);
   return { ...next, selected: set.selected, began: set.began };
@@ -196,7 +208,8 @@ export function toggleTables(definitions: Definitions, set: WorkingSet, id: stri
   const marks = tablesOf(definitions, id).map(tableMark);
   const next = marks.every((mark) => set.at.has(mark)) ? marks.reduce(remove, set)
     : marks.reduce((so, mark) => place(definitions, so, mark, id), set);
-  return { ...next, selected: set.selected };
+  // Asked for, they come with the lines to them.
+  return { ...next, off: next.at.size > set.at.size ? new Set([...set.off].filter((type) => type !== "mapping")) : set.off, selected: set.selected };
 }
 
 export const groundingWords = { written: "", "not connected": "not connected", "cannot be read": "can't be read", "no data given": "" } as const;
@@ -207,7 +220,36 @@ export const isRecorded = ({ grounding }: Concept) => grounding !== "not connect
 export const isThrough = ({ grounding, own }: Concept) => (grounding === "read" || grounding === "written") && !own;
 
 /** What an arrangement is about, when it is one kind of line: with all the others drawn too, it could not be seen. */
-export const ABOUT: Partial<Record<LayoutName, Join["is"]>> = { tree: "is a kind of", sides: "mapping" };
+export const ABOUT: Partial<Record<LayoutName, LineType>> = { tree: "is a kind of", sides: "mapping" };
+
+/** Which types are off once it is laid out this way. One about a type draws that alone; any other goes by what a person left on. */
+export function offFor({ how: now, off, offBefore }: WorkingSet, how: LayoutName): Pick<WorkingSet, "off" | "offBefore"> {
+  const about = ABOUT[how];
+  if (!about) return { off: offBefore ?? off, offBefore: null };
+  // Laid out so again, what was added to it stays.
+  if (how === now) return { off: new Set([...off].filter((type) => type !== about)), offBefore };
+  return { off: new Set(LINE_TYPES.filter((type) => type !== about)), offBefore: offBefore ?? off };
+}
+
+export function toggleType(set: WorkingSet, type: LineType): WorkingSet {
+  const off = new Set(set.off);
+  if (!off.delete(type)) off.add(type);
+  return { ...set, off };
+}
+/** The types of line between marks that are here, drawn or not. */
+export function typesHere(definitions: Definitions, set: WorkingSet): LineType[] {
+  const here = new Set(everyLine(definitions, set).map(({ is }) => typeOf(is)));
+  return LINE_TYPES.filter((type) => here.has(type));
+}
+const everyLine = (definitions: Definitions, set: WorkingSet) => drawingOf(definitions, { ...set, hidden: new Map(), off: NO_TYPES }).joins;
+
+/** What a link or a join is, by its id. */
+const typeOfLine = (definitions: Definitions, line: string): LineType => definitions.joins.some(({ id }) => id === line) ? "reference" : "link";
+/** Whether one is there to be seen, when both its ends are. */
+export const isDrawn = (definitions: Definitions, set: WorkingSet, line: string) => !set.hidden.has(line) && !set.off.has(typeOfLine(definitions, line));
+/** Asked for by name: it is drawn, and so is its type, or nothing would answer. */
+export const showLine = (definitions: Definitions, set: WorkingSet, line: string): WorkingSet =>
+  isDrawn(definitions, set, line) ? set : { ...unhide(set, line), off: new Set([...set.off].filter((type) => type !== typeOfLine(definitions, line))) };
 
 /** What is on the canvas, by meaning (`drawing.ts`). */
 export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
@@ -245,22 +287,24 @@ export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
     // Unnamed: it is the only kind of line between a concept and a table.
     for (const table of from) if (at.has(tableMark(table))) joins.push({ id: `${id} from ${table}`, from: id, to: tableMark(table), is: "mapping" });
   }
-  const about = set.others ? undefined : ABOUT[set.how];
-  return { items, joins: set.hidden.size || about ? joins.filter((join) => !set.hidden.has(join.id) && (!about || join.is === about)) : joins };
+  return { items, joins: set.hidden.size || set.off.size ? joins.filter((join) => !set.hidden.has(join.id) && !set.off.has(typeOf(join.is))) : joins };
 }
 
 const LAYOUT_NAMES: Record<LayoutName, true> = { near: true, tree: true, layers: true, sides: true, rings: true, groups: true };
 
 /** As it is kept through a refresh (`storage.ts`), and read back: what the ontology no longer defines is left out. (1 was kept while items folded, and lacks those.) */
-export const putAway = ({ at, selected, depth, hidden, began, how, others, brought }: WorkingSet) => ({ version: 2, how, others, brought: [...brought], at: [...at], selected, depth: [...depth], hidden: [...hidden], began });
+export const putAway = ({ at, selected, depth, hidden, began, how, off, offBefore, brought }: WorkingSet) => ({ version: 2, how, off: [...off], offBefore: offBefore && [...offBefore], brought: [...brought], at: [...at], selected, depth: [...depth], hidden: [...hidden], began });
 export function takeOut(definitions: Definitions, kept: unknown): WorkingSet | null {
-  const { version, at, depth, hidden, selected, began, how, others, brought } = (kept ?? {}) as Record<string, unknown>;
+  const { version, at, depth, hidden, selected, began, how: was, off, offBefore, brought } = (kept ?? {}) as Record<string, unknown>;
   if (version !== 2 || !Array.isArray(at) || !Array.isArray(depth) || !Array.isArray(hidden)) return null;
   const known = (id: unknown) => typeof id === "string" && (definitions.concepts.has(id) || definitions.tables.has(tableOf(id) ?? ""));
   const standing = new Map((at as [string, Point][]).filter(([id, where]) => known(id) && Number.isFinite(where?.x) && Number.isFinite(where?.y)));
-  const set: WorkingSet = { ...emptySet, at: standing, depth: new Map((depth as [string, number][]).filter(([id, z]) => standing.has(id) && Number.isFinite(z))),
+  const how = typeof was === "string" && was in LAYOUT_NAMES ? was as LayoutName : "near", types = (kept: unknown[]) => new Set(LINE_TYPES.filter((type) => kept.includes(type)));
+  // Kept before types could be turned off one by one: as the arrangement has them.
+  const lines = Array.isArray(off) ? { off: types(off), offBefore: Array.isArray(offBefore) ? types(offBefore) : null } : offFor(emptySet, how);
+  const set: WorkingSet = { ...emptySet, ...lines, at: standing, depth: new Map((depth as [string, number][]).filter(([id, z]) => standing.has(id) && Number.isFinite(z))),
     hidden: new Map((hidden as [string, [string, string]][]).filter(([, ends]) => Array.isArray(ends) && ends.every((id) => standing.has(id)))),
-    began: began === "whole" || began === "most linked" ? began : null, how: typeof how === "string" && how in LAYOUT_NAMES ? how as LayoutName : "near", others: others === true,
+    began: began === "whole" || began === "most linked" ? began : null, how,
     brought: new Set((Array.isArray(brought) ? brought : []).filter((id) => standing.has(id))) };
   const there = typeof selected === "string" && (isShown(definitions, set, selected) || definitions.metrics.has(selected) || [...definitions.links, ...definitions.joins].some((link) => link.id === selected));
   return { ...set, selected: there ? selected : null };
