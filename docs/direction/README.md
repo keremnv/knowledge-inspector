@@ -34,7 +34,7 @@ KI as it is today is a SQLite viewer that focuses on relations. It is evidence a
 | 2 | What information each Ossie layer makes available | [Done](STAGE_2_INVENTORY.md), with a census of real exports; open to revision |
 | 3 | Exploration operations: what a mark can be; nodes, edges and properties; following, expanding, moving between levels, comparing | In progress: [3a framing](STAGE_3A_FRAMING.md) |
 | — | Review; visual identity discussion; prototype of the definition canvas ([plan](REVIEW.md#7-order-from-here)) | In progress: built on Chinook 2026-12-22, `/definitions` on branch `prototype/definition-canvas`. NPD's 342 concepts the same day, then Mondial, a real ontology over its own database. 2026-12-23: the two canvases are one, on KI's own terms ([what became of each difference](CANVAS_SURFACES.md)), with the fold and `arrange` as movements, on branch `unify/one-canvas`. The owner's first look: "much better matched". Next: [the order below](#next-in-order) |
-| 4 | Architecture, components, data access | **The immediate goal** (owner, 2026-12-24): what KI physically is. [Framing](STAGE_4_FRAMING.md), all proposals until discussed |
+| 4 | Architecture, components, data access | **The immediate goal** (owner, 2026-12-24): what KI physically is. [Framing](STAGE_4_FRAMING.md), all proposals until discussed. **First: [the Ossie half](OSSIE_HALF.md)** (owner, 2026-12-25) |
 | 5 | Interface, navigation and canvas. **Before starting: remind the owner to try Palantir's free Developer Tier** (he asked, 2026-12-21), to see layout, crowding and counts first-hand | Pending |
 | 6 | Implement and evaluate | Pending |
 

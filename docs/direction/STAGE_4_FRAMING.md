@@ -92,7 +92,7 @@ The boundary runs between the two levels, not between meaning and storage: objec
 
 The owner, 2026-12-24: this is "probably more serious usage". Two cases:
 
-1. **No data at all.** Object types and what they are bound to can be explored; objects cannot. An ontology on its own already opens (`ki open <ontology>`, on `unify/one-canvas`).
+1. **No data at all.** Object types and what they are bound to can be explored; objects cannot. This is now the focus: [the Ossie half](OSSIE_HALF.md).
 2. **The data is on a server** (Postgres, Snowflake, Databricks). *Proposed:* KI is a client. It connects with the person's own account and asks small questions as they explore: a page of objects, one object by its key, what is linked to it. No copy of the database.
 
 What Ossie gives and does not: the names of the tables and columns, in `source` strings whose meaning is the consumer's; no address, no account. So the person supplies a connection once, and it is never written beside the documents.
