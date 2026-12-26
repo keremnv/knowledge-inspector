@@ -52,7 +52,7 @@ The owner's order so far: stage 4 before the things side (2026-12-24), and withi
 Later, each his to raise:
 
 - **What one opens,** a folder perhaps, and how KI exists on a machine ([stage 4](STAGE_4_FRAMING.md#later-how-it-exists-on-a-machine)). Put aside 2026-12-24.
-- **Seeing data on the ontology.** Wants more thought first. **Before it is designed, remind him to try Palantir's free Developer Tier.**
+- **Seeing data on the ontology.** Being worked out since 2026-12-26: [the data contract](DATA_CONTRACT.md), with sketches. **Before it is built, he looks at Palantir's free Developer Tier** (reminded 2026-12-26).
 - **One workspace:** definitions, schema and records as levels of one place.
 - **Source takes the new marks** ([roadmap](../ROADMAP.md) item 18).
 - **Folding,** off for now (item 17).
