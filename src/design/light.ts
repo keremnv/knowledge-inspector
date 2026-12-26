@@ -79,3 +79,24 @@ export function reflected(albedo: number, incidentLift: number): number {
  */
 export const NAMING_HOPS = 1;
 
+/**
+ * Light on a disc falls as it does on a record under a lamp: two soft wedges
+ * opposite each other, which stay where they are because the lamp does. The
+ * grooves run round the disc, so only where they lie across the way to the lamp
+ * do they send its light back. There are none where a record has its label, and
+ * here that is where the name is.
+ */
+export const SHINE = {
+  /** Where the lamp is, in degrees round from the right, anticlockwise: up and to the left. The other wedge is opposite. */
+  lamp: 135,
+  /** How far to the side of its middle a wedge is half as strong, in degrees. */
+  spread: 20,
+  /** In shares of the way from the middle to the edge: none before the first, all of it from the second on. */
+  from: 0.12, full: 0.55,
+} as const;
+
+/** How much of the lamp's light comes back from a disc in a direction, in degrees: 1 in the middle of a wedge, 0 a quarter round from it. */
+export function shineAt(degrees: number): number {
+  const toCos = (angle: number) => Math.abs(Math.cos(angle * Math.PI / 180));
+  return toCos(degrees - SHINE.lamp) ** (Math.log(0.5) / Math.log(toCos(SHINE.spread)));
+}

@@ -135,20 +135,20 @@ test("a bead's name clears its line and its bead at every angle", () => {
 
 type Drawn = { attributes: Record<string, number> };
 /** A drawing as the canvas is handed it, with nothing looked at unless said. */
-const scene = (page: Page, looking: { hovered?: string; selected?: string; opened?: string; names?: boolean; glow?: boolean } = {}) => page.evaluate(async (looking) => {
+const scene = (page: Page, looking: { hovered?: string; selected?: string; opened?: string; names?: boolean; glow?: boolean; grooves?: boolean } = {}) => page.evaluate(async (looking) => {
   const [drawing, roles] = ["/src/ontology/drawing.ts", "/src/canvas/scene.ts"];
   const { drawScene } = await import(/* @vite-ignore */ drawing) as typeof import("../src/ontology/drawing");
   const { MATTER } = await import(/* @vite-ignore */ roles) as typeof import("../src/canvas/scene");
-  const { hovered = null, selected = null, opened = null, names = true, glow = false } = looking;
+  const { hovered = null, selected = null, opened = null, names = true, glow = false, grooves = false } = looking;
   const link = (id: string, from: string, to: string) => ({ id, from, to, is: "link" as const, name: id });
   const drawn = drawScene({
     items: [{ id: "A", is: "concept", name: "A", note: "12", at: [0, 0] }, { id: "B", is: "concept", name: "B", note: "3", at: [400, 0] }, { id: "C", is: "concept", name: "C", at: [0, 400] }],
     joins: [link("one", "A", "B"), link("two", "B", "A"), link("three", "A", "B"), { id: "kind", from: "A", to: "B", is: "is a kind of" }, link("alone", "A", "C")],
-  }, { positions: new Map(), hovered, selected, opened, names, glow, subjects: { hovered, selected }, memory: new Map(), settling: new Set(), matter: MATTER.black });
+  }, { positions: new Map(), hovered, selected, opened, names, glow, grooves, subjects: { hovered, selected }, memory: new Map(), settling: new Set(), matter: MATTER.black });
   const said = drawn.scene.lines.flatMap((line) => line.kind === "stroke" || !line.shown ? [] : [line.text]).sort();
   return { said, strokes: drawn.scene.lines.flatMap((line) => line.kind === "stroke" ? [{ from: line.from, to: line.to, head: line.head, aside: line.aside }] : []),
     notes: drawn.scene.marks.filter((mark) => mark.noteShown).map((mark) => mark.id), strengths: [...new Set(drawn.scene.lines.flatMap((line) => line.kind === "stroke" ? [line.strength] : []))],
-    fills: drawn.scene.marks.map((mark) => mark.fill), edges: drawn.scene.marks.map((mark) => mark.edge?.strength), alone: drawn.scene.lines.find((line) => line.id === "name:alone" && line.kind !== "stroke")! as { station: { share: number } } };
+    fills: drawn.scene.marks.map((mark) => mark.fill), shines: drawn.scene.marks.map((mark) => mark.shine), edges: drawn.scene.marks.map((mark) => mark.edge?.strength), alone: drawn.scene.lines.find((line) => line.id === "name:alone" && line.kind !== "stroke")! as { station: { share: number } } };
 }, looking);
 
 test("several links between two share one line and are counted on it until one looks; an 'is a kind of' keeps its own, beside", async ({ page }) => {
@@ -205,6 +205,14 @@ test("what is known of a mark stands under its name only while one looks at it; 
   expect((await scene(page, { selected: "B", hovered: "B" })).fills.map(grey)).toEqual(rest);
   expect((await scene(page, { selected: "B", hovered: "A", glow: true })).fills.map(grey)[1]).toBe(rest[1]);
   expect((await scene(page, { selected: "B", hovered: "A" })).fills.map(grey)).toEqual([looked[1], rest[1], rest[2]]);
+  // With grooves, hidden for now, a disc shines by the same light: most where one points, and not at all where that is selected.
+  const shines = async (looking: Parameters<typeof scene>[1]) => (await scene(page, { ...looking, grooves: true })).shines;
+  expect((await scene(page, { hovered: "B", glow: true })).shines).toEqual([0, 0, 0]);
+  expect(await shines({})).toEqual([0, 0, 0]);
+  const [a, b, c] = await shines({ hovered: "B", glow: true });
+  expect(b).toBeGreaterThan(a); expect(a).toBeGreaterThan(c); expect(c).toBeGreaterThan(0);
+  expect(await shines({ hovered: "B" })).toEqual([0, b, 0]);
+  expect(await shines({ hovered: "B", selected: "B" })).toEqual([0, 0, 0]);
   // The light is inside: no border changes with it.
   expect((await scene(page, { hovered: "B", glow: true })).edges).toEqual((await scene(page)).edges);
   // Its lines are named all the same.

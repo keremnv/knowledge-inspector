@@ -2,11 +2,22 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { designVariables } from "../src/design/css";
 import { GREYS } from "../src/design/greys";
+import { SHINE, shineAt } from "../src/design/light";
 import { ROOMS } from "../src/design/roles";
 import { FACE, LINE_NAME, MARK } from "../src/design/sizes";
 import { TYPE_SCALE } from "../src/design/type";
 
 const sheet = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+
+test("light comes back from a disc in two wedges, one towards the lamp and one away from it", () => {
+  for (const middle of [SHINE.lamp, SHINE.lamp + 180]) {
+    expect(shineAt(middle)).toBeCloseTo(1, 9);
+    for (const side of [-1, 1]) {
+      expect(shineAt(middle + side * SHINE.spread)).toBeCloseTo(0.5, 9);
+      expect(shineAt(middle + side * 90)).toBeCloseTo(0, 9);
+    }
+  }
+});
 
 test("the colours painted before any script runs are the light room's", () => {
   const light = designVariables("light"), base = sheet("styles/base.css");

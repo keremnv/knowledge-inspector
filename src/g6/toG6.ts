@@ -63,6 +63,9 @@ function markNode(mark: SceneMark): CanvasDatum {
       fill: mark.fill,
       fillOpacity: mark.strength,
       groundFill: mark.ground,
+      light: mark.light,
+      shine: mark.shine,
+      shineInk: mark.shineInk,
       // A mass has no edge: a stroke straddling the fill composites twice over
       // its inner half, so any dimming would grow a darker rim on every mark.
       ...markEdge(mark),

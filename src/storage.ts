@@ -49,7 +49,7 @@ export function keep(place: Place, key: string, value: unknown): void {
 }
 
 /** Features whose code and tests stay while their interface is not offered. */
-export type HiddenFeature = "preciseLookup" | "keepAll" | "readingLevel" | "folding";
+export type HiddenFeature = "preciseLookup" | "keepAll" | "readingLevel" | "folding" | "grooves";
 
 /** Whether a hidden feature is turned on in this browser: `localStorage["ki.source.keepAll"] = "on"`. */
 export function featureShown(feature: HiddenFeature): boolean {

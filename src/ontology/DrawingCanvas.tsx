@@ -16,7 +16,7 @@ import { drawScene, joinOf, linesOf, nameId, type Drawing } from "./drawing";
 const NO_INSETS: CameraInsets = { left: 0, right: 0, top: 0, bottom: 0 };
 const NOTHING: ReadonlyMap<string, number> = new Map();
 
-export function DrawingCanvas({ drawing, members, depth = NOTHING, room, face, names, notes, glow, selected, reveal, arrangeToken = 0, standing = false, cameraRoom, insets = NO_INSETS, handleName, className, onSelect, onOpen, onMoved, onRemove }: {
+export function DrawingCanvas({ drawing, members, depth = NOTHING, room, face, names, notes, glow, grooves, selected, reveal, arrangeToken = 0, standing = false, cameraRoom, insets = NO_INSETS, handleName, className, onSelect, onOpen, onMoved, onRemove }: {
   drawing: Drawing;
   /** Every mark it holds, drawn or not. */
   members?: ReadonlySet<string>;
@@ -29,6 +29,8 @@ export function DrawingCanvas({ drawing, members, depth = NOTHING, room, face, n
   notes?: boolean;
   /** What is near the mark one looks at brightens a little too. */
   glow?: boolean;
+  /** Light on a disc is as on a record. */
+  grooves?: boolean;
   /** A mark's id, or a join's. */
   selected: string | null;
   reveal?: { id: string; token: number } | null;
@@ -53,8 +55,8 @@ export function DrawingCanvas({ drawing, members, depth = NOTHING, room, face, n
   const laidOut = useRef(arrangeToken);
   const draw = useCallback((looking: Looking) => {
     if (laidOut.current !== arrangeToken) { laidOut.current = arrangeToken; looking.memory.clear(); }
-    return drawScene(drawing, { ...looking, face, names, notes, glow });
-  }, [drawing, face, names, notes, glow, arrangeToken]);
+    return drawScene(drawing, { ...looking, face, names, notes, glow, grooves });
+  }, [drawing, face, names, notes, glow, grooves, arrangeToken]);
   /** A mark is itself on the canvas, and a join is its name. */
   const here = (id: string | null) => id === null || positions.has(id) ? id : nameId(id);
   const nameOf = (id: string) => drawing.items.find((item) => item.id === id)?.name ?? id;

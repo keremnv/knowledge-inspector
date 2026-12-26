@@ -368,6 +368,57 @@ test("light in a mark comes and goes on hold, as a button's answer does", async 
   });
 });
 
+test("grooves, hidden for now: a disc shines as a record does, two wedges opposite each other, under its name, that go out as they came", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("ki.source.grooves", "on"));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(async ({ origin }) => {
+    await page.goto(`${origin}/definitions`);
+    await settled(page);
+    type Shape = { className: string; style: { opacity: number }; attributes: { opacity: number }; parentNode: { childNodes: Shape[] } };
+    type Live = { __definitionsGraph: { context: { element: { getElement: (id: string) => { getShape: (name: string) => Shape | undefined } } } } };
+    const [x, y] = await onScreen(page, "Track");
+    /** How bright it is, from its middle, so many degrees round from the right and so far out in shares of its radius. */
+    const bright = (degrees: number, out: number) => page.evaluate(({ x, y, degrees, out }) => {
+      const graph = (window as unknown as { __definitionsGraph: { getZoom: () => number } }).__definitionsGraph, r = 45 * graph.getZoom() * out, turn = degrees * Math.PI / 180;
+      let most = 0;
+      for (const canvas of document.querySelectorAll<HTMLCanvasElement>(".world__surface canvas")) {
+        const box = canvas.getBoundingClientRect(), scale = canvas.width / box.width;
+        const [red, , , alpha] = canvas.getContext("2d")!.getImageData(Math.round((x + r * Math.cos(turn) - box.x) * scale), Math.round((y - r * Math.sin(turn) - box.y) * scale), 1, 1).data;
+        most = Math.max(most, red * alpha / 255);
+      }
+      return most;
+    }, { x, y, degrees, out });
+    const shine = () => page.evaluate(() => { const shape = (window as unknown as Live).__definitionsGraph.context.element.getElement("Track").getShape("shine"); return shape ? Number(shape.style.opacity) : null; });
+    // None is made for a mark that has not been lit.
+    expect(await shine()).toBeNull();
+    // It comes and goes as things arrive and leave, the whole of it at one time.
+    await page.evaluate(() => {
+      type Body = { animate: (frames: { fill?: string }[], how: { duration: number }) => unknown };
+      const at = window as unknown as { __times: number[] } & Live, body = at.__definitionsGraph.context.element.getElement("Track").getShape("key") as unknown as Body, animate = body.animate.bind(body);
+      at.__times = [];
+      body.animate = (frames, how) => { if (frames[0].fill) at.__times.push(how.duration); return animate(frames, how); };
+    });
+    await page.mouse.move(x - 5, y); await page.mouse.move(x, y);
+    await expect.poll(async () => await bright(135, 0.75)).toBeGreaterThan(18);
+    await page.waitForTimeout(250);
+    const [lit, across, beside, other] = [await bright(135, 0.75), await bright(315, 0.75), await bright(45, 0.75), await bright(225, 0.75)];
+    expect(Math.abs(lit - across)).toBeLessThan(3);
+    expect(Math.abs(beside - other)).toBeLessThan(3);
+    expect(lit).toBeGreaterThan(beside + 10);
+    // And no more than a hint.
+    expect(lit).toBeLessThan(32);
+    // The whole of it is a little lit, and the name lies over the light.
+    expect(beside).toBeGreaterThan(2);
+    const order = await page.evaluate(() => (window as unknown as Live).__definitionsGraph.context.element.getElement("Track").getShape("shine")!.parentNode.childNodes.map(({ className }) => className));
+    expect(order.indexOf("key")).toBeLessThan(order.indexOf("shine"));
+    expect(order.indexOf("shine")).toBeLessThan(order.indexOf("label"));
+    await page.mouse.move(5, 5);
+    await expect.poll(shine).toBe(0);
+    await expect.poll(async () => await bright(135, 0.75)).toBe(0);
+    expect(await page.evaluate(() => (window as unknown as { __times: number[] }).__times)).toEqual([210, 142]);
+  });
+});
+
 test("a mark is not left lit when the pointer jumps from it onto a panel", async ({ page }) => {
   await open(async ({ origin }) => {
     await page.goto(`${origin}/definitions`);
