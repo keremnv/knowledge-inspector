@@ -12,18 +12,9 @@
  * nothing, so it was removed with `d3-force` (roadmap item 16).
  */
 
-export type Point = { x: number; y: number };
+import { MARK_ROOM, RING } from "../design/sizes";
 
-/** Where new matter lands relative to what it came from. */
-export const RING_RADIUS = 190;
-export const RING_TIER = 120;
-/**
- * The room a disc keeps around itself.
- *
- * Two discs stay at least the sum of theirs apart: 104, inside the ring's own
- * chord, which is 145 at eight slots to a tier.
- */
-export const DISC_BODY = 52;
+export type Point = { x: number; y: number };
 
 /** Whether a mark of this size could sit here without landing on anything. */
 export function slotClear(
@@ -72,16 +63,16 @@ export function ringSlot(
   for (const [id, existing] of positions) {
     reach = Math.max(reach, Math.hypot(existing.x - anchor.x, existing.y - anchor.y) + radiusOf(id));
   }
-  reach += DISC_BODY + 1;
+  reach += MARK_ROOM + 1;
   for (let probe = 0; ; probe += 1) {
     const slot = taken + index + probe;
-    const tier = Math.floor(slot / 8);
-    const angle = -Math.PI / 2 + ((slot % 8) * Math.PI * 2) / 8 + tier * 0.4;
-    const radius = RING_RADIUS + tier * RING_TIER;
+    const tier = Math.floor(slot / RING.slots);
+    const angle = -Math.PI / 2 + ((slot % RING.slots) * Math.PI * 2) / RING.slots + tier * 0.4;
+    const radius = RING.radius + tier * RING.tier;
     const at = {
       x: Math.round(anchor.x + Math.cos(angle) * radius),
       y: Math.round(anchor.y + Math.sin(angle) * radius),
     };
-    if (radius > reach || slotClear(positions, radiusOf, at, DISC_BODY)) return at;
+    if (radius > reach || slotClear(positions, radiusOf, at, MARK_ROOM)) return at;
   }
 }

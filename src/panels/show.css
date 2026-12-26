@@ -1,0 +1,107 @@
+/* What the canvas shows: the `show` menu. */
+
+.world-show__filter {
+  --world-show-key-width: 12px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.world-filter {
+  position: relative;
+}
+
+.world-filter__menu {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  z-index: var(--layer-list);
+  display: flex;
+  justify-content: center;
+  /* A pad, not a gap: the pointer has to be able to travel from the cell
+     onto the keys without leaving the hover target. */
+  padding-bottom: var(--space-4);
+  /* `translate`, so that `transform` is the rise's (styles/presence.css). */
+  translate: -50%;
+  /* Its box is whole from its first frame: the menu comes and goes as one
+     thing, not as words first and then the box behind them. */
+  --chrome-box: 1;
+}
+
+/* The word whose menu is open. */
+.world-filter.is-open .world-filter__summary {
+  color: var(--ink);
+}
+
+/* Keys parked: the options read as names alone until the symbols earn their
+   place back. Nothing is deleted — the spans stay in the markup and every
+   rule below stays written; this one line hides them. */
+.world-show__filter .world-show__key {
+  display: none;
+}
+
+/* Three things a key can say, each in its own way, in every menu of the bar:
+   on, or the current one, is in ink with a line under it (shell.css); off, or
+   only not the current one, is muted; what cannot be chosen now is faint, and
+   still answers when pointed at, to say why. */
+.world-show__filter[aria-disabled] { cursor: default; }
+.world-show__filter[aria-disabled] .world-show__name { opacity: var(--fade-disabled); }
+/* One sentence, on one line, so the menu is as high whichever is pointed at. */
+.world-ways + .world-show__note { max-width: none; white-space: nowrap; }
+
+.world-show__key {
+  position: relative;
+  display: block;
+  width: var(--world-show-key-width);
+  height: 6px;
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  background: transparent;
+  opacity: 1;
+  transition:
+    opacity var(--motion-hold-duration)
+      var(--motion-hold-curve),
+    transform var(--motion-hold-duration)
+      var(--motion-hold-curve);
+}
+
+.world-show__filter[data-layer="names"] .world-show__key {
+  width: auto;
+  height: auto;
+  border: 0;
+  font-size: var(--type-count);
+  line-height: 1;
+}
+
+.world-show__filter[data-layer="names"] .world-show__key::before {
+  content: "ab";
+}
+
+.world-show__filter[aria-pressed="false"] .world-show__key {
+  opacity: var(--fade-off);
+  transform: scale(0.86);
+}
+
+/* What the canvas's connections are (CANVAS_CONNECTIONS), under the record
+   canvas's show keys: the restore notice's type and frame, read with the keys. */
+.source-show .world-filter__menu {
+  /* Its own width: placed from the middle of a small cell, it would otherwise
+     be squeezed into what is left of the cell. */
+  width: max-content;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.world-show__note {
+  max-width: 34ch;
+  margin: 0;
+  padding: var(--space-2) var(--space-5);
+  font-size: var(--type-label);
+  line-height: 1.35;
+  color: var(--ink-muted);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  text-align: center;
+}

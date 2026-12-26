@@ -8,11 +8,11 @@
 - **Seeing data on the ontology comes later,** and wants more thought before the two are joined. It would be what is unique.
 - **When it comes, it is designed for a broad contract with something external,** enterprise needs first. KI accepts being held to what such a source can give, even where a local database could do more.
 
-## State: built on `ossie/files-and-layouts` (2026-12-25), for the owner to try
+## State: built, and on `main` since 2026-12-26
 
-All four steps under "Order" are there. How it behaves is written on that branch: `docs/OSSIE_DOCUMENTS.md` and three entries of 2026-12-25 in `docs/DECISIONS.md`. Not merged.
+All four steps under "Order" are there. How it behaves: [OSSIE_DOCUMENTS.md](../OSSIE_DOCUMENTS.md), and the entries of 2026-12-25 in [DECISIONS.md](../DECISIONS.md). To try it: `ki open examples/ossie/flights`, then `/definitions`.
 
-Before it (`efe596e`), an ontology alone opened. With its mapping it was **refused**, because a mapping was only ever checked against a database. A semantic model alone did not open. More files gave less.
+Before it, an ontology alone opened. With its mapping it was **refused**, because a mapping was only ever checked against a database. A semantic model alone did not open. More files gave less.
 
 ## What Ossie says, and what reaches the screen
 
@@ -50,4 +50,5 @@ Six ways to arrange the same marks were built to be tried: near, tree, layers, s
 - The words of the interface: it still says "concept" where we say "object type".
 - YAML needs PyYAML installed, and most Ossie files are YAML. Either KI takes that one dependency, or reads the part of YAML that Ossie uses by itself.
 - A join table (`PlaylistTrack`) gives links and no objects. In "sides" it stands as if it gave nothing.
-- Large ontologies: no arrangement makes everything at once readable. Showing fewer lines at a time does more.
+- Large ontologies: no arrangement makes everything at once readable. Showing fewer lines at a time does more; the switches for lines are a first step.
+- With `joins` turned on over `sides`, some names of joins lie on marks.

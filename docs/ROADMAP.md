@@ -7,6 +7,8 @@ list of what comes next.
 
 **Order amended 2026-12-16 (owner):** architecture (10) now, without the owner; then keep all and what surrounds it (11), reviewed together; then the ontology interface (8, 15); then canvas layouts (13–14), "because layouts must be done considering ontology ui".
 
+**The larger plan** (2026-12-23): KI's expansion with Ossie has its own stages, in [direction/README.md](direction/README.md). It carries items 8, 9, 13, 14 and 15 of this list. What is here and not there is work on Source.
+
 1. **Column filtering** (decision of 2026-11-28): server mode, the chip row and "+ filter", the column menu and one
    footer (merged).
 2. **Reader** (merged): a follow read its record twice (fixed). The hidden keyboard-only list of what is on
@@ -53,6 +55,17 @@ list of what comes next.
    sizes, weights and durations come only from their scales, or say why (`field-laws: allow:`). The literals
    counted on 12-08 had already gone, except three reduced-motion switches, now annotated as the others were;
    the structural SQLite page and the icon preview keep their own pixel sizes and are named as outside it.
+   Done 2026-12-22: what nothing reached was removed: World's schema canvas (`SchemaCanvas.tsx`, loaded for one
+   palette constant) with its graph builder, memory and standing marks; unread design values; and 286 of the
+   style rules, whose classes no code can produce. No behaviour or look changed: every element's computed style and
+   the pixels were compared across 126 screens (light and dark, three widths). Kept though unused: parts of
+   `motion.ts`, for the physics work.
+   Done 2026-12-22, the rest of this item ([ARCHITECTURE.md](ARCHITECTURE.md), DECISIONS.md "Boundaries in the code"):
+   the design in one module of four layers (`src/design`); the canvas as a scene in KI's words, with G6 only in
+   `src/g6`; the workspace's state as plain data outside React (`workspaceState.ts`; `SourceWorkspace.tsx` 1,252 → 894
+   lines, 55 → 15 pieces of state); one storage module; the stylesheets sorted by what they style and listed in one
+   file; four small dependencies dropped; every browser test in CI, and a script that holds the boundaries. Left: the
+   `world__` class names, and splitting the Reader's and the table's halves out of `SourceWorkspace.tsx`.
 11. **Keep all, reworked from the start.** Hidden for now (turned on with the local flag `ki.source.keepAll`; its
    tests turn it on). To decide again, from what it is for: where it lives (it no longer has a footer of its own),
    how a run in progress and its stop are shown, how its outcome is said ("stopped · kept 498 · 2 already on the
@@ -95,21 +108,28 @@ list of what comes next.
      discs each selected what was under the pointer. One fault, fixed: discs rest below full fill (`nodeAlbedo`), so
      they were tinted glass, and every stroke beneath showed through darkly while the pass-through drew the same
      crossing again in the label colour, the dark copy visible in the gap left for the name. Owner's choice: discs
-     are opaque. Each stands on a ground of the field's colour (`src/canvas/disc.ts`, node type `ki-disc`); light,
+     are opaque. Each stands on a ground of the field's colour (`src/g6/mark.ts`, node type `ki-disc`); light,
      motion and naming still act on the fill, and the pass-through is the one account of a crossing.
      Strokes too (owner, 2026-12-15): drawn at half strength, they compounded where they overlapped, so lines
      converging on a disc or lying along one another read darker, a weight nothing chose to say. A stroke is now
-     drawn as the opaque shade its ink makes over the field (`strokeShade` in `filaments.ts`); light and fades move
+     drawn as the opaque shade its ink makes over the field (`strokeShade` in `src/g6/line.ts`); light and fades move
      the shade, and where strokes cross one is simply on top.
    - Open: opening the Reader's references disclosure timed out (`openSourceReferences`, 10 s) in
      `source-ux-live.spec.ts:107` three times in one batch of six, while a 194 MB capture ran beside it; 36 later
      runs passed, with and without the opaque discs and on two pinned cores.
+   - Seen 2026-12-22 while comparing builds, on `main` as well, not fixed: after a quick drag the dropped mark
+     sometimes keeps its hover light once the pointer has left (about half the runs); which of two overlapping schema
+     names is in front differs from one launch to the next, because the tie is broken by an id that changes.
+     (A third, the schema's legend squeezed into a narrow column, went with the legend.)
 13. **Canvas presentation and layouts** (second priority after the ontology layer, decision of 2026-12-01): research
    and design for how information is arranged and located on the canvas (layouts, grouping, overlap handling, and
    revisiting `separate` and `reveal`, which are removed from the Source UI until then).
    Research done 2026-12-08 ([CANVAS_PRESENTATION.md](CANVAS_PRESENTATION.md)): measured sprawl and crossings, one
    experiment, three directions; recommended A (World's `gather` and `separate` back, links on expansion), then B
    (regions by table). Waiting for the owner's choice.
+   **On definitions, six ways to choose from** (2026-12-25, DECISIONS.md): `near`, `tree`, `layers`, `sides`, `rings`,
+   `groups`. Source's records are untouched. Open: which of them stay; regions with a name for `groups`; whether Source's
+   schema should have `layers`.
 14. **Canvas layering and overlaps** (added 2026-12-01): review how layers and overlaps are rendered and ordered —
    when a line crosses an unrelated node (strokes vs pass-through segments), when nodes overlap each other (stacking
    order, readability, hit-testing), and how labels and selection rings sit over crowded marks.
@@ -146,3 +166,12 @@ list of what comes next.
      AntV G still bundle `d3-force` themselves; our code no longer imports it.
    - **Fold into architecture (10):** logic out of React components, G6 behind our own interface.
    - **The development pages** (`/sqlite`, `/controls`, `/icon-preview`) would not be ported.
+
+17. **Folding, off for now** (owner, 2026-12-23: "disable folding altogether for now"): an item that only links two
+    others standing on the line between them. Its code and tests stay, behind `ki.source.folding`. To decide if and how
+    it comes back: whether it helps at all, its look, and which items may.
+18. **Source takes the new marks** (owner, 2026-12-23: "not tonight"): tables and rows as squares, outlines for kinds, as
+    on definitions. It is a change of look only, since both pages share one canvas. To settle with it: whether rows of a
+    plain database become squares, and Source's second `clear`, which means "back to records".
+19. **A drag starts late** (seen 2026-12-23, both pages): a tenth of a second and 10 px after the press. The renderer's
+    default; to try shorter.

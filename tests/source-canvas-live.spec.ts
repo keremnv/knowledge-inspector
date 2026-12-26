@@ -37,7 +37,7 @@ for(const motion of ['reduce','no-preference'] as const)for(const width of [1440
     await p.goto(`${origin}/source`);await table(p).getByRole('button',{name:'Album table',exact:true}).click();await nameBy(table(p), 'Title');
     await track(p,origin,'?direction=selected');await nameBy(table(p), 'Name');
     await expect(p.locator('.source-layer:not(.source-schema) [data-canvas-treatment]')).toHaveAttribute('data-canvas-treatment','canonical');
-    const first=(await state(p)).nodes[0];expect(first.style.labelText).toBe('Evil Walks');expect(first.style.lineWidth).toBe(0);expect(first.style.labelTextBaseline).toBe('middle');expect(first.style.labelOffsetY).not.toBe(51);
+    const first=(await state(p)).nodes[0];expect(first.style.labelText).toBe('Evil Walks');expect(first.style.lineWidth).toBe(0);expect(first.style.labelTextBaseline).toBe('middle');expect(first.style.labelY).toBeLessThan(3);
     await reference(p,'Album');await rest(p,2);let s=await state(p);
     expect(s.nodes.find((n:any)=>n.id===first.id).at).toEqual(first.at);
     expect(s.nodes.map((n:any)=>n.style.labelText)).toContain('For Those About To Rock We Salute You');
@@ -74,7 +74,9 @@ test('canonical is the default; readable labels need an explicit display policy'
   for (const query of ['']) {
     await track(page,origin,query);const node=(await state(page)).nodes[0];
     expect(node.style.labelText).toBe('Track 10');
-    expect(node.style.labelTextBaseline).toBe('middle');expect(node.style.labelOffsetY).toBe(2);
+    expect(node.style.labelTextBaseline).toBe('middle');expect(node.style.labelX).toBe(0);
+    // Lowered so its capitals are centred: a pixel or so, whatever the face measures.
+    expect(node.style.labelY).toBeGreaterThan(0);expect(node.style.labelY).toBeLessThan(3);
     expect(node.style.labelPlacement).toBe('center');
   }
  });

@@ -10,13 +10,17 @@ import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from adapters.ossie.documents import read_documents  # noqa: E402
 from adapters.reading.reading import load as load_reading
 from adapters.source.server import SessionManager, SourceHTTPServer
 
 options = json.loads(sys.argv[2])
 # Readings to serve beside the source (paths), as `--reading` gives them.
-readings = [load_reading(Path(path)) for path in options.pop("readings", [])]
-manager = SessionManager(Path(sys.argv[1]), reader_options=options, readings=readings)
+given = [Path(path) for path in options.pop("readings", [])]
+readings = [load_reading(path) for path in given]
+# Or Ossie files alone, as `ki open FILES` serves them: the database beside them is empty and nothing is read from it.
+files = [Path(path) for path in options.pop("files", [])]
+manager = SessionManager(Path(sys.argv[1]), reader_options=options, readings=readings, documents={"database": not files, **read_documents(files or given)})
 server = SourceHTTPServer(("127.0.0.1", 0), manager)
 thread = threading.Thread(target=server.serve_forever)
 thread.start()

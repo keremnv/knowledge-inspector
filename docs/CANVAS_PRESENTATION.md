@@ -8,22 +8,22 @@ anything is built: it decides when marks move, which the canvas has so far promi
 The Source canvas grows by placement. Nothing is laid out as a whole.
 
 - **Arrival.** A placed record takes the next free slot on a deterministic ring round what it came from
-  (`fieldPlacement.ts`, `RING_RADIUS` 190), and standing marks never move unless a person drags
+  (`fieldPlacement.ts`, `RING` in `design/sizes.ts`), and standing marks never move unless a person drags
   them. (A collision-only settle, `relax.ts`, ran after each placement until 2026-12-08; it moved nothing and was
   removed with `d3-force`, roadmap item 16.)
 - **Collisions.** A slot is taken only when it is clear, so marks do not overlap: 0 overlapping pairs in every
   measurement below.
 - **Layers (item 14).** Strokes paint under marks, and marks paint under names, with stated `zIndex` (`fieldLayers.ts`).
   A dragged mark comes to the front and keeps that place (`fieldDepth.ts`).
-  Discs are opaque (2026-12-15, `disc.ts`): a stroke beneath one does not show through it.
-  Strokes are opaque shades (2026-12-15, `strokeShade`): where they overlap they do not darken.
+  Discs are opaque (2026-12-15, `g6/mark.ts`): a stroke beneath one does not show through it.
+  Strokes are opaque shades (2026-12-15, `strokeShade` in `g6/line.ts`): where they overlap they do not darken.
 - **Crossings (item 14).** A stroke that passes under an unrelated disc is redrawn across it, faint, in the disc's label
-  colour, and broken round the disc's name (`SourcePassThrough.tsx`, from the Stack Exchange investigation: a line
+  colour, and broken round the disc's name (`canvas/PassThrough.tsx`, from the Stack Exchange investigation: a line
   vanishing at a rim was read as ending there).
 - **Names.** Bond names stand a fixed distance from the mark being looked at (`stations.ts`). A selection spreads its
-  strokes so their names can be read (`spread.ts`), and where names collide the lower rank fades rather than moving
+  strokes so their names can be read (`canvas/fan.ts`, `g6/fan.ts`), and where names collide the lower rank fades rather than moving
   (`visibility.ts`).
-- **Framing.** The camera frames what a person just introduced, inside what the panels leave clear (`canvasFocus.ts`).
+- **Framing.** The camera frames what a person just introduced, inside what the panels leave clear (`canvas/framing.ts`, `g6/camera.ts`).
 - **Removed from Source until this item:** `separate` (collision-only settle of everything) and `reveal`/`gather`
   (re-settle one mark's neighbours around it). World had both as named, undoable actions.
 
@@ -53,7 +53,7 @@ unrelated disc. "Mean" is the mean stroke length in canvas pixels.
 ## 3. One experiment: pull new marks toward their connections
 
 World's arrival settle passed its connections to the solver; Source's passes none. With the connections passed (new
-marks pulled toward their parent at `RING_RADIUS`, standing marks still pinned), the Iron Maiden walk measured:
+marks pulled toward their parent at the ring's radius, standing marks still pinned), the Iron Maiden walk measured:
 
 | | Without links (now) | With links |
 | --- | --- | --- |

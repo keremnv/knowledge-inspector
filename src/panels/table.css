@@ -1,0 +1,255 @@
+/* The table panel: its bar, search and filters, rows, and foot. Source adds what is its own in `source/tables.css`. */
+
+.table {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font-size: var(--type-label);
+}
+
+/* One row, always.
+
+   Narrow the dock and something has to give: three subjects, the subject's own
+   name, a sentence about it, and up to three actions. What gives is *text*, and
+   it goes by fading out at the edge rather than by wrapping or by stopping at
+   an ellipsis — the reader can see that a word continues past the edge instead
+   of reading a truncation as the whole value. The actions never give: `close`
+   is the way out of a panel, and a panel you cannot leave is worse than one you
+   cannot fully read. */
+.table__bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--rule);
+}
+
+/* What the bar says about its subject: the name, then the sentence. One box,
+   given the free space, so the fade at its right edge lands on air when there
+   is room and on text when there is not.
+
+   A mask rather than a gradient painted over the background, because the bar
+   sits on the panel's ground in two themes and a painted fade would have to
+   know which. Masking the text itself is the same instruction in both. */
+.table__said {
+  display: flex;
+  flex: 1 1 0;
+  align-items: baseline;
+  gap: var(--space-5);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.6em), transparent);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 calc(100% - 1.6em),
+    transparent
+  );
+}
+
+.table__said > * {
+  flex: 0 0 auto;
+}
+
+.table__bar h2 { margin: 0; font: inherit; }
+
+.table__bar b, .table__bar h2 {
+  font-size: var(--type-title);
+  font-weight: var(--weight-emphasis);
+}
+
+/* Last to give way, and it gives way as a group: the buttons keep their own
+   size and the row of them is cut from the right, so `world` and `frontier`
+   stay legible instead of all three collapsing into `w… fr… c…`. Text has
+   already faded away by the time this loses a pixel — `.table__said` takes the
+   free space and gives all of it back first. */
+.table__subjects {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.table__subjects button,
+.table__search button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Second in the box, so it is the half that runs off the edge first — a count
+   and two adjectives about a subject already named beside it. */
+.table__meta {
+  color: var(--ink-muted);
+}
+
+.table__actions {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.table__bar span {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* How the bar's buttons are drawn: src/ui/controls.css. A group of them stands apart, one gap. */
+.panel__strip,
+.table__subjects,
+.table__actions {
+  display: flex;
+  gap: var(--control-gap, var(--space-3));
+}
+
+.table__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* The scroller owns the scrollbar and nothing inside it moves horizontally,
+     so a windowed row can be positioned against the spacer alone. */
+  overflow-x: hidden;
+}
+
+/* The foot holds the bulk actions — add all and clear on an extension, clear
+   alone on the catalogue — under the same rule the rows sit on. The buttons
+   speak the bar-button language: same padding, same size, same muted ink that
+   darkens on hover, same 0.42 fade when disabled. */
+.table__foot {
+  display: flex;
+  justify-content: flex-start;
+  gap: var(--control-gap, var(--space-3));
+  /* Every row of controls in a panel has the same air above, below and beside it. */
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--rule);
+}
+
+/* Governed obligations are a plain collection, not a windowed
+   extension: their rows flow in the scroller instead of inheriting
+   the absolute positioning windowed tables supply per-row tops for. */
+.table__scroll--flow .table__row {
+  position: static;
+}
+
+.table__row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: grid;
+  align-items: center;
+  padding: 0 var(--space-5);
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+}
+
+/* A row whose page has not landed yet is a rule and nothing else — the table's
+   shape is already correct, only its content is outstanding. */
+.table__row:not([data-loaded]) {
+  color: transparent;
+}
+
+.table__row[data-loaded] {
+  cursor: pointer;
+}
+
+/* Every borderless control (rows, list items, the Reader's action bar, a
+   dotted value) answers hover with the same tint: ink laid over whatever the
+   surface is, so it shows even where the panel and canvas colours coincide. */
+.table__row[data-loaded]:hover, .table__data tbody tr:hover {
+  background: var(--tint-hover);
+}
+
+/* Already on the field. The mark is a rule in the margin rather than a colour,
+   because presence is not a status — the three status colours are the queue's. */
+.table__row[data-present] {
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+
+.table__row span {
+  padding-right: var(--space-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.table__origin {
+  color: var(--ink-muted);
+}
+
+/* Table controls stay readable at either dock width. */
+.table__search, .table__filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--control-gap, var(--space-3));
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--rule);
+  flex-shrink: 0;
+}
+
+/* The field is the panel field (src/ui/controls.css); here it only takes the row. */
+.table__search .ui-field {
+  flex: 1;
+  min-width: 100px;
+}
+
+.table__filters select, .table__filters input {
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  padding: var(--space-2) var(--space-3);
+}
+
+.table__filters label { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.table__filters > span { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.table__empty { margin: 0; padding: var(--space-5); color: var(--ink-muted); }
+
+.table__filters select:focus-visible, .table__row:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: -1px;
+}
+
+.table__scroll:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: -1px;
+}
+
+[data-focus-subject]:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: -1px;
+}
+
+/* Native data tables keep table/header/cell semantics and horizontal scrolling.
+   Grid and native rows share ink, rules, hover and selection; only layout differs. */
+.table__row, .table__data tbody tr { color: var(--ink); border-bottom: 1px solid var(--rule); }
+.table__data tbody tr { cursor: pointer; }
+.table__data tbody tr.is-selected { box-shadow: inset 3px 0 0 var(--ink); }
+.table__catalogue .table__row { position: static; width: 100%; height: 26px; grid-template-columns: minmax(0, 1fr) auto; border: 0; border-bottom: 1px solid var(--rule); background: none; font: inherit; text-align: left; }
+.table__catalogue .table__row:hover { background: var(--tint-hover); }
+.table__catalogue .table__row[aria-pressed="true"] { box-shadow: inset 3px 0 0 var(--ink); }
+.table__catalogue .table__row .table__origin { font-size: var(--type-label); }
+.table__data { border-collapse: collapse; width: max-content; min-width: 100%; font: inherit; }
+.table__data th { position: sticky; top: 0; z-index: 1; background: var(--panel); color: var(--ink-muted); font-size: var(--type-label); font-weight: var(--weight-regular); }
+.table__data th, .table__data td { height: 26px; box-sizing: border-box; padding: 0 var(--space-4) 0 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: middle; }
+.table__data th { height: auto; padding-block: var(--space-3); }
+.table__data th:first-child, .table__data td:first-child { padding-left: var(--space-5); }
+.table__data th:last-child, .table__data td:last-child { padding-right: var(--space-5); }
+.table__data td { max-width: 28ch; min-width: 8ch; overflow-wrap: anywhere; }
+.table__data td:first-child, .table__data th:first-child { min-width: 0; width: 1%; }
+.table__data button[data-row] { padding: 0; border: 0; background: none; color: var(--ink-muted); font: inherit; font-size: var(--type-label); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.table__data button[data-row][aria-pressed="true"] { color: var(--ink); }
+.table__data button[data-row]:focus-visible { outline: 1px solid var(--ink); outline-offset: -1px; }
+.table__pager { align-items: center; justify-content: space-between; font-size: var(--type-label); flex-shrink: 0; }
+.table__pager[hidden] { display: none; }
+.table__pager > span { text-align: center; }
+
+/* One control height (base.css) for the filter selects, as for every panel
+   button (src/ui/controls.css). A dropdown is pressed, not typed into: no fill. */
+.table__filters select {
+  box-sizing: border-box;
+  height: var(--control-height);
+  padding-top: 0;
+  padding-bottom: 0;
+  background: none;
+}

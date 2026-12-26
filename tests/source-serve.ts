@@ -38,7 +38,7 @@ export async function serveSource(db: string, use: (server: { origin: string; co
     if (!port) throw new Error(`Invalid adapter port: ${errors}`);
     proxy = createServer((incoming, outgoing) => {
       const path = incoming.url ?? "/";
-      const api = path.startsWith("/source/v1/") || path.startsWith("/reading/v1/");
+      const api = ["/source/v1/", "/reading/v1/", "/ossie/v1/"].some((prefix) => path.startsWith(prefix));
       const target = new URL(path, api ? `http://127.0.0.1:${port}` : `http://127.0.0.1:${process.env.KI_SOURCE_VITE_PORT ?? "8143"}`);
       if (path.startsWith("/source/v1/")) requests.push(target);
       const upstream = request(target, { method: incoming.method, headers: { ...incoming.headers, host: target.host } }, (response) => {

@@ -2,9 +2,24 @@
 
 2026-12-22. The owner allows deep changes, with a rationale. **Decided, to be tried in the prototype:** the two rules (section 3), square rows and tables in a plain database, and selection as a dotted ring outside the mark. He may revisit the last two. **On trial, agreed:** three sizes, and small marks in the panels (section 5a). The owner saw the whole screen sketched and agreed with its layout. How this is encoded: [DESIGN_ARCHITECTURE.md](DESIGN_ARCHITECTURE.md), which also corrects two points here.
 
-**To look at:** every sign below is drawn at `/controls#marks`, on branch `design/marks`.
+**To look at:** every sign is drawn at `/controls#marks`.
 
-**Changed by the owner after seeing it (2026-12-22).** Where the sections below differ, this holds:
+**As it is now (2026-12-26).** Sections 1 to 6 are the discussion as it went. Where they differ, this holds, and [DECISIONS.md](../DECISIONS.md) has the reasons:
+
+| | Now | Since |
+| --- | --- | --- |
+| Round and square, outline and solid | As in section 3, on definitions. Source still draws discs | 12-22 |
+| "Is a kind of" | A cup, 6 long by 12 wide, joined at both ends | 12-23 |
+| Selected | The mark's own border breaks into dots that go round at one speed, and closes again | 12-25 |
+| Dotted, at rest | Stated, with nothing recorded or verified behind it. Nothing is dashed | 12-22 |
+| A second border, thinner, inside | A kind with no table of its own, whose narrower kinds have them. *Being tried* | 12-25 |
+| Pointed at | The field inside warms, borders as they were. Never on what is selected. Neighbours too only if asked for in `show` | 12-25 |
+| Borders | In light and dark the grey of the lines; in black, stronger | 12-25 |
+| Behind it all | Black, dark or light, chosen in the bar. Black at first | 12-25 |
+| Sizes | 9 and 11. Mono on the canvas is 8 | 12-23 |
+| Faces | Jost, and Red Hat Mono for what is near the data | 12-23 |
+
+**Changed by the owner after first seeing it (2026-12-22):**
 
 - **"Is a kind of" is a cup,** `⊂`, from set theory, its open side to the broader kind. As thick as its line and joined to it. An arrowhead, `->`, says only which way a link or a join was declared, so an arrow has one meaning. (A hollow arrowhead as in UML was used until the owner proposed the cup, the same day.)
 - **Selection is never a second border.** The mark's own edge becomes the dots, so section 4's ring outside the mark is withdrawn.
@@ -137,7 +152,7 @@ Measured from the font files (regular weight, share of Jost's), and drawn as a t
 | JetBrains Mono, Geist Mono, Commit Mono | 115 to 120% | 105 to 112% | 0.60 | Look larger than they are |
 | Martian Mono, Azeret Mono | 120 to 130% | 126 to 138% | 0.65 to 0.70 | Too large, heavy and wide |
 
-**Proposal:** keep DM Mono. If tables feel wide, try M PLUS 1 Code; if the fields feel loud, try Red Hat Mono. *The owner chose to try Red Hat Mono (2026-12-23); it is in on `unify/one-canvas`. In tables it is 8 px, the one text under 9, by his choice; since that evening a table's name is the same mono at the same size.*
+**Proposal:** keep DM Mono. If tables feel wide, try M PLUS 1 Code; if the fields feel loud, try Red Hat Mono. *The owner chose to try Red Hat Mono (2026-12-23); it is in use. In tables it is 8 px, the one text under 9, by his choice; since that evening a table's name is the same mono at the same size.*
 
 **Found on the way:** KI loads only the basic Latin files of both fonts. `ş ğ İ ł ő ž` are in the fonts but not loaded, so they are drawn in whatever the machine has. Both need their `latin-ext` files. *Done the same day.*
 

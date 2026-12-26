@@ -2,12 +2,12 @@
 """The field laws, checked: in the application's stylesheets a size, a weight or
 a duration comes only from its scale.
 
-- `font-size` is `var(--type-<step>)` (src/styles/type.ts), or relative to the
+- `font-size` is `var(--type-<step>)` (src/design/type.ts), or relative to the
   text it sits in (`em`, `%`, a keyword): a glyph drawn at 0.8em of its line is
   not a step of its own.
-- `font-weight` is `var(--weight-<step>)` (src/styles/type.ts), or a keyword.
+- `font-weight` is `var(--weight-<step>)` (src/design/type.ts), or a keyword.
 - A transition or animation duration or delay is `var(--motion-...)`
-  (src/styles/motion.ts), or zero.
+  (src/design/motion.ts), or zero.
 
 A declaration that must break a law says why in the comment just before it, or on
 its own line: `/* field-laws: allow: <reason> */`. Pages outside the
@@ -81,7 +81,7 @@ def main() -> int:
             continue
         found += breaches(path)
     if found:
-        print("A size, weight or duration not from its scale (src/styles/type.ts, src/styles/motion.ts);")
+        print("A size, weight or duration not from its scale (src/design/type.ts, src/design/motion.ts);")
         print(f"use the scale, or say why in /* {ALLOW} <reason> */ just before it:")
         print("\n".join(f"  {item}" for item in found))
         return 1

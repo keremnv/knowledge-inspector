@@ -1,7 +1,6 @@
 /**
- * Where a schema's discs stand: World's ring, on its own so a caller can take
- * it without the renderer (`schemaGraph` imports G6). Moved here unchanged
- * from `schemaGraph.ts`; the Source schema view stands its tables on it (O12).
+ * Where a schema's discs stand: World's ring, free of the renderer. The Source
+ * schema view stands its tables on it (O12).
  */
 type Point = { x: number; y: number };
 

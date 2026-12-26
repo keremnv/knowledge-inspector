@@ -1,6 +1,6 @@
 # Where the design lives in the code
 
-2026-12-22, after an audit of `src/` at `6f82ff4`. **Decided:** the register of signals, the black field for definitions, four sizes from 9 px, configurable for builders first (section 6), removing dead code now, the four layers, the scene, the workspace's state and the other cleanups of section 5. **Built:** steps 1 to 5 of section 7, on branch `architecture/scene-and-layers`, awaiting the owner's review. On that branch, `docs/ARCHITECTURE.md` says how the code is put together now; this page keeps the audit and the reasons. It answers the owner's request: make the visual language explicit and configurable in the code, agree that first, then implement, so that the new marks don't break rules the app already has.
+2026-12-22, after an audit of `src/` at `6f82ff4`. **Decided:** the register of signals, the black field for definitions, four sizes from 9 px, configurable for builders first (section 6), removing dead code now, the four layers, the scene, the workspace's state and the other cleanups of section 5. **Built:** steps 1 to 7 of section 7, on `main` since 2026-12-26; the branches named there have gone into it. [ARCHITECTURE.md](../ARCHITECTURE.md) says how the code is put together now; this page keeps the audit and the reasons. It answers the owner's request: make the visual language explicit and configurable in the code, agree that first, then implement, so that the new marks don't break rules the app already has.
 
 ## 1. What exists, and is good
 
@@ -76,7 +76,7 @@ Proposed home: `src/design/`, with `values`, `roles`, `language` and `adapters`.
 
 ### The register
 
-The heart of layer 3: one table saying what every signal means, so that nothing means two things. Proposed:
+The heart of layer 3: one table saying what every signal means, so that nothing means two things. Kept as it is now (2026-12-26):
 
 | Signal | One meaning |
 | --- | --- |
@@ -84,12 +84,13 @@ The heart of layer 3: one table saying what every signal means, so that nothing 
 | Outline / solid | A kind / one of them |
 | **Dotted** (dashed until later the same day) | **Stated, but KI has nothing recorded or verified behind it.** Covers today's unverified reference and a concept with no things of its own |
 | **Dots that move** | **Selected**, and only that |
-| Hollow arrowhead | Is a kind of (*changed 2026-12-22 from a tapered line*) |
-| Open arrowhead | Which way a link or a join was declared |
-| Bead on a line | A folded item |
+| A cup, `⊂`, its open side to the broader kind | Is a kind of (*first a tapered line, then a hollow arrowhead, both 2026-12-22*) |
+| A second, thinner border inside the first | A kind with no table of its own, whose narrower kinds have them. *Being tried* |
+| Arrowhead | Which way a link or a join was declared |
+| Bead on a line | A folded item. *Off since 2026-12-23* |
 | Link names | Bare words on the line, with no visible box, so squares stay storage |
 | Mapping line | An ordinary thin line. It joins round to square, which already says it |
-| Light | Near what you touched |
+| Light | What is pointed at. Never on what is selected |
 
 The mapping line changes from the first sketch, where it was dotted.
 
@@ -151,14 +152,14 @@ Each step can be reviewed by itself. Steps 1 to 5 must not change how KI looks.
 
 **Steps 2 to 5 were done 2026-12-22,** in six commits on `architecture/scene-and-layers`, which starts from the branch of step 1. What was compared with `main`: computed styles on 126 screens, everything handed to the renderer over 15 steps, the whole browser suite, and the installed application. One visible difference: an answer in canvas find no longer fades its highlight, which a rule already asked for.
 
-1. **Remove what is dead.** *Done 2026-12-22, awaiting the owner's review:* branch `cleanup/unused-design-code`, from `main`. About 5,300 lines, including 286 of 932 style rules. The whole browser suite passes (345 tests), and 126 screens were compared before and after. Seen on the way, not fixed: in the schema view the legend under *show* squeezes into a column a few words wide.
+1. **Remove what is dead.** *Done 2026-12-22:* branch `cleanup/unused-design-code`, from `main`. About 5,300 lines, including 286 of 932 style rules. The whole browser suite passes (345 tests), and 126 screens were compared before and after. Seen on the way, not fixed: in the schema view the legend under *show* squeezes into a column a few words wide.
 2. **Run the whole test suite automatically.** *Done.*
 3. **Move the design into the layers,** then widen the check to colour, spacing and canvas code. *Done:* `src/design`, `scripts/check_architecture.py`. Spacing is held at the lengths in use, not yet reduced.
 4. **The scene,** with G6 behind it. *Done:* only `src/g6` imports it.
 5. **The workspace's state,** then storage and stylesheets. *Done:* `src/source/workspaceState.ts`, `src/storage.ts`, `src/styles/index.css`.
 6. **Change values:** sizes, contrast, spacing. *Done and accepted by the owner 2026-12-22:* branch `design/values`, on top of the previous one.
 7. **The new marks,** first on the design page. *Drawn 2026-12-22 and settled with the owner the same day:* `/controls#marks`, branch `design/marks`, used by the definition canvas prototype. Not yet used by the Source workspace; what that needs is listed in that branch's DECISIONS.
-8. **Transitions.**
+8. **Transitions.** *Some, one at a time as wanted:* arranging, folding (off for now), a border breaking into dots, menus.
 
 The prototype of the definition canvas is built on these layers: branch `prototype/definition-canvas`, 2026-12-22.
 

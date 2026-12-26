@@ -1,0 +1,53 @@
+/**
+ * What a square shows inside it, for each face of `design/language.ts`: lines,
+ * words, where its name stands, and how large that makes it. Geometry only,
+ * from the square's middle.
+ */
+import type { SquareFace } from "../design/language";
+import { FACE, MARK } from "../design/sizes";
+import { FONT_MONO_FAMILY } from "../design/type";
+import type { Point } from "./fieldPlacement";
+import type { NamePlace } from "./scene";
+import { fitted, textWidth } from "./text";
+
+export type SceneFace = {
+  rules: [from: Point, to: Point][];
+  /** All in the mono face, as the name over them is, and the count of the rest too. Each starts at its place and runs right. */
+  words: { text: string; at: Point }[];
+};
+type Faced = SceneFace & { place?: NamePlace; width: number; height: number };
+
+const across = (y: number, width: number): [Point, Point] => [{ x: -width / 2, y }, { x: width / 2, y }];
+
+/**
+ * `holds` is what is inside: a table's columns, or a row's values. A listed
+ * square is drawn round its words: as wide as the widest of them, and a line
+ * high for each. What is past the last line is counted.
+ */
+export function squareFace(face: SquareFace, name: string, holds: readonly string[]): Faced {
+  const side = MARK.side, half = side / 2, square = { width: side, height: side };
+  if (face === "listed") {
+    const { step, top, size } = FACE, weight = MARK.name.weight, room = FACE.widest - 2 * FACE.side;
+    const shown = holds.length > FACE.words ? holds.slice(0, FACE.words - 1) : holds, more = holds.length - shown.length;
+    const lines = [...shown.map((text) => fitted(text, size, weight, room, FONT_MONO_FAMILY)), ...(more ? [`+ ${more} more`] : [])];
+    const widest = Math.max(Math.min(room, textWidth(name, size, weight, FONT_MONO_FAMILY)), ...lines.map((line) => textWidth(line, size, weight, FONT_MONO_FAMILY)));
+    // Whole pixels, so its edges are drawn sharp.
+    const width = Math.max(FACE.narrowest, 2 * Math.ceil(widest / 2 + FACE.side)), height = 2 * top + (lines.length ? 2 * top + step * (lines.length - 1) : 0);
+    const left = -width / 2 + FACE.side, rule = -height / 2 + 2 * top;
+    return {
+      width, height,
+      // A little more than it measures, or the renderer cuts a name that just fits.
+      place: { x: left, y: rule - top, align: "left", size, width: width - 2 * FACE.side + 2, lines: 1, family: FONT_MONO_FAMILY },
+      rules: lines.length ? [across(rule, width)] : [],
+      words: lines.map((text, i) => ({ text, at: { x: left, y: rule + top + step * i } })),
+    };
+  }
+  // Thirds: the middle one has room for a name of two lines.
+  if (face === "ruled") return { ...square, rules: [across(-side / 6, side), across(side / 6, side)], words: [] };
+  if (face === "key column") {
+    const at = -half + FACE.key;
+    return { ...square, rules: [[{ x: at, y: -half }, { x: at, y: half }]], words: [],
+      place: { x: FACE.key / 2, y: 0, align: "center", size: MARK.name.size, width: side - FACE.key - 8, lines: MARK.name.lines } };
+  }
+  return { ...square, rules: [], words: [] };
+}

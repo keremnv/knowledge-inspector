@@ -1,10 +1,12 @@
 # Direction: Knowledge Inspector with Ossie as its spine
 
-**To review where this stands, read [REVIEW.md](REVIEW.md) first.** What is built and what is only on paper: [COMPONENTS.md](COMPONENTS.md).
+**Where this stands:** [the roadmap below](#roadmap). What is built and what is only on paper: [COMPONENTS.md](COMPONENTS.md). How the canvas behaves now: [CANVAS_BEHAVIOUR.md](../CANVAS_BEHAVIOUR.md). Brought up to date 2026-12-26, when all of it went to `main`.
+
+**The other pages here are dated studies.** They keep the reasons and what was found at the time. Where one differs from the pages above or from [DECISIONS.md](../DECISIONS.md), those hold.
 
 Running record of the design discussion that began 2026-12-19, and the place where its stages are written up. It does not replace [DECISIONS.md](../DECISIONS.md) or [ROADMAP.md](../ROADMAP.md): decisions settled here are copied into DECISIONS.md, and the roadmap is replaced when the plan is ready to schedule.
 
-Started on branch `direction/ossie-spine`. Earlier experiments: `research/ossie-auto-ontology` ([NVIDIA findings](https://github.com/keremnv/knowledge-inspector/blob/research/ossie-auto-ontology/docs/research/OSSIE_AUTO_ONTOLOGY_FINDINGS.md)) and `research/unity-ontology` ([Unity findings](https://github.com/keremnv/knowledge-inspector/blob/research/unity-ontology/docs/research/UNITY_ONTOLOGY_FINDINGS.md)).
+Earlier experiments, on branches of their own: `research/ossie-auto-ontology` ([NVIDIA findings](https://github.com/keremnv/knowledge-inspector/blob/research/ossie-auto-ontology/docs/research/OSSIE_AUTO_ONTOLOGY_FINDINGS.md)) and `research/unity-ontology` ([Unity findings](https://github.com/keremnv/knowledge-inspector/blob/research/unity-ontology/docs/research/UNITY_ONTOLOGY_FINDINGS.md)).
 
 ## Purpose (unchanged)
 
@@ -12,7 +14,7 @@ From the [README](../../README.md): KI supports people in developing their own u
 
 The expansion keeps that purpose and widens what can be explored: not only records and their references, but the meaning a model gives them, at several levels, with the bridge between levels visible.
 
-KI as it is today is a SQLite viewer that focuses on relations. It is evidence about a way of exploring (tables to get in, a Reader for one thing, a canvas as a working set, following relations), not a codebase the expansion has to fit. The fit is settled at that abstract level; lower-level decisions follow Ossie.
+KI as it was when this began, a SQLite viewer that focuses on relations (today's Source), is evidence about a way of exploring (tables to get in, a Reader for one thing, a canvas as a working set, following relations), not a codebase the expansion has to fit. The fit is settled at that abstract level; lower-level decisions follow Ossie.
 
 ## Settled
 
@@ -32,25 +34,30 @@ KI as it is today is a SQLite viewer that focuses on relations. It is evidence a
 | --- | --- | --- |
 | 1 | Purpose and representational boundaries | Settled (above) |
 | 2 | What information each Ossie layer makes available | [Done](STAGE_2_INVENTORY.md), with a census of real exports; open to revision |
-| 3 | Exploration operations: what a mark can be; nodes, edges and properties; following, expanding, moving between levels, comparing | In progress: [3a framing](STAGE_3A_FRAMING.md) |
-| — | Review; visual identity discussion; prototype of the definition canvas ([plan](REVIEW.md#7-order-from-here)) | In progress: built on Chinook 2026-12-22, `/definitions` on branch `prototype/definition-canvas`. NPD's 342 concepts the same day, then Mondial, a real ontology over its own database. 2026-12-23: the two canvases are one, on KI's own terms ([what became of each difference](CANVAS_SURFACES.md)), with the fold and `arrange` as movements, on branch `unify/one-canvas`. The owner's first look: "much better matched". Next: [the order below](#next-in-order) |
+| 3 | Exploration operations: what a mark can be; nodes, edges and properties; following, expanding, moving between levels, comparing | **Definitions:** built, at `/definitions`. **Things** (a concept's objects, and the way to them): on paper, and later ([the Ossie half](OSSIE_HALF.md)) |
+| — | Visual identity, and a prototype of the definition canvas | Done, and grown past a prototype: one canvas shared with Source, on KI's own terms (2026-12-23), any Ossie files by themselves, six arrangements, black, dark and light (2026-12-25). On `main` since 2026-12-26 (#39). What is still on trial says "Being tried" in DECISIONS.md |
 | 4 | Architecture, components, data access | **The immediate goal** (owner, 2026-12-24): what KI physically is. [Framing](STAGE_4_FRAMING.md), all proposals until discussed. **First: [the Ossie half](OSSIE_HALF.md)** (owner, 2026-12-25) |
 | 5 | Interface, navigation and canvas. **Before starting: remind the owner to try Palantir's free Developer Tier** (he asked, 2026-12-21), to see layout, crowding and counts first-hand | Pending |
 | 6 | Implement and evaluate | Pending |
 
-### Next, in order
+### Next
 
-Proposed 2026-12-23; the owner has not settled the order. *2026-12-24:* he put stage 4 first, ahead of the things side.
+The owner's order so far: stage 4 before the things side (2026-12-24), and within it the half that is only the Ossie files first (2026-12-25). No order is settled among these:
 
-1. **Finish definitions.** Small changes as the owner notices them: every behaviour and where to change it is in `docs/CANVAS_BEHAVIOUR.md` on `unify/one-canvas`. Folding is off for now (owner, 2026-12-23); if and how it comes back is open. *The evening of 2026-12-23:* the owner's own changes are in (`efe596e`: the cup joined at both ends, only the mark pointed at brightens, tables all in mono at 8). Every test passes. Proposed: call the look done here and go on to 2 and 3.
-2. **Bring the branches to `main`.** The definitions work and the one canvas are on `unify/one-canvas`, and this record on `direction/ossie-spine`. Nothing is merged without him.
-3. **The things side** (the rest of stage 3): the things of a concept as a table, a thing in the Reader with the row each value came from, following links with counts. The backend for it exists, hidden since 2026-12-08.
-4. **One workspace** (his to raise): definitions, schema and records as levels of one place.
-5. **Source takes the new marks,** with that.
-6. **Stage 4,** architecture and data access. **Then the reminder** to try Palantir's Developer Tier, before stage 5.
-7. **Stage 5,** layouts among it (tree, dependency graph, regions), **and stage 6,** trying it on real work.
+- **Definitions, as he uses them.** Small changes, each found in [CANVAS_BEHAVIOUR.md](../CANVAS_BEHAVIOUR.md). The likely next one to try is light on grooves (DECISIONS.md, 2026-12-25, "Vinyl").
+- **What is on trial:** which of the six arrangements stay and what they are called, the switches for lines, the second border.
+- **The rule for mono and Jost,** worked out for all of KI ([visual identity](VISUAL_IDENTITY.md#which-is-which-the-rule-to-settle-owner-2026-12-25)).
+- **What the Ossie half still leaves open** ([its list](OSSIE_HALF.md#open)).
 
-Stage 3 comes before architecture because today's canvas engine assumes a mark is a record with a verified identity; left unsettled, stage 4 would inherit that by default.
+Later, each his to raise:
+
+- **What one opens,** a folder perhaps, and how KI exists on a machine ([stage 4](STAGE_4_FRAMING.md#later-how-it-exists-on-a-machine)). Put aside 2026-12-24.
+- **Seeing data on the ontology.** Wants more thought first. **Before it is designed, remind him to try Palantir's free Developer Tier.**
+- **One workspace:** definitions, schema and records as levels of one place.
+- **Source takes the new marks** ([roadmap](../ROADMAP.md) item 18).
+- **Folding,** off for now (item 17).
+
+Stage 3 was first put before architecture, because Source assumes a mark is a record with a verified identity; left unsettled, stage 4 would inherit that by default. It still holds for the things side.
 
 Planned order inside stage 3:
 
@@ -61,7 +68,7 @@ Planned order inside stage 3:
 - **3c. The operations.** Following, expanding, pivoting a set, moving between levels, comparing, keeping context.
 - **3d. Several ontologies over the same data.** Decided 2026-12-21: one at a time, with a switch; comparing is left for later.
 
-Built, awaiting review: [where the design lives in the code](DESIGN_ARCHITECTURE.md), on branch `architecture/scene-and-layers`. It follows the [visual identity](VISUAL_IDENTITY.md), agreed to trial and not drawn yet. Decided 2026-12-22, in [things that belong to other things](STAGE_3B_PARTS.md): linked things are shown in place, and items that only lead somewhere start folded.
+Built: [where the design lives in the code](DESIGN_ARCHITECTURE.md), after the [visual identity](VISUAL_IDENTITY.md). Decided 2026-12-22, in [things that belong to other things](STAGE_3B_PARTS.md): linked things are shown in place. Items that only lead somewhere were to start folded; folding is off since 2026-12-23.
 
 Proposed defaults for 3b and 3c, drawn mostly from Palantir: [the remaining questions](STAGE_3_DEFAULTS.md). Palantir's public material, by question: [source library](research/PALANTIR_SOURCES.md).
 
@@ -73,10 +80,10 @@ Proposed defaults for 3b and 3c, drawn mostly from Palantir: [the remaining ques
 
 ## Open
 
-- What remains of the [3a framing](STAGE_3A_FRAMING.md#7-to-decide): the definition canvas as a working set, the trust rule, grounding states. Then nodes, edges and properties (3b).
-- Where a person's own choices (labels, arrangement) are kept, and an identity for things that survives an edit to the documents (stage 4).
-- Partial acceptance (an ontology with no mapping or identifiers is accepted since 2026-12-22; the rest is open): whether a document part KI cannot evaluate rejects only that part, shown as unsupported, or the whole input. Undecided; under today's all-or-nothing rule no real producer export loaded.
-- **Layouts and the forms the canvas can take** (tree, dependency graph, coverage matrix, regions by kind; overlaps and crossings). Six arrangements are built to be tried ([OSSIE_HALF.md](OSSIE_HALF.md#forms-the-canvas-can-take)). Marked by the owner: roadmap items [13 and 14](../ROADMAP.md), held on 2026-12-16 until the ontology interface "because layouts must be done considering ontology ui", and in the discussion this record grew from. Earlier research, with three directions: [CANVAS_PRESENTATION.md](../CANVAS_PRESENTATION.md), written for the record canvas only. To discuss after the visual identity; the prototype's simple placement decides nothing.
+- What remains of the [3a framing](STAGE_3A_FRAMING.md#7-to-decide) for things: the trust rule, and how a thing says it cannot be traced to its rows.
+- Where a person's own choices (labels, arrangement) are kept beyond the browser tab, and an identity for things that survives an edit to the documents (stage 4).
+- Partial acceptance. **As written, settled** (2026-12-25): a document with parts KI cannot read is shown without them, and says so ([OSSIE_DOCUMENTS.md](../OSSIE_DOCUMENTS.md)). **Over a database, open:** the reading still refuses a mapping whole when a part of it is wrong.
+- **Layouts and the forms the canvas can take.** Six arrangements are built to be tried ([OSSIE_HALF.md](OSSIE_HALF.md#forms-the-canvas-can-take)); a coverage matrix and definitions side by side are not. Source's records have none: roadmap items [13 and 14](../ROADMAP.md), with earlier research in [CANVAS_PRESENTATION.md](../CANVAS_PRESENTATION.md), written for the record canvas only.
 - **Bringing today's separate pages into the one workspace** (raised by the owner 2026-12-22, for a later discussion). Decided already: one workspace, two levels, one shown at a time ([visual identity](VISUAL_IDENTITY.md), section 1). Open: whether a database's own schema is one more thing the ontology switch offers, so that the schema view and the definition canvas become one; whether rows and things share a canvas; what is carried when the level is switched; and what opens first, with and without an ontology. Best discussed once the things side exists to try.
 - Authoring: whether KI ever edits knowledge. Not discussed since 2026-12-19.
 - The data plane: which databases, consistency of reads, credentials (stage 4).

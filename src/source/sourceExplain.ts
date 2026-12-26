@@ -70,11 +70,6 @@ const UNVERIFIED: Explanation = { short: "declaration not verified", sentence: "
 export function declarationCause(reason?: string | null): Explanation {
   return (reason && DECLARATIONS[reason]) || UNVERIFIED;
 }
-/** The sentence alone (keep all's outcome still uses it). */
-export function declarationExplanation(reason?: string | null): string {
-  return declarationCause(reason).sentence;
-}
-
 /** A failed placement or expansion, in a person's words. */
 export function failureSentence(error: Error): string {
   if (error instanceof SourceReadError) {

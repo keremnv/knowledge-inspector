@@ -13,7 +13,7 @@ Counted by script from NPD's OWL file (`npd-v2-ql.owl`, `ontop/npd-benchmark`) a
 | Most connected | Company 24, Wellbore 18, Field 14, ProductionLicence 13, Discovery 7 | Product 16, SalesOrderHeader 9, Person 8, Employee 7, SalesPerson 6 |
 | Shape of the rest | A hierarchy up to 10 levels deep; `Facility` alone has 32 direct subtypes | A few unconnected tables |
 
-*Tried on NPD 2026-12-22,* converted by Ossie's tool: what it changed is in `docs/DECISIONS.md` on branch `prototype/definition-canvas`. The converter keeps 120 of these links as links; the ends that only restrictions name are lost.
+*Tried on NPD 2026-12-22,* converted by Ossie's tool: what it changed is in [DECISIONS.md](../DECISIONS.md), 2026-12-22. The converter keeps 120 of these links as links; the ends that only restrictions name are lost.
 
 *The same day, on Mondial* (49 concepts over a real database, now the example to look at; NPD is for size): a link is declared once between broad kinds and recorded between narrow ones, so the canvas draws the pairs the data joins, and the declared link once its own ends are there.
 

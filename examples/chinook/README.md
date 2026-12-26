@@ -3,6 +3,8 @@
 The pinned sample for Knowledge Inspector, a real, independently published SQLite file:
 
 - **Source** (`ki open`): the tables, records, keys and references exactly as stored, from a private read-only capture.
+- **A demo ontology** (`--reading examples/chinook/ossie`, then `/definitions`): Chinook as a record shop, in current Apache Ossie. Written for this repository to use everything the definition canvas can draw: a broader kind (`Person`), an item that only links two others (`InvoiceLine`; folding it onto its line is off for now), a link kept in its own table (`Playlist includes Track`), and one concept the database does not record (`RecordLabel`). It is JSON, so it needs nothing installed.
+- **Its semantic model** (`examples/chinook/ossie/chinook.semantic_model.json`): the eleven tables with the keys and foreign keys the database declares, written out from its schema, and two metrics written for this example. The mapping names it.
 - **A reading** (`ki open … --reading docs/format-test/chinook/ossie`): an Apache Ossie ontology and mapping, written for this repository, that names Chinook's artists, albums, tracks, playlists and invoices and says how each is made from rows. The database's author did not write it. Serving it does not make it true; it makes it inspectable against the rows it reads ([reading contract](../../docs/READING_CONTRACT.md)).
 - **The structural page** (`/sqlite`, development only): `adapters/sqlite/server.py` reads the file by reference on every request.
 

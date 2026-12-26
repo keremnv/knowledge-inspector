@@ -1,6 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useOutgoing, usePresence } from "./usePresence";
-import "./presence.css";
 
 /**
  * Inner-column change while a panel is already out. Do not slide the dock

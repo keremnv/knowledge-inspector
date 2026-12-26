@@ -1,0 +1,732 @@
+{
+  "version": "0.3.0.dev0",
+  "name": "chinook_shop",
+  "description": "The Chinook sample database as a record shop: who buys, what they buy, and what the catalogue holds. Written by hand for Knowledge Inspector's demos, not by the database's author.",
+  "annotations": {
+    "ki:origin": {
+      "kind": "reader",
+      "note": "Written by hand for demonstration; not endorsed by the database's author."
+    }
+  },
+  "concepts": [
+    {
+      "name": "CustomerId",
+      "type": "ValueType",
+      "extends": [
+        "Integer"
+      ]
+    },
+    {
+      "name": "EmployeeId",
+      "type": "ValueType",
+      "extends": [
+        "Integer"
+      ]
+    },
+    {
+      "name": "InvoiceId",
+      "type": "ValueType",
+      "extends": [
+        "Integer"
+      ]
+    },
+    {
+      "name": "InvoiceLineId",
+      "type": "ValueType",
+      "extends": [
+        "Integer"
+      ]
+    },
+    {
+      "name": "TrackId",
+      "type": "ValueType",
+      "extends": [
+        "Integer"
+      ]
+    },
+    {
+      "name": "AlbumId",
+      "type": "ValueType",
+      "extends": [
+        "Integer"
+      ]
+    },
+    {
+      "name": "ArtistId",
+      "type": "ValueType",
+      "extends": [
+        "Integer"
+      ]
+    },
+    {
+      "name": "PlaylistId",
+      "type": "ValueType",
+      "extends": [
+        "Integer"
+      ]
+    },
+    {
+      "name": "GenreId",
+      "type": "ValueType",
+      "extends": [
+        "Integer"
+      ]
+    },
+    {
+      "name": "MediaTypeId",
+      "type": "ValueType",
+      "extends": [
+        "Integer"
+      ]
+    },
+    {
+      "name": "Person",
+      "type": "EntityType",
+      "description": "Someone the shop deals with. It has no table of its own: every person here is a customer or an employee."
+    },
+    {
+      "name": "Customer",
+      "type": "EntityType",
+      "description": "Someone the shop has sold to.",
+      "extends": [
+        "Person"
+      ],
+      "identify_by": [
+        "id"
+      ],
+      "annotations": {
+        "ki:label": "last_name"
+      },
+      "relationships": [
+        {
+          "name": "id",
+          "roles": [
+            {
+              "concept": "CustomerId"
+            }
+          ],
+          "multiplicity": "OneToOne",
+          "verbalizes": [
+            "{Customer} is identified by {CustomerId}"
+          ]
+        },
+        {
+          "name": "last_name",
+          "roles": [
+            {
+              "concept": "String"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Customer} has last name {String}"
+          ]
+        },
+        {
+          "name": "company",
+          "roles": [
+            {
+              "concept": "String"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Customer} buys for {String}"
+          ]
+        },
+        {
+          "name": "country",
+          "roles": [
+            {
+              "concept": "String"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Customer} lives in {String}"
+          ]
+        },
+        {
+          "name": "email",
+          "roles": [
+            {
+              "concept": "String"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Customer} is reached at {String}"
+          ]
+        },
+        {
+          "name": "supported_by",
+          "roles": [
+            {
+              "concept": "Employee"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Customer} is supported by {Employee}",
+            "{Employee} supports {Customer}"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Employee",
+      "type": "EntityType",
+      "description": "Someone who works for the shop.",
+      "extends": [
+        "Person"
+      ],
+      "identify_by": [
+        "id"
+      ],
+      "annotations": {
+        "ki:label": "last_name"
+      },
+      "relationships": [
+        {
+          "name": "id",
+          "roles": [
+            {
+              "concept": "EmployeeId"
+            }
+          ],
+          "multiplicity": "OneToOne",
+          "verbalizes": [
+            "{Employee} is identified by {EmployeeId}"
+          ]
+        },
+        {
+          "name": "last_name",
+          "roles": [
+            {
+              "concept": "String"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Employee} has last name {String}"
+          ]
+        },
+        {
+          "name": "title",
+          "roles": [
+            {
+              "concept": "String"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Employee} works as {String}"
+          ]
+        },
+        {
+          "name": "reports_to",
+          "roles": [
+            {
+              "concept": "Employee",
+              "name": "manager"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Employee} reports to {Employee:manager}",
+            "{Employee:manager} manages {Employee}"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Invoice",
+      "type": "EntityType",
+      "description": "One sale to one customer.",
+      "identify_by": [
+        "id"
+      ],
+      "relationships": [
+        {
+          "name": "id",
+          "roles": [
+            {
+              "concept": "InvoiceId"
+            }
+          ],
+          "multiplicity": "OneToOne",
+          "verbalizes": [
+            "{Invoice} is identified by {InvoiceId}"
+          ]
+        },
+        {
+          "name": "date",
+          "roles": [
+            {
+              "concept": "DateTime"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Invoice} is dated {DateTime}"
+          ]
+        },
+        {
+          "name": "total",
+          "roles": [
+            {
+              "concept": "Decimal"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Invoice} comes to {Decimal}"
+          ]
+        },
+        {
+          "name": "billed_to",
+          "roles": [
+            {
+              "concept": "Customer"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Invoice} is billed to {Customer}",
+            "{Customer} is billed by {Invoice}"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "InvoiceLine",
+      "type": "EntityType",
+      "description": "One track on one invoice, with its price. It says what the invoice lists, not that anything was paid or delivered.",
+      "identify_by": [
+        "id"
+      ],
+      "relationships": [
+        {
+          "name": "id",
+          "roles": [
+            {
+              "concept": "InvoiceLineId"
+            }
+          ],
+          "multiplicity": "OneToOne",
+          "verbalizes": [
+            "{InvoiceLine} is identified by {InvoiceLineId}"
+          ]
+        },
+        {
+          "name": "unit_price",
+          "roles": [
+            {
+              "concept": "Decimal"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{InvoiceLine} has unit price {Decimal}"
+          ]
+        },
+        {
+          "name": "quantity",
+          "roles": [
+            {
+              "concept": "Integer"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{InvoiceLine} has quantity {Integer}"
+          ]
+        },
+        {
+          "name": "on_invoice",
+          "roles": [
+            {
+              "concept": "Invoice"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{InvoiceLine} is on {Invoice}",
+            "{Invoice} has {InvoiceLine}"
+          ]
+        },
+        {
+          "name": "sells",
+          "roles": [
+            {
+              "concept": "Track"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{InvoiceLine} sells {Track}",
+            "{Track} is sold by {InvoiceLine}"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Track",
+      "type": "EntityType",
+      "description": "One recording in the catalogue.",
+      "identify_by": [
+        "id"
+      ],
+      "annotations": {
+        "ki:label": "name"
+      },
+      "relationships": [
+        {
+          "name": "id",
+          "roles": [
+            {
+              "concept": "TrackId"
+            }
+          ],
+          "multiplicity": "OneToOne",
+          "verbalizes": [
+            "{Track} is identified by {TrackId}"
+          ]
+        },
+        {
+          "name": "name",
+          "roles": [
+            {
+              "concept": "String"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Track} is named {String}"
+          ]
+        },
+        {
+          "name": "composer",
+          "roles": [
+            {
+              "concept": "String"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Track} is credited to {String}"
+          ]
+        },
+        {
+          "name": "milliseconds",
+          "roles": [
+            {
+              "concept": "Integer"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Track} lasts, in milliseconds, {Integer}"
+          ]
+        },
+        {
+          "name": "unit_price",
+          "roles": [
+            {
+              "concept": "Decimal"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Track} costs {Decimal}"
+          ]
+        },
+        {
+          "name": "on_album",
+          "roles": [
+            {
+              "concept": "Album"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Track} is on {Album}",
+            "{Album} has {Track}"
+          ]
+        },
+        {
+          "name": "in_genre",
+          "roles": [
+            {
+              "concept": "Genre"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Track} is filed under {Genre}",
+            "{Genre} covers {Track}"
+          ]
+        },
+        {
+          "name": "stored_as",
+          "roles": [
+            {
+              "concept": "MediaType"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Track} is stored as {MediaType}",
+            "{MediaType} is the format of {Track}"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Album",
+      "type": "EntityType",
+      "description": "A release that tracks belong to.",
+      "identify_by": [
+        "id"
+      ],
+      "annotations": {
+        "ki:label": "title"
+      },
+      "relationships": [
+        {
+          "name": "id",
+          "roles": [
+            {
+              "concept": "AlbumId"
+            }
+          ],
+          "multiplicity": "OneToOne",
+          "verbalizes": [
+            "{Album} is identified by {AlbumId}"
+          ]
+        },
+        {
+          "name": "title",
+          "roles": [
+            {
+              "concept": "String"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Album} is titled {String}"
+          ]
+        },
+        {
+          "name": "by",
+          "description": "The database lists each album under one artist. It does not say who performed, wrote or owns it.",
+          "roles": [
+            {
+              "concept": "Artist"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Album} is by {Artist}",
+            "{Artist} made {Album}"
+          ]
+        },
+        {
+          "name": "released_by",
+          "roles": [
+            {
+              "concept": "RecordLabel"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Album} was released by {RecordLabel}",
+            "{RecordLabel} released {Album}"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Artist",
+      "type": "EntityType",
+      "description": "Whoever an album is listed under: a person, a band or an orchestra.",
+      "identify_by": [
+        "id"
+      ],
+      "annotations": {
+        "ki:label": "name"
+      },
+      "relationships": [
+        {
+          "name": "id",
+          "roles": [
+            {
+              "concept": "ArtistId"
+            }
+          ],
+          "multiplicity": "OneToOne",
+          "verbalizes": [
+            "{Artist} is identified by {ArtistId}"
+          ]
+        },
+        {
+          "name": "name",
+          "roles": [
+            {
+              "concept": "String"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Artist} is named {String}"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Playlist",
+      "type": "EntityType",
+      "description": "A named selection of tracks.",
+      "identify_by": [
+        "id"
+      ],
+      "annotations": {
+        "ki:label": "name"
+      },
+      "relationships": [
+        {
+          "name": "id",
+          "roles": [
+            {
+              "concept": "PlaylistId"
+            }
+          ],
+          "multiplicity": "OneToOne",
+          "verbalizes": [
+            "{Playlist} is identified by {PlaylistId}"
+          ]
+        },
+        {
+          "name": "name",
+          "roles": [
+            {
+              "concept": "String"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Playlist} is named {String}"
+          ]
+        },
+        {
+          "name": "includes",
+          "roles": [
+            {
+              "concept": "Track"
+            }
+          ],
+          "verbalizes": [
+            "{Playlist} includes {Track}",
+            "{Track} is in {Playlist}"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Genre",
+      "type": "EntityType",
+      "description": "A heading that tracks are filed under.",
+      "identify_by": [
+        "id"
+      ],
+      "annotations": {
+        "ki:label": "name"
+      },
+      "relationships": [
+        {
+          "name": "id",
+          "roles": [
+            {
+              "concept": "GenreId"
+            }
+          ],
+          "multiplicity": "OneToOne",
+          "verbalizes": [
+            "{Genre} is identified by {GenreId}"
+          ]
+        },
+        {
+          "name": "name",
+          "roles": [
+            {
+              "concept": "String"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{Genre} is named {String}"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MediaType",
+      "type": "EntityType",
+      "description": "A file format.",
+      "identify_by": [
+        "id"
+      ],
+      "annotations": {
+        "ki:label": "name"
+      },
+      "relationships": [
+        {
+          "name": "id",
+          "roles": [
+            {
+              "concept": "MediaTypeId"
+            }
+          ],
+          "multiplicity": "OneToOne",
+          "verbalizes": [
+            "{MediaType} is identified by {MediaTypeId}"
+          ]
+        },
+        {
+          "name": "name",
+          "roles": [
+            {
+              "concept": "String"
+            }
+          ],
+          "multiplicity": "ManyToOne",
+          "verbalizes": [
+            "{MediaType} is named {String}"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "RecordLabel",
+      "type": "EntityType",
+      "description": "The company that released an album. Named here because albums have one; this database does not record it.",
+      "identify_by": [
+        "name"
+      ],
+      "relationships": [
+        {
+          "name": "name",
+          "roles": [
+            {
+              "concept": "String"
+            }
+          ],
+          "multiplicity": "OneToOne",
+          "verbalizes": [
+            "{RecordLabel} is named {String}"
+          ]
+        }
+      ]
+    }
+  ]
+}

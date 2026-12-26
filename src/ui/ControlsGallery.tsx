@@ -2,20 +2,22 @@
  * The controls gallery (/controls): every panel control, in every state, on
  * both panel surfaces, in either theme — and the table panel's filter row
  * built from them, to try. Beside it, the copy table to approve
- * (/controls#copy). Nothing here reads a source.
+ * (/controls#copy), and the marks the canvas is to draw (/controls#marks).
+ * Nothing here reads a source.
  */
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { shellStyle } from "../panels/chrome";
+import { designVariables } from "../design/css";
 import { useBrowserTheme } from "../styles/useBrowserTheme";
 import { usePresence } from "../styles/usePresence";
 import { Button, Chip, Field, Menu, MenuButton, type MenuItem } from "./controls";
 import { CopyReview } from "./CopyReview";
-import "./ControlsGallery.css";
+import { MarksGallery } from "./MarksGallery";
 
 type Mode = "light" | "dark";
 
-type View = "controls" | "copy";
-const viewOf = (): View => window.location.hash === "#copy" ? "copy" : "controls";
+const VIEWS = ["controls", "copy", "marks"] as const;
+type View = typeof VIEWS[number];
+const viewOf = (): View => VIEWS.find((view) => window.location.hash === `#${view}`) ?? "controls";
 
 export function ControlsGallery() {
   const browser = useBrowserTheme();
@@ -28,21 +30,20 @@ export function ControlsGallery() {
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
   }, []);
-  const go = (next: View) => { window.location.hash = next === "copy" ? "copy" : ""; setView(next); };
-  return <div data-ui-root className="controls-gallery" style={shellStyle(mode)}>
+  const go = (next: View) => { window.location.hash = next === "controls" ? "" : next; setView(next); };
+  return <div data-ui-root className={`controls-gallery${view === "marks" ? " controls-gallery--full" : ""}`} style={designVariables(mode)}>
     <header className="controls-gallery__top">
-      <h1>{view === "copy" ? "copy" : "controls"}</h1>
+      <h1>{view}</h1>
       {view === "controls" && <p>Every panel control, drawn by <code>src/ui/controls.css</code>. Left: on a table panel. Right: on the reader, which is canvas-coloured.</p>}
       <div className="ui-row">
-        <Button pressed={view === "controls"} onClick={() => go("controls")}>controls</Button>
-        <Button pressed={view === "copy"} onClick={() => go("copy")}>copy</Button>
+        {VIEWS.map((name) => <Button key={name} pressed={view === name} onClick={() => go(name)}>{name}</Button>)}
         <span className="controls-gallery__gap" />
         <Button pressed={mode === "light"} onClick={() => setChosen("light")}>light</Button>
         <Button pressed={mode === "dark"} onClick={() => setChosen("dark")}>dark</Button>
         <a className="controls-gallery__back" href="/source">source</a>
       </div>
     </header>
-    {view === "copy" ? <CopyReview /> : <>
+    {view === "marks" ? <MarksGallery mode={mode} /> : view === "copy" ? <CopyReview /> : <>
     <div className="controls-gallery__surfaces">
       <Surface name="table panel" tone="panel" />
       <Surface name="reader" tone="canvas" />

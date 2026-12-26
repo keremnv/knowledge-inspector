@@ -1,5 +1,7 @@
 # Review before the prototype
 
+> **Kept as it was before anything was built.** The prototype it leads up to is built and on `main`; the canvas kept G6, behind a boundary; where things stand is in the [README](README.md#roadmap).
+
 2026-12-21. One page to review instead of eight. If a story in section 1 feels wrong, a decision behind it is wrong; say which, and the detail is linked. **D** = decided by the owner, **P** = proposed.
 
 ## 1. What we have designed, as three stories
@@ -89,6 +91,6 @@ What seems worth keeping: the quiet field, solid discs with their names inside, 
 
 1. The owner reviews sections 1 and 4.
 2. In parallel, an agent produces the AdventureWorks export.
-3. The visual identity discussion (agreed to trial), then [where it lives in the code](DESIGN_ARCHITECTURE.md) (built 2026-12-22, awaiting review).
+3. The visual identity discussion (agreed to trial), then [where it lives in the code](DESIGN_ARCHITECTURE.md) (built 2026-12-22).
 4. The prototype: the definition canvas, on NPD, AdventureWorks and the new export; and folding on the instance canvas, on CTM and Chinook.
 5. Stage 4.

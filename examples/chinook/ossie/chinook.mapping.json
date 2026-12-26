@@ -1,0 +1,644 @@
+{
+  "version": "0.3.0.dev0",
+  "name": "chinook_shop_mapping",
+  "ontology_ref": {
+    "name": "chinook_shop",
+    "iri": "./chinook.ontology.json"
+  },
+  "semantic_model_ref": {
+    "name": "chinook_store"
+  },
+  "concept_mappings": [
+    {
+      "concept": "Customer",
+      "object_mappings": [
+        {
+          "referent_mappings": [
+            {
+              "relationship": "id",
+              "expression": "Customer.CustomerId"
+            }
+          ]
+        }
+      ],
+      "link_mappings": [
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Customer.CustomerId"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "last_name",
+              "object_mapping": {
+                "concept": "String",
+                "expression": "Customer.LastName"
+              }
+            },
+            {
+              "relationship": "email",
+              "object_mapping": {
+                "concept": "String",
+                "expression": "Customer.Email"
+              }
+            }
+          ]
+        },
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Customer.CustomerId WHERE ( Customer.Company IS NOT NULL )"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "company",
+              "object_mapping": {
+                "concept": "String",
+                "expression": "Customer.Company WHERE ( Customer.Company IS NOT NULL )"
+              }
+            }
+          ]
+        },
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Customer.CustomerId WHERE ( Customer.Country IS NOT NULL )"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "country",
+              "object_mapping": {
+                "concept": "String",
+                "expression": "Customer.Country WHERE ( Customer.Country IS NOT NULL )"
+              }
+            }
+          ]
+        },
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Customer.CustomerId WHERE ( Customer.SupportRepId IS NOT NULL )"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "supported_by",
+              "object_mapping": {
+                "concept": "Employee",
+                "referent_mappings": [
+                  {
+                    "relationship": "Employee.id",
+                    "expression": "Customer.SupportRepId WHERE ( Customer.SupportRepId IS NOT NULL )"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Employee",
+      "object_mappings": [
+        {
+          "referent_mappings": [
+            {
+              "relationship": "id",
+              "expression": "Employee.EmployeeId"
+            }
+          ]
+        }
+      ],
+      "link_mappings": [
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Employee.EmployeeId"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "last_name",
+              "object_mapping": {
+                "concept": "String",
+                "expression": "Employee.LastName"
+              }
+            }
+          ]
+        },
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Employee.EmployeeId WHERE ( Employee.Title IS NOT NULL )"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "title",
+              "object_mapping": {
+                "concept": "String",
+                "expression": "Employee.Title WHERE ( Employee.Title IS NOT NULL )"
+              }
+            }
+          ]
+        },
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Employee.EmployeeId WHERE ( Employee.ReportsTo IS NOT NULL )"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "reports_to",
+              "object_mapping": {
+                "concept": "Employee",
+                "referent_mappings": [
+                  {
+                    "relationship": "Employee.id",
+                    "expression": "Employee.ReportsTo WHERE ( Employee.ReportsTo IS NOT NULL )"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Invoice",
+      "object_mappings": [
+        {
+          "referent_mappings": [
+            {
+              "relationship": "id",
+              "expression": "Invoice.InvoiceId"
+            }
+          ]
+        }
+      ],
+      "link_mappings": [
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Invoice.InvoiceId"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "date",
+              "object_mapping": {
+                "concept": "DateTime",
+                "expression": "Invoice.InvoiceDate"
+              }
+            },
+            {
+              "relationship": "total",
+              "object_mapping": {
+                "concept": "Decimal",
+                "expression": "Invoice.Total"
+              }
+            },
+            {
+              "relationship": "billed_to",
+              "object_mapping": {
+                "concept": "Customer",
+                "referent_mappings": [
+                  {
+                    "relationship": "Customer.id",
+                    "expression": "Invoice.CustomerId"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "InvoiceLine",
+      "object_mappings": [
+        {
+          "referent_mappings": [
+            {
+              "relationship": "id",
+              "expression": "InvoiceLine.InvoiceLineId"
+            }
+          ]
+        }
+      ],
+      "link_mappings": [
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "InvoiceLine.InvoiceLineId"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "unit_price",
+              "object_mapping": {
+                "concept": "Decimal",
+                "expression": "InvoiceLine.UnitPrice"
+              }
+            },
+            {
+              "relationship": "quantity",
+              "object_mapping": {
+                "concept": "Integer",
+                "expression": "InvoiceLine.Quantity"
+              }
+            },
+            {
+              "relationship": "on_invoice",
+              "object_mapping": {
+                "concept": "Invoice",
+                "referent_mappings": [
+                  {
+                    "relationship": "Invoice.id",
+                    "expression": "InvoiceLine.InvoiceId"
+                  }
+                ]
+              }
+            },
+            {
+              "relationship": "sells",
+              "object_mapping": {
+                "concept": "Track",
+                "referent_mappings": [
+                  {
+                    "relationship": "Track.id",
+                    "expression": "InvoiceLine.TrackId"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Track",
+      "object_mappings": [
+        {
+          "referent_mappings": [
+            {
+              "relationship": "id",
+              "expression": "Track.TrackId"
+            }
+          ]
+        }
+      ],
+      "link_mappings": [
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Track.TrackId"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "name",
+              "object_mapping": {
+                "concept": "String",
+                "expression": "Track.Name"
+              }
+            },
+            {
+              "relationship": "milliseconds",
+              "object_mapping": {
+                "concept": "Integer",
+                "expression": "Track.Milliseconds"
+              }
+            },
+            {
+              "relationship": "unit_price",
+              "object_mapping": {
+                "concept": "Decimal",
+                "expression": "Track.UnitPrice"
+              }
+            },
+            {
+              "relationship": "stored_as",
+              "object_mapping": {
+                "concept": "MediaType",
+                "referent_mappings": [
+                  {
+                    "relationship": "MediaType.id",
+                    "expression": "Track.MediaTypeId"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Track.TrackId WHERE ( Track.Composer IS NOT NULL )"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "composer",
+              "object_mapping": {
+                "concept": "String",
+                "expression": "Track.Composer WHERE ( Track.Composer IS NOT NULL )"
+              }
+            }
+          ]
+        },
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Track.TrackId WHERE ( Track.AlbumId IS NOT NULL )"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "on_album",
+              "object_mapping": {
+                "concept": "Album",
+                "referent_mappings": [
+                  {
+                    "relationship": "Album.id",
+                    "expression": "Track.AlbumId WHERE ( Track.AlbumId IS NOT NULL )"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Track.TrackId WHERE ( Track.GenreId IS NOT NULL )"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "in_genre",
+              "object_mapping": {
+                "concept": "Genre",
+                "referent_mappings": [
+                  {
+                    "relationship": "Genre.id",
+                    "expression": "Track.GenreId WHERE ( Track.GenreId IS NOT NULL )"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Album",
+      "object_mappings": [
+        {
+          "referent_mappings": [
+            {
+              "relationship": "id",
+              "expression": "Album.AlbumId"
+            }
+          ]
+        }
+      ],
+      "link_mappings": [
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Album.AlbumId"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "title",
+              "object_mapping": {
+                "concept": "String",
+                "expression": "Album.Title"
+              }
+            },
+            {
+              "relationship": "by",
+              "object_mapping": {
+                "concept": "Artist",
+                "referent_mappings": [
+                  {
+                    "relationship": "Artist.id",
+                    "expression": "Album.ArtistId"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Artist",
+      "object_mappings": [
+        {
+          "referent_mappings": [
+            {
+              "relationship": "id",
+              "expression": "Artist.ArtistId"
+            }
+          ]
+        }
+      ],
+      "link_mappings": [
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Artist.ArtistId WHERE ( Artist.Name IS NOT NULL )"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "name",
+              "object_mapping": {
+                "concept": "String",
+                "expression": "Artist.Name WHERE ( Artist.Name IS NOT NULL )"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Playlist",
+      "object_mappings": [
+        {
+          "referent_mappings": [
+            {
+              "relationship": "id",
+              "expression": "Playlist.PlaylistId"
+            }
+          ]
+        }
+      ],
+      "link_mappings": [
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Playlist.PlaylistId WHERE ( Playlist.Name IS NOT NULL )"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "name",
+              "object_mapping": {
+                "concept": "String",
+                "expression": "Playlist.Name WHERE ( Playlist.Name IS NOT NULL )"
+              }
+            }
+          ]
+        },
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "PlaylistTrack.PlaylistId"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "includes",
+              "object_mapping": {
+                "concept": "Track",
+                "referent_mappings": [
+                  {
+                    "relationship": "Track.id",
+                    "expression": "PlaylistTrack.TrackId"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "Genre",
+      "object_mappings": [
+        {
+          "referent_mappings": [
+            {
+              "relationship": "id",
+              "expression": "Genre.GenreId"
+            }
+          ]
+        }
+      ],
+      "link_mappings": [
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "Genre.GenreId WHERE ( Genre.Name IS NOT NULL )"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "name",
+              "object_mapping": {
+                "concept": "String",
+                "expression": "Genre.Name WHERE ( Genre.Name IS NOT NULL )"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "concept": "MediaType",
+      "object_mappings": [
+        {
+          "referent_mappings": [
+            {
+              "relationship": "id",
+              "expression": "MediaType.MediaTypeId"
+            }
+          ]
+        }
+      ],
+      "link_mappings": [
+        {
+          "object_mapping": {
+            "referent_mappings": [
+              {
+                "relationship": "id",
+                "expression": "MediaType.MediaTypeId WHERE ( MediaType.Name IS NOT NULL )"
+              }
+            ]
+          },
+          "children": [
+            {
+              "relationship": "name",
+              "object_mapping": {
+                "concept": "String",
+                "expression": "MediaType.Name WHERE ( MediaType.Name IS NOT NULL )"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

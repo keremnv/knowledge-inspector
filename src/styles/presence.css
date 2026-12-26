@@ -9,19 +9,20 @@
   visibility: hidden;
   pointer-events: none;
   transition:
-    opacity var(--motion-absorb-duration, 190ms)
-      var(--motion-absorb-curve, ease-in),
-    transform var(--motion-absorb-duration, 190ms)
-      var(--motion-absorb-curve, ease-in),
-    visibility 0s linear var(--motion-absorb-duration, 190ms);
+    opacity var(--motion-absorb-duration)
+      var(--motion-absorb-curve),
+    transform var(--motion-absorb-duration)
+      var(--motion-absorb-curve),
+    visibility 0s linear var(--motion-absorb-duration);
 }
 
 .motion-layer--rise {
-  transform: translateY(calc(-1 * var(--motion-travel, 8.6px)));
+  transform: translateY(calc(-1 * var(--motion-travel)));
 }
 
-.motion-layer--dock-right {
-  transform: translateX(100%);
+/* What opens over its opener comes up out of it. */
+.motion-layer--above.motion-layer--rise {
+  transform: translateY(var(--motion-travel));
 }
 
 .motion-layer--fade {
@@ -33,18 +34,30 @@
   visibility: visible;
   pointer-events: auto;
   transform: none;
-  transition-duration: var(--motion-emit-duration, 280ms);
-  transition-timing-function: var(--motion-emit-curve, ease-out);
+  transition-duration: var(--motion-emit-duration);
+  transition-timing-function: var(--motion-emit-curve);
   transition-delay: 0s;
 }
 
-/* Deliberate stillness. `still()` in motion.ts writes the attribute and names
-   the rule; this is the half that enforces it. A transition put on the element
-   later is overridden rather than silently winning, so the citation has to be
-   removed to make the thing move. Descendants are untouched — stillness is a
-   claim about this element's own properties. */
-[data-still] {
-  transition: none;
+/* Visible from the first frame of the emit, so what is in it can take focus at
+   once; the opacity and the rise still carry the motion. */
+.motion-layer--rise.is-in {
+  transition-property: opacity, transform;
+  transform: none;
+}
+
+/* One menu of the bar for the next: nothing arrives or leaves, the bar answers
+   the pointer, so it is on hold and stays where it is. The one that has gone is
+   put back where a menu rises from once it is out of sight. */
+.motion-layer--swapped.motion-layer--rise {
+  transition:
+    opacity var(--motion-hold-duration) linear,
+    transform 0s linear var(--motion-hold-duration),
+    visibility 0s linear var(--motion-hold-duration);
+}
+
+.motion-layer--swapped.motion-layer--rise.is-in {
+  transition: opacity var(--motion-hold-duration) linear;
 }
 
 /* Emit on mount, for things that appear in a list rather than in a slot.
@@ -54,7 +67,7 @@
 @keyframes motion-emit-rise {
   from {
     opacity: 0;
-    transform: translateY(calc(-1 * var(--motion-travel, 8.6px)));
+    transform: translateY(calc(-1 * var(--motion-travel)));
   }
   to {
     opacity: 1;
@@ -63,8 +76,8 @@
 }
 
 .motion-emit {
-  animation: motion-emit-rise var(--motion-emit-duration, 280ms)
-    var(--motion-emit-curve, ease-out) both;
+  animation: motion-emit-rise var(--motion-emit-duration)
+    var(--motion-emit-curve) both;
 }
 
 /* Emit without travel: for something that comes into force in place (a chip in
@@ -75,8 +88,8 @@
 }
 
 .motion-emit--fade {
-  animation: motion-emit-fade var(--motion-emit-duration, 280ms)
-    var(--motion-emit-curve, ease-out) both;
+  animation: motion-emit-fade var(--motion-emit-duration)
+    var(--motion-emit-curve) both;
 }
 
 /* Absorb before removal, for a thing leaving a list in place: opacity only,
@@ -87,8 +100,8 @@
   to { opacity: 0; }
 }
 .motion-absorb--fade {
-  animation: motion-absorb-fade var(--motion-absorb-duration, 190ms)
-    var(--motion-absorb-curve, ease-in) both;
+  animation: motion-absorb-fade var(--motion-absorb-duration)
+    var(--motion-absorb-curve) both;
   pointer-events: none;
 }
 
@@ -147,24 +160,12 @@
   min-height: 0;
 }
 
-.traversal-modal > .motion-swap,
-.traversal-modal > .motion-swap > .motion-swap__is {
-  display: flex;
-  min-width: 0;
-  min-height: 0;
-  flex: 1 1 auto;
-  flex-direction: column;
-}
-
-.traversal-modal > .motion-swap > .motion-swap__is > .traversal-modal__inspector,
-.traversal-modal > .motion-swap > .motion-swap__was > .traversal-modal__inspector {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .motion-layer,
   .motion-layer.is-in,
+  .motion-layer--above.motion-layer--rise,
+  .motion-layer--swapped.motion-layer--rise,
+  .motion-layer--swapped.motion-layer--rise.is-in,
   .motion-emit,
   .motion-swap__was,
   .motion-swap__is {

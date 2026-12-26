@@ -5,38 +5,22 @@
   min-width: 0;
 }
 
-.nodefind--wide {
-  display: flex;
-  width: 100%;
-}
-
-.nodefind--wide,
-.nodefind--wide .nodefind__input,
-.nodefind--wide .nodefind__input:focus {
-  width: 100%;
-}
-
-.nodefind--wide .nodefind__list {
-  min-width: 100%;
-  max-width: none;
-}
-
 .nodefind__input {
   width: 15ch;
-  padding: 3px 8px;
+  padding: var(--space-2) var(--space-4);
   border: 1px solid var(--rule);
   background: var(--canvas);
   color: var(--ink);
   font: inherit;
-  font-size: var(--type-subject);
+  font-size: var(--type-label);
   /* Emit: the field opens under the caret with the released impulse, spent
      exactly at its authored width. `120ms ease` was a hand-picked number that
-     matched nothing else on the surface — see `styles/motion.ts`, which is the
+     matched nothing else on the surface — see `design/motion.ts`, which is the
      one place a duration or a curve is allowed to be decided. */
   transition:
-    width var(--motion-emit-duration, 280ms) var(--motion-emit-curve, ease-out),
-    border-color var(--motion-emit-duration, 280ms)
-      var(--motion-emit-curve, ease-out);
+    width var(--motion-emit-duration) var(--motion-emit-curve),
+    border-color var(--motion-emit-duration)
+      var(--motion-emit-curve);
 }
 
 /* Widen only while in use — the toolbar is shared, and an idle search box has
@@ -47,8 +31,13 @@
   outline: none;
 }
 
+.nodefind__input::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
 .nodefind__input:disabled {
-  opacity: 0.5;
+  opacity: var(--fade-disabled);
 }
 
 .nodefind__input:focus-visible {
@@ -60,12 +49,12 @@
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  z-index: 20;
+  z-index: var(--layer-list);
   min-width: 28ch;
   max-width: 46ch;
   max-height: 46vh;
   margin: 0;
-  padding: 4px;
+  padding: var(--space-2);
   overflow-y: auto;
   border: 1px solid var(--rule);
   background: var(--panel);
@@ -76,10 +65,10 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: 5px 8px;
+  padding: var(--space-3) var(--space-4);
   cursor: pointer;
-  transition: background var(--motion-hold-duration, 90ms)
-    var(--motion-hold-curve, linear);
+  transition: background var(--motion-hold-duration)
+    var(--motion-hold-curve);
 }
 
 .nodefind__row--active {
@@ -89,13 +78,13 @@
 .nodefind__row--empty {
   color: var(--ink-muted);
   cursor: default;
-  font-size: var(--type-subject);
+  font-size: var(--type-reading);
 }
 
 .nodefind__label {
   overflow: hidden;
   color: var(--ink);
-  font-size: var(--type-subject);
+  font-size: var(--type-reading);
   line-height: 1.3;
   /* The anchor below already cuts; the label cut with nothing would print
      past the list's edge on a long unbroken name. */
@@ -106,7 +95,7 @@
 .nodefind__anchor {
   overflow: hidden;
   color: var(--ink-muted);
-  font-size: var(--type-body);
+  font-size: var(--type-label);
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -137,6 +126,79 @@
   .nodefind__row {
     min-height: 48px;
     justify-content: center;
-    padding: 6px 10px;
+    padding: var(--space-3) var(--space-5);
+  }
+}
+
+/* In the instrument bar the finder is a cell like the others: its word, with
+   the cell's air on each side, so the gaps along the bar are all the same. In
+   use it opens to one width (`FIND_WIDTH`), and its answers are never narrower
+   than it is.
+
+   The word is set twice in one place, once in the field and once unseen under
+   it, because a field cannot be as wide as what it says. */
+.instrument__group .nodefind {
+  /* Lets the width move between "as wide as the word" and a length. A browser
+     without it goes from one to the other at once. */
+  interpolate-size: allow-keywords;
+  justify-items: stretch;
+  width: max-content;
+  max-width: var(--find-width);
+  padding: 0;
+  transition: width var(--motion-emit-duration) var(--motion-emit-curve);
+}
+
+.instrument__group .nodefind:focus-within {
+  width: var(--find-width);
+}
+
+.instrument__group .nodefind__input,
+.instrument__group .nodefind__word {
+  box-sizing: border-box;
+  padding: 0 var(--space-5);
+  font: inherit;
+  font-size: var(--type-label);
+  letter-spacing: inherit;
+}
+
+.instrument__group .nodefind__input {
+  /* Out of the flow: a field has a width of its own, and the cell is as wide
+     as the word alone. */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* A field sets its text half a pixel lower than a button does. */
+  padding-bottom: 1px;
+  border: 0;
+  background: transparent;
+}
+
+.instrument__group .nodefind__input:focus {
+  width: 100%;
+  border: 0;
+}
+
+.instrument__group .nodefind__word {
+  min-width: 0;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: pre;
+}
+
+/* The answers hang upward: the instrument is at the foot of the window, so a
+   list growing downward would open off-screen. */
+.instrument__group .nodefind__list {
+  top: auto;
+  bottom: calc(100% + 0.4rem);
+  left: -1px;
+  min-width: calc(var(--find-width) + 2px);
+}
+
+@media (pointer: coarse) {
+  .instrument__group .nodefind__input,
+  .instrument__group .nodefind__word {
+    /* field-laws: allow: the browser's threshold again, for both, so they agree. */
+    font-size: 16px;
   }
 }

@@ -84,9 +84,9 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
           expect(after.edges.some((e: any) => e.id === picked)).toBe(false);
           // The old label no longer has a reachable region after absorption.
           expect(await page.evaluate(async ({ x, y, id }) => {
-            const path = '/src/canvas/labelPick.ts';
-            const { labelUnderPointer } = await import(path);
-            return labelUnderPointer((window as any).__sourceFieldGraph, x, y, (candidate: string) => candidate === id);
+            const path = '/src/g6/namePick.ts';
+            const { nameUnderPointer } = await import(path);
+            return nameUnderPointer((window as any).__sourceFieldGraph, x, y, (candidate: string) => candidate === id);
           }, { ...pickAt, id: picked })).toBeNull();
           if (table === 'Child') {
             // Opposing FK: Parent → Child shares paint but retains its true direction.

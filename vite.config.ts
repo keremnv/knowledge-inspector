@@ -16,6 +16,11 @@ export default defineConfig({
         target: process.env.VITE_SOURCE_TARGET ?? "http://127.0.0.1:8159",
         changeOrigin: true,
       },
+      // What Ossie files say, from the same service.
+      "/ossie/v1": {
+        target: process.env.VITE_SOURCE_TARGET ?? "http://127.0.0.1:8159",
+        changeOrigin: true,
+      },
       // API reads only: the /sqlite page itself must serve index.html.
       "/sqlite/schema": {
         target: process.env.VITE_SQLITE_TARGET ?? "http://127.0.0.1:8139",

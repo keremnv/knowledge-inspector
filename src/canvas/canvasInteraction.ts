@@ -21,10 +21,6 @@ export type ContactEvent =
 
 export const IDLE_CONTACT: ContactState = Object.freeze({ phase: "idle" });
 
-export function contactId(state: ContactState): string | null {
-  return state.phase === "idle" ? null : state.id;
-}
-
 export function transitionContact(
   state: ContactState,
   event: ContactEvent,
@@ -52,4 +48,28 @@ export function transitionContact(
   return state.phase === "releasing" && state.id === event.id
     ? IDLE_CONTACT
     : state;
+}
+
+/** Whether a mark is in hand, so what is lit and where names stand hold still. */
+export function contactOwnsPointer(phase: ContactState["phase"]) {
+  return phase === "pressed" || phase === "dragging";
+}
+
+/**
+ * Which contact phases hold the lane, and why `releasing` is not one of them.
+ *
+ * A pointer that is down owns the field: `pressed` and `dragging` are both
+ * cases where the person is still authoring, and a global redraw underneath
+ * them would answer a question they have not finished asking.
+ *
+ * `releasing` is the opposite. The pointer is already up, the click has
+ * already committed, and what is still running is one body relaxing a load
+ * on its own two shapes — a transform G6 leaves alone across `setData`, so
+ * nothing about a redraw disturbs it. Holding the lane through it made the
+ * observer's aperture wait out the body's viscoelastic return, which are two
+ * different causes with no reason to be serialized: the person acted once
+ * and should see one answer, not the slower of two.
+ */
+export function contactHoldsLane(phase: ContactState["phase"]) {
+  return phase === "pressed" || phase === "dragging";
 }

@@ -22,8 +22,6 @@
  * the fight. Ink follows rank; paint follows rank; pressure respects paint.
  */
 
-import { FONT_MONO_FAMILY } from "../styles/typography";
-
 /** The floor under sustained crowding: a whisper, not an absence. */
 export const VISIBILITY_WHISPER = 0.25;
 
@@ -71,11 +69,6 @@ export type VisibilityRank = {
   /** Structural names outrank qualifying ones. Lower wins. */
   kind: number;
 };
-
-/** Plates, bonds and counts (sans) outrank spoke roles (mono). */
-export function visibilityKindOf(labelFontFamily: unknown): number {
-  return labelFontFamily === FONT_MONO_FAMILY ? 1 : 0;
-}
 
 /**
  * An opaque mark standing over the names.
@@ -201,121 +194,4 @@ export function resolveVisibility(
       Math.abs(strength - previous) < STRENGTH_TOLERANCE ? previous : strength);
   }
   return strengths;
-}
-
-type RendererBox = { min: [number, number]; max: [number, number] };
-type Shaped = {
-  getShape?: (name: string) => Shaped | undefined;
-  getBounds?: () => RendererBox | undefined;
-};
-
-/**
- * One shape's bounds, read off the renderer.
- *
- * Takes the graph as unknown so this module stays free of G6: only the shape
- * of the renderer is assumed, and a graph that does not have it simply has
- * no readable boxes. A shape G6 has not built yet has no box, and the caller
- * keeps its last answer rather than inventing one.
- */
-function paintedShapeBox(
-  graph: unknown,
-  id: string,
-  pick: (element: Shaped) => RendererBox | undefined,
-): Omit<VisibilityBox, "id"> | null {
-  const context = (
-    graph as {
-      context?: { element?: { getElement?: (id: string) => unknown } };
-    } | null
-  )?.context;
-  let element: unknown;
-  try {
-    // A method call, not a detached function: the lookup reaches other
-    // element methods through its receiver — see `liveElement`.
-    element = context?.element?.getElement?.(id);
-  } catch {
-    return null;
-  }
-  if (!element || typeof element !== "object") return null;
-  let bounds: RendererBox | undefined;
-  try {
-    bounds = pick(element as Shaped);
-  } catch {
-    return null;
-  }
-  if (!bounds) return null;
-  const [minX, minY] = bounds.min;
-  const [maxX, maxY] = bounds.max;
-  if (![minX, minY, maxX, maxY].every(Number.isFinite)) return null;
-  if (!(maxX > minX && maxY > minY)) return null;
-  return { minX, minY, maxX, maxY };
-}
-
-/**
- * The box a name actually occupies on the canvas, or null when it cannot be
- * read.
- *
- * Asked of the renderer rather than re-derived, because only the stroke knows
- * where its fan took the name, and only the laid-out text knows how wide the
- * word is in this face — SelectionAnts learnt both the hard way. The plate
- * (background) is the box when there is one, because the plate is what
- * occludes; a bare name reads its own bounds.
- */
-export function paintedLabelBox(
-  graph: unknown,
-  id: string,
-): Omit<VisibilityBox, "id"> | null {
-  return paintedShapeBox(graph, id, (element) => {
-    const label = element.getShape?.("label");
-    return (
-      label?.getShape?.("background")?.getBounds?.() ?? label?.getBounds?.()
-    );
-  });
-}
-
-/**
- * The box a mark's body actually occupies, or null when it cannot be read.
- *
- * The key shape only — never the element's own bounds, which include the
- * name the mark carries. A body's own name sits on it, not under it, so
- * reading the element would bury every name off its own mark.
- */
-export function paintedMarkBox(
-  graph: unknown,
-  id: string,
-): Omit<VisibilityBox, "id"> | null {
-  return paintedShapeBox(
-    graph,
-    id,
-    (element) => element.getShape?.("key")?.getBounds?.(),
-  );
-}
-
-/**
- * State a label's settled strength onto built data.
- *
- * Without this a transition repaints every label at full strength and the
- * pass yields the losers after — a flash on every arrival. The base comes
- * from the record once seen: a style may already carry a stamped strength
- * (a lane re-mapping memo-stable data, or the pass stamping the baseline),
- * so re-reading the style as a base would compound the whisper every frame.
- * First sight records the builder's fresh value, which is the only sight
- * that can still be unstamped.
- */
-export function stampLabelStrength(
-  datum: { id: string; style?: Record<string, unknown> },
-  remembered: Map<string, { strength: number; base: number }>,
-): void {
-  const style = datum.style;
-  if (!style) return;
-  if (typeof style.labelText !== "string" || !style.labelText) return;
-  const record = remembered.get(datum.id);
-  const base =
-    record?.base ??
-    (typeof style.labelFillOpacity === "number" ? style.labelFillOpacity : 1);
-  const strength = record?.strength ?? 1;
-  if (!record) remembered.set(datum.id, { strength, base });
-  const stated = base * strength;
-  if (!Object.is(style.labelFillOpacity, stated)) {
-    style.labelFillOpacity = stated;
-  }
 }

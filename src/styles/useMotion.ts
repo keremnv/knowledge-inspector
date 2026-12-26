@@ -5,7 +5,7 @@ import {
   useRef,
   type RefObject,
 } from "react";
-import type { MotionPlan } from "./motion";
+import type { MotionPlan } from "../design/motion";
 
 export type PlayMotionOptions = {
   delay?: number;

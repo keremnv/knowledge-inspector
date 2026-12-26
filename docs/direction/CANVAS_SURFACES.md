@@ -2,7 +2,7 @@
 
 2026-12-22, at `a5cef8d` on `prototype/definition-canvas`. The owner, after using both: the definitions page looks sloppy beside Knowledge Inspector's own canvas, which has been through far more testing; they must become one, and he strongly prefers **what KI had**. This page only maps the differences. Reconciling them is a separate job. Nothing was changed.
 
-> **2026-12-23: reconciled, on branch `unify/one-canvas`.** Definitions now runs on KI's canvas, with one component between every page and the renderer. The numbers below are kept as they were found; this is what became of them. What was decided, and why, is in `docs/DECISIONS.md` on that branch. **How the canvas behaves now, and where to change each thing, is in `docs/CANVAS_BEHAVIOUR.md` there; use that, and this page only for history.**
+> **2026-12-23: reconciled; on `main` since 2026-12-26.** Definitions now runs on KI's canvas, with one component between every page and the renderer. The numbers below are kept as they were found; this is what became of them. What was decided, and why, is in [DECISIONS.md](../DECISIONS.md). **How the canvas behaves now, and where to change each thing, is in [CANVAS_BEHAVIOUR.md](../CANVAS_BEHAVIOUR.md); use that, and this page only for history.**
 >
 > | | Numbers |
 > | --- | --- |

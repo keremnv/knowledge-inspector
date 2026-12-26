@@ -1,0 +1,25 @@
+/* The definition canvas's two panels. What a panel, a row or a control looks
+   like is theirs (panels, ui); here only what a tree and a sentence add. */
+.definition-row { position: relative; }
+.definition-row > .table__row { padding-left: calc(var(--space-6) + var(--space-3) + var(--depth) * var(--space-6)); }
+.definition-row__name { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
+.definition-row__name > span { padding: 0; overflow: hidden; text-overflow: ellipsis; }
+.definition-row__fold { position: absolute; z-index: 1; left: calc(var(--space-2) + var(--depth) * var(--space-6)); top: 0; width: var(--space-6); height: 100%; padding: 0; border: 0; background: none; color: var(--ink-muted); font: inherit; cursor: pointer; transition: color var(--motion-hold-duration) linear; }
+.definition-row__fold:hover { color: var(--ink); }
+.definition-row__fold:focus-visible { outline: 1px solid var(--ink); outline-offset: -2px; }
+.definition-heading { margin: var(--space-6) var(--space-5) var(--space-3); color: var(--ink-muted); font-size: var(--type-label); font-weight: var(--weight-regular); }
+.definition-reader > p { margin: 0 0 var(--space-5); line-height: var(--lead-reading); }
+.definition-reader .definition-quiet { margin: 0; color: var(--ink-muted); line-height: var(--lead-reading); }
+.definition-list { margin: 0; padding: 0; list-style: none; }
+.definition-list li { display: flex; align-items: baseline; gap: var(--space-4); padding: var(--space-3) 0; border-top: 1px solid var(--rule); }
+.definition-list li > small { display: inline; flex: none; margin-left: auto; color: var(--ink-muted); font-size: var(--type-label); }
+.definition-list .ui-sign { align-self: center; }
+.definition-sentence { min-width: 0; line-height: var(--lead-reading); }
+.definition-reach.source-reach { display: inline; width: auto; }
+.definition-note { display: flex; gap: var(--space-3); }
+.definition-more { display: block; width: 100%; padding: var(--space-3) 0; border: 0; border-top: 1px solid var(--rule); background: none; color: var(--ink-muted); font: inherit; font-size: var(--type-label); text-align: left; cursor: pointer; transition: color var(--motion-hold-duration) linear; }
+.definition-more:hover { color: var(--ink); }
+.definition-more:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+/* As a file has it. It wraps: a rule read in pieces is no rule. */
+.definition-written { margin: 0 0 var(--space-3); color: var(--ink); font-family: var(--font-mono); font-size: var(--type-label); line-height: var(--lead-reading); white-space: pre-wrap; overflow-wrap: anywhere; }
+.definition-address { overflow-wrap: anywhere; }

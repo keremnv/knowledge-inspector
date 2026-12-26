@@ -470,16 +470,9 @@ test("O12 the schema looks like World's: a fixed alphabetical ring, fitted, inve
   await serveSource(UPSTREAM, async ({ origin }) => {
     await page.goto(`${origin}/source`);
     const shell = page.locator(".source-workspace");
-    const tokens = () => shell.evaluate((el) => {
-      // Resolved, so #000000 and rgb(0, 0, 0) compare equal.
-      const probe = document.createElement("i"); el.appendChild(probe);
-      const resolve = (name: string) => { const raw = getComputedStyle(el).getPropertyValue(name).trim(); if (!raw) return ""; probe.style.color = raw; return getComputedStyle(probe).color; };
-      const values = [resolve("--matter-canvas"), resolve("--focus-field")]; probe.remove(); return values;
-    });
     await canvasRest(page, "schema", 11);
-    // World's focus room: the field takes the inverted palette.
-    const [canvas, field] = await tokens();
-    expect(field).not.toBe(""); expect(canvas).toBe(field);
+    // Definitions are read on a black field.
+    await expect(shell.locator(".source-schema .source-field__stage")).toHaveCSS("background-color", "rgb(0, 0, 0)");
     const geometry = () => page.evaluate(() => {
       const g = (window as any).__sourceSchemaGraph;
       return g.getNodeData().map((n: any) => { const at = g.getElementPosition(n.id), v = g.getViewportByCanvas(at); return { name: n.style.labelText, x: at[0], y: at[1], vx: v[0], vy: v[1] }; });
@@ -516,7 +509,7 @@ test("O12 the schema looks like World's: a fixed alphabetical ring, fitted, inve
     await choose(page, "Genre");
     await tables(page).locator('[data-row-position="1"]').click();
     await expectCanvasCounts(page, 1);
-    await expect.poll(async () => (await tokens())[1]).toBe("");
+    await expect(shell.locator(".source-canvas .source-layer").first().locator(".source-field__stage")).toHaveCSS("background-color", "rgb(249, 249, 249)");
   });
 });
 

@@ -1,0 +1,564 @@
+{
+ "version": "0.3.0.dev0",
+ "name": "chinook_store",
+ "description": "The tables of the Chinook sample database, with their declared keys and foreign keys, and two sums written for this example.",
+ "datasets": [
+  {
+   "name": "Album",
+   "source": "Album",
+   "primary_key": [
+    "AlbumId"
+   ],
+   "fields": [
+    {
+     "name": "AlbumId",
+     "datatype": "Integer",
+     "expression": "AlbumId"
+    },
+    {
+     "name": "Title",
+     "datatype": "String",
+     "expression": "Title"
+    },
+    {
+     "name": "ArtistId",
+     "datatype": "Integer",
+     "expression": "ArtistId"
+    }
+   ]
+  },
+  {
+   "name": "Artist",
+   "source": "Artist",
+   "primary_key": [
+    "ArtistId"
+   ],
+   "fields": [
+    {
+     "name": "ArtistId",
+     "datatype": "Integer",
+     "expression": "ArtistId"
+    },
+    {
+     "name": "Name",
+     "datatype": "String",
+     "expression": "Name"
+    }
+   ]
+  },
+  {
+   "name": "Customer",
+   "source": "Customer",
+   "primary_key": [
+    "CustomerId"
+   ],
+   "fields": [
+    {
+     "name": "CustomerId",
+     "datatype": "Integer",
+     "expression": "CustomerId"
+    },
+    {
+     "name": "FirstName",
+     "datatype": "String",
+     "expression": "FirstName"
+    },
+    {
+     "name": "LastName",
+     "datatype": "String",
+     "expression": "LastName"
+    },
+    {
+     "name": "Company",
+     "datatype": "String",
+     "expression": "Company"
+    },
+    {
+     "name": "Address",
+     "datatype": "String",
+     "expression": "Address"
+    },
+    {
+     "name": "City",
+     "datatype": "String",
+     "expression": "City"
+    },
+    {
+     "name": "State",
+     "datatype": "String",
+     "expression": "State"
+    },
+    {
+     "name": "Country",
+     "datatype": "String",
+     "expression": "Country"
+    },
+    {
+     "name": "PostalCode",
+     "datatype": "String",
+     "expression": "PostalCode"
+    },
+    {
+     "name": "Phone",
+     "datatype": "String",
+     "expression": "Phone"
+    },
+    {
+     "name": "Fax",
+     "datatype": "String",
+     "expression": "Fax"
+    },
+    {
+     "name": "Email",
+     "datatype": "String",
+     "expression": "Email"
+    },
+    {
+     "name": "SupportRepId",
+     "datatype": "Integer",
+     "expression": "SupportRepId"
+    }
+   ]
+  },
+  {
+   "name": "Employee",
+   "source": "Employee",
+   "primary_key": [
+    "EmployeeId"
+   ],
+   "fields": [
+    {
+     "name": "EmployeeId",
+     "datatype": "Integer",
+     "expression": "EmployeeId"
+    },
+    {
+     "name": "LastName",
+     "datatype": "String",
+     "expression": "LastName"
+    },
+    {
+     "name": "FirstName",
+     "datatype": "String",
+     "expression": "FirstName"
+    },
+    {
+     "name": "Title",
+     "datatype": "String",
+     "expression": "Title"
+    },
+    {
+     "name": "ReportsTo",
+     "datatype": "Integer",
+     "expression": "ReportsTo"
+    },
+    {
+     "name": "BirthDate",
+     "datatype": "Timestamp",
+     "expression": "BirthDate"
+    },
+    {
+     "name": "HireDate",
+     "datatype": "Timestamp",
+     "expression": "HireDate"
+    },
+    {
+     "name": "Address",
+     "datatype": "String",
+     "expression": "Address"
+    },
+    {
+     "name": "City",
+     "datatype": "String",
+     "expression": "City"
+    },
+    {
+     "name": "State",
+     "datatype": "String",
+     "expression": "State"
+    },
+    {
+     "name": "Country",
+     "datatype": "String",
+     "expression": "Country"
+    },
+    {
+     "name": "PostalCode",
+     "datatype": "String",
+     "expression": "PostalCode"
+    },
+    {
+     "name": "Phone",
+     "datatype": "String",
+     "expression": "Phone"
+    },
+    {
+     "name": "Fax",
+     "datatype": "String",
+     "expression": "Fax"
+    },
+    {
+     "name": "Email",
+     "datatype": "String",
+     "expression": "Email"
+    }
+   ]
+  },
+  {
+   "name": "Genre",
+   "source": "Genre",
+   "primary_key": [
+    "GenreId"
+   ],
+   "fields": [
+    {
+     "name": "GenreId",
+     "datatype": "Integer",
+     "expression": "GenreId"
+    },
+    {
+     "name": "Name",
+     "datatype": "String",
+     "expression": "Name"
+    }
+   ]
+  },
+  {
+   "name": "Invoice",
+   "source": "Invoice",
+   "primary_key": [
+    "InvoiceId"
+   ],
+   "fields": [
+    {
+     "name": "InvoiceId",
+     "datatype": "Integer",
+     "expression": "InvoiceId"
+    },
+    {
+     "name": "CustomerId",
+     "datatype": "Integer",
+     "expression": "CustomerId"
+    },
+    {
+     "name": "InvoiceDate",
+     "datatype": "Timestamp",
+     "expression": "InvoiceDate"
+    },
+    {
+     "name": "BillingAddress",
+     "datatype": "String",
+     "expression": "BillingAddress"
+    },
+    {
+     "name": "BillingCity",
+     "datatype": "String",
+     "expression": "BillingCity"
+    },
+    {
+     "name": "BillingState",
+     "datatype": "String",
+     "expression": "BillingState"
+    },
+    {
+     "name": "BillingCountry",
+     "datatype": "String",
+     "expression": "BillingCountry"
+    },
+    {
+     "name": "BillingPostalCode",
+     "datatype": "String",
+     "expression": "BillingPostalCode"
+    },
+    {
+     "name": "Total",
+     "datatype": "Decimal",
+     "expression": "Total"
+    }
+   ]
+  },
+  {
+   "name": "InvoiceLine",
+   "source": "InvoiceLine",
+   "primary_key": [
+    "InvoiceLineId"
+   ],
+   "fields": [
+    {
+     "name": "InvoiceLineId",
+     "datatype": "Integer",
+     "expression": "InvoiceLineId"
+    },
+    {
+     "name": "InvoiceId",
+     "datatype": "Integer",
+     "expression": "InvoiceId"
+    },
+    {
+     "name": "TrackId",
+     "datatype": "Integer",
+     "expression": "TrackId"
+    },
+    {
+     "name": "UnitPrice",
+     "datatype": "Decimal",
+     "expression": "UnitPrice"
+    },
+    {
+     "name": "Quantity",
+     "datatype": "Integer",
+     "expression": "Quantity"
+    }
+   ]
+  },
+  {
+   "name": "MediaType",
+   "source": "MediaType",
+   "primary_key": [
+    "MediaTypeId"
+   ],
+   "fields": [
+    {
+     "name": "MediaTypeId",
+     "datatype": "Integer",
+     "expression": "MediaTypeId"
+    },
+    {
+     "name": "Name",
+     "datatype": "String",
+     "expression": "Name"
+    }
+   ]
+  },
+  {
+   "name": "Playlist",
+   "source": "Playlist",
+   "primary_key": [
+    "PlaylistId"
+   ],
+   "fields": [
+    {
+     "name": "PlaylistId",
+     "datatype": "Integer",
+     "expression": "PlaylistId"
+    },
+    {
+     "name": "Name",
+     "datatype": "String",
+     "expression": "Name"
+    }
+   ]
+  },
+  {
+   "name": "PlaylistTrack",
+   "source": "PlaylistTrack",
+   "primary_key": [
+    "PlaylistId",
+    "TrackId"
+   ],
+   "fields": [
+    {
+     "name": "PlaylistId",
+     "datatype": "Integer",
+     "expression": "PlaylistId"
+    },
+    {
+     "name": "TrackId",
+     "datatype": "Integer",
+     "expression": "TrackId"
+    }
+   ]
+  },
+  {
+   "name": "Track",
+   "source": "Track",
+   "primary_key": [
+    "TrackId"
+   ],
+   "fields": [
+    {
+     "name": "TrackId",
+     "datatype": "Integer",
+     "expression": "TrackId"
+    },
+    {
+     "name": "Name",
+     "datatype": "String",
+     "expression": "Name"
+    },
+    {
+     "name": "AlbumId",
+     "datatype": "Integer",
+     "expression": "AlbumId"
+    },
+    {
+     "name": "MediaTypeId",
+     "datatype": "Integer",
+     "expression": "MediaTypeId"
+    },
+    {
+     "name": "GenreId",
+     "datatype": "Integer",
+     "expression": "GenreId"
+    },
+    {
+     "name": "Composer",
+     "datatype": "String",
+     "expression": "Composer"
+    },
+    {
+     "name": "Milliseconds",
+     "datatype": "Integer",
+     "expression": "Milliseconds"
+    },
+    {
+     "name": "Bytes",
+     "datatype": "Integer",
+     "expression": "Bytes"
+    },
+    {
+     "name": "UnitPrice",
+     "datatype": "Decimal",
+     "expression": "UnitPrice"
+    }
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "name": "Album_ArtistId",
+   "from": "Album",
+   "to": "Artist",
+   "from_columns": [
+    "ArtistId"
+   ],
+   "to_columns": [
+    "ArtistId"
+   ]
+  },
+  {
+   "name": "Customer_SupportRepId",
+   "from": "Customer",
+   "to": "Employee",
+   "from_columns": [
+    "SupportRepId"
+   ],
+   "to_columns": [
+    "EmployeeId"
+   ]
+  },
+  {
+   "name": "Employee_ReportsTo",
+   "from": "Employee",
+   "to": "Employee",
+   "from_columns": [
+    "ReportsTo"
+   ],
+   "to_columns": [
+    "EmployeeId"
+   ]
+  },
+  {
+   "name": "Invoice_CustomerId",
+   "from": "Invoice",
+   "to": "Customer",
+   "from_columns": [
+    "CustomerId"
+   ],
+   "to_columns": [
+    "CustomerId"
+   ]
+  },
+  {
+   "name": "InvoiceLine_TrackId",
+   "from": "InvoiceLine",
+   "to": "Track",
+   "from_columns": [
+    "TrackId"
+   ],
+   "to_columns": [
+    "TrackId"
+   ]
+  },
+  {
+   "name": "InvoiceLine_InvoiceId",
+   "from": "InvoiceLine",
+   "to": "Invoice",
+   "from_columns": [
+    "InvoiceId"
+   ],
+   "to_columns": [
+    "InvoiceId"
+   ]
+  },
+  {
+   "name": "PlaylistTrack_TrackId",
+   "from": "PlaylistTrack",
+   "to": "Track",
+   "from_columns": [
+    "TrackId"
+   ],
+   "to_columns": [
+    "TrackId"
+   ]
+  },
+  {
+   "name": "PlaylistTrack_PlaylistId",
+   "from": "PlaylistTrack",
+   "to": "Playlist",
+   "from_columns": [
+    "PlaylistId"
+   ],
+   "to_columns": [
+    "PlaylistId"
+   ]
+  },
+  {
+   "name": "Track_MediaTypeId",
+   "from": "Track",
+   "to": "MediaType",
+   "from_columns": [
+    "MediaTypeId"
+   ],
+   "to_columns": [
+    "MediaTypeId"
+   ]
+  },
+  {
+   "name": "Track_GenreId",
+   "from": "Track",
+   "to": "Genre",
+   "from_columns": [
+    "GenreId"
+   ],
+   "to_columns": [
+    "GenreId"
+   ]
+  },
+  {
+   "name": "Track_AlbumId",
+   "from": "Track",
+   "to": "Album",
+   "from_columns": [
+    "AlbumId"
+   ],
+   "to_columns": [
+    "AlbumId"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "name": "revenue",
+   "description": "What was sold: price times quantity, over every invoice line.",
+   "datatype": "Decimal",
+   "expression": "SUM(InvoiceLine.UnitPrice * InvoiceLine.Quantity)"
+  },
+  {
+   "name": "customers_billed",
+   "description": "How many customers have at least one invoice.",
+   "datatype": "Integer",
+   "expression": "COUNT(DISTINCT Invoice.CustomerId)"
+  }
+ ]
+}

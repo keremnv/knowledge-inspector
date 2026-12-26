@@ -1,9 +1,10 @@
 /**
  * The copy table, to approve row by row (/controls#copy). Marks stay in this
- * browser (localStorage) until "copy marks" hands them over as text; nothing
+ * browser until "copy marks" hands them over as text; nothing
  * here changes the interface. Built from the panel controls it sits beside.
  */
 import { useMemo, useState } from "react";
+import { keep, recall } from "../storage";
 import { Button, Field, MenuButton } from "./controls";
 import { COPY, COPY_APPROVED, COPY_AREAS, type CopyRow } from "./copyTable";
 
@@ -11,12 +12,8 @@ type Mark = { mark: "approve" | "change"; note?: string };
 type Marks = Record<string, Mark>;
 const STORE = "ki.copy.review.v1";
 
-function readMarks(): Marks {
-  try { return JSON.parse(window.localStorage.getItem(STORE) ?? "{}") as Marks; } catch { return {}; }
-}
-function writeMarks(marks: Marks) {
-  try { window.localStorage.setItem(STORE, JSON.stringify(marks)); } catch { /* marks last for this page only */ }
-}
+const readMarks = () => (recall("browser", STORE) ?? {}) as Marks;
+const writeMarks = (marks: Marks) => keep("browser", STORE, marks);
 
 const FATE: Record<CopyRow["fate"], string> = {
   once: "said once", label: "label", silence: "silence", keep: "keep", deferred: "not now",
