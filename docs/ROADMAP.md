@@ -175,3 +175,9 @@ list of what comes next.
     plain database become squares, and Source's second `clear`, which means "back to records".
 19. **A drag starts late** (seen 2026-12-23, both pages): a tenth of a second and 10 px after the press. The renderer's
     default; to try shorter.
+20. **Where the camera goes when something is selected from elsewhere.** To discuss (owner, 2026-12-26): "when you
+   select a node in anyway that is not by directly clicking on it, the camera should pan to centre it, zoom
+   unchanged". Now, on both pages, it moves only if the mark is out of view, and then by the shortest way, so the mark
+   stops at the edge of what the panels leave (`src/canvas/framing.ts: revealDelta`). Measured on definitions: free
+   from 420 to 1060, middle at 740; one brought back from the left stopped at 503. To settle: whether one already in
+   view is centred too, where a line's centre is, and what Back does.
