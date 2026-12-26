@@ -91,7 +91,8 @@ export function CanvasFind({ find, selected, onPick }: {
       {...still("answersDoNotTween")}
       className={rowClass}
       onMouseDown={(event) => { event.preventDefault(); choose(item, false); }}
-      onMouseEnter={() => setActive(index)}
+      // Only a pointer that moves chooses: the list can open under one that rests, and Enter would take what happens to be there.
+      onMouseMove={(event) => { if (event.movementX || event.movementY) setActive(index); }}
     >
       <span className="nodefind__label">{item.label}</span>
       {item.anchor && <span className="nodefind__anchor">{item.anchor}</span>}
