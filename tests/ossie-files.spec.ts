@@ -106,7 +106,8 @@ test("definitions are black until dark or light is asked for: panels and canvas 
     await expect(words).toHaveText(["dark", "light"]);
     for (const [name, colour] of [["light", "#f9f9f9"], ["dark", "#111113"]]) {
       await page.getByRole("button", { name: `Use ${name} appearance` }).click();
-      expect(await field()).toBe(colour);
+      // On a busy machine the page can answer a moment after the press.
+      await expect.poll(field).toBe(colour);
       await expect.poll(inside).toBe(colour);
     }
     await page.reload();
