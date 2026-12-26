@@ -28,13 +28,26 @@ export type WorkingSet = {
   off: ReadonlySet<LineType>;
   /** What was off before an arrangement about one type of line (`ABOUT`) said so itself; it is so again with the next one. */
   offBefore: ReadonlySet<LineType> | null;
-  /** Tables `sides` put here and nobody asked for by name. */
+  /** Tables `tables` put here and nobody asked for by name. */
   brought: ReadonlySet<string>;
 };
 
 /** The types of line there are here, in the order `show` lists them. */
 export const LINE_TYPES = ["link", "is a kind of", "mapping", "reference"] as const;
 export type LineType = typeof LINE_TYPES[number];
+/** What the lines say that the files have no words of their own for: the same words `show` has for their switches. */
+export const PLAIN_WORDS = { "is a kind of": "kind of", mapping: "from" } as const;
+/** One of those lines: what it goes from and to, on the canvas. */
+export type PlainLine = { id: string; is: keyof typeof PLAIN_WORDS; from: string; to: string };
+const kindLine = (id: string, to: string): PlainLine => ({ id: `${id} is a ${to}`, is: "is a kind of", from: id, to });
+const tableLine = (id: string, table: string): PlainLine => ({ id: `${id} from ${table}`, is: "mapping", from: id, to: tableMark(table) });
+const plainOf = ({ id, broader, tables }: Pick<Concept, "id" | "broader" | "tables">): PlainLine[] => [...broader.map((to) => kindLine(id, to)), ...tables.map((table) => tableLine(id, table))];
+export function plainLine(definitions: Definitions, line: string): PlainLine | null {
+  for (const concept of definitions.concepts.values()) if (line.startsWith(`${concept.id} `)) { const found = plainOf(concept).find(({ id }) => id === line); if (found) return found; }
+  return null;
+}
+/** Whether an id is a line's, of any type, and not a mark's. */
+export const isLine = (definitions: Definitions, id: string) => [...definitions.links, ...definitions.joins].some((line) => line.id === id) || plainLine(definitions, id) !== null;
 const NO_TYPES: ReadonlySet<LineType> = new Set();
 /** That nobody has checked a link is something about it, and not another type. */
 const typeOf = (is: Join["is"]): LineType => is === "is a kind of" || is === "mapping" || is === "reference" ? is : "link";
@@ -72,7 +85,7 @@ export function tiesOf(definitions: Definitions): (Tie & { is: LineType })[] {
       return { from: link.from, to: link.to, name: count > 1 ? several(count) : link.words, is: "link" as const };
     }),
     ...[...foldable.values()].map(([one, other]) => ({ from: one.to, to: other.to, is: "link" as const })),
-    ...[...concepts.values()].flatMap(({ id, broader }) => broader.map((to) => ({ from: id, to, above: true, is: "is a kind of" as const }))),
+    ...[...concepts.values()].flatMap(({ id, broader }) => broader.map((to) => ({ from: id, to, above: true, name: PLAIN_WORDS["is a kind of"], is: "is a kind of" as const }))),
   ];
 }
 /** Those between marks that are here, of the types that are drawn: what an arrangement goes by. */
@@ -220,7 +233,7 @@ export const isRecorded = ({ grounding }: Concept) => grounding !== "not connect
 export const isThrough = ({ grounding, own }: Concept) => (grounding === "read" || grounding === "written") && !own;
 
 /** What an arrangement is about, when it is one kind of line: with all the others drawn too, it could not be seen. */
-export const ABOUT: Partial<Record<LayoutName, LineType>> = { tree: "is a kind of", sides: "mapping" };
+export const ABOUT: Partial<Record<LayoutName, LineType>> = { tree: "is a kind of", tables: "mapping" };
 
 /** Which types are off once it is laid out this way. One about a type draws that alone; any other goes by what a person left on. */
 export function offFor({ how: now, off, offBefore }: WorkingSet, how: LayoutName): Pick<WorkingSet, "off" | "offBefore"> {
@@ -243,8 +256,8 @@ export function typesHere(definitions: Definitions, set: WorkingSet): LineType[]
 }
 const everyLine = (definitions: Definitions, set: WorkingSet) => drawingOf(definitions, { ...set, hidden: new Map(), off: NO_TYPES }).joins;
 
-/** What a link or a join is, by its id. */
-const typeOfLine = (definitions: Definitions, line: string): LineType => definitions.joins.some(({ id }) => id === line) ? "reference" : "link";
+/** What a line is, by its id. */
+const typeOfLine = (definitions: Definitions, line: string): LineType => definitions.joins.some(({ id }) => id === line) ? "reference" : plainLine(definitions, line)?.is ?? "link";
 /** Whether one is there to be seen, when both its ends are. */
 export const isDrawn = (definitions: Definitions, set: WorkingSet, line: string) => !set.hidden.has(line) && !set.off.has(typeOfLine(definitions, line));
 /** Asked for by name: it is drawn, and so is its type, or nothing would answer. */
@@ -281,16 +294,11 @@ export function drawingOf(definitions: Definitions, set: WorkingSet): Drawing {
     const ends = foldedEnds(definitions, set, id);
     if (ends) joins.push({ id, from: ends[0], to: ends[1], is: "folded", folded: item(id) });
   }
-  for (const { id, broader, tables: from } of concepts.values()) {
-    if (!at.has(id)) continue;
-    for (const to of broader) if (at.has(to)) joins.push({ id: `${id} is a ${to}`, from: id, to, is: "is a kind of" });
-    // Unnamed: it is the only kind of line between a concept and a table.
-    for (const table of from) if (at.has(tableMark(table))) joins.push({ id: `${id} from ${table}`, from: id, to: tableMark(table), is: "mapping" });
-  }
+  for (const concept of concepts.values()) for (const line of plainOf(concept)) if (at.has(line.from) && at.has(line.to)) joins.push({ ...line, name: PLAIN_WORDS[line.is] });
   return { items, joins: set.hidden.size || set.off.size ? joins.filter((join) => !set.hidden.has(join.id) && !set.off.has(typeOf(join.is))) : joins };
 }
 
-const LAYOUT_NAMES: Record<LayoutName, true> = { near: true, tree: true, layers: true, sides: true, rings: true, groups: true };
+const LAYOUT_NAMES: Record<LayoutName, true> = { near: true, tree: true, layers: true, tables: true };
 
 /** As it is kept through a refresh (`storage.ts`), and read back: what the ontology no longer defines is left out. (1 was kept while items folded, and lacks those.) */
 export const putAway = ({ at, selected, depth, hidden, began, how, off, offBefore, brought }: WorkingSet) => ({ version: 2, how, off: [...off], offBefore: offBefore && [...offBefore], brought: [...brought], at: [...at], selected, depth: [...depth], hidden: [...hidden], began });
@@ -306,6 +314,6 @@ export function takeOut(definitions: Definitions, kept: unknown): WorkingSet | n
     hidden: new Map((hidden as [string, [string, string]][]).filter(([, ends]) => Array.isArray(ends) && ends.every((id) => standing.has(id)))),
     began: began === "whole" || began === "most linked" ? began : null, how,
     brought: new Set((Array.isArray(brought) ? brought : []).filter((id) => standing.has(id))) };
-  const there = typeof selected === "string" && (isShown(definitions, set, selected) || definitions.metrics.has(selected) || [...definitions.links, ...definitions.joins].some((link) => link.id === selected));
+  const there = typeof selected === "string" && (isShown(definitions, set, selected) || definitions.metrics.has(selected) || isLine(definitions, selected));
   return { ...set, selected: there ? selected : null };
 }

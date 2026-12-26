@@ -68,8 +68,8 @@ test("layers go left to right along every link, and none of these needs to cross
   }
 });
 
-test("sides has types at the left and tables at the right, joined ones across from each other, and shows both gaps", () => {
-  const all = definitions(CHINOOK), before = canvas.start(all, 0.9), set = layOut(all, before, "sides", 0.9), at = (id: string) => set.at.get(id)!;
+test("tables has types at the left and tables at the right, joined ones across from each other, and shows both gaps", () => {
+  const all = definitions(CHINOOK), before = canvas.start(all, 0.9), set = layOut(all, before, "tables", 0.9), at = (id: string) => set.at.get(id)!;
   expect(set.at.size).toBe(23);
   for (const { from, to, is } of canvas.drawingOf(all, set).joins) { expect(is).toBe("mapping"); expect(at(from).x).toBeLessThan(at(to).x); expect(at(from).y).toBe(at(to).y); }
   const lefts = new Set([...set.at.keys()].filter((id) => canvas.tableOf(id) === null).map((id) => at(id).x)), rights = new Set([...set.at.keys()].filter((id) => canvas.tableOf(id) !== null).map((id) => at(id).x));
@@ -79,25 +79,16 @@ test("sides has types at the left and tables at the right, joined ones across fr
   expect(layOut(all, canvas.move(set, new Map(), "table:Track"), "near", 0.9).at.has("table:Track")).toBe(true);
 });
 
-test("rings stand farther out the more lines away, round the selected one", () => {
-  const all = definitions(CHINOOK), set = layOut(all, { ...canvas.start(all, 0.9), selected: "Track" }, "rings", 0.9), middle = set.at.get("Track")!;
-  const out = (id: string) => Math.hypot(set.at.get(id)!.x - middle.x, set.at.get(id)!.y - middle.y);
-  expect(Math.max(...["Album", "Genre", "Playlist", "InvoiceLine", "MediaType"].map(out))).toBeLessThan(Math.min(...["Artist", "Invoice", "RecordLabel"].map(out)));
-  expect(Math.max(...["Artist", "Invoice", "RecordLabel"].map(out))).toBeLessThan(out("Customer"));
-});
-
 test("one that has nothing to go by says so", () => {
   const says = (path: string, how: LayoutName) => { const all = definitions(path); return whyNot(all, canvas.start(all, 0.9), how); };
   expect(says(FLIGHTS, "tree")).toBe("nothing here is a kind of anything");
-  expect(says(SHOP, "sides")).toBe("there are only tables here");
-  expect(says(NPD, "sides")).toBe("no file says which tables these come from");
-  expect(says(CHINOOK, "rings")).toBe("select the one to stand in the middle");
-  expect(says(FLIGHTS, "groups")).toBe("nothing sets these apart into kinds");
+  expect(says(SHOP, "tables")).toBe("there are only tables here");
+  expect(says(NPD, "tables")).toBe("no file says which tables these come from");
   expect(says(CHINOOK, "layers")).toBeNull();
 });
 
 test("an arrangement goes by the lines that are drawn; hiding a type moves nothing by itself", () => {
-  const all = definitions(CHINOOK), began = layOut(all, canvas.start(all, 0.9), "sides", 0.9);
+  const all = definitions(CHINOOK), began = layOut(all, canvas.start(all, 0.9), "tables", 0.9);
   const both = canvas.toggleType(began, "reference");
   expect(both.at).toBe(began.at);
   expect(new Set(canvas.drawingOf(all, both).joins.map((join) => join.is))).toEqual(new Set(["mapping", "reference"]));
@@ -121,7 +112,7 @@ test("one about a type of line draws that alone, and what was off before is off 
   const tree = layOut(all, mine, "tree", 0.9);
   expect(off(tree)).toEqual(["link", "mapping", "reference"]);
   expect(off(layOut(all, canvas.toggleType(tree, "link"), "tree", 0.9))).toEqual(["mapping", "reference"]);
-  expect(off(layOut(all, layOut(all, tree, "sides", 0.9), "near", 0.9))).toEqual(["is a kind of"]);
+  expect(off(layOut(all, layOut(all, tree, "tables", 0.9), "near", 0.9))).toEqual(["is a kind of"]);
   // Kept through a refresh, and a set kept before there were types to turn off is as its arrangement has it.
   const kept = canvas.takeOut(all, canvas.putAway(tree))!;
   expect([off(kept), [...kept.offBefore!]]).toEqual([off(tree), ["is a kind of"]]);

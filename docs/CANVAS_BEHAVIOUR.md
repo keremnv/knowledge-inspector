@@ -86,6 +86,7 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | **Folding: off for now** (owner, 2026-12-23), behind `ki.source.folding`. Every concept is a mark of its own | | `src/ontology/DefinitionsPage.tsx: featureShown` |
 | When it is on: the bead grows into its mark as it leaves the line, and goes back the same way | 320 | `src/design/motion.ts: FOLD_PLAN = glide(320)` |
 | The name appears in the second half of that | | `src/g6/glide.ts: between` |
+| **What is selected from a panel, a link, find or Back goes to the middle** of what the panels leave, in view already or not; a line by the middle between its two marks. The zoom stays. What is pressed on the canvas moves nothing | 240. The same on both pages | `src/canvas/framing.ts: toMiddle`, `src/g6/camera.ts: centreElement`, `src/source/workspaceState.ts: centred` |
 | Fitting everything in view | 48 of margin, 25% to 200% | `src/g6/camera.ts: FIT` |
 | Someone who asked for less motion gets none of these | | `src/g6/lifecycle.ts: reducedMotion` |
 
@@ -99,12 +100,12 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | **Find** and **`show`** in the bar | | `src/panels/CanvasFind.tsx: CanvasFind`, `src/panels/ShowMenu.tsx: ShowMenu` |
 | **Right press or Delete** takes a mark off, and hides a line | On definitions find, the Reader and `show` bring the line back | `src/ontology/workingSet.ts: hide`, `src/ontology/workingSet.ts: unhide` |
 | **A refresh** brings back what was placed, where, and the view | In this tab; each ontology its own | `src/ontology/workingSet.ts: takeOut`, `src/g6/cameraRecorder.ts: createCameraRecorder` |
-| **`arrange`** on definitions | Six ways, the last one used marked; pressing that one lays out again: `near`, `tree`, `layers`, `sides`, `rings`, `groups` | `src/ontology/layouts/index.ts: LAYOUTS`, `src/ontology/ArrangeMenu.tsx: ArrangeMenu` |
+| **`arrange`** on definitions | Four ways, the last one used marked; pressing that one lays out again: `near`, `tree`, `layers`, `tables` | `src/ontology/layouts/index.ts: LAYOUTS`, `src/ontology/ArrangeMenu.tsx: ArrangeMenu` |
 | One that cannot be used is faint, and says why when pointed at | | `src/ontology/layouts/index.ts: whyNot` |
-| **`show` has a switch for each type of line here:** `links`, `kind of`, `comes from`, `joins` | Concepts and tables always stay, and nothing moves. Asking for a line by name, or for a concept's tables, turns its type back on | `src/ontology/workingSet.ts: LINE_TYPES`, `src/ontology/workingSet.ts: showLine` |
-| `tree` and `sides` set those switches to the one type they are about | Others can be turned on over it. The next arrangement has them as they were before | `src/ontology/workingSet.ts: ABOUT`, `src/ontology/workingSet.ts: offFor` |
+| **`show` has a switch for each type of line here:** `links`, `kind of`, `from`, `joins` | Concepts and tables always stay, and nothing moves. Asking for a line by name, or for a concept's tables, turns its type back on | `src/ontology/workingSet.ts: LINE_TYPES`, `src/ontology/workingSet.ts: showLine` |
+| `tree` and `tables` set those switches to the one type they are about | Others can be turned on over it. The next arrangement has them as they were before | `src/ontology/workingSet.ts: ABOUT`, `src/ontology/workingSet.ts: offFor` |
 | Any other arrangement goes by the types that are on | `layers` with only `joins` on goes along the joins | `src/ontology/workingSet.ts: tiesHere` |
-| `tree` brings the broader kinds, `sides` the tables | They go when another way is chosen, unless one was dragged or is being read | `src/ontology/layouts/index.ts: layOut` |
+| `tree` brings the broader kinds, `tables` the tables | They go when another way is chosen, unless one was dragged or is being read | `src/ontology/layouts/index.ts: layOut` |
 | The remark on what definitions opens with goes away | After 6 s | `src/ontology/DefinitionsPage.tsx: REMARK_MS = 6000` |
 | How many definitions it opens with | All, up to 28; else the 8 linked to the most others | `src/ontology/workingSet.ts: SMALL = 28`, `src/ontology/workingSet.ts: STARTERS = 8` |
 

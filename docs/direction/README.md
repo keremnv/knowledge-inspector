@@ -45,7 +45,7 @@ KI as it was when this began, a SQLite viewer that focuses on relations (today's
 The owner's order so far: stage 4 before the things side (2026-12-24), and within it the half that is only the Ossie files first (2026-12-25). No order is settled among these:
 
 - **Definitions, as he uses them.** Small changes, each found in [CANVAS_BEHAVIOUR.md](../CANVAS_BEHAVIOUR.md). The likely next one to try is light on grooves (DECISIONS.md, 2026-12-25, "Vinyl").
-- **What is on trial:** which of the six arrangements stay and what they are called, the switches for lines, the second border.
+- **What is on trial:** the switches for lines, centring what is selected, the second border.
 - **The rule for mono and Jost,** worked out for all of KI ([visual identity](VISUAL_IDENTITY.md#which-is-which-the-rule-to-settle-owner-2026-12-25)).
 - **What the Ossie half still leaves open** ([its list](OSSIE_HALF.md#open)).
 
@@ -83,7 +83,7 @@ Proposed defaults for 3b and 3c, drawn mostly from Palantir: [the remaining ques
 - What remains of the [3a framing](STAGE_3A_FRAMING.md#7-to-decide) for things: the trust rule, and how a thing says it cannot be traced to its rows.
 - Where a person's own choices (labels, arrangement) are kept beyond the browser tab, and an identity for things that survives an edit to the documents (stage 4).
 - Partial acceptance. **As written, settled** (2026-12-25): a document with parts KI cannot read is shown without them, and says so ([OSSIE_DOCUMENTS.md](../OSSIE_DOCUMENTS.md)). **Over a database, open:** the reading still refuses a mapping whole when a part of it is wrong.
-- **Layouts and the forms the canvas can take.** Six arrangements are built to be tried ([OSSIE_HALF.md](OSSIE_HALF.md#forms-the-canvas-can-take)); a coverage matrix and definitions side by side are not. Source's records have none: roadmap items [13 and 14](../ROADMAP.md), with earlier research in [CANVAS_PRESENTATION.md](../CANVAS_PRESENTATION.md), written for the record canvas only.
+- **Layouts and the forms the canvas can take.** Four arrangements are built ([OSSIE_HALF.md](OSSIE_HALF.md#forms-the-canvas-can-take)); a coverage matrix and definitions side by side are not. Source's records have none: roadmap items [13 and 14](../ROADMAP.md), with earlier research in [CANVAS_PRESENTATION.md](../CANVAS_PRESENTATION.md), written for the record canvas only.
 - **Bringing today's separate pages into the one workspace** (raised by the owner 2026-12-22, for a later discussion). Decided already: one workspace, two levels, one shown at a time ([visual identity](VISUAL_IDENTITY.md), section 1). Open: whether a database's own schema is one more thing the ontology switch offers, so that the schema view and the definition canvas become one; whether rows and things share a canvas; what is carried when the level is switched; and what opens first, with and without an ontology. Best discussed once the things side exists to try.
 - Authoring: whether KI ever edits knowledge. Not discussed since 2026-12-19.
 - The data plane: which databases, consistency of reads, credentials (stage 4).

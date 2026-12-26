@@ -1084,3 +1084,13 @@ How strong the dots are now follows the same two curves. It took their times, an
 Tables keep the even light: a sleeve has no grooves. So do the solid discs in Source, for now. In the light room the wedges are darker than the field, as light on a mark there already was: the field is nearly white and nothing can be brighter.
 
 Not taken: wedges that turn to face the pointer. Near the middle of a mark they would swing round quickly. They can be put beside this one if it is taken up again.
+
+## 2026-12-26 · Four arrangements, centring, and words on every line
+
+**`near`, `tree`, `layers` and `tables` stay; `rings` and `groups` go** (owner: "okay lets give that a try"). All six were drawn on Chinook, on Mondial as it opens and on all of it. `rings` was a looser `near`, and lines that pass through its middle put their names on the mark there. `groups` had 627 crossings on all of Mondial where `near` had 187, and nothing on the canvas said where a group began; it can come back when a group can be an area with a name. `sides` is called `tables`, for what one sees.
+
+**What is selected anywhere but on the canvas goes to the middle of what the panels leave, at the same zoom** (owner: "when you select a node in anyway that is not by directly clicking on it, the camera should pan to centre it, zoom unchanged"). Being tried. It moved only if the mark was out of view, by the shortest way, and stopped at the edge. Now it moves also if it was in view: what one reads about is always in the same place. A line goes by the middle between its marks. Back is a selection like any other. A press on the canvas moves nothing. On Source, following a link in the Reader, choosing a row, and Back did not move the camera at all; they do now, when the record stands on the canvas.
+
+**Every line says something again** (owner: "we can put back 'comes from' or something more concise for concept to table links, and any unnamed edges, since now we have a toggle for names"). This replaces "a line from a concept to a table has no name" (2026-12-25). To a table: `from`, which is as true where a database was read as where only files say it. To a broader kind: `kind of`. The switches in `show` have the same words. These are KI's words for what the format states and not names it made up; links and joins keep the words of the files. Such a line can be pressed, read and hidden as others can. Find leaves them out, since all would answer to one word.
+
+**In find, only a pointer that moves chooses.** The list can open under a resting pointer, and Enter took whatever was there instead of the first answer.

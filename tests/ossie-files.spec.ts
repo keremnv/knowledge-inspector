@@ -123,12 +123,10 @@ test("arrange offers other ways, says what each does or why it cannot, and a ref
     const arrange = page.getByRole("button", { name: "arrange", exact: true }), ways = page.getByRole("group", { name: "Ways to arrange" }), says = page.locator("#arrange-says");
     const way = async (name: string) => { await arrange.hover(); await ways.getByRole("button", { name, exact: true }).click(); };
     await arrange.hover();
-    await ways.getByRole("button", { name: "rings" }).hover();
-    await expect(says).toHaveText("rings: select the one to stand in the middle");
-    // It answers when pointed at, and does nothing when pressed.
-    await ways.getByRole("button", { name: "rings" }).click({ force: true });
-    await expect(ways.getByRole("button", { name: "near" })).toHaveAttribute("aria-pressed", "true");
-    await way("sides");
+    await expect(ways.getByRole("button")).toHaveText(["near", "tree", "layers", "tables"]);
+    await ways.getByRole("button", { name: "tables" }).hover();
+    await expect(says).toHaveText("concepts at the left, the tables they come from at the right");
+    await way("tables");
     await expect.poll(() => marks(page)).toHaveLength(23);
     // Each type, and the table it comes from; Person and RecordLabel come from none.
     await expect.poll(() => lines(page)).toHaveLength(10);
@@ -138,7 +136,7 @@ test("arrange offers other ways, says what each does or why it cannot, and a ref
     // What it draws is said in `show`, one switch for each type there is here, and others can be added.
     const types = page.getByRole("group", { name: "Show" }).locator('[data-layer^="lines-"]'), shown = () => types.evaluateAll((keys) => keys.map((key) => [key.textContent, key.getAttribute("aria-pressed")]));
     await page.getByRole("button", { name: "show", exact: true }).hover();
-    await expect.poll(shown).toEqual([["links", "false"], ["kind of", "false"], ["comes from", "true"], ["joins", "false"]]);
+    await expect.poll(shown).toEqual([["links", "false"], ["kind of", "false"], ["from", "true"], ["joins", "false"]]);
     await types.filter({ hasText: "joins" }).click();
     await expect.poll(async () => (await lines(page)).length).toBe(21);
     await types.filter({ hasText: "links" }).click();

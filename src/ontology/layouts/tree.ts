@@ -10,9 +10,10 @@
  * in layers with as few crossings as can be found (`layers.ts`).
  */
 import { MARK } from "../../design/sizes";
-import { BETWEEN } from "../arrange";
+import { BETWEEN, roomFor } from "../arrange";
+import { PLAIN_WORDS } from "../workingSet";
 import { only, pack, parts, rows, type Graph, type Laid } from "./graph";
-import { layersOfPart, STEEPEST, UNNAMED } from "./layers";
+import { layersOfPart, STEEPEST } from "./layers";
 
 export function tree(whole: Graph): Laid {
   const graph = { ...whole, ties: whole.ties.filter((tie) => tie.above && tie.from !== tie.to) };
@@ -31,7 +32,7 @@ export function tree(whole: Graph): Laid {
 /** Levels far enough apart that a line to the outermost of many does not run behind the others. */
 function spaced(at: Laid, under: ReadonlyMap<string, readonly string[]>): Laid {
   const apart: number[] = [];
-  for (const [id, { x, y }] of at) for (const below of under.get(id) ?? []) apart[y] = Math.max(apart[y] ?? UNNAMED, Math.abs(at.get(below)!.x - x) / STEEPEST);
+  for (const [id, { x, y }] of at) for (const below of under.get(id) ?? []) apart[y] = Math.max(apart[y] ?? roomFor(PLAIN_WORDS["is a kind of"]), Math.abs(at.get(below)!.x - x) / STEEPEST);
   const down = apart.reduce((sum, next) => [...sum, sum.at(-1)! + next], [0]);
   return new Map([...at].map(([id, { x, y }]) => [id, { x, y: down[y] }]));
 }

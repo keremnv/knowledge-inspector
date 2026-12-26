@@ -122,23 +122,27 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
   const [history, setHistory] = useState<readonly (string | null)[]>([]);
   const [reveal, setReveal] = useState<{ id: string; token: number } | null>(null);
   const [arrangeToken, setArrangeToken] = useState(0);
+  /** To the middle of what the panels leave. For what was asked for anywhere but on the canvas itself: there, nothing moves. */
   const bring = (id: string) => setReveal((now) => ({ id, token: (now?.token ?? 0) + 1 }));
   const openReader = () => setDocks((now) => ({ ...now, readerOpen: true, primary: "reader" }));
   /** Read this one from here on. What was being read is remembered. */
   const read = (id: string | null) => { if (id !== set.selected) setHistory((now) => [...now.slice(-63), set.selected]); if (id) openReader(); };
   const look = (id: string | null) => { read(id); change((now) => canvas.select(now, id)); };
   const place = (id: string) => { read(id); change((now) => canvas.place(definitions, now, id)); bring(id); };
-  const isLink = (id: string) => [...definitions.links, ...definitions.joins].some((link) => link.id === id);
   const choose = (id: string) => {
     // A line that was hidden is shown again, or nothing would answer.
-    if (isLink(id)) { read(id); change((now) => canvas.select(canvas.showLine(definitions, now, id), id)); }
+    if (canvas.isLine(definitions, id)) { read(id); change((now) => canvas.select(canvas.showLine(definitions, now, id), id)); bring(id); }
     // A metric has no place of its own: it is read, and its tables can be placed.
     else if (definitions.metrics.has(id)) look(id);
     // One already here is only looked at: a folded item stays on its line.
-    else if (canvas.isShown(definitions, set, id)) { look(id); if (set.at.has(id)) bring(id); }
+    else if (canvas.isShown(definitions, set, id)) { look(id); bring(id); }
     else place(id);
   };
-  const back = () => { change((now) => canvas.select(now, history.at(-1) ?? null)); setHistory((now) => now.slice(0, -1)); };
+  const back = () => {
+    const to = history.at(-1) ?? null;
+    change((now) => canvas.select(now, to)); setHistory((now) => now.slice(0, -1));
+    if (to) bring(to);
+  };
   const takeOff = (id: string) => set.at.has(id)
     ? change((now) => ({ ...canvas.remove(now, id), selected: definitions.foldable.has(id) ? now.selected : canvas.remove(now, id).selected }))
     : change((now) => canvas.hide(definitions, now, id));
@@ -150,7 +154,7 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Delete" && event.key !== "Backspace" || (event.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable='true']")) return;
-      if (set.selected && (set.at.has(set.selected) || isLink(set.selected))) { event.preventDefault(); takeOff(set.selected); }
+      if (set.selected && (set.at.has(set.selected) || canvas.isLine(definitions, set.selected))) { event.preventDefault(); takeOff(set.selected); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -219,7 +223,7 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
 }
 
 /** Each type of line in `show`, and what a line of it says. */
-const LINES_SAY: Record<canvas.LineType, string> = { link: "links", "is a kind of": "kind of", mapping: "comes from", reference: "joins" };
+const LINES_SAY: Record<canvas.LineType, string> = { link: "links", ...canvas.PLAIN_WORDS, reference: "joins" };
 const LINES_MEAN: Record<canvas.LineType, string> = { link: "how two concepts are linked", "is a kind of": "one is a kind of the other", mapping: "which table a concept comes from", reference: "how two tables are joined" };
 
 /** What is on the canvas, for find: its marks, what is folded onto its lines, and its links, those hidden too. */

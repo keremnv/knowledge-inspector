@@ -24,7 +24,7 @@ export function layers(graph: Graph): Laid {
 export const STEEPEST = 2;
 
 /** Between two layers, middle to middle, where no line between them has a name. */
-export const UNNAMED = RING.radius * 0.8;
+const UNNAMED = RING.radius * 0.8;
 
 type Arc = { from: string; to: string };
 

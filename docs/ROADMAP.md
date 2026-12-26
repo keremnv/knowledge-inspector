@@ -127,9 +127,8 @@ list of what comes next.
    Research done 2026-12-08 ([CANVAS_PRESENTATION.md](CANVAS_PRESENTATION.md)): measured sprawl and crossings, one
    experiment, three directions; recommended A (World's `gather` and `separate` back, links on expansion), then B
    (regions by table). Waiting for the owner's choice.
-   **On definitions, six ways to choose from** (2026-12-25, DECISIONS.md): `near`, `tree`, `layers`, `sides`, `rings`,
-   `groups`. Source's records are untouched. Open: which of them stay; regions with a name for `groups`; whether Source's
-   schema should have `layers`.
+   **On definitions, four ways to choose from** (2026-12-26, DECISIONS.md): `near`, `tree`, `layers`, `tables`. Source's
+   records are untouched. Open: groups as areas with a name; whether Source's schema should have `layers`.
 14. **Canvas layering and overlaps** (added 2026-12-01): review how layers and overlaps are rendered and ordered —
    when a line crosses an unrelated node (strokes vs pass-through segments), when nodes overlap each other (stacking
    order, readability, hit-testing), and how labels and selection rings sit over crowded marks.
@@ -175,9 +174,6 @@ list of what comes next.
     plain database become squares, and Source's second `clear`, which means "back to records".
 19. **A drag starts late** (seen 2026-12-23, both pages): a tenth of a second and 10 px after the press. The renderer's
     default; to try shorter.
-20. **Where the camera goes when something is selected from elsewhere.** To discuss (owner, 2026-12-26): "when you
-   select a node in anyway that is not by directly clicking on it, the camera should pan to centre it, zoom
-   unchanged". Now, on both pages, it moves only if the mark is out of view, and then by the shortest way, so the mark
-   stops at the edge of what the panels leave (`src/canvas/framing.ts: revealDelta`). Measured on definitions: free
-   from 420 to 1060, middle at 740; one brought back from the left stopped at 503. To settle: whether one already in
-   view is centred too, where a line's centre is, and what Back does.
+20. **Names on the lines of a large `tree`** (seen 2026-12-26): where a kind has several broader ones, as in Mondial,
+    some of the "kind of"s land on marks, and in `layers` some links' names do. `names` in `show` puts them away.
+    To try: a name moves along its line until it is clear.

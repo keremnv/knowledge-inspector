@@ -113,8 +113,14 @@ test("opening a folded item, and folding it again, moves nothing else", () => {
 test("tables stand beside what is read from them, and go again", () => {
   const shop = read(SHOP), set = canvas.start(shop), shown = canvas.toggleTables(shop, set, "Buyer");
   expect(canvas.drawingOf(shop, shown).joins.find((join) => join.is === "mapping")).toMatchObject({ from: "Buyer", to: "table:t_Buyer" });
-  // The only kind of line between a concept and a table, so it says nothing.
-  expect(canvas.drawingOf(shop, shown).joins.find((join) => join.is === "mapping")!.name).toBeUndefined();
+  // Lines the files have no words for say the one thing their type says, and can be read, hidden and found again by their ids.
+  const line = canvas.drawingOf(shop, shown).joins.find((join) => join.is === "mapping")!;
+  expect(line.name).toBe("from");
+  expect(canvas.plainLine(shop, line.id)).toEqual({ id: line.id, is: "mapping", from: "Buyer", to: "table:t_Buyer" });
+  const hidden = canvas.hide(shop, shown, line.id);
+  expect(canvas.isDrawn(shop, hidden, line.id)).toBe(false);
+  expect(canvas.isDrawn(shop, canvas.showLine(shop, hidden, line.id), line.id)).toBe(true);
+  expect(canvas.showLine(shop, canvas.toggleType(shown, "mapping"), line.id).off.size).toBe(0);
   expect(canvas.drawingOf(shop, shown).items.find((item) => item.is === "table")!.holds).toEqual(["id", "name"]);
   expect([...canvas.toggleTables(shop, shown, "Buyer").at.keys()]).toEqual([...set.at.keys()]);
 });

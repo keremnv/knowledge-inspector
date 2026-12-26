@@ -38,17 +38,16 @@ How sure each part is, is said lightly: one sentence that nothing was checked, a
 
 ## Forms the canvas can take
 
-Six ways to arrange the same marks were built to be tried: near, tree, layers, sides (types and their tables), rings, groups. Which stay is open.
+Four ways to arrange the same marks: near, tree, layers, and tables (types and the tables they come from). Rings and groups were tried and taken out on 2026-12-26.
 
-`show` has a switch for each type of line that is here (links, kind of, comes from, joins). The switches say what is drawn, and an arrangement goes by what is drawn. `tree` and `sides` are each about one type, so they set the switches to it.
+`show` has a switch for each type of line that is here (links, kind of, from, joins). The switches say what is drawn, and an arrangement goes by what is drawn. `tree` and `tables` are each about one type, so they set the switches to it.
 
 **Not marks and lines, and not built:** a coverage matrix (types by tables, or by the questions they must answer) as a grid; two definitions compared side by side; competency questions as a list.
 
 ## Open
 
-- Which arrangements stay, and what each is called.
 - The words of the interface: it still says "concept" where we say "object type".
 - YAML needs PyYAML installed, and most Ossie files are YAML. Either KI takes that one dependency, or reads the part of YAML that Ossie uses by itself.
 - A join table (`PlaylistTrack`) gives links and no objects. In "sides" it stands as if it gave nothing.
 - Large ontologies: no arrangement makes everything at once readable. Showing fewer lines at a time does more; the switches for lines are a first step.
-- With `joins` turned on over `sides`, some names of joins lie on marks.
+- With `joins` turned on over `tables`, some names of joins lie on marks.

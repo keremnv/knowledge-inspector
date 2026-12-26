@@ -11,15 +11,17 @@ let at: string;
 test.beforeEach(() => { at = mkdtempSync(join(tmpdir(), "ki-menus-")); execFileSync("python3", ["-c", "import sqlite3,sys;sqlite3.connect(sys.argv[1]).execute('VACUUM')", join(at, "empty.sqlite")]); });
 test.afterEach(() => rmSync(at, { recursive: true }));
 
-async function open(page: Page, use: () => Promise<void>) {
+async function open(page: Page, use: () => Promise<void>, files = "examples/chinook/ossie") {
   const errors: string[] = []; page.on("pageerror", (error) => errors.push(error.message));
   await serveSource(join(at, "empty.sqlite"), async ({ origin }) => {
     await page.goto(`${origin}/definitions`);
     await expect(word(page, "arrange")).toBeVisible();
     await use();
-  }, { files: ["examples/chinook/ossie"] });
+  }, { files: [files] });
   expect(errors).toEqual([]);
 }
+/** Files in which nothing is a kind of anything, so `tree` cannot be used. */
+const NO_KINDS = "examples/ossie/flights";
 const word = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const ways = (page: Page) => page.getByRole("group", { name: "Ways to arrange" }), show = (page: Page) => page.getByRole("group", { name: "Show" });
 const list = (page: Page) => page.getByRole("listbox", { name: "On canvas" });
@@ -152,7 +154,7 @@ test("the keyboard reaches all of it", async ({ page }) => {
     await expect(ways(page).getByRole("button", { name: "tree" })).toBeFocused();
     await expect(page.locator("#arrange-says")).toHaveText("every kind over its narrower ones");
     await page.keyboard.press("End");
-    await expect(ways(page).getByRole("button", { name: "groups" })).toBeFocused();
+    await expect(ways(page).getByRole("button", { name: "tables" })).toBeFocused();
     // Out of its end, on to the next word.
     await page.keyboard.press("Tab");
     await expect(word(page, "show")).toBeFocused();
@@ -169,7 +171,7 @@ test("on, off and unavailable each look different, and the same in every menu", 
     const look = (key: ReturnType<typeof word>) => key.evaluate((node) => { const { color, boxShadow } = getComputedStyle(node), { opacity } = getComputedStyle(node.querySelector(".world-show__name")!); return { color, line: boxShadow !== "none", opacity: Number(opacity) }; });
     await word(page, "arrange").click();
     await away(page);
-    const [current, other, refused] = [await look(ways(page).getByRole("button", { name: "near" })), await look(ways(page).getByRole("button", { name: "layers" })), await look(ways(page).getByRole("button", { name: "rings" }))];
+    const [current, other, refused] = [await look(ways(page).getByRole("button", { name: "near" })), await look(ways(page).getByRole("button", { name: "layers" })), await look(ways(page).getByRole("button", { name: "tree" }))];
     expect(current.line && !other.line && !refused.line).toBe(true);
     expect(other.color).not.toBe(current.color);
     expect(other.opacity).toBe(1);
@@ -178,7 +180,7 @@ test("on, off and unavailable each look different, and the same in every menu", 
     await away(page);
     expect(await look(show(page).getByRole("button", { name: "names" }))).toEqual(current);
     expect(await look(show(page).getByRole("button", { name: "neighbour glow" }))).toEqual(other);
-  });
+  }, NO_KINDS);
 });
 
 test.describe("by touch", () => {
@@ -187,8 +189,8 @@ test.describe("by touch", () => {
     await open(page, async () => {
       await word(page, "arrange").tap();
       await expect(ways(page)).toBeVisible();
-      await ways(page).getByRole("button", { name: "rings" }).tap({ force: true });
-      await expect(page.locator("#arrange-says")).toHaveText("rings: select the one to stand in the middle");
+      await ways(page).getByRole("button", { name: "tree" }).tap({ force: true });
+      await expect(page.locator("#arrange-says")).toHaveText("tree: nothing here is a kind of anything");
       await word(page, "show").tap();
       await expect(show(page)).toBeVisible();
       await expect(ways(page)).toBeHidden();
@@ -196,6 +198,6 @@ test.describe("by touch", () => {
       await expect(show(page)).toBeHidden();
       await word(page, "show").tap();
       await expect(show(page)).toBeVisible();
-    });
+    }, NO_KINDS);
   });
 });

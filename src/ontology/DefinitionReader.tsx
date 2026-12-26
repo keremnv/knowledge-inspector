@@ -18,7 +18,7 @@ import { useSourceRead } from "../source/useSourceRead";
 import { Sign } from "../ui/Sign";
 import { amountOf, kindsText, signOf } from "./Catalogue";
 import { broaderOf, linksBetween, narrowerOf, propertiesOf, type Concept, type Definitions, type Link, type Metric, type TableJoin } from "./definitions";
-import { isDrawn, isShown, joinWords, tableMark, tableOf, type WorkingSet } from "./workingSet";
+import { isDrawn, isShown, joinWords, PLAIN_WORDS, plainLine, tableMark, tableOf, type PlainLine, type WorkingSet } from "./workingSet";
 
 /** How many of its things are shown: enough to see what they are like. */
 const SOME = 5;
@@ -128,7 +128,20 @@ export function DefinitionReader({ definitions, set, id, client, reading, onChoo
   const join = definitions.joins.find((item) => item.id === id), metric = definitions.metrics.get(id);
   if (join) return <JoinReader definitions={definitions} set={set} join={join} go={go} onLine={onLine} />;
   if (metric) return <MetricReader set={set} metric={metric} go={go} onTables={() => onTables(id)} />;
+  const plain = plainLine(definitions, id);
+  if (plain) return <PlainReader definitions={definitions} set={set} line={plain} go={go} onLine={onLine} />;
   return <Panel title="reader">{null}</Panel>;
+}
+
+/** A line that says the one thing all of its type say: that this is a kind of that, or comes from it. */
+function PlainReader({ definitions, set, line, go, onLine }: { definitions: Definitions; set: WorkingSet; line: PlainLine; go: (id: string, label?: string) => ReactNode; onLine: (line: string) => void }) {
+  const drawn = set.at.has(line.from) && set.at.has(line.to);
+  return <>
+    <Panel title={PLAIN_WORDS[line.is]} kind="line">
+      <p>{go(line.from)} {line.is === "mapping" ? definitions.counted ? "is read from" : "comes from" : "is a kind of"} {go(line.to, tableOf(line.to) ?? line.to)}</p>
+    </Panel>
+    {drawn && <ReaderActions><ReaderAction onClick={() => onLine(line.id)}>{isDrawn(definitions, set, line.id) ? "hide its line" : "show its line"}</ReaderAction></ReaderActions>}
+  </>;
 }
 
 /** Whether a database was read, in the two words it takes. */

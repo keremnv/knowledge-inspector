@@ -1,14 +1,15 @@
 /**
- * `sides`: types at the left, the tables they come from at the right, and only
+ * `tables`: types at the left, the tables they come from at the right, and only
  * the lines between the two. What comes from one table stands together. A type
  * with nothing across from it comes from no table, and a table with nothing
  * across from it gives nothing: the gaps are half the point.
  */
 import { MARK } from "../../design/sizes";
 import { BETWEEN, roomFor } from "../arrange";
+import { PLAIN_WORDS } from "../workingSet";
 import { only, parts, type Graph, type Laid } from "./graph";
 
-export function sides(graph: Graph, isTable: (id: string) => boolean): Laid {
+export function tables(graph: Graph, isTable: (id: string) => boolean): Laid {
   const { ids, box, aspect } = graph, across = { ...graph, ties: graph.ties.filter(({ from, to }) => isTable(from) !== isTable(to)) };
   const groups = parts(across).map((part) => {
     const { ties } = only(across, part), left = part.filter((id) => !isTable(id)), right = part.filter(isTable);
@@ -23,7 +24,7 @@ export function sides(graph: Graph, isTable: (id: string) => boolean): Laid {
   const tall = (side: readonly string[]) => side.reduce((sum, id) => sum + box(id).height + BETWEEN, 0);
   const heights = groups.map(({ left, right }) => Math.max(tall(left), tall(right)));
   const widest = (table: boolean) => Math.max(0, ...ids.filter((id) => isTable(id) === table).map((id) => box(id).width));
-  const apart = roomFor() + (widest(true) - MARK.diameter) / 2, width = apart + (widest(false) + widest(true)) / 2 + MARK.diameter;
+  const apart = roomFor(PLAIN_WORDS.mapping) + (widest(true) - MARK.diameter) / 2, width = apart + (widest(false) + widest(true)) / 2 + MARK.diameter;
   // Filled as a page of a newspaper is, with as many columns as let it be drawn largest.
   const fill = (limit: number) => { let column = 0, y = 0; return heights.map((height) => { if (y && y + height > limit) { column++; y = 0; } y += height; return { column, y: y - height, bottom: y }; }); };
   const total = heights.reduce((sum, height) => sum + height, 0), least = Math.max(0, ...heights);

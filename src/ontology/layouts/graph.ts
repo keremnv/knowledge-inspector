@@ -1,7 +1,7 @@
 /** What every arrangement works on, and how separate parts of one are put together. */
 import type { Point } from "../../canvas/fieldPlacement";
 import { MARK } from "../../design/sizes";
-import { BETWEEN, costOf, pairsOf, type Box, type Tie } from "../arrange";
+import { BETWEEN, type Box, type Tie } from "../arrange";
 
 export type Graph = {
   ids: readonly string[];
@@ -109,22 +109,4 @@ export function apart(wants: readonly number[], sizes: readonly number[]): numbe
     while (pools.length > 1 && at(pools.at(-2)!) > at(pools.at(-1)!)) { const { sum, size } = pools.pop()!; pools.at(-1)!.sum += sum; pools.at(-1)!.size += size; }
   });
   return pools.flatMap((pool) => Array.from({ length: pool.size }, () => at(pool))).map((start, i) => start + offset[i]);
-}
-
-/**
- * Parts laid out by themselves, put together with each turned whichever way
- * suits the lines between them: over from left to right, and, where `freely`
- * says nothing in it means above, from top to bottom.
- */
-export function turned(laid: readonly Laid[], together: (laid: readonly Laid[]) => Laid, graph: Graph, freely: (part: number) => boolean): Laid {
-  const { pairs, looped } = pairsOf(graph.ids, graph.ties.map((tie) => ({ ...tie, above: false }))), boxes = graph.ids.map(graph.box);
-  const judge = (parts: readonly Laid[]) => { const at = together(parts); return { at, cost: costOf(graph.ids.map((id) => at.get(id)!), pairs, looped, graph.aspect, boxes) }; };
-  const flip = (part: Laid, x: number, y: number): Laid => new Map([...part].map(([id, at]) => [id, { x: at.x * x, y: at.y * y }]));
-  let parts = [...laid], best = judge(parts);
-  // Twice through: how one is turned changes what suits the one before.
-  for (let turn = 0; turn < 2 && laid.length > 1 && graph.ids.length < 80; turn++) for (const i of parts.keys()) for (const [x, y] of freely(i) ? [[-1, 1], [1, -1], [-1, -1]] : [[-1, 1]]) {
-    const next = parts.map((part, k) => k === i ? flip(part, x, y) : part), judged = judge(next);
-    if (judged.cost < best.cost - 1e-6) { parts = next; best = judged; }
-  }
-  return best.at;
 }
