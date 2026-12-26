@@ -4,14 +4,12 @@
  * It pans and never zooms, except to fit: a field is already at the scale
  * someone grew it to. Panels lie over the canvas rather than shrinking it, so
  * everything is framed in what they leave (`canvas/framing.ts`), not in the
- * host. The first framing of an empty field composes it in the middle. After
- * that the camera is the person's, and a reveal moves it only as far as the
- * thing asked for needs.
+ * host. What is asked for from a panel, a link or find goes to the middle of
+ * that, in view already or not. What is pressed on the canvas never asks.
  */
 import type { Graph } from "@antv/g6";
-import { revealDelta, unionBox, visibleRoom, type Box, type CameraInsets } from "../canvas/framing";
+import { toMiddle, unionBox, visibleRoom, type Box, type CameraInsets } from "../canvas/framing";
 import { DEFAULT_MOTION_PLANS, type MotionPlan } from "../design/motion";
-import { MARK } from "../design/sizes";
 import { reducedMotion } from "./lifecycle";
 
 const flights = new WeakMap<Graph, () => void>();
@@ -40,41 +38,6 @@ function canvasPoint(graph: Graph, id: string): [number, number] | null {
   const to = graph.getElementPosition(String(edge.target));
   if (!from || !to) return null;
   return [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
-}
-
-/** A box in canvas coordinates, in screen pixels; null while G6 cannot say. */
-function screenBox(graph: Graph, min: ArrayLike<number>, max: ArrayLike<number>): Box | null {
-  const a = graph.getViewportByCanvas(min as [number, number]);
-  const b = graph.getViewportByCanvas(max as [number, number]);
-  const box = { left: Math.min(a[0], b[0]), top: Math.min(a[1], b[1]), right: Math.max(a[0], b[0]), bottom: Math.max(a[1], b[1]) };
-  return Object.values(box).every(Number.isFinite) ? box : null;
-}
-
-/**
- * Where an element is framed, in screen pixels: a mark at its resting size
- * with its name, or a line with its name. A mark mid-arrival is drawn smaller
- * than it will stand, so its resting body is always counted.
- */
-function restingBox(graph: Graph, id: string): Box | null {
-  try {
-    if (graph.hasEdge(id)) {
-      const bounds = graph.getElementRenderBounds(id);
-      return screenBox(graph, bounds.min, bounds.max);
-    }
-    const at = graph.getElementPosition(id), rim = MARK.diameter / 2;
-    if (!at || !Number.isFinite(at[0]) || !Number.isFinite(at[1])) return null;
-    let min = [at[0] - rim, at[1] - rim], max = [at[0] + rim, at[1] + rim];
-    try {
-      const drawn = graph.getElementRenderBounds(id);
-      min = [Math.min(min[0], drawn.min[0]), Math.min(min[1], drawn.min[1])];
-      max = [Math.max(max[0], drawn.max[0]), Math.max(max[1], drawn.max[1])];
-    } catch {
-      // Not laid out yet: the resting body alone.
-    }
-    return screenBox(graph, min, max);
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -171,22 +134,15 @@ async function flyBy(
   });
 }
 
-/**
- * Frame an element with what it is drawn with — see `revealDelta`. `extra`
- * widens the target; the element itself is what must stay in view when the
- * target cannot.
- */
-async function frameElements(graph: Graph, focus: string, extra: readonly string[], insets: CameraInsets, centre: boolean): Promise<boolean> {
+/** Bring an element to the middle of what the panels leave: a mark by its own middle, a line by the middle between its two marks. */
+async function centreElement(graph: Graph, id: string, insets: CameraInsets): Promise<boolean> {
   const [width, height] = graph.getSize();
   if (!width || !height) return false;
-  const room = visibleRoom(width, height, insets);
-  const keep = restingBox(graph, focus);
-  if (!room || !keep) return false;
-  const boxes = [keep, ...extra.flatMap((id) => restingBox(graph, id) ?? [])];
-  const delta = revealDelta(unionBox(boxes)!, room, { keep, centre });
-  const point = canvasPoint(graph, focus);
-  if (!point) return false;
-  await flyBy(graph, point, delta, DEFAULT_MOTION_PLANS.settle);
+  const room = visibleRoom(width, height, insets), point = canvasPoint(graph, id);
+  if (!room || !point) return false;
+  const [x, y] = graph.getViewportByCanvas(point);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+  await flyBy(graph, point, toMiddle([[x, y]], room), DEFAULT_MOTION_PLANS.settle);
   return true;
 }
 
@@ -196,8 +152,8 @@ export type Reveal = {
   ends: (id: string) => readonly string[] | null;
   /**
    * False until this field has a viewpoint — a restored camera, a centred
-   * standing field, a person's wheel or press, or the first framing. While
-   * false the framing composes; after, it only reveals.
+   * standing field, a person's wheel or press, or the first framing. Until
+   * then none is kept for the next visit.
    */
   established: { current: boolean };
   /**
@@ -276,7 +232,7 @@ export function revealElement(graph: Graph, id: string, field: Reveal): () => vo
     if (!extra || stale() || field.holding()) return;
     const release = field.hold();
     try {
-      if (await frameElements(graph, id, extra, field.insets(), !field.established.current)) field.established.current = true;
+      if (await centreElement(graph, id, field.insets())) field.established.current = true;
     } finally {
       release();
     }

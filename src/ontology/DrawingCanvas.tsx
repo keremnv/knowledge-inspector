@@ -59,10 +59,11 @@ export function DrawingCanvas({ drawing, members, depth = NOTHING, room, face, n
   }, [drawing, face, names, notes, glow, grooves, arrangeToken]);
   /** A mark is itself on the canvas, and a join is its name. */
   const here = (id: string | null) => id === null || positions.has(id) ? id : nameId(id);
+  const brought = useMemo(() => reveal && { ...reveal, id: positions.has(reveal.id) ? reveal.id : nameId(reveal.id) }, [reveal]);
   const nameOf = (id: string) => drawing.items.find((item) => item.id === id)?.name ?? id;
   const folded = (id: string) => drawing.joins.find((join) => join.id === id)?.folded;
   return <CanvasStage className={className} positions={positions} depth={depth} lines={lines} draw={draw} members={members} arrangeToken={arrangeToken}
-    room={room} standing={standing} handleName={handleName} fit cameraRoom={cameraRoom} selected={here(selected)} reveal={reveal} insets={insets}
+    room={room} standing={standing} handleName={handleName} fit cameraRoom={cameraRoom} selected={here(selected)} reveal={brought} insets={insets}
     markTitle={(id) => { const name = nameOf(id); return nameLines(name).cut ? name : ""; }}
     // Several on one line go both ways, and there it cannot say which goes where.
     lineTitle={(id) => { const join = drawing.joins.find((join) => join.id === joinOf(id)); return join?.name ? [nameOf(join.from), join.name, nameOf(join.to)].join(" ") : ""; }}

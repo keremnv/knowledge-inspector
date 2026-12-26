@@ -132,7 +132,8 @@ export const remember = (s: WorkspaceState): WorkspaceState => ({
 export function goBack(s: WorkspaceState): WorkspaceState {
   const previous = s.history.at(-1);
   // A row without a handle is a place in one window, not something a fresh read can find again.
-  return previous ? { ...s, history: s.history.slice(0, -1), at: { ...previous, row: previous.row?.record_id ? previous.row : null } } : s;
+  // The view moves only if it is now something else that is read.
+  return previous ? centred({ ...s, history: s.history.slice(0, -1), at: { ...previous, row: previous.row?.record_id ? previous.row : null } }, markRead(s)) : s;
 }
 
 export const openReader = (s: WorkspaceState): WorkspaceState => go(s, LEAD_READER);
@@ -189,7 +190,17 @@ export function openReferencing(s: WorkspaceState, incoming: IncomingSubject, ch
   }));
 }
 
-const openSubject = (s: WorkspaceState, subject: Partial<Place>): WorkspaceState => go(remember(s), { ...LEAVE_READER, ...subject, ...LEAD_READER });
+/** The mark of what the Reader reads, if it stands on the canvas. */
+function markRead({ at, canvas: { field } }: WorkspaceState): string | null {
+  if (at.thing) return null;
+  if (at.observation) return field.references.find((item) => item.observation.observation_id === at.observation!.observationId)?.elementId ?? null;
+  const id = at.record?.recordId ?? at.row?.record_id;
+  return id ? placedRecord(field, id)?.elementId ?? null : null;
+}
+/** What is read now was asked for from a panel, a link or Back: it goes to the middle of the view. What is pressed on the canvas does not (`selectMark`). */
+const centred = (s: WorkspaceState, before?: string | null): WorkspaceState => { const id = markRead(s); return id && id !== before ? revealMark(s, id) : s; };
+
+const openSubject = (s: WorkspaceState, subject: Partial<Place>): WorkspaceState => centred(go(remember(s), { ...LEAVE_READER, ...subject, ...LEAD_READER }));
 export const openRow = (s: WorkspaceState, row: SourceRow): WorkspaceState => openSubject(s, { row, record: null });
 export const openThing = (s: WorkspaceState, thing: ThingSubject): WorkspaceState => openSubject(s, { row: null, record: null, thing });
 /** Open a record by its handle. `row: "kept"` leaves the table's row selected: the record was reached from it. */
