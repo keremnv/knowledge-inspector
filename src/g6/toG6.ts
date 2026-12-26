@@ -9,7 +9,7 @@
  */
 import type { Scene, SceneEdge, SceneLineName, SceneMark, SceneStroke } from "../canvas/scene";
 import { dotsOf } from "../canvas/dots";
-import { capitalCentring } from "../canvas/text";
+import { capitalCentring, lineNameFace } from "../canvas/text";
 import { premixedInk } from "../design/ink";
 import { DOTS, LINE_NAME, MARK } from "../design/sizes";
 import { FONT_SANS_FAMILY } from "../design/type";
@@ -139,7 +139,7 @@ function strokeEdge(line: SceneStroke): CanvasDatum {
 }
 
 function nameEdge(line: SceneLineName): CanvasDatum {
-  const takesPress = line.pressable && line.shown;
+  const takesPress = line.pressable && line.shown, face = lineNameFace(line.isData);
   return {
     id: line.id,
     type: FILAMENT_EDGE,
@@ -168,9 +168,9 @@ function nameEdge(line: SceneLineName): CanvasDatum {
       ...(line.kind === "count" ? { labelBackgroundPointerEvents: takesPress ? "auto" : "none" } : {}),
       labelCursor: line.pressable ? "pointer" : undefined,
       labelText: line.text,
-      labelFontFamily: FONT_SANS_FAMILY,
-      labelFontSize: LINE_NAME.size,
-      labelFontWeight: LINE_NAME.weight,
+      labelFontFamily: face.family,
+      labelFontSize: face.size,
+      labelFontWeight: face.weight,
       labelFill: line.ink,
       labelOffsetX: line.station.offset.x,
       labelOffsetY: line.station.offset.y,
@@ -192,7 +192,7 @@ function nameEdge(line: SceneLineName): CanvasDatum {
       // label at 80% of it, inside a ground sized for the whole word.
       labelWordWrap: false,
       // Capitals centred in the ground; the ground is held at its station.
-      labelDy: capitalCentring(LINE_NAME.size, LINE_NAME.weight),
+      labelDy: capitalCentring(face.size, face.weight, face.family),
       labelAutoRotate: false,
       labelTextAlign: "center",
       labelTextBaseline: "middle",

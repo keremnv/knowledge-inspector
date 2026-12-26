@@ -6,7 +6,6 @@
 import type { Graph } from "@antv/g6";
 import { planFan, type FanField, type FanWaypoint } from "../canvas/fan";
 import { ROUND_RIM } from "../canvas/lineNames";
-import { lineNameWidth } from "../canvas/text";
 import { scaleMotionPlan, type MotionPlan, type MotionPlans } from "../design/motion";
 import { LINE_NAME } from "../design/sizes";
 import { updateFilamentFans, type FilamentFanPatch } from "./line";
@@ -47,12 +46,12 @@ function fanField(graph: Graph): FanField {
       if (!graph.hasNode(held)) return [];
       return graph.getRelatedEdgesData(held).map((edge) => {
         const fromHeld = String(edge.source) === held;
-        const { labelText, bondAlong } = (edge.style ?? {}) as { labelText?: unknown; bondAlong?: unknown };
+        const { labelText, labelBackgroundWidth, bondAlong } = (edge.style ?? {}) as { labelText?: unknown; labelBackgroundWidth?: unknown; bondAlong?: unknown };
         return {
           id: String(edge.id),
           fromHeld,
           other: String(fromHeld ? edge.target : edge.source),
-          width: typeof labelText === "string" && labelText ? lineNameWidth(labelText) : 0,
+          width: typeof labelText === "string" && labelText ? Number(labelBackgroundWidth) : 0,
           along: typeof bondAlong === "number" && Number.isFinite(bondAlong) ? bondAlong : LINE_NAME.along,
         };
       });

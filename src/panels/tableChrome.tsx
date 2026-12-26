@@ -10,15 +10,17 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode, Ref } from "react";
 import { PanelClose } from "./panelChrome";
 import { Button, Field } from "../ui/controls";
+import { Data } from "../ui/Data";
 
-export function TableHeader({ title, meta, subjects, actions, onClose, heading = false, className = "" }: {
-  title?: string; meta?: ReactNode; subjects?: ReactNode; actions?: ReactNode;
+export function TableHeader({ title, titleIsData = false, meta, subjects, actions, onClose, heading = false, className = "" }: {
+  title?: string; titleIsData?: boolean; meta?: ReactNode; subjects?: ReactNode; actions?: ReactNode;
   onClose: () => void; heading?: boolean; className?: string;
 }) {
+  const said = titleIsData ? <Data>{title}</Data> : title;
   return <header className={`table__bar ${className}`}>
     {subjects}
     {title || meta ? <div className="table__said">
-      {title && (heading ? <h2 tabIndex={-1} data-focus-subject title={title}>{title}</h2> : <b tabIndex={-1} data-focus-subject>{title}</b>)}
+      {title && (heading ? <h2 tabIndex={-1} data-focus-subject title={title}>{said}</h2> : <b tabIndex={-1} data-focus-subject>{said}</b>)}
       {meta ? <span className="table__meta">{meta}</span> : null}
     </div> : null}
     <div className="table__actions">{actions}<PanelClose onClose={onClose} /></div>

@@ -111,6 +111,8 @@ export type SceneLineName = LineEnds & {
   /** Under the word, so the line stops being read there. */
   ground: string;
   width: number;
+  /** It is columns, and so in mono. */
+  isData: boolean;
   /** It stands beside the line, at a bead, and does not break it. */
   beside: boolean;
   station: LineNameStation;
@@ -197,12 +199,13 @@ export function sceneStroke(id: string, from: string, to: string, look: LineLook
 export function sceneLineName(id: string, from: string, to: string, matter: Matter, options: {
   text: string;
   shown: boolean;
+  isData?: boolean;
   beside?: boolean;
   station: LineNameStation;
 }): SceneLineName {
   const shown = options.shown && Boolean(options.text);
   return { kind: "name", id, from, to, depth: PAINT_LAYER_NAME, text: options.text, shown, pressable: shown,
-    ink: matter.mark, ground: matter.field, width: options.text ? lineNameWidth(options.text) : 0, beside: options.beside ?? false,
+    ink: matter.mark, ground: matter.field, width: options.text ? lineNameWidth(options.text, options.isData) : 0, isData: options.isData ?? false, beside: options.beside ?? false,
     station: options.station };
 }
 
@@ -222,6 +225,6 @@ export function sceneCount(id: string, from: string, to: string, matter: Matter,
   station: LineNameStation;
 }): SceneLineName {
   return { kind: "count", id, from, to, depth: PAINT_LAYER_NAME, text: options.text, shown: options.shown,
-    pressable: options.pressable, ink: matter.mark, ground: matter.field, width: lineNameWidth(options.text), beside: false,
+    pressable: options.pressable, ink: matter.mark, ground: matter.field, width: lineNameWidth(options.text), isData: false, beside: false,
     station: options.station };
 }

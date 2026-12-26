@@ -35,7 +35,7 @@ KI as it was when this began, a SQLite viewer that focuses on relations (today's
 | 1 | Purpose and representational boundaries | Settled (above) |
 | 2 | What information each Ossie layer makes available | [Done](STAGE_2_INVENTORY.md), with a census of real exports; open to revision |
 | 3 | Exploration operations: what a mark can be; nodes, edges and properties; following, expanding, moving between levels, comparing | **Definitions:** built, at `/definitions`. **Things** (a concept's objects, and the way to them): on paper, and later ([the Ossie half](OSSIE_HALF.md)) |
-| — | Visual identity, and a prototype of the definition canvas | Done, and grown past a prototype: one canvas shared with Source, on KI's own terms (2026-12-23), any Ossie files by themselves, six arrangements, black, dark and light (2026-12-25). On `main` since 2026-12-26 (#39). What is still on trial says "Being tried" in DECISIONS.md |
+| — | Visual identity, and a prototype of the definition canvas | Done, and grown past a prototype: one canvas shared with Source, on KI's own terms (2026-12-23), any Ossie files by themselves, four arrangements, black, dark and light (2026-12-25). On `main` since 2026-12-26 (#39). What is still on trial says "Being tried" in DECISIONS.md |
 | 4 | Architecture, components, data access | **The immediate goal** (owner, 2026-12-24): what KI physically is. [Framing](STAGE_4_FRAMING.md), all proposals until discussed. **First: [the Ossie half](OSSIE_HALF.md)** (owner, 2026-12-25) |
 | 5 | Interface, navigation and canvas. **Before starting: remind the owner to try Palantir's free Developer Tier** (he asked, 2026-12-21), to see layout, crowding and counts first-hand | Pending |
 | 6 | Implement and evaluate | Pending |
@@ -44,9 +44,8 @@ KI as it was when this began, a SQLite viewer that focuses on relations (today's
 
 The owner's order so far: stage 4 before the things side (2026-12-24), and within it the half that is only the Ossie files first (2026-12-25). No order is settled among these:
 
-- **Definitions, as he uses them.** Small changes, each found in [CANVAS_BEHAVIOUR.md](../CANVAS_BEHAVIOUR.md). The likely next one to try is light on grooves (DECISIONS.md, 2026-12-25, "Vinyl").
+- **Definitions, as he uses them.** Small changes, each found in [CANVAS_BEHAVIOUR.md](../CANVAS_BEHAVIOUR.md). Vinyl is put aside for now (owner, 2026-12-26).
 - **What is on trial:** the switches for lines, centring what is selected, the second border.
-- **The rule for mono and Jost,** worked out for all of KI ([visual identity](VISUAL_IDENTITY.md#which-is-which-the-rule-to-settle-owner-2026-12-25)).
 - **What the Ossie half still leaves open** ([its list](OSSIE_HALF.md#open)).
 
 Later, each his to raise:

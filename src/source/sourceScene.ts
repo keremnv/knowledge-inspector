@@ -59,7 +59,7 @@ export function sourceScene(field: SourceField, options: {
       const said = fk.pairs.length ? fk.pairs.map((pair) => pair.child_column ?? '?').join(' + ') : fk.recorded_pairs.map((pair) => pair.from).join(' + ');
       const columns = unverifiedDeclaration(ref) ? `${said} · ${DECLARATION_MARK[fk.validation.status] ?? fk.validation.status}` : said;
       const declaration = `${columns} → ${fk.parent_table}.${fk.pairs.map((pair) => pair.parent_column ?? '?').join(' + ')}`;
-      return { id: ref.elementId, ...ends(ref), text: presentation.direction === 'selected' && ref.elementId === selected ? declaration : columns,
+      return { id: ref.elementId, ...ends(ref), isData: true, text: presentation.direction === 'selected' && ref.elementId === selected ? declaration : columns,
         reserved: presentation.direction === 'selected' ? declaration : columns };
     };
     const refs = new Map(group.map((ref) => [ref.elementId, ref])), unverified = group.filter(unverifiedDeclaration).length;

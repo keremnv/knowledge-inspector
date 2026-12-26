@@ -1,3 +1,4 @@
+import { Data } from "../ui/Data";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SourceCell, SourceSearch, SourceContext, SourceRecordWindow, SourceRecord, SourceRow, SourceFKObservation,
   SourceFKDeclaration, SourceIncomingGroup } from "../api/source";
@@ -822,7 +823,7 @@ function Workspace({ context }: { context: SourceContext }) {
                   <div className="table__catalogue source-table-list" aria-label="table catalogue">{shownTables.map((item) => <button type="button" className="table__row" data-loaded key={item.name} aria-pressed={relation?.name === item.name} data-present={wholeTables.has(item.name) || undefined}
                     title={tablesOnCanvas.has(item.name) ? `${wholeTables.has(item.name) ? "every row is on the canvas · " : ""}right-click takes it off the canvas` : undefined}
                     onContextMenu={tablesOnCanvas.has(item.name) ? (event) => { event.preventDefault(); takeOffTable(item.name); } : undefined}
-                    onClick={(event) => choose(item, event.detail === 0)}><span title={item.name}>{item.name}</span><span className="table__origin">{item.kind}{item.read_status === "unsupported" && " · unsupported"}</span></button>)}</div>
+                    onClick={(event) => choose(item, event.detail === 0)}><span title={item.name}><Data>{item.name}</Data></span><span className="table__origin">{item.kind}{item.read_status === "unsupported" && " · unsupported"}</span></button>)}</div>
                   {catalogue.data.total === 0 && <p>no tables or views</p>}
                   {catalogue.data.total > PAGE && <TableFooter className="table__foot table__pager"><button type="button" disabled={catalogueOffset === 0} onClick={() => setCatalogueOffset(Math.max(0, catalogueOffset - PAGE))}>previous tables</button>
                     <span>{catalogueOffset + 1}–{catalogueOffset + catalogue.data.relations.length} of {catalogue.data.total}</span>
@@ -833,7 +834,7 @@ function Workspace({ context }: { context: SourceContext }) {
               {/* World's catalogue footer: one action takes everything off the canvas. */}
               <TableFooter className="table__foot source-canvas-clear"><button type="button" disabled={!field.records.length} onClick={clearCanvas} title="Clear the canvas">clear</button></TableFooter>
             </div> : relation ? <div className="source-table-view">
-              <TableHeader className="source-table-heading" title={relation.name} heading
+              <TableHeader className="source-table-heading" title={relation.name} titleIsData heading
                 meta={tableCause(relation.kind, windowRows?.identity ?? relation.identity)?.short /* the table's cause, beside its name (copy table I1–I10) */} onClose={closeTables} subjects={<nav className="table__subjects" aria-label="table navigation">
                 <TableAction data-catalogue onClick={() => move(state.openCatalogue)}>tables</TableAction>
                 {history.length > 0 && <PanelBack onBack={(event) => goBack(event.detail === 0)} />}
@@ -852,7 +853,7 @@ function Workspace({ context }: { context: SourceContext }) {
                       "whole relation". It stands alone for now: conditions on a related set come later. */}
                   <span data-incoming-subject>{referencing.count.status === "exact" ? incomingCountText(referencing.count) : "rows"} referencing{" "}
                     <b>{nameOf(referencing.parent.table, referencing.parent.key, referencing.parent.recordId)}</b>{" "}
-                    through {incomingColumns(referencing.declaration)}{referencing.count.status !== "exact" && ` · ${incomingCountText(referencing.count)}`}</span>
+                    through <Data>{incomingColumns(referencing.declaration)}</Data>{referencing.count.status !== "exact" && ` · ${incomingCountText(referencing.count)}`}</span>
                 </Chip>} />}
               {relation.read_status === "available" ? search === null ? <p className="source-find-prompt" role="status">press enter to filter</p> : <SourceRowsView searching={search !== undefined} named={naming[relation.name]} name={relation.name} rows={windowRows} error={windowResult?.error} onRetry={windowResult?.retry} selected={row} placed={placedHandles} onTakeOff={takeOffRecord} order={sort} onSort={(next) => move((s) => state.sortRows(s, next))}
                 onName={canAddAll ? (column) => change((s) => state.nameRecordsBy(s, relation.name, column)) : undefined}
@@ -882,7 +883,7 @@ function Workspace({ context }: { context: SourceContext }) {
         </OverlayPanel>
         <OverlayPanel id="source-reader" title="reader" side="right" open={layout.reader.open} onToggle={(open) => open ? change(state.openReader) : dismissReader()} handleWhen="closed" width={layout.reader.width} onWidthChange={(size) => resizeDock("reader", size)} minWidth={SOURCE_DOCK_MIN} maxWidth={layout.reader.maxWidth} reserve={layout.left} flush>
           <Swap id={readerSubject} className="motion-swap--fill">
-            <SourceReaderPanel title={readerTitle} caption={readerCaption} onClose={dismissReader} onBack={history.length > 0 ? () => goBack() : undefined} scroll={readerScroll} ready={readerReady} actions={readerActions}>{readerBody}</SourceReaderPanel>
+            <SourceReaderPanel title={readerTitle} titleIsData={!thingSubject && !observationSubject && !!readerTable} caption={readerCaption} captionIsData={!thingSubject && !!(observationSubject ? observation : handle && readerKey)} onClose={dismissReader} onBack={history.length > 0 ? () => goBack() : undefined} scroll={readerScroll} ready={readerReady} actions={readerActions}>{readerBody}</SourceReaderPanel>
           </Swap>
         </OverlayPanel>
       </>}

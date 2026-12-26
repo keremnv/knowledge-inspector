@@ -102,6 +102,8 @@ export const LINE_NAME = {
    * panel and hard to read at 100% zoom; 9 is the smallest text KI has.
    */
   size: TYPE_SCALE.count,
+  /** One that is columns is in mono, as columns are wherever they stand, at the size mono has on the canvas. */
+  dataSize: SMALL_MONO,
   /** Not heavier than a mark's name: the marks are the matter. */
   weight: 400,
   /**

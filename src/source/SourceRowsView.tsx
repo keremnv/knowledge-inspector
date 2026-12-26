@@ -1,3 +1,4 @@
+import { Data } from "../ui/Data";
 import { useEffect, useState, type ReactNode } from "react";
 import type { SourceOrder, SourceSearch, SourceRow, SourceRows } from "../api/source";
 import { Cause, Loading, Problem } from "./SourceDetails";
@@ -84,7 +85,7 @@ export function SourceRowsView({ name, named, onName, hidden, onHide, onShow, on
       { key: "asc", label: "sort ascending", kind: "radio", checked: !!sorted && !sorted.desc, onSelect: () => onSort({ column, desc: false }) },
       { key: "desc", label: "sort descending", kind: "radio", checked: !!sorted?.desc, onSelect: () => onSort({ column, desc: true }) },
       ...(sorted ? [{ key: "off", label: "stop sorting", kind: "action" as const, onSelect: () => onSort(null) }] : []),
-      ...(onFilterBy ? [{ key: "filter", label: `filter by ${column}…`, kind: "action" as const, separated: true, onSelect: () => onFilterBy(column) }] : []),
+      ...(onFilterBy ? [{ key: "filter", label: <>filter by <Data>{column}</Data>…</>, kind: "action" as const, separated: true, onSelect: () => onFilterBy(column) }] : []),
       ...(onName ? [{ key: "name", label: "name records by this", kind: "checkbox" as const, checked: named === column, separated: !onFilterBy,
         onSelect: () => onName(named === column ? null : column) }] : []),
       // The last shown column cannot be hidden: a table of no columns says nothing.
@@ -92,7 +93,7 @@ export function SourceRowsView({ name, named, onName, hidden, onHide, onShow, on
     ];
   };
   const hiddenItems: MenuItem[] = [
-    ...hiddenHere.map((column) => ({ key: column, label: `show ${column}`, kind: "action" as const, onSelect: () => { onShow([column]); setReturnTo({ column }); } })),
+    ...hiddenHere.map((column) => ({ key: column, label: <>show <Data>{column}</Data></>, kind: "action" as const, onSelect: () => { onShow([column]); setReturnTo({ column }); } })),
     ...(hiddenHere.length > 1 ? [{ key: "all", label: "show all", kind: "action" as const, separated: true, onSelect: () => { onShow(hiddenHere); setReturnTo({ column: hiddenHere[0] }); } }] : []),
     // A standing fact about hidden columns, said where they are listed (copy table W10).
     ...(searching ? [{ key: "note", label: "the search also looks here", kind: "note" as const, separated: true }] : []),
@@ -116,7 +117,7 @@ export function SourceRowsView({ name, named, onName, hidden, onHide, onShow, on
           return <th scope="col" key={column.name} data-column={column.name} aria-sort={sorted ? sorted.desc ? "descending" : "ascending" : undefined}>
             <button type="button" className="source-column" data-sorted={sorted ? sorted.desc ? "desc" : "asc" : undefined}
               aria-haspopup="menu" aria-expanded={menuOpen && menu?.column === column.name}
-              onClick={(event) => openMenu(column.name, event.currentTarget)}>{column.name}{sorted && <span className="source-column__sort" aria-hidden="true">{sorted.desc ? "↓" : "↑"}</span>}<span className="source-column__mark" aria-hidden="true">▾</span></button>{column.name === named && <small className="source-named" title={`named by ${named}`}>name</small>}</th>;
+              onClick={(event) => openMenu(column.name, event.currentTarget)}><Data>{column.name}</Data>{sorted && <span className="source-column__sort" aria-hidden="true">{sorted.desc ? "↓" : "↑"}</span>}<span className="source-column__mark" aria-hidden="true">▾</span></button>{column.name === named && <small className="source-named" title={`named by ${named}`}>name</small>}</th>;
         })}{hiddenHere.length > 0 && <th scope="col" className="source-hidden-columns">
           {/* Hidden columns come back from where they left, said as an exception in place. */}
           <button type="button" className="source-column" data-hidden-columns aria-haspopup="menu" aria-expanded={menuOpen && menu?.column === null}
@@ -151,7 +152,7 @@ export function SourceRowsView({ name, named, onName, hidden, onHide, onShow, on
         {/* A filter's size, capped; a count that was not made is said, never shown as a number. */}
         {search?.filter?.count && (search.filter.count.status === "exact" ? ` of ${search.filter.count.value!.toLocaleString("en-US")}`
           : search.filter.count.status === "at_least" ? ` of ${search.filter.count.value!.toLocaleString("en-US")}+` : " · count unavailable")}
-        {order && <span data-sorted-by> · by {order.column} <span aria-hidden="true">{order.desc ? "↓" : "↑"}</span><span className="sr-only">{order.desc ? "descending" : "ascending"}</span></span>}
+        {order && <span data-sorted-by> · by <Data>{order.column}</Data> <span aria-hidden="true">{order.desc ? "↓" : "↑"}</span><span className="sr-only">{order.desc ? "descending" : "ascending"}</span></span>}
         {/* The exceptions said here: a search stopped at its bound, and rows past the offset limit. */}
         {!rows.has_more && search && search.completion !== "complete" && " · stopped at its limit"}
         {rows.has_more && rows.next_offset !== null && rows.next_offset > 1_000_000 && " · offset limit"}</> : "none" : "loading…"}</span>

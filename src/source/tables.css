@@ -86,6 +86,6 @@
 .source-bulk__actions { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; color: var(--ink-muted); font-size: var(--type-label); }
 .source-bulk:empty { display: none; }
 .source-search-note, .source-table-key { font-size: var(--type-label); color: var(--ink-muted); }
-.source-search-note > span, .source-table-key > span { color: var(--ink-muted); }
+.source-search-note > span, .source-table-key > span:first-child { color: var(--ink-muted); }
 .source-pager .source-pager__cause { margin: 0; align-self: center; }
 .source-pager .source-pager__cause[open] { flex: 1 1 100%; order: 10; }

@@ -1,3 +1,4 @@
+import { Data } from "../ui/Data";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { SourceColumn, SourceCondition, SourceConditionOp, SourceCount } from "../api/source";
 import { Button, Chip, Field, MenuButton } from "../ui/controls";
@@ -28,6 +29,10 @@ export function conditionText(condition: SourceCondition): string {
   const empties = condition.op === "is_not" || condition.op === "not_contains" ? ", or empty" : "";
   return `${condition.column} ${label(condition.op)}${values}${empties}`;
 }
+
+/** The same, as it is drawn: the column and the values are the data's. */
+const ConditionWords = ({ condition }: { condition: SourceCondition }) => <><Data>{condition.column}</Data> {label(condition.op)}
+  {!valueless(condition.op) && <>{" "}<Data>{condition.values.join(", ")}</Data></>}{condition.op === "is_not" || condition.op === "not_contains" ? ", or empty" : ""}</>;
 
 /** What a condition could not compare, said on its chip; nothing when it compared everything. */
 function notComparedText(count: SourceCount | null | undefined): string | null {
@@ -106,7 +111,7 @@ export function SourceFilterChips({ columns, conditions, notCompared, editing, o
         return <Chip key={index} className={`source-chip ${leaving === index ? "motion-absorb--fade" : "motion-emit--fade"}`} data-condition={index}
           onPress={() => onEditing({ index, condition })} pressTitle="edit this condition"
           note={skipped && <span title={`Rows that store ${condition.column} as a different kind of value than this condition compares: text is compared with text, numbers with numbers, and nothing is converted.`}>· {skipped}</span>}
-          onRemove={() => remove(index)} removeLabel={`remove ${conditionText(condition)}`}>{conditionText(condition)}</Chip>;
+          onRemove={() => remove(index)} removeLabel={`remove ${conditionText(condition)}`}><ConditionWords condition={condition} /></Chip>;
       })}
       {conditions.length > 1 && !editing && <Button className="source-chips__clear" onClick={() => { onEditing(null); onChange([]); focusChip(null); }}>clear all</Button>}
     </div>}
@@ -149,9 +154,9 @@ function ConditionEditor({ columns, initial, isNew, onApply, onCancel, onRemove 
       if (ready) submit("away"); else cancel("away");
     }}>
     <MenuButton label="column" value={column || null} placeholder="column…" onChange={setColumn}
-      options={columns.map((item) => ({ value: item.name, label: item.name }))} />
+      options={columns.map((item) => ({ value: item.name, label: item.name, isData: true }))} />
     <MenuButton label="operator" value={op} onChange={setOp} options={CONDITION_OPS.map((item) => ({ value: item.op, label: item.label }))} />
-    {op === "any_of" && values.map((value, index) => <span key={index} className="source-condition-editor__value">{value}
+    {op === "any_of" && values.map((value, index) => <span key={index} className="source-condition-editor__value"><Data>{value}</Data>
       <button type="button" aria-label={`remove value ${value}`} onClick={() => setValues(values.filter((_, i) => i !== index))}>×</button></span>)}
     {!valueless(op) && <Field label={op === "any_of" ? "add a value" : "value"} maxLength={1024} value={entry} onChange={setEntry}
       placeholder={op === "any_of" ? (values.length ? "another value…" : "a value, then Enter…") : "value…"}

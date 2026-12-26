@@ -5,6 +5,7 @@
  * that back it. Nothing here is inferred: each sentence is the reading's own
  * verbalisation, filled with recorded values.
  */
+import { Data } from "../ui/Data";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   isThingRef, type ReadingBacking, type ReadingCatalogue, type ReadingCell, type ReadingClient, type ReadingConcept,
@@ -128,7 +129,7 @@ export function ReadingDock({ client, reading, catalogue, selected, onOpen, onCl
         <div className="table__catalogue source-table-list" aria-label="kinds of thing">{evaluated.map((item) =>
           <button type="button" className="table__row" data-loaded data-concept={item.concept} key={item.concept} onClick={() => { setConcept(item.concept); setOffset(0); }}>
             <span title={item.description ?? item.concept}>{item.concept}</span>
-            <span className="table__origin">{countText(item.count)}{item.extends.length ? ` · a kind of ${item.extends.join(", ")}` : ""}
+            <span className="table__origin"><Data>{countText(item.count)}</Data>{item.extends.length ? ` · a kind of ${item.extends.join(", ")}` : ""}
               {item.identity.some((state) => state.status !== "verified") ? " · not every table verified" : ""}</span>
           </button>)}</div>
         {unmapped.length > 0 && <p className="source-note" data-unmapped>Named by the reading but read from no table: {unmapped.map((item) => item.concept).join(", ")}.</p>}
@@ -195,7 +196,7 @@ export function verbalization(relationship: ReadingRelationship, role: number): 
 
 function Value({ value, onOpen }: { value: ReadingValue | undefined; onOpen: (subject: ThingSubject) => void }) {
   if (!value) return <span className="reading-missing">—</span>;
-  if (!isThingRef(value)) return <span className="reading-value">{cellText(value)}</span>;
+  if (!isThingRef(value)) return <span className="reading-value"><Data>{cellText(value)}</Data></span>;
   const subject = subjectOf(value);
   if (subject) return <button type="button" className="source-reach reading-thing-ref" data-thing-ref={value.concept} onClick={() => onOpen(subject)}>{thingName(value)}</button>;
   const recorded = value.identifier.map((part) => cellText(part.value)).join(" · ");
@@ -272,9 +273,9 @@ export function ThingDetails({ client, reading, subject, concepts, relationships
 export function BackingRow({ backing, onOpenRow }: { backing: ReadingBacking; onOpenRow: (backing: ReadingBacking) => void }) {
   const key = backing.key.map((part) => `${part.column} ${cellText(part)}`).join(", ");
   return <span className="reading-backing">
-    {backing.record_id ? <button type="button" className="source-reach" data-backing={backing.table} onClick={() => onOpenRow(backing)}>{backing.table} · {key}</button>
-      : <span>{backing.table} · {key} <small>{backing.reason}</small></span>}
-    <small> · reads {backing.columns.join(", ")}</small>
+    {backing.record_id ? <button type="button" className="source-reach" data-backing={backing.table} onClick={() => onOpenRow(backing)}><Data>{backing.table} · {key}</Data></button>
+      : <span><Data>{backing.table} · {key}</Data> <small>{backing.reason}</small></span>}
+    <small> · reads <Data>{backing.columns.join(", ")}</Data></small>
   </span>;
 }
 
@@ -296,7 +297,7 @@ function RoleLinks({ client, reading, thing, relationship, role, total, outgoing
     ? ` (${countText(outgoing)} on its own row, ${countText(incoming)} elsewhere)` : "";
   return <div className="reading-role" data-relationship={relationship.id} data-role={role}>
     <button type="button" className="reading-role__toggle" aria-expanded={none ? undefined : open} disabled={none} onClick={() => setOpen(!open)}>
-      <span>{label.trim()}</span> <span className="table__origin">{none ? "none in this capture" : countText(total)}{split}</span></button>
+      <span>{label.trim()}</span> <span className="table__origin">{none ? "none in this capture" : <Data>{countText(total)}</Data>}{split}</span></button>
     {open && (links?.error ? <Problem error={links.error} onRetry={links.retry} /> : links?.data ? <>
       <ul className="reading-links">{links.data.links.map((link) => <li key={link.id}><LinkSentence link={link} relationship={relationship} role={role} onOpen={onOpen} onOpenRow={onOpenRow} /></li>)}</ul>
       {(links.data.offset > 0 || links.data.has_more) && <div className="reading-links__pager">

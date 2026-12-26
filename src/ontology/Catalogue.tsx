@@ -6,10 +6,11 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { TableFooter, TableHeader, TableSearch } from "../panels/tableChrome";
 import { markLook, type MarkLook } from "../design/language";
+import { Data } from "../ui/Data";
 import { Sign } from "../ui/Sign";
 import { narrowerOf, type Concept, type Definitions } from "./definitions";
 import { byName, matching, openAtFirst, wayDown } from "./treeOrder";
-import { groundingWords, isRecorded, isThrough, tableMark, tablesOf } from "./workingSet";
+import { groundingWords, isRecorded, isThrough, tableMark, tableOf, tablesOf } from "./workingSet";
 
 /** What a concept says beside its name: how many, or why not. */
 export const amountOf = (concept: Concept) =>
@@ -50,13 +51,13 @@ export function Catalogue({ name, meta, definitions, shown, selected, onChoose, 
     metrics: [...metrics.values()].filter(({ name, display_name, notes }) => [name, display_name ?? "", ...notes?.synonyms ?? []].some((word) => word.toLowerCase().includes(wanted))).map(({ id }) => id),
   } : null, [concepts, tables, metrics, wanted]);
 
-  const row = (id: string, sign: MarkLook | null, label: string, amount: string, depth = 0, fold?: { open: boolean }, key = id) => <div key={key} className="definition-row" style={{ "--depth": depth } as CSSProperties}>
+  const row = (id: string, sign: MarkLook | null, label: string, amount: ReactNode, depth = 0, fold?: { open: boolean }, key = id) => <div key={key} className="definition-row" style={{ "--depth": depth } as CSSProperties}>
     {fold && <button type="button" className="definition-row__fold" aria-expanded={fold.open} aria-label={`${fold.open ? "hide" : "show"} kinds of ${label}`}
       onClick={() => setOpen((now) => { const next = new Set(now); if (!next.delete(label)) next.add(label); return next; })}>{fold.open ? "▾" : "▸"}</button>}
     <button type="button" className="table__row" data-loaded data-definition={id} data-present={shown(id) || undefined} aria-pressed={selected === id}
       title={shown(id) ? "right-click takes it off the canvas" : metrics.has(id) ? "read it" : "place on the canvas"} onClick={() => onChoose(id)}
       onContextMenu={shown(id) ? (event) => { event.preventDefault(); onTakeOff(id); } : undefined}>
-      <span className="definition-row__name">{sign && <Sign look={sign} />}<span title={label}>{label}</span></span>
+      <span className="definition-row__name">{sign && <Sign look={sign} />}<span title={label}>{tables.has(tableOf(id) ?? "") ? <Data>{label}</Data> : label}</span></span>
       <span className="table__origin">{amount}</span></button>
   </div>;
   const branch = (id: string, depth: number, above: readonly string[]): ReactNode[] => {
@@ -64,7 +65,7 @@ export function Catalogue({ name, meta, definitions, shown, selected, onChoose, 
     // A concept with two broader kinds stands under each; one that leads back to itself stops.
     if (!concept || above.includes(id)) return [];
     const inside = [...concept.narrower].sort(byName), isOpen = open.has(id);
-    return [row(id, signOf(concept), id, counted ? amountOf(concept) : kindsText(narrowerOf(definitions, id).size), depth, inside.length ? { open: isOpen } : undefined, [...above, id].join(" ")),
+    return [row(id, signOf(concept), id, counted ? <Data>{amountOf(concept)}</Data> : kindsText(narrowerOf(definitions, id).size), depth, inside.length ? { open: isOpen } : undefined, [...above, id].join(" ")),
       ...(isOpen ? inside.flatMap((child) => branch(child, depth + 1, [...above, id])) : [])];
   };
   const roots = [...concepts.values()].filter((concept) => !concept.broader.length).map((concept) => concept.id).sort(byName);
@@ -74,7 +75,7 @@ export function Catalogue({ name, meta, definitions, shown, selected, onChoose, 
     <TableSearch value={query} onChange={setQuery} label="search definitions" placeholder="search definitions…" />
     <div className="table__scroll table__scroll--flow source-catalogue" ref={list}>
       <div className="table__catalogue source-table-list" role="group" aria-label="concepts">
-        {found ? found.concepts.map((id) => row(id, signOf(concepts.get(id)!), id, counted ? amountOf(concepts.get(id)!) : concepts.get(id)!.broader.join(" · "))) : roots.flatMap((id) => branch(id, 0, []))}</div>
+        {found ? found.concepts.map((id) => row(id, signOf(concepts.get(id)!), id, counted ? <Data>{amountOf(concepts.get(id)!)}</Data> : concepts.get(id)!.broader.join(" · "))) : roots.flatMap((id) => branch(id, 0, []))}</div>
       {shownTables.length > 0 && <>
         {concepts.size > 0 && <h3 className="definition-heading">{counted && !definitions.files?.datasets.length ? "tables they are read from" : "tables"}</h3>}
         <div className="table__catalogue source-table-list" role="group" aria-label="tables">{shownTables.map((table) => {
@@ -84,7 +85,7 @@ export function Catalogue({ name, meta, definitions, shown, selected, onChoose, 
       {shownMetrics.length > 0 && <>
         <h3 className="definition-heading">metrics</h3>
         <div className="table__catalogue source-table-list" role="group" aria-label="metrics">{shownMetrics.map((id) =>
-          row(id, null, metrics.get(id)!.display_name ?? metrics.get(id)!.name, tablesOf(definitions, id).join(" · ")))}</div></>}
+          row(id, null, metrics.get(id)!.display_name ?? metrics.get(id)!.name, <Data>{tablesOf(definitions, id).join(" · ")}</Data>))}</div></>}
       {found && !found.concepts.length && !found.tables.length && !found.metrics.length && <p className="table__empty">nothing matches</p>}
     </div>
     {/* Where every catalogue has it: one action takes everything off the canvas. */}

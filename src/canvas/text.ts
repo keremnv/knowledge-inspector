@@ -94,6 +94,11 @@ export function clearTextMeasures() {
   centrings.clear();
 }
 
+/** What a line's name is set in: columns are data, and what links two concepts is not (`ui/Data.tsx`). */
+export const lineNameFace = (isData: boolean) => isData
+  ? { size: LINE_NAME.dataSize, weight: LINE_NAME.weight, family: FONT_MONO_FAMILY }
+  : { size: LINE_NAME.size, weight: LINE_NAME.weight, family: FONT_SANS_FAMILY };
+
 /**
  * How wide a line's name is, with its air.
  *
@@ -101,8 +106,9 @@ export function clearTextMeasures() {
  * `acceptable_replacement`, and a fixed plate wide enough for the second is a
  * lie about the first.
  */
-export function lineNameWidth(text: string): number {
-  return Math.round(textWidth(text, LINE_NAME.size, LINE_NAME.weight) + LINE_NAME.padding * 2);
+export function lineNameWidth(text: string, isData = false): number {
+  const { size, weight, family } = lineNameFace(isData);
+  return Math.round(textWidth(text, size, weight, family) + LINE_NAME.padding * 2);
 }
 
 /**

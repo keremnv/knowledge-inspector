@@ -1,3 +1,4 @@
+import { Data } from "../ui/Data";
 import type { ReactNode } from "react";
 import type { SourceCatalogue, SourceCell, SourceColumn, SourceContext, SourceFKDeclaration, SourceFKObservation, SourceIdentity, SourceRecord, SourceRow } from "../api/source";
 import { sourceKeyLabel } from "./sourceField";
@@ -56,9 +57,9 @@ export function CaptureDetails({ context }: { context: SourceContext }) {
 export function DeclarationDetails({ fk }: { fk: SourceFKDeclaration }) {
   return <><dl className="reader-metadata">
     <dt>recorded FK</dt><dd>{fk.recorded_id}</dd>
-    <dt>recorded constraint</dt><dd>{fk.recorded_pairs.map((pair) => `${pair.seq + 1}. ${pair.from} → ${pair.table}${pair.to ? `.${pair.to}` : " · its primary key"}`).join("; ")}</dd>
-    <dt>resolved pairs</dt><dd>{fk.pairs.map((pair) => `${pair.seq + 1}. ${pair.child_column ?? "unknown"} → ${pair.parent_column ?? "unknown"} (${pair.target_basis})`).join("; ") || "unavailable"}</dd>
-    <dt>ON UPDATE</dt><dd>{fk.on_update}</dd><dt>ON DELETE</dt><dd>{fk.on_delete}</dd><dt>MATCH</dt><dd>{fk.match}</dd>
+    <dt>recorded constraint</dt><dd><Data>{fk.recorded_pairs.map((pair) => `${pair.seq + 1}. ${pair.from} → ${pair.table}${pair.to ? `.${pair.to}` : " · its primary key"}`).join("; ")}</Data></dd>
+    <dt>resolved pairs</dt><dd><Data>{fk.pairs.map((pair) => `${pair.seq + 1}. ${pair.child_column ?? "unknown"} → ${pair.parent_column ?? "unknown"} (${pair.target_basis})`).join("; ") || "unavailable"}</Data></dd>
+    <dt>ON UPDATE</dt><dd><Data>{fk.on_update}</Data></dd><dt>ON DELETE</dt><dd><Data>{fk.on_delete}</Data></dd><dt>MATCH</dt><dd><Data>{fk.match}</Data></dd>
     <dt>declaration check</dt><dd><code>{fk.validation.status}</code>{fk.validation.reason && ` · ${fk.validation.reason}`}</dd>
     <dt>declaration</dt><dd><code>{fk.declaration_id}</code></dd>
   </dl></>;
@@ -76,11 +77,11 @@ export function TableDetails({ relation, identity }: { relation: Relation; ident
   return <>
     {relation.read_status === "unsupported" && <p role="alert">cannot be read <small>· <code>{relation.reason}</code></small></p>}
     {(relation.primary_key === undefined || (relation.primary_key.length > 1 || !relation.columns) && relation.primary_key.length > 0) &&
-      <p className="source-table-key"><span>key · </span>{relation.primary_key?.join(" + ") ?? "unavailable"}</p>}
+      <p className="source-table-key"><span>key · </span>{relation.primary_key ? <Data>{relation.primary_key.join(" + ")}</Data> : "unavailable"}</p>}
     {cause && <Cause label={cause.short} sentence={cause.sentence} data-identity-explanation />}
     <h3>columns</h3>
     {relation.columns ? <dl className="source-columns source-facts">{relation.columns.map((column) => <div key={column.name}>
-      <dt>{column.name}</dt><dd className="source-column-type"><code>{column.declared_type || "none"}</code>
+      <dt><Data>{column.name}</Data></dt><dd className="source-column-type"><code>{column.declared_type || "none"}</code>
         {column.pk_order > 0 && relation.primary_key?.length === 1 && <small>key</small>}</dd>
     </div>)}</dl> : <p>columns unavailable</p>}
     {relation.foreign_keys === undefined ? <p>references unavailable</p> : relation.foreign_keys.length ? <section className="world-reader__section">
@@ -88,7 +89,7 @@ export function TableDetails({ relation, identity }: { relation: Relation; ident
       {relation.foreign_keys.map((fk) => {
         const unverified = fk.validation.status !== "verified_declaration" ? declarationCause(fk.validation.reason) : null;
         return <ReaderDisclosure className="source-fk" key={fk.declaration_id} label={<>
-          <span className="source-schema-reference">{fk.recorded_pairs.map((pair) => `${pair.from} → ${pair.table}${pair.to ? `.${pair.to}` : " · its primary key"}`).join("; ")}</span>
+          <span className="source-schema-reference"><Data>{fk.recorded_pairs.map((pair) => `${pair.from} → ${pair.table}${pair.to ? `.${pair.to}` : " · its primary key"}`).join("; ")}</Data></span>
           {unverified && <small className="source-limitation" data-declaration-limit>{unverified.short}</small>}
         </>}>
           {unverified && <p className="source-note">{unverified.sentence}</p>}
@@ -101,7 +102,7 @@ export function TableDetails({ relation, identity }: { relation: Relation; ident
     <ReaderDisclosure className="source-details" label="schema details">
       <Identity identity={state} />
       {relation.columns?.map((column) => <section className="source-column-constraints" key={column.name}>
-        <h4>{column.name}</h4><dl className="reader-metadata">
+        <h4><Data>{column.name}</Data></h4><dl className="reader-metadata">
           <dt>PK position</dt><dd>{column.pk_order}</dd>
           <dt>NOT NULL</dt><dd>{column.notnull ? "yes" : "no"}</dd>
           {column.default_sql !== null && <><dt>default SQL</dt><dd><code>{column.default_sql}</code></dd></>}
@@ -126,7 +127,7 @@ export function RecordDetails({ row, relation, record, identity, columns, childr
   const state = record?.identity ?? identity;
   return <>
     <dl className="source-cells source-facts">{row.cells.map((cell) => <div key={cell.column}>
-      <dt>{cell.column}{record?.key.some((key) => key.column === cell.column) && <small>key</small>}</dt><dd>{(() => {
+      <dt><Data>{cell.column}</Data>{record?.key.some((key) => key.column === cell.column) && <small>key</small>}</dt><dd>{(() => {
         // World's reader: a value naming a disc is a button, dotted and muted,
         // that goes to it; any other value stays text.
         const reaches = reach?.get(cell.column) ?? [];
@@ -138,7 +139,7 @@ export function RecordDetails({ row, relation, record, identity, columns, childr
         if (reaches.length > 1 && onReach) return <><SourceValue value={cell} />
           <span className="source-reach-choice" data-reach-choice>{reaches.map((observation) => <button type="button" className="source-reach" key={observation.observation_id}
             title={target(observation)} aria-label={`go to ${observation.parent!.name} referenced by ${observation.declaration.pairs.map((pair) => pair.child_column).join(", ")}`}
-            onClick={() => onReach(observation)}>→ {observation.parent!.name}</button>)}</span></>;
+            onClick={() => onReach(observation)}>→ <Data>{observation.parent!.name}</Data></button>)}</span></>;
         // A TEXT holding one JSON object or array is shown as its JSON reading;
         // "value details" below keeps the exact TEXT.
         const json = cell.storage_class === "text" ? sourceJson(cell.exact) : null;
@@ -149,14 +150,14 @@ export function RecordDetails({ row, relation, record, identity, columns, childr
     <ReaderDisclosure className="source-details" label="value details">
       <dl className="source-facts">{row.cells.map((cell) => {
         const column = schema?.find((item) => item.name === cell.column);
-        return <div key={cell.column}><dt>{cell.column}</dt><dd><SourceValue value={cell} detailed />
-          <small>declared type · {column ? column.declared_type || "none" : "unavailable"}{column?.generated && ` · generated ${column.generated}`}</small></dd></div>;
+        return <div key={cell.column}><dt><Data>{cell.column}</Data></dt><dd><SourceValue value={cell} detailed />
+          <small>declared type · {column?.declared_type ? <Data>{column.declared_type}</Data> : column ? "none" : "unavailable"}{column?.generated && ` · generated ${column.generated}`}</small></dd></div>;
       })}</dl>
     </ReaderDisclosure>
     {/* A row without a verified identity is said by its cause beside its position (copy table I14–I16). */}
     {(state || record) && <ReaderDisclosure className="source-details" label="identity details">
       {state && <Identity identity={state} />}
-      {record && <dl className="reader-metadata"><dt>registered handle</dt><dd><code>{record.record_id}</code></dd><dt>source</dt><dd>{record.grounding.schema}.{record.grounding.table}</dd>
+      {record && <dl className="reader-metadata"><dt>registered handle</dt><dd><code>{record.record_id}</code></dd><dt>source</dt><dd><Data>{record.grounding.schema}.{record.grounding.table}</Data></dd>
           <dt>capture SHA-256</dt><dd><code>{record.grounding.capture_digest}</code></dd><dt>generation</dt><dd><code>{record.grounding.generation}</code></dd></dl>}
     </ReaderDisclosure>}
   </>;

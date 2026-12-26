@@ -15,6 +15,7 @@ import { Problem } from "../source/SourceDetails";
 import { useSourceScroll, type SourceScrollPosition } from "../source/SourcePanel";
 import { originText, thingName, verbalization } from "../source/SourceReading";
 import { useSourceRead } from "../source/useSourceRead";
+import { Data } from "../ui/Data";
 import { Sign } from "../ui/Sign";
 import { amountOf, kindsText, signOf } from "./Catalogue";
 import { broaderOf, linksBetween, narrowerOf, propertiesOf, type Concept, type Definitions, type Link, type Metric, type TableJoin } from "./definitions";
@@ -28,10 +29,10 @@ export type ReaderPlace = { onClose: () => void; onBack?: () => void; scroll: So
 const Place = createContext<ReaderPlace | null>(null);
 export const ReaderPlaceProvider = Place.Provider;
 
-function Panel({ title, kind, meta, children }: { title: string; kind?: string; meta?: string; children: ReactNode }) {
+function Panel({ title, titleIsData, kind, meta, metaIsData, children }: { title: string; titleIsData?: boolean; kind?: string; meta?: string; metaIsData?: boolean; children: ReactNode }) {
   const { onClose, onBack, scroll } = useContext(Place)!;
   const viewport = useSourceScroll(scroll);
-  return <><ReaderHeader title={title} kind={kind} meta={meta} onBack={onBack} onClose={onClose} />
+  return <><ReaderHeader title={title} titleIsData={titleIsData} kind={kind} meta={meta} metaIsData={metaIsData} onBack={onBack} onClose={onClose} />
     <ReaderContent className="source-reader-body definition-reader" {...viewport}>{children}</ReaderContent></>;
 }
 
@@ -49,7 +50,7 @@ export function DefinitionReader({ definitions, set, id, client, reading, onChoo
   onFailure: (error: SourceReadError) => void;
 }) {
   const concept = definitions.concepts.get(id), table = tableOf(id), link = definitions.links.find((item) => item.id === id);
-  const go = (target: string, label = target) => <button type="button" className="source-reach definition-reach" onClick={() => onChoose(target)}>{label}</button>;
+  const go = (target: string, label = target) => <button type="button" className="source-reach definition-reach" onClick={() => onChoose(target)}>{tableOf(target) !== null || definitions.joins.some((join) => join.id === target) ? <Data>{label}</Data> : label}</button>;
   /** The ontology's own sentence, with the other concepts in it as ways to them. */
   const sentence = ({ relationship, from, to }: Link, self: number) => verbalization(relationship, self).map((part, i) => {
     if (typeof part === "string") return <span key={i}>{part}</span>;
@@ -63,14 +64,14 @@ export function DefinitionReader({ definitions, set, id, client, reading, onChoo
     const placed = set.at.has(id), folded = !placed && isShown(definitions, set, id);
     const tablesShown = concept.tables.length > 0 && concept.tables.every((name) => set.at.has(tableMark(name)));
     return <>
-      <Panel title={id} meta={(definitions.counted ? amountOf(concept) : kindsText(narrowerOf(definitions, id).size)) || undefined}>
+      <Panel title={id} meta={(definitions.counted ? amountOf(concept) : kindsText(narrowerOf(definitions, id).size)) || undefined} metaIsData={definitions.counted}>
         {concept.description && <p>{concept.description}</p>}
         {concept.broader.length > 0 && <p>a kind of {broaderOf(definitions, id).map((kind, i) => <span key={kind}>{i ? " · " : ""}{go(kind)}</span>)}</p>}
         <ConceptGrounding concept={concept} />
         <Identity definitions={definitions} concept={concept} />
         {concept.narrower.length > 0 && <Section title="its kinds"><Few of={concept.narrower}>{(kinds) => <ul className="definition-list">{kinds.map((kind) => {
           const narrower = definitions.concepts.get(kind)!;
-          return <li key={kind}><Sign look={signOf(narrower)} />{go(kind)}<small>{definitions.counted ? amountOf(narrower) : kindsText(narrowerOf(definitions, kind).size)}</small></li>;
+          return <li key={kind}><Sign look={signOf(narrower)} />{go(kind)}<small>{definitions.counted ? <Data>{amountOf(narrower)}</Data> : kindsText(narrowerOf(definitions, kind).size)}</small></li>;
         })}</ul>}</Few></Section>}
         <Properties definitions={definitions} concept={concept} />
         <Links definitions={definitions} id={id} sentence={sentence} />
@@ -81,7 +82,7 @@ export function DefinitionReader({ definitions, set, id, client, reading, onChoo
           : <p className="definition-quiet">{concept.grounding === "not connected" ? "No table. The mapping does not say where it is recorded."
             : concept.narrower.length ? `No table of its own. Its things are those of its kinds.` : "No table."}</p>}</Section>}
         {concept.requires.length > 0 && <Section title="what must hold"><Written lines={concept.requires} /></Section>}
-        {concept.iri && <Section title="its address"><p className="definition-quiet definition-address">{concept.iri}</p></Section>}
+        {concept.iri && <Section title="its address"><p className="definition-quiet definition-address"><Data>{concept.iri}</Data></p></Section>}
       </Panel>
       <ReaderActions>
         {concept.tables.length > 0 && <ReaderAction onClick={() => onTables(id)}>{tablesShown ? "hide its tables" : "show its tables"}</ReaderAction>}
@@ -102,10 +103,10 @@ export function DefinitionReader({ definitions, set, id, client, reading, onChoo
     }
     for (const item of definitions.links) if (!item.narrower) note(users, table, item.relationship, ([from, to]) => `${from} ${item.words} ${to}`);
     return <>
-      <Panel title={table} kind="table">
+      <Panel title={table} titleIsData kind="table">
         {dataset?.description && <p>{dataset.description}</p>}
         {dataset?.source && dataset.source !== table && (dataset.query ? <Section title="a query"><Written lines={[dataset.source]} /></Section>
-          : <p className="definition-quiet definition-address">{dataset.source}</p>)}
+          : <p className="definition-quiet definition-address"><Data>{dataset.source}</Data></p>)}
         {definitions.concepts.size > 0 && <Section title="gives things to">{read?.concepts.length ? <ul className="definition-list">{read.concepts.map((name) =>
           <li key={name}><Sign look={signOf(definitions.concepts.get(name)!)} />{go(name)}</li>)}</ul> : <p className="definition-quiet">{users.size ? "No concept: it records links between things that other tables give." : "No concept. The mapping does not use this table."}</p>}</Section>}
         <Section title={dataset ? "columns" : "columns the ontology reads"}><dl className="source-facts">{read?.columns.map((column) => {
@@ -161,8 +162,9 @@ function Identity({ definitions, concept }: { definitions: Definitions; concept:
 
 /** One column of a table a semantic model describes: its type, what it is for, and how it is worked out when it is more than a column. */
 function Field({ field, keyed, used }: { field: OssieField; keyed: boolean; used: readonly string[] }) {
-  const name = field.display_name ?? field.label, said = [field.datatype, keyed && "key"].filter(Boolean).join(" · ");
-  const [first, ...rest] = [said, name && name !== field.name ? name : null, field.description, ...used].filter((line): line is string => !!line);
+  const name = field.display_name ?? field.label;
+  const said = (field.datatype || keyed) && <>{field.datatype && <Data>{field.datatype}</Data>}{keyed && (field.datatype ? " · key" : "key")}</>;
+  const [first, ...rest] = [said, name && name !== field.name ? name : null, field.description, ...used].filter(Boolean);
   return <>{first}{field.column === null && field.expression && field.expression !== field.name && <small><code>{field.expression}</code></small>}{rest.map((line, i) => <small key={i}>{line}</small>)}</>;
 }
 
@@ -174,22 +176,22 @@ function Notes({ notes }: { notes: OssieNotes | null }) {
     {notes.examples.map((example, i) => <p key={i} className="definition-quiet">{example}</p>)}</Section>;
 }
 
-const HOW_MANY: Record<string, (join: TableJoin) => string> = {
-  ManyToOne: ({ from, to }) => `Each row of ${from} has at most one row of ${to}.`,
-  OneToMany: ({ from, to }) => `Each row of ${to} has at most one row of ${from}.`,
-  OneToOne: ({ from, to }) => `Each row of ${from} has at most one row of ${to}, and each row of ${to} at most one of ${from}.`,
-  ManyToMany: ({ from, to }) => `A row of ${from} can have several rows of ${to}, and the other way round.`,
+const HOW_MANY: Record<string, (join: { from: ReactNode; to: ReactNode }) => ReactNode> = {
+  ManyToOne: ({ from, to }) => <>Each row of {from} has at most one row of {to}.</>,
+  OneToMany: ({ from, to }) => <>Each row of {to} has at most one row of {from}.</>,
+  OneToOne: ({ from, to }) => <>Each row of {from} has at most one row of {to}, and each row of {to} at most one of {from}.</>,
+  ManyToMany: ({ from, to }) => <>A row of {from} can have several rows of {to}, and the other way round.</>,
 };
 
 function JoinReader({ definitions, set, join, go, onLine }: { definitions: Definitions; set: WorkingSet; join: TableJoin; go: (id: string, label?: string) => ReactNode; onLine: (join: string) => void }) {
   const drawn = set.at.has(tableMark(join.from)) && set.at.has(tableMark(join.to));
   return <>
-    <Panel title={joinWords(join)} kind="join">
+    <Panel title={joinWords(join)} titleIsData kind="join">
       <p>{go(tableMark(join.from), join.from)} to {go(tableMark(join.to), join.to)}</p>
       <Section title="where these are the same"><dl className="source-facts">{join.from_columns.map((column, i) =>
         <div key={i}><dt><code>{column}</code></dt><dd><code>{join.to_columns[i]}</code></dd></div>)}</dl></Section>
       {/* Left out, the format reads it as many to one: that is its rule and not something the file says. */}
-      <p className="definition-quiet">{HOW_MANY[join.cardinality]?.(join)}{!join.stated && " (Not stated: this is what the format takes it to mean.)"}</p>
+      <p className="definition-quiet">{HOW_MANY[join.cardinality]?.({ from: <Data>{join.from}</Data>, to: <Data>{join.to}</Data> })}{!join.stated && " (Not stated: this is what the format takes it to mean.)"}</p>
       <Notes notes={join.notes} />
     </Panel>
     {drawn && <ReaderActions><ReaderAction onClick={() => onLine(join.id)}>{isDrawn(definitions, set, join.id) ? "hide its line" : "show its line"}</ReaderAction></ReaderActions>}
@@ -199,7 +201,7 @@ function JoinReader({ definitions, set, join, go, onLine }: { definitions: Defin
 function MetricReader({ set, metric, go, onTables }: { set: WorkingSet; metric: Metric; go: (id: string, label?: string) => ReactNode; onTables: () => void }) {
   const placed = metric.datasets.every((table) => set.at.has(tableMark(table)));
   return <>
-    <Panel title={metric.display_name ?? metric.name} kind="metric" meta={metric.datatype ?? undefined}>
+    <Panel title={metric.display_name ?? metric.name} kind="metric" meta={metric.datatype ?? undefined} metaIsData>
       {metric.description && <p>{metric.description}</p>}
       {metric.expression && <Section title={metric.dialect ? `worked out in ${metric.dialect}` : "worked out as"}><Written lines={[metric.expression]} /></Section>}
       {metric.datasets.length > 0 && <Section title="from"><ul className="definition-list">{metric.datasets.map((table) =>
@@ -256,7 +258,7 @@ function PropertyList({ title, of, properties, quiet, children }: { title: strin
     const from = [...new Set((mine.length ? mine : property.sources).flatMap(({ table, roles }) => roles.slice(1).flatMap((role) => role.columns.map((column) => `${table}.${column}`))))].join(", ");
     const rule = property.derived_by?.length ? property.derived_by.join(" or ") : null;
     return <div key={property.id}><dt>{property.id.split(".").slice(1).join(".")}{whose && <small> as {whose}</small>}</dt>
-      <dd>{property.roles.slice(1).map((role) => role.concept === ANYTHING ? "anything" : role.concept).join(", ")}{from ? <small><code>{from}</code></small> : rule ? <small>by a rule: <code>{rule}</code></small> : !quiet && <small>not connected</small>}</dd></div>;
+      <dd>{property.roles.slice(1).map((role) => role.concept === ANYTHING ? "anything" : role.concept).join(", ")}{from ? <small><code>{from}</code></small> : rule ? <small>by a rule: <code>{rule}</code></small> : !quiet && <small><Data>not connected</Data></small>}</dd></div>;
   })}</dl>}</Few></Section>;
 }
 
@@ -273,7 +275,7 @@ function Links({ definitions, id, sentence }: { definitions: Definitions; id: st
   const leads = ({ link }: { link: Link }) => Number(link.grounding === "read" || link.grounding === "written");
   const inOrder = [...own, ...inherited].sort((a, b) => leads(b) - leads(a));
   const line = ({ link, self, from }: { link: Link; self: number; from?: string }) => <li key={`${link.id}:${self}:${from ?? ""}`}><span className="definition-sentence">{sentence(link, self)}</span>
-      <small>{[linkAmount(link), from && `as ${from}`].filter(Boolean).join(" · ")}</small></li>;
+      <small>{linkAmount(link) && <Data>{linkAmount(link)}</Data>}{linkAmount(link) && from && " · "}{from && `as ${from}`}</small></li>;
   return <Section title="links"><Few key={id} of={inOrder}>{(some) => <ul className="definition-list definition-list--sentences">{some.map(line)}</ul>}</Few></Section>;
 }
 
@@ -294,7 +296,7 @@ function LinkReader({ definitions, set, link, sentence, go, onLine }: { definiti
   const drawn = set.at.has(link.from) && set.at.has(link.to), hidden = !isDrawn(definitions, set, link.id);
   const one = relationship.multiplicity === "ManyToOne" || relationship.multiplicity === "OneToOne";
   return <>
-    <Panel title={link.words} kind="link" meta={linkAmount(link) || undefined}>
+    <Panel title={link.words} kind="link" meta={linkAmount(link) || undefined} metaIsData>
       <ul className="definition-list definition-list--sentences">
         <li><span className="definition-sentence">{sentence(link, 0)}</span></li>
         {relationship.verbalizations.length > 1 && <li><span className="definition-sentence">{sentence(link, 1)}</span></li>}</ul>
@@ -307,7 +309,7 @@ function LinkReader({ definitions, set, link, sentence, go, onLine }: { definiti
         : <p className="definition-quiet">No table. The mapping does not say where it is recorded.</p>}</Section>}
       {relationship.requires && relationship.requires.length > 0 && <Section title="what must hold"><Written lines={relationship.requires} /></Section>}
       {beside.length > 0 && <Section title={link.from === link.to ? `other links of ${link.from} to itself` : `other links between ${link.from} and ${link.to}`}><Few key={link.id} of={beside}>{(some) =>
-        <ul className="definition-list">{some.map((other) => <li key={other.id}>{go(other.id, `${other.from} ${other.words} ${other.to}`)}<small>{linkAmount(other)}</small></li>)}</ul>}</Few></Section>}
+        <ul className="definition-list">{some.map((other) => <li key={other.id}>{go(other.id, `${other.from} ${other.words} ${other.to}`)}<small><Data>{linkAmount(other)}</Data></small></li>)}</ul>}</Few></Section>}
     </Panel>
     {drawn && <ReaderActions><ReaderAction onClick={() => onLine(link.id)}>{hidden ? "show its line" : "hide its line"}</ReaderAction></ReaderActions>}
   </>;
@@ -337,8 +339,8 @@ export function OntologyReader({ files, definitions, database, refused, elsewher
     <Panel title={files.name} meta={originText(files)}>
       {files.description && <p>{files.description}</p>}
       <Section title="what it holds"><dl className="source-facts">{rows.filter(([, count, always]) => count || always && files.concepts.length).map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl></Section>
-      <Section title="files"><dl className="source-facts">{files.files.map((file, i) => <div key={i}><dt>{file.kind}</dt><dd className="definition-address">{file.file}</dd></div>)}
-        {files.missing.map((file, i) => <div key={`missing ${i}`}><dt>{file.kind}</dt><dd>not here<small>the mapping names it: {file.name}</small></dd></div>)}</dl></Section>
+      <Section title="files"><dl className="source-facts">{files.files.map((file, i) => <div key={i}><dt>{file.kind}</dt><dd className="definition-address"><Data>{file.file}</Data></dd></div>)}
+        {files.missing.map((file, i) => <div key={`missing ${i}`}><dt>{file.kind}</dt><dd>not here<small>the mapping names it: <Data>{file.name}</Data></small></dd></div>)}</dl></Section>
       {!definitions.counted && <Section title="its data"><p className="definition-quiet">{refused.length ? "The database could not be read with these files. What they say is shown as they say it."
         : !definitions.tables.size ? "This is an ontology on its own: nothing says where its things are recorded."
           : `Tables and columns are as these files name them. ${database ? "They do not say enough to read the database with" : "No database is open here"}, so none of it was checked against one.`}</p>

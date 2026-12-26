@@ -135,6 +135,10 @@ html {
 }
 
 code,
-pre {
+pre,
+.ui-data {
   font-family: var(--font-mono);
 }
+
+/* The mono has one weight; a heavier one would be made up by the browser. */
+.ui-data { font-weight: var(--weight-regular); }

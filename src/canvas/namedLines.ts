@@ -21,6 +21,8 @@ export type NamedLine = {
   id: string; from: string; to: string;
   /** What it says now, and the longest it may say: room is kept for that. */
   text: string; reserved?: string;
+  /** Whether it is columns, and so in mono. */
+  isData?: boolean;
 };
 
 type Ends = { from: string; to: string };
@@ -127,7 +129,7 @@ export function namedLines(group: readonly NamedLine[], options: NamedLinesOptio
   const siblings = new Map(group.flatMap((line) => [[line.id, line], [options.summaryId(line), line]] as const));
   const near = bondStation(first, subjects, memory, first.id, (id) => siblings.get(id) ?? null, options.rest === "middle" ? null : options.rest) ?? undefined;
   const rims = { ...(options.rim?.(from) ? { fromRim: options.rim(from) } : {}), ...(options.rim?.(to) ? { toRim: options.rim(to) } : {}) };
-  const half = Math.max(...group.map((line) => lineNameWidth(reserved(line)) / 2));
+  const half = Math.max(...group.map((line) => lineNameWidth(reserved(line), line.isData) / 2));
   const beside = aside ? { aside } : {}, share = near ? undefined : options.place?.share;
   // Without a clear place, it is left out until someone looks at it or at what it joins.
   const looked = (id: string | null) => id !== null && (id === from || id === to || siblings.has(id));
@@ -144,7 +146,7 @@ export function namedLines(group: readonly NamedLine[], options: NamedLinesOptio
     const placed = pose(plan.stacks.get(line.id)!, half, line.id, false), shown = room && (plan.names.get(line.id) ?? false);
     poses.set(line.id, placed.pose);
     if (shown) named.add(line.id); else named.delete(line.id);
-    lines.push({ ...sceneLineName(line.id, from, to, matter, { text: line.text, shown, station: placed.station }), ...beside });
+    lines.push({ ...sceneLineName(line.id, from, to, matter, { text: line.text, isData: line.isData, shown, station: placed.station }), ...beside });
   }
   if (plan.summary) {
     const { id, label, stack } = plan.summary, shown = room && plan.summary.shown, interactive = room && plan.summary.interactive, placed = pose(stack, lineNameWidth(label) / 2, first.id, true);

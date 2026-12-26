@@ -18,6 +18,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { usePresence } from "../styles/usePresence";
+import { Data } from "./Data";
 import { useOnlyMenu } from "./oneMenu";
 
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ");
@@ -186,7 +187,7 @@ export function Menu({ anchor, items, label, open, onClose }: {
 
 /* -------------------------------------------------------------- MenuButton */
 
-export type MenuOption<T> = { value: T; label: string; disabled?: boolean };
+export type MenuOption<T> = { value: T; label: string; disabled?: boolean; /** Its label stands in the data (`Data.tsx`). */ isData?: boolean };
 
 /**
  * A choice of one, in place of the browser's dropdown: a button that says the
@@ -214,11 +215,11 @@ export function MenuButton<T extends string | number>({ label, prefix, value, op
       onClick={() => setOpen(!open)}
       onKeyDown={(event) => { if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setOpen(true); } }}>
       {prefix && <span className="ui-menubutton__prefix">{prefix}</span>}
-      <span className="ui-menubutton__value">{chosen?.label ?? placeholder}</span>
+      <span className="ui-menubutton__value">{chosen?.isData ? <Data>{chosen.label}</Data> : chosen?.label ?? placeholder}</span>
       <span className="ui-menubutton__mark" aria-hidden="true">▾</span>
     </button>
     <Menu anchor={button.current} open={open} label={label} onClose={close}
-      items={options.map((option) => ({ key: String(option.value), value: String(option.value), label: option.label, kind: "radio", checked: option.value === value,
+      items={options.map((option) => ({ key: String(option.value), value: String(option.value), label: option.isData ? <Data>{option.label}</Data> : option.label, kind: "radio", checked: option.value === value,
         disabled: option.disabled, onSelect: () => onChange(option.value) }))} />
   </>;
 }

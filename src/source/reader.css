@@ -33,11 +33,10 @@
 .source-facts dd { margin: 0; }
 .source-facts dt small, .source-outgoing h3 small, .source-incoming h3 small { display: inline; font-size: var(--type-label); font-weight: var(--weight-regular); }
 .source-facts dt small { margin-left: var(--space-2); }
-.source-value--text > code { font-family: var(--font-sans); font-size: inherit; }
 .source-reference-status, .source-reference-target { margin: var(--space-3) 0; }
 .source-reference-status { font-size: var(--type-label); }
 .source-reference-status--blocked { color: var(--ink); }
-.source-table-key > span, .source-column-type { color: var(--ink-muted); }
+.source-table-key > span:first-child, .source-column-type { color: var(--ink-muted); }
 .source-columns .source-column-type small { display: inline; margin-left: var(--space-4); font-size: var(--type-label); }
 .source-schema-reference { color: var(--ink); }
 .source-column-constraints { margin-top: var(--space-6); }

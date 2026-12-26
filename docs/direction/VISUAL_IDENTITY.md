@@ -116,16 +116,18 @@ The quiet field, names inside marks, thin lines, light that lifts and never dims
 
 Differences inside a size come from ink (full or muted) and one heavier weight. Jost for words, DM Mono only for identifiers and recorded characters.
 
-### Which is which: the rule to settle (owner, 2026-12-25)
+### Which is which (owner, 2026-12-25; in use everywhere since 2026-12-26)
 
 > "in my head mono is closer to data, jost is closer to abstraction, and everything else"
 
-Done by it so far: tables on the canvas, and the words under a mark's name (counts, "not connected"). Not yet looked at with it, and today in Jost:
+| In mono: what stands in the data or in a file | In Jost: what it means, and what KI says |
+| --- | --- |
+| Names of tables and columns, and of joins, which are columns | Concepts, links, properties, and the types properties have |
+| Values, keys, and the types a database gives its columns | The name of one thing, wherever it was read from: it names a mark |
+| How many were counted; "not connected" where that count would stand | Numbers in KI's own sentences ("3 columns", "2 links") |
+| Expressions, queries, addresses, names of files | Titles, controls, sentences |
 
-- counts in the list at the left and in the Reader
-- the names of tables in the list, the Reader and find
-- the names of joins on lines, which are columns
-- in the Reader, whether "not connected" beside a link or a property is data or a remark about it
+In the code it is one element, `src/ui/Data.tsx`; on the canvas it is with the sizes. Not yet by it: Source's schema draws tables as discs with their names in Jost, until Source takes the new marks.
 
 ### The mono beside Jost (2026-12-23)
 

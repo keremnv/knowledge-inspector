@@ -1094,3 +1094,25 @@ Not taken: wedges that turn to face the pointer. Near the middle of a mark they 
 **Every line says something again** (owner: "we can put back 'comes from' or something more concise for concept to table links, and any unnamed edges, since now we have a toggle for names"). This replaces "a line from a concept to a table has no name" (2026-12-25). To a table: `from`, which is as true where a database was read as where only files say it. To a broader kind: `kind of`. The switches in `show` have the same words. These are KI's words for what the format states and not names it made up; links and joins keep the words of the files. Such a line can be pressed, read and hidden as others can. Find leaves them out, since all would answer to one word.
 
 **In find, only a pointer that moves chooses.** The list can open under a resting pointer, and Enter took whatever was there instead of the first answer.
+
+## 2026-12-26 · Two rules for what is over what, and names that can be read
+
+**Lines, then the names on lines, then marks; and in each, what one looks at first** (owner, asked whether the layering makes sense: "sure"). Before, names were over marks, and there were special cases on top: once any mark had been put down by hand, each name stood just over its own mark instead. On definitions, selecting a mark did not bring its names forward at all: which of two was in front went by the alphabet. Now two rules hold on every canvas, in `src/canvas/fieldLayers.ts`.
+
+A name goes under marks because it is part of its line. What it costs: with two marks dragged very close, the name between them is partly under their edges.
+
+**A name moves to where it can be read; its line and the marks do not.** The cause of names lying on marks: each stood exactly in the middle of its line, a line goes straight, and a line that skips a row often passes behind a mark there. Now it takes the nearest place to the middle that is clear of marks and of other names. On Mondial, three names lay on marks in `tree` and three in `layers`; now none does, there or with any one mark selected.
+
+**With no clear place it is left out** until one points at it or selects what it joins. This was agreed for marks in the way; it holds for other names too, since a name half under another cannot be read either. In Mondial's `layers`, two of 20 are left out, where four concepts stand almost in a row.
+
+**The names a mark drew to it go back when another mark is pointed at.** They stayed at every mark one had been to, and piled up. They still wait while the pointer goes from the mark to one of them.
+
+A line that passes behind a mark it does not join is faint on Source's records and not drawn there on definitions. Left as it is until Source takes the new marks.
+
+## 2026-12-26 · Mono for what stands in the data, Jost for everything else
+
+**In use everywhere** (owner: "mono and jost rule we can put into use consistently"). The rule is in [the visual identity](direction/VISUAL_IDENTITY.md#which-is-which-owner-2026-12-25-in-use-everywhere-since-2026-12-26). What changed most: names of tables wherever they stand, all counts, joins on lines, and in Source every value. Text values were in Jost there and numbers in mono, for no reason that was written down.
+
+Taken with it, and his to turn round: the name of one thing (`Balls to the Wall`) is in Jost as a name and in mono as a value; a property's type (`String`) is Jost, and a column's (`Integer`) mono.
+
+**The interface says "concept"** (owner), and not "object type", which stays a word for our own discussions.

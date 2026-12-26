@@ -46,7 +46,6 @@ Four ways to arrange the same marks: near, tree, layers, and tables (types and t
 
 ## Open
 
-- The words of the interface: it still says "concept" where we say "object type".
 - YAML needs PyYAML installed, and most Ossie files are YAML. Either KI takes that one dependency, or reads the part of YAML that Ossie uses by itself.
 - A join table (`PlaylistTrack`) gives links and no objects. In "sides" it stands as if it gave nothing.
 - Large ontologies: no arrangement makes everything at once readable. Showing fewer lines at a time does more; the switches for lines are a first step.

@@ -54,7 +54,7 @@ export function SourceShowBand({ show, tables, onShow, glow, onGlow, schema = fa
       <GlowKey on={glow} onToggle={onGlow} />
       {tables.map((table) => {
         const on = !show.hiddenTables.includes(table);
-        return <ShowKey key={table} name={table} on={on} title={`${on ? "hide" : "show"} ${table} records on the canvas`} layer="source-table"
+        return <ShowKey key={table} name={table} isData on={on} title={`${on ? "hide" : "show"} ${table} records on the canvas`} layer="source-table"
           onToggle={() => onShow((current) => ({ ...current, hiddenTables: on ? [...current.hiddenTables, table] : current.hiddenTables.filter((name) => name !== table) }))} />;
       })}</>}
   </ShowMenu>;

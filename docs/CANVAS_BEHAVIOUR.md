@@ -23,7 +23,10 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | Which names show | Those within one step of what one looks at, or all (last table) | `src/design/light.ts: NAMING_HOPS = 1` |
 | Several on one line: a count, which opens into a stack when one of its marks is selected or it is pressed | At most 4 in the stack, 4 apart | `src/canvas/parallelLabels.ts: parallelLabelPlan`, `src/design/sizes.ts: stackMax = 4`, `src/design/sizes.ts: stackGap = 4` |
 | A selected mark's lines spread, so that their names can be read | At most 0.4 radians each | `src/canvas/fan.ts: SPREAD_MAX_DEFLECT = 0.4` |
-| Which of two overlapping names is in front, and how the other fades | Selected, then pointed at, then named | `src/canvas/visibility.ts: VisibilityRank` |
+| **What is over what:** lines, then the names on them, then marks. A name goes under a mark as its line does, so nothing that is about something else is ever on a mark | The three never change places | `src/canvas/fieldLayers.ts: PAINT_LAYER_STROKE = 0`, `src/canvas/fieldLayers.ts: PAINT_LAYER_NAME = 1`, `src/canvas/fieldLayers.ts: PAINT_LAYER_MARK = 2` |
+| **In each of the three, what one looks at is in front:** selected, then pointed at, then put down last. A mark brings its lines and their names forward with it | The same on every canvas, whatever was put down before | `src/canvas/paintOrder.ts: orderScene` |
+| **At rest every name that shows can be read.** Each stands on its own line as near the middle as it can, clear of marks and of other names; other lines it may cross. With no such place it is left out until one looks at it, or at what it joins | 4 of air. Worked out again when marks are arranged or put down, not while one is dragged | `src/canvas/clearNames.ts: restingPlaces` |
+| A name that comes to a mark goes on along its line when another mark is in the way, also in the spread of a selected mark's lines | | `src/canvas/clearNames.ts: clearPast`, `src/canvas/fan.ts: planFan` |
 | How near a press must be to mean a name | 6 round it, at least 22 in all; the nearer of two wins | `src/g6/namePick.ts: HIT_PAD_PX = 6`, `src/g6/namePick.ts: HIT_MIN_REACH_PX = 22` |
 
 ## Marks and lines at rest
@@ -70,7 +73,7 @@ Distances are pixels at 100% zoom, times are milliseconds, strengths run from 0 
 | A selected mark's dots move, and one that is dotted at rest settles again when it is let go | 8 a second from the first moment; no picking up or losing speed, for now | `src/design/sizes.ts: speed = 8`, `src/design/sizes.ts: start = 0` |
 | While a mark is held, light and names stay as they were | | `src/stage/CanvasStage.tsx: frozenSubjects` |
 | Selecting one of a mark's lines keeps its lines spread | | `src/canvas/fan.ts: fanOwnerForSelection` |
-| A mark that is put down stays in front | | `src/canvas/fieldDepth.ts: restackDepths` |
+| A mark that is put down stays in front of other marks, but not of what one looks at | | `src/canvas/fieldDepth.ts: restackDepths` |
 | A tooltip on a line, and on a name that was cut | | `src/source/SourceCanvas.tsx: lineTitle`, `src/ontology/DrawingCanvas.tsx: lineTitle` |
 
 ## Movement
@@ -131,7 +134,7 @@ The rules for every menu: `show` and `arrange` in the bar, find's list, a column
 | Ends of lines | None | None | Arrowhead; cup for "is a kind of" |
 | Names on lines | Near what one looks at | Always; `show` turns them off | Always; `show` turns them off |
 | A line behind a mark it doesn't join | Goes on faintly across it | Hidden by it | Hidden by it |
-| Where new marks go | A ring round what they came from | A ring, by name | A free place; `arrange` on request, in six ways |
+| Where new marks go | A ring round what they came from | A ring, by name | A free place; `arrange` on request, in four ways |
 | First view | 100% | Fitted | Fitted |
 | Pressing in the left list | A table opens; a row is placed and read | A table opens | Placed and read |
 | Pressing the empty canvas | The Reader shows the table | The same | The Reader introduces the ontology |

@@ -164,7 +164,7 @@
   box-shadow: inset 3px 0 0 var(--ink);
 }
 
-.table__row span {
+.table__row > span {
   padding-right: var(--space-4);
   white-space: nowrap;
   overflow: hidden;

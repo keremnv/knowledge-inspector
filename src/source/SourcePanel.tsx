@@ -52,9 +52,11 @@ export function useSourceScroll(position: SourceScrollPosition, ready = true) {
     onTouchStartCapture: beginReading, onKeyDownCapture: beginReading };
 }
 
-export function SourceReaderPanel({ title, caption, onClose, onBack, scroll, ready = true, children, actions }: {
+export function SourceReaderPanel({ title, titleIsData, caption, captionIsData, onClose, onBack, scroll, ready = true, children, actions }: {
   title: string;
+  titleIsData?: boolean;
   caption?: string;
+  captionIsData?: boolean;
   onClose: () => void;
   onBack?: () => void;
   scroll: SourceScrollPosition;
@@ -64,7 +66,7 @@ export function SourceReaderPanel({ title, caption, onClose, onBack, scroll, rea
 }) {
   const viewport = useSourceScroll(scroll, ready);
   return <div className="node-reader">
-    <ReaderHeader title={title} subjectLabel={caption ? `${title}, ${caption}` : undefined} meta={caption} onBack={onBack} onClose={onClose} />
+    <ReaderHeader title={title} titleIsData={titleIsData} metaIsData={captionIsData} subjectLabel={caption ? `${title}, ${caption}` : undefined} meta={caption} onBack={onBack} onClose={onClose} />
     <ReaderContent className="source-reader-body" {...viewport}>{children}</ReaderContent>
     {actions}
   </div>;

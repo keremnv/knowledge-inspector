@@ -174,6 +174,7 @@ list of what comes next.
     plain database become squares, and Source's second `clear`, which means "back to records".
 19. **A drag starts late** (seen 2026-12-23, both pages): a tenth of a second and 10 px after the press. The renderer's
     default; to try shorter.
-20. **Names on the lines of a large `tree`** (seen 2026-12-26): where a kind has several broader ones, as in Mondial,
-    some of the "kind of"s land on marks, and in `layers` some links' names do. `names` in `show` puts them away.
-    To try: a name moves along its line until it is clear.
+20. **Lines that pass behind a mark they do not join** (seen 2026-12-26). Names no longer lie on marks: each moves along
+    its line until it is clear. The line still goes straight behind the mark. To try if it bothers him: bend the line,
+    or leave more room in `tree` and `layers`. Source's records draw it faintly across the mark and definitions do not;
+    one way for both comes with item 18.

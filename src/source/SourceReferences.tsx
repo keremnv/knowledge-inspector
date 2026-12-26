@@ -1,4 +1,5 @@
 /** Fetch-free evidence panels. Request ownership lives above the Swap boundary. */
+import { Data } from "../ui/Data";
 import { ReaderAction, ReaderActions } from "../panels/ReaderChrome";
 import { ReaderDisclosure } from "../panels/ReaderDisclosure";
 import type { SourceFKDeclaration, SourceFKObservation, SourceIncomingCount, SourceIncomingGroup } from "../api/source";
@@ -46,17 +47,17 @@ export type ReferenceEnds = { child: string; parent: string; onChild: () => void
 
 export function ReferenceEvidence({ observation, detailed = false, ends }: { observation: SourceFKObservation; detailed?: boolean; ends?: ReferenceEnds }) {
   const fk = observation.declaration;
-  const parentText = <>{observation.parent?.name ?? fk.parent_table ?? fk.recorded_pairs[0]?.table ?? "parent table unknown"}
-    {observation.parent && <> · {observation.parent.key.length ? sourceKeyText(observation.parent.key) : "no verified key"}</>}</>;
+  const parentText = <Data>{observation.parent?.name ?? fk.parent_table ?? fk.recorded_pairs[0]?.table ?? "parent table unknown"}
+    {observation.parent && <> · {observation.parent.key.length ? sourceKeyText(observation.parent.key) : "no verified key"}</>}</Data>;
   const status = REFERENCE_STATUS[observation.status];
   const unverified = fk.validation.status !== "verified_declaration" ? declarationCause(fk.validation.reason) : null;
   const childText = `${observation.grounding.table} · ${sourceKeyText(observation.grounding.key)}`;
   // The reference's status is kept on it (data-reference-status) even where nothing is said (resolved, NULL).
   return <div className="source-reference-evidence" data-reference-status={observation.status}>
     {ends && <p className="source-reference-from" data-reference-child>from <button type="button" className="source-reach" title={ends.child}
-      aria-label={`go to ${childText}, the record holding this reference`} onClick={ends.onChild}>{childText}</button></p>}
+      aria-label={`go to ${childText}, the record holding this reference`} onClick={ends.onChild}><Data>{childText}</Data></button></p>}
     <dl className="source-facts">{observation.child_values.map((cell) => <div key={cell.column}>
-      <dt>{cell.column}</dt><dd><SourceValue value={cell} /></dd>
+      <dt><Data>{cell.column}</Data></dt><dd><SourceValue value={cell} /></dd>
     </div>)}</dl>
     <p className="source-reference-target" data-reference-parent>→ {ends ? <button type="button" className="source-reach" title={ends.parent}
       aria-label={`go to ${observation.parent?.name ?? "the referenced record"}, the record this references`} onClick={ends.onParent}>{parentText}</button> : parentText}</p>
@@ -66,29 +67,29 @@ export function ReferenceEvidence({ observation, detailed = false, ends }: { obs
       : status && (status.sentence ? <Cause className="source-reference-status source-reference-status--blocked" label={status.label} sentence={status.sentence} />
         : <p className="source-reference-status source-reference-status--blocked">{status.label}</p>)}
     {detailed && <ReaderDisclosure className="source-details" label="reference details">
-      <dl className="reader-metadata"><dt>reference</dt><dd>{referenceName(observation)}</dd>
+      <dl className="reader-metadata"><dt>reference</dt><dd><Data>{referenceName(observation)}</Data></dd>
         <dt>resolution</dt><dd><code>{observation.status}</code>{observation.reason && <> · <code>{observation.reason}</code></>}</dd></dl>
       <table className="source-reference-pairs"><caption>ordered child → parent column pairs</caption>
         <thead><tr><th>position</th><th>child column / recorded value</th><th>parent column / matched value</th></tr></thead>
         <tbody>{fk.pairs.map((pair) => {
           const child = observation.child_values.find((value) => value.column === pair.child_column);
           const target = observation.parent?.target_values.find((value) => value.column === pair.parent_column);
-          return <tr key={pair.seq}><td>{pair.seq + 1}</td><td>{pair.child_column ?? "column unknown"}
+          return <tr key={pair.seq}><td>{pair.seq + 1}</td><td>{pair.child_column ? <Data>{pair.child_column}</Data> : "column unknown"}
             {child ? <SourceValue value={child} detailed /> : <small>value unavailable</small>}</td>
-            <td>{pair.parent_column ?? "column unknown"}{target ? <SourceValue value={target} detailed /> : <small>no match</small>}
+            <td>{pair.parent_column ? <Data>{pair.parent_column}</Data> : "column unknown"}{target ? <SourceValue value={target} detailed /> : <small>no match</small>}
             <small>{pair.target_basis}</small></td></tr>;
         })}</tbody></table>
       <DeclarationDetails fk={fk} />
-      {!fk.pairs.length && <dl className="source-facts">{observation.child_values.map((cell) => <div key={cell.column}><dt>{cell.column}</dt><dd><SourceValue value={cell} detailed /></dd></div>)}</dl>}
+      {!fk.pairs.length && <dl className="source-facts">{observation.child_values.map((cell) => <div key={cell.column}><dt><Data>{cell.column}</Data></dt><dd><SourceValue value={cell} detailed /></dd></div>)}</dl>}
       {observation.parent && <><dl className="reader-metadata"><dt>parent identity</dt><dd>{observation.parent.identity.status}{observation.parent.identity.reason && ` · ${observation.parent.identity.reason}`}</dd></dl>
-        <dl className="source-facts">{observation.parent.key.map((cell) => <div key={cell.column}><dt>{cell.column}</dt><dd><SourceValue value={cell} detailed /></dd></div>)}</dl>
+        <dl className="source-facts">{observation.parent.key.map((cell) => <div key={cell.column}><dt><Data>{cell.column}</Data></dt><dd><SourceValue value={cell} detailed /></dd></div>)}</dl>
         <dl className="reader-metadata"><dt>parent handle</dt><dd><code>{observation.parent.record_id ?? "unavailable"}</code></dd></dl></>}
       <h3>observation grounding</h3><dl className="reader-metadata">
         <dt>observation</dt><dd><code>{observation.observation_id}</code></dd>
         <dt>child handle</dt><dd><code>{observation.child_record_id}</code></dd>
-        <dt>child key</dt><dd>{sourceKeyText(observation.grounding.key)}</dd>
+        <dt>child key</dt><dd><Data>{sourceKeyText(observation.grounding.key)}</Data></dd>
         <dt>grounding basis</dt><dd><code>{observation.grounding.basis}</code></dd>
-        <dt>captured row</dt><dd>{observation.grounding.schema}.{observation.grounding.table}</dd>
+        <dt>captured row</dt><dd><Data>{observation.grounding.schema}.{observation.grounding.table}</Data></dd>
         <dt>capture SHA-256</dt><dd><code>{observation.grounding.capture_digest}</code></dd>
         <dt>generation</dt><dd><code>{observation.grounding.generation}</code></dd>
         <dt>comparison basis</dt><dd><code>{observation.comparison_basis}</code></dd>
@@ -166,8 +167,8 @@ export function IncomingReferences({ groups, done, capped, error, open, followin
         return <li key={fk.declaration_id}><button type="button" className={current ? "is-selected" : undefined} aria-pressed={current}
           aria-busy={busy || undefined} aria-label={`${incomingName(fk)}, ${incomingCountText(group.count)}`} title={group.count.reason ?? undefined}
           onClick={(event) => onFollow(group, event.detail === 0)}>
-          <span className="gm__list-name">{incomingName(fk)}</span>
-          <span className="gm__list-meta" data-incoming-count={group.count.status}>{group.count.status === "exact" ? group.count.value : incomingCountText(group.count)}</span>
+          <span className="gm__list-name"><Data>{incomingName(fk)}</Data></span>
+          <span className="gm__list-meta" data-incoming-count={group.count.status}>{group.count.status === "exact" ? <Data>{group.count.value}</Data> : incomingCountText(group.count)}</span>
         </button></li>;
       })}</ul>}
       {limited.map((group) => {
@@ -186,7 +187,7 @@ export function IncomingLedger({ groups }: { groups?: SourceIncomingGroup[] }) {
   if (!groups?.length) return null;
   return <section className="world-reader__section source-incoming-ledger" aria-label="incoming declarations"><h4>referenced through</h4>
     <dl className="source-facts">{groups.map((group) => <div key={group.declaration.declaration_id} data-incoming-ledger={group.count.status}>
-      <dt>{incomingName(group.declaration)}</dt><dd>{group.count.status === "exact" ? group.count.value : incomingCountText(group.count)}</dd>
+      <dt><Data>{incomingName(group.declaration)}</Data></dt><dd>{group.count.status === "exact" ? <Data>{group.count.value}</Data> : incomingCountText(group.count)}</dd>
     </div>)}</dl>
   </section>;
 }

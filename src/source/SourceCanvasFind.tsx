@@ -8,7 +8,7 @@ import { useCallback } from "react";
 import type { SourceCell } from "../api/source";
 import { CanvasFind } from "../panels/CanvasFind";
 import type { SourceShow } from "./workspaceState";
-import { findOnCanvas } from "./sourceCanvasFind";
+import { findOnCanvas, type CanvasFindItem } from "./sourceCanvasFind";
 import type { PlacedRecord, PlacedReference } from "./sourceField";
 
 export function SourceCanvasFind({ records, references, names, cells, show, selected, onPick }: {
@@ -24,7 +24,9 @@ export function SourceCanvasFind({ records, references, names, cells, show, sele
 }) {
   const find = useCallback((query: string) => {
     const found = findOnCanvas({ records, references, names, cells, show, query });
-    return [{ title: "records", lines: false, items: found.records }, { title: "connections", lines: true, items: found.connections }];
+    // Their names name marks; beside them are keys, columns and values.
+    const items = (of: readonly CanvasFindItem[]) => of.map((item) => ({ ...item, data: "anchor" as const }));
+    return [{ title: "records", lines: false, items: items(found.records) }, { title: "connections", lines: true, items: items(found.connections) }];
   }, [records, references, names, cells, show]);
   return <CanvasFind find={find} selected={selected} onPick={onPick} />;
 }

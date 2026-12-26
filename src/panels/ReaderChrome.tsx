@@ -1,18 +1,23 @@
 /** The canonical Reader anatomy, independent of the subject read contract. */
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode, Ref } from "react";
+import { Data } from "../ui/Data";
 import { PanelBack, PanelClose } from "./panelChrome";
 
 export function ReaderHeader({
   title,
+  titleIsData,
   subjectLabel,
   kind,
   stance,
   meta,
+  metaIsData,
   onClose,
   onBack,
   children,
 }: {
   title: string;
+  /** Whether it stands in the data, as a table's name does (`ui/Data.tsx`). */
+  titleIsData?: boolean;
   /** Exact identity announced with the name when metadata is visually clipped. */
   subjectLabel?: string;
   kind?: string;
@@ -23,6 +28,7 @@ export function ReaderHeader({
    */
   stance?: { label: string; title: string; state: string } | null;
   meta?: string;
+  metaIsData?: boolean;
   onClose?: () => void;
   /** Null while there is nowhere back to go — the chip is the offer. */
   onBack?: (() => void) | null;
@@ -54,7 +60,7 @@ export function ReaderHeader({
             * hover. A stubbed id with no way to read it is a label, not an
             * identity.
             */}
-          <h2 title={title} aria-label={subjectLabel} tabIndex={-1} data-focus-subject>{title}</h2>
+          <h2 title={title} aria-label={subjectLabel} tabIndex={-1} data-focus-subject>{titleIsData ? <Data>{title}</Data> : title}</h2>
           {kind ? (
             <span className="node-reader__kind" title={kind}>
               {kind}
@@ -70,7 +76,7 @@ export function ReaderHeader({
             </span>
           ) : null}
         </div>
-        {meta ? <p title={meta}>{meta}</p> : null}
+        {meta ? <p title={meta}>{metaIsData ? <Data>{meta}</Data> : meta}</p> : null}
       </div>
       {/* One group: back first, out last (DECISIONS.md 2026-11-28 "Panel controls"). */}
       {onBack || onClose ? <span className="panel__strip">

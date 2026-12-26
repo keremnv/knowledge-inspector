@@ -7,6 +7,7 @@
  * own divider, so pointer and keyboard share one way to reach what is there.
  * What answers a query, and in what order, is for the page to say.
  */
+import { Data } from "../ui/Data";
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { still } from "../design/motion";
 import { usePresence } from "../styles/usePresence";
@@ -15,7 +16,9 @@ import { useOnlyMenu } from "../ui/oneMenu";
 const PROMPT = "find…";
 
 /** One thing on the canvas, as the list says it. `hidden`: it is there, and not drawn now. */
-export type CanvasFindEntry = { elementId: string; label: string; anchor?: string; hidden?: boolean };
+export type CanvasFindEntry = { elementId: string; label: string; anchor?: string; hidden?: boolean;
+  /** Which of the two stand in the data (`ui/Data.tsx`). */
+  data?: "label" | "anchor" | "both" };
 /** Marks are listed first, then the lines between them. */
 export type CanvasFindGroup = { title: string; lines: boolean; items: readonly CanvasFindEntry[] };
 
@@ -94,8 +97,8 @@ export function CanvasFind({ find, selected, onPick }: {
       // Only a pointer that moves chooses: the list can open under one that rests, and Enter would take what happens to be there.
       onMouseMove={(event) => { if (event.movementX || event.movementY) setActive(index); }}
     >
-      <span className="nodefind__label">{item.label}</span>
-      {item.anchor && <span className="nodefind__anchor">{item.anchor}</span>}
+      <span className="nodefind__label">{item.data === "label" || item.data === "both" ? <Data>{item.label}</Data> : item.label}</span>
+      {item.anchor && <span className="nodefind__anchor">{item.data === "anchor" || item.data === "both" ? <Data>{item.anchor}</Data> : item.anchor}</span>}
     </li>;
   };
 

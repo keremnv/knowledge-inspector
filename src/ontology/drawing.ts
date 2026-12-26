@@ -80,6 +80,8 @@ export const linesOf = ({ joins }: Drawing) => new Map(joins.flatMap((join) => {
   return [...(textOf(join) ? [[nameId(join.id), ends] as const] : []), ...(join.folded ? [[strokeId(join.id), ends] as const] : [])];
 }));
 
+/** What joins two tables is said by its columns. */
+const isColumns = ({ is }: Join) => is === "reference" || is === "unverified reference";
 const countLabel = (count: number) => `${count} links`;
 
 /** Kept with the drawing: it changes when marks are put elsewhere, not when one looks at something. */
@@ -139,7 +141,7 @@ export function drawScene({ items, joins }: Drawing, { positions: now, hovered, 
   const bodies = new Map([...marks].map(([id, mark]) => [id, { at: at(id), rim: rimOf(mark) }]));
   const resting = names ? placesOf([...pairs.values()].flatMap((beside) => beside.flatMap((group, place): RestingName[] => {
     const [first] = group, text = group.length > 1 ? countLabel(group.length) : textOf(first);
-    return first.folded || !text ? [] : [{ id: first.id, from: first.from, to: first.to, half: lineNameWidth(text) / 2, aside: asideOf(first, place, beside.length) }];
+    return first.folded || !text ? [] : [{ id: first.id, from: first.from, to: first.to, half: lineNameWidth(text, group.length === 1 && isColumns(first)) / 2, aside: asideOf(first, place, beside.length) }];
   })), new Map(items.map((item) => [item.id, { at: { x: item.at[0], y: item.at[1] }, rim: rimOf(marks.get(item.id)!) }])), items) : null;
   for (const beside of pairs.values()) beside.forEach((group, place) => {
     const [first] = group, { from, to, folded } = first, aside = asideOf(first, place, beside.length);
@@ -153,7 +155,7 @@ export function drawScene({ items, joins }: Drawing, { positions: now, hovered, 
       scene.lines.push({ ...sceneLineName(id, from, to, matter, { text, shown: true, beside: true, station: poseStation(pose, at(from), at(to)) }), aside, carries: folded.id });
       return;
     }
-    const said = group.map((join): NamedLine => ({ id: nameId(join.id), from: join.from, to: join.to, text: textOf(join) }));
+    const said = group.map((join): NamedLine => ({ id: nameId(join.id), from: join.from, to: join.to, text: textOf(join), isData: isColumns(join) }));
     const unverified = group.every((join) => join.is.startsWith("unverified")), look = lineLook(unverified ? first.is : group.find((join) => !join.is.startsWith("unverified"))!.is);
     const bothWays = group.some((join) => join.from !== from);
     scene.lines.push(...namedLines(said, {

@@ -232,12 +232,12 @@ function onCanvas(definitions: Definitions, set: canvas.WorkingSet, query: strin
   const byLabel = (a: { label: string }, b: { label: string }) =>
     Number(b.label.toLowerCase().startsWith(wanted)) - Number(a.label.toLowerCase().startsWith(wanted)) || a.label.localeCompare(b.label);
   const { items, joins } = canvas.drawingOf(definitions, { ...set, hidden: new Map(), off: new Set() });
-  const marks = [...items.map(({ id, name, is }) => ({ elementId: id, label: name, anchor: is === "table" ? "table" : "" })),
+  const marks = [...items.map(({ id, name, is }) => ({ elementId: id, label: name, anchor: is === "table" ? "table" : "", data: is === "table" ? "label" as const : undefined })),
     ...joins.flatMap((join) => join.folded ? [{ elementId: join.id, label: join.folded.name, anchor: "on a line" }] : [])].filter((item) => matches(item.label));
   const end = (id: string) => canvas.tableOf(id) ?? id;
   const lines = joins.filter((join) => join.is === "link" || join.is === "unverified link" || join.is === "reference").filter((join) => matches(join.name ?? "", join.from, join.to)).map((join) => {
     const hidden = !canvas.isDrawn(definitions, set, join.id);
-    return { elementId: join.id, label: join.name ?? "", anchor: `${end(join.from)} to ${end(join.to)}${hidden ? " · hidden" : ""}`, hidden };
+    return { elementId: join.id, label: join.name ?? "", anchor: `${end(join.from)} to ${end(join.to)}${hidden ? " · hidden" : ""}`, hidden, data: join.is === "reference" ? "both" as const : undefined };
   });
   return [{ title: "definitions", lines: false, items: marks.sort(byLabel) }, { title: "links", lines: true, items: lines.sort(byLabel) }];
 }
