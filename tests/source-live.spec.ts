@@ -59,7 +59,6 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await expect(page.locator(".source-catalogue")).toHaveCount(0);
       expect(await page.locator(".source-row-scroll").evaluate((node) => node.clientHeight)).toBeGreaterThan(600);
       await reader(page).getByText("identity details", { exact: true }).click();
-      // What a verified identity means is said once, in the schema legend (copy table A3).
       await expect(reader(page)).not.toContainText("not independent factual verification");
       await expect(reader(page).locator("code").filter({ hasText: /^sr1:/ })).toBeVisible();
       await reader(page).getByText("value details", { exact: true }).click();

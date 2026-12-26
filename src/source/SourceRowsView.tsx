@@ -6,7 +6,7 @@ import { SourceValue } from "./SourceValue";
 import { useSourceScroll, type SourceScrollPosition } from "./SourcePanel";
 import { TableFooter } from "../panels/tableChrome";
 import { Button, Menu, MenuButton, type MenuItem } from "../ui/controls";
-import { still } from "../styles/motion";
+import { still } from "../design/motion";
 
 
 /** This view owns no requests: an outgoing table cannot restart a row read. */

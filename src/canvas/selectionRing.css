@@ -1,0 +1,22 @@
+/* What is selected: dots going round it. The path never spins; its dash offset
+   travels, which is what makes the dots read as moving along it, round a
+   square's corners as round a disc. `SelectionRing.tsx` moves them. */
+
+/* `inset: 0` is not enough on its own: an <svg> is a replaced element, so its
+   auto width and height are the intrinsic 300x150 and the insets never resolve.
+   The overlay has to be told to fill the stage. */
+.ants {
+  position: absolute;
+  inset: 0;
+  z-index: var(--layer-ring);
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ants__mark {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: opacity, transform;
+}

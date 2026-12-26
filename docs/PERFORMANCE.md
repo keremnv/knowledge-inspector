@@ -199,7 +199,7 @@ The application's own placement and layout work is a few percent. Most of the ti
 
 None is implemented. The one candidate with the clearest evidence is:
 
-**Skip or stagger the arrival animation for very large single placements.** Evidence: about 60 % of the profiled time and the entire 15 s post-placement busy period come from the animation timeline, and the application's own reduced-motion path already shows it can run without it. Risks that stop this being a drive-by change: it alters visible motion that the application's tests and design treat as deliberate (`src/canvas/canvasMotion.ts` documents an arrival plan), reduced motion alone still takes 4.1 s at 500 relationships, and the right threshold is a product decision. If pursued, it should be benchmarked in its own commit against the fixed baseline above with `benchmarks/run_all.sh`, and verified with the Playwright suites for canvas motion.
+**Skip or stagger the arrival animation for very large single placements.** Evidence: about 60 % of the profiled time and the entire 15 s post-placement busy period come from the animation timeline, and the application's own reduced-motion path already shows it can run without it. Risks that stop this being a drive-by change: it alters visible motion that the application's tests and design treat as deliberate (`src/g6/lifecycle.ts` documents an arrival plan), reduced motion alone still takes 4.1 s at 500 relationships, and the right threshold is a product decision. If pursued, it should be benchmarked in its own commit against the fixed baseline above with `benchmarks/run_all.sh`, and verified with the Playwright suites for canvas motion.
 
 ## Existing evidence
 

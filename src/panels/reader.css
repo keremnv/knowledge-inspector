@@ -1,24 +1,285 @@
+/* The Reader panel: its heading, sections, lists and actions. Source adds what is its own in `source/reader.css`. */
+
+/* Everything above the rule: the name, what kind of thing it is, and the
+   facts that answer *which* one it is. The rule belongs to the block, not to
+   the header row, so identity can grow by a line without the separator
+   landing in the middle of it. */
+.world-reader__brow {
+  flex: 0 0 auto;
+  min-width: 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.world-reader__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-6) var(--reader-inset) var(--space-6);
+}
+
+/* Tighter under the name when facts follow it: they are one block, and a full
+   header pad between them opened a gap that read as a missing section. */
+.world-reader__header:not(:last-child) {
+  padding-bottom: var(--space-4);
+}
+
+/* The name and its type share one visual centre. The chip is a compact box and
+   the name is a larger line of type; centring their boxes keeps the type from
+   floating above or below the title when metadata and close join the row.
+   Contained, because this box shrinks under a long id and what is inside it
+   must shrink with it: with visible overflow the chip kept its width, spilled
+   past the title's edge, and the id painted over both — `mail.ts` unreadable
+   behind `program` at the reader's own minimum width. */
+.world-reader__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+
+/* The name does not shrink: it keeps its width and the chip spends the
+   deficit first, which is the point of the chip being allowed to shrink. A
+   name longer than the title's whole box is capped at it instead, so it cuts
+   with an ellipsis inside its own box rather than mid-glyph at the title's. */
+.world-reader__title h2 {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The chip is `flex: 0 0 auto`, so before this nothing stopped a long one from
+   pushing the name into a wrap and the close control out of line. It should
+   never carry anything long — see `namespaceOf` — but the header must not
+   depend on that being true. */
+.world-reader__title .node-reader__kind {
+  min-width: 0;
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.world-reader__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.world-reader__heading h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--type-title);
+  font-weight: var(--weight-strong);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+/* The id yields to the name. A ninety-character id claims most of the row by
+   content size, and proportional shrink then crushes the title to a stub —
+   the subject unreadable in favour of a prefix every id in the world shares.
+   So the id's *basis* is capped, not its box: shrink shares derive from the
+   unclamped basis, which a `max-width` does not touch — measured, `mail.ts`
+   still crushed to `m…` with the cap on. From a 40% basis the id keeps a stub
+   and the name keeps what it needs; with room to spare the id grows into it.
+   The full id is one hover away on `title`. The same priority
+   `.node-reader__link-rel` states with its own 42%. */
+.world-reader__heading p {
+  /* The id spends first, fivefold: in a deficit the chip would otherwise pay
+     it all — the name does not shrink, so every pixel the title gives comes
+     off the chip, and at default width an eighteen-character relation already
+     crushed `base` to a sliver. Across all four panels the chip carries the
+     less redundant fact — mode, origin, status, namespace — while the id
+     repeats the row's subject or a sentence the body says again. */
+  flex: 1 5 40%;
+  /* Never nothing: a zero-width id cannot be hovered, and the hover is the
+     only place the full id is readable. Five characters still say "cut id". */
+  min-width: 5ch;
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-label);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The type is a reading, not a control (the panel controls rule, DECISIONS.md
+   2026-11-28): lettering beside the name, with no box, so it is never taken for
+   something to press. Back and close are panel buttons (src/ui/controls.css). */
+.world-reader__header .node-reader__kind {
+  display: inline-flex;
+  align-items: center;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--type-label);
+  font-weight: var(--weight-regular);
+  letter-spacing: normal;
+  line-height: 1.4;
+  text-transform: lowercase;
+}
+
+/* The title, type, metadata and close control are one sentence-sized row,
+   and this is their give-way order. The id yields first (capped above), then
+   the type chip — it already ellipsizes, so letting it shrink spends a few of
+   its characters before the name loses any of its own. Close never yields: it
+   is the way out of the panel. */
+.world-reader__header .node-reader__kind {
+  flex: 0 1 auto;
+}
+
+.world-reader__header .panel__strip {
+  flex: 0 0 auto;
+  align-self: center;
+}
+
+.world-reader__content {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-6) var(--reader-inset) var(--space-7);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: var(--type-reading);
+  line-height: 1.52;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tint-scrollbar) transparent;
+}
+
+.world-reader__section {
+  margin-top: var(--space-7);
+}
+
+/* The first thing under the rule starts at the rule. The margin exists to
+   separate one section from the one before it, and the first has none. */
+.world-reader__content > .world-reader__section:first-child {
+  margin-top: 0;
+}
+
+.world-reader__content h3,
+.world-reader__section > h4 {
+  margin: 0 0 var(--space-4);
+  color: var(--ink);
+  font-size: var(--type-label);
+  font-weight: var(--weight-emphasis);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.world-reader__section--list {
+  margin-right: calc(-1 * var(--reader-inset));
+  margin-left: calc(-1 * var(--reader-inset));
+}
+
+.world-reader__section--list > h3 {
+  padding: 0 var(--reader-inset);
+}
+
+.world-reader__section--list .gm__list {
+  padding-bottom: 0;
+}
+
+/* One left edge down the whole panel.
+
+   `.gm__list button` once had a padding of its own beside `--reader-inset`, so the
+   expansion rows started 4px inside every other line in the reader — the roles
+   above them, the section headings, the meta. The rows still bleed to the
+   panel's edges (that is what `--list` negates the inset for, so the hover and
+   the selected bar are full width); only their *text* comes back to the line
+   everything else stands on.
+
+   And a row, not a stack: name left, count right, the way `.world__roles`
+   reads and the way every table in this product reads. Stacked, the count sat
+   under its own name and lined up with nothing. */
+.world-reader__section--list .gm__list button {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--reader-inset);
+}
+
+.world-reader__section--list .gm__list-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.world-reader__section--list .gm__list-meta {
+  flex: 0 0 auto;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.world-reader__actions {
+  display: flex;
+  flex: 0 0 auto;
+  border-top: 1px solid var(--rule);
+}
+
+.world-reader__actions .node-reader__link {
+  flex: 1 1 0;
+  justify-content: center;
+  width: auto;
+  min-height: 2.65rem;
+  padding: 0 var(--space-5);
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.world-reader__actions .node-reader__link + .node-reader__link {
+  border-left: 1px solid var(--rule);
+}
+
+.world-reader__actions .node-reader__link:hover:not(:disabled),
+.world-reader__actions .node-reader__link:focus-visible {
+  background: var(--tint-hover);
+  color: var(--ink);
+}
+
+.world-reader__actions .node-reader__link:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: -3px;
+}
+
+/* Zero is information about this reading, not a control. */
+.world-reader__absent {
+  margin: var(--space-4) 0 0;
+  /* Inside a list section, whose rows run to the panel edge. */
+  padding: 0 var(--reader-inset);
+  font-size: var(--type-reading);
+}
+
+.world-reader__actions:empty { display: none; }
+.world-reader__actions .node-reader__link:disabled { opacity: var(--fade-disabled); cursor: default; }
+/* A navigation row inside an inset section returns to the panel's text edge. */
+.node-reader__link--bleed { margin-inline: calc(-1 * var(--reader-inset)); width: calc(100% + 2 * var(--reader-inset)); }
+
 /* Node reader — the body of a node, on the map's paper.
 
    The dock owns the edge, the width and the rule. Neighbours first, then
    the name and the body. `--canvas`, not `--panel`.
 
-   Type comes from `styles/type.ts` — see `--reader-size` below. The node's
-   name is that size at 600, and markdown headings do not outrank it: weight
-   only. */
-
+   What the panel is about has a size of its own to take (`--type-title`). */
 .node-reader {
-  /* On the scale. The argument that used to sit above this — that the reader
-     runs its own register, "Ask's claim, not GitHub's article scale" — was
-     written before there was a scale to be off. `subject` is what this is:
-     what the panel is about, and the prose that answers it. */
-  --reader-size: var(--type-subject);
-  --reader-leading: 1.62;
   /* One inset, one block. Numerals live in that column — they do not
      hang left of Origin, the title, or the body. */
-  --reader-inset: 1.15rem;
-  --reader-block: 0.85rem;
-  --reader-menu-size: 0.72rem;
+  --reader-inset: var(--space-6);
+  --reader-block: var(--space-6);
   --reader-menu-row: 2rem;
   --reader-menu-pad: var(--reader-block);
   display: flex;
@@ -30,37 +291,6 @@
   background: transparent;
 }
 
-.node-reader__header {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 0.5rem;
-  box-sizing: border-box;
-  min-width: 0;
-  /* Padding + two title lines. Slack covers font-metric overflow so a
-     two-line name does not grow a scrollbar; a third line still scrolls. */
-  max-height: calc(
-    var(--reader-block) * 2 + 2 * 1.25 * var(--reader-size) + 0.35rem
-  );
-  padding: var(--reader-block) var(--reader-inset);
-  overflow-x: hidden;
-  overflow-y: auto;
-  border-bottom: 1px solid var(--rule);
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
-}
-
-.node-reader__header h2 {
-  flex: 0 1 auto;
-  margin: 0;
-  font-size: var(--reader-size);
-  font-weight: var(--weight-strong);
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
 /* Chip sits on the first title line: same height as one h2 line, text
    centred in the box so the border does not hang off the baseline. */
 .node-reader__kind {
@@ -68,8 +298,8 @@
   flex: 0 0 auto;
   align-items: center;
   box-sizing: border-box;
-  height: calc(1.25 * var(--reader-size));
-  padding: 0 0.34rem;
+  height: calc(1.25 * var(--type-title));
+  padding: 0 var(--space-3);
   border: 1px solid var(--rule);
   color: var(--ink-muted);
   font-family: var(--font-sans);
@@ -80,122 +310,10 @@
   text-transform: lowercase;
 }
 
-.node-reader__body {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  padding: var(--reader-block) var(--reader-inset);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
-}
-
-.node-reader__status {
-  margin: 0;
-  color: var(--ink-muted);
-  font-size: var(--reader-size);
-}
-
-.node-reader__body .wmde-markdown {
-  margin: 0;
-  padding: 0;
-  color: inherit;
-  font-family: var(--font-sans, sans-serif);
-  font-size: var(--reader-size);
-  line-height: var(--reader-leading);
-  background: transparent;
-}
-
-.node-reader__body .wmde-markdown > :first-child {
-  margin-top: 0;
-}
-
-.node-reader__body .wmde-markdown > :last-child {
-  margin-bottom: 0;
-}
-
-.node-reader__body .wmde-markdown code,
-.node-reader__body .wmde-markdown pre {
-  font-family: var(--font-mono, ui-monospace, monospace);
-}
-
-.node-reader__body .wmde-markdown h1,
-.node-reader__body .wmde-markdown h2,
-.node-reader__body .wmde-markdown h3,
-.node-reader__body .wmde-markdown h4 {
-  margin: 0.9em 0 0.35em;
-  border-bottom: 0;
-  font-size: var(--reader-size);
-  font-weight: var(--weight-strong);
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-}
-
-.node-reader__body .wmde-markdown h1:first-child,
-.node-reader__body .wmde-markdown h2:first-child,
-.node-reader__body .wmde-markdown h3:first-child {
-  margin-top: 0;
-}
-
-/* Heading permalinks are not a product control. They look like a second
-   title you can click, and the fragment they write is not a route. */
-.node-reader__body .wmde-markdown h1 a,
-.node-reader__body .wmde-markdown h2 a,
-.node-reader__body .wmde-markdown h3 a,
-.node-reader__body .wmde-markdown h4 a,
-.node-reader__body .wmde-markdown .anchor {
-  color: inherit;
-  text-decoration: none;
-  pointer-events: none;
-}
-
-/* Neighbours: smaller type than the body, same inset. Each row is a
-   hit target; the list shows three before it scrolls. The strip is a
-   band between two rules — no side walls, no slot. */
-.node-reader__menu {
-  position: relative;
-  flex: 0 0 auto;
-  min-width: 0;
-}
-
-.node-reader__connections {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  gap: 0;
-  box-sizing: border-box;
-  margin: 0;
-  padding: var(--reader-menu-pad) 0;
-  /* border-box counts the 1px rules against this cap; without it, three
-     rows overflow by a pixel and every engine draws a scrollbar. A
-     little extra covers subpixel rounding on the rows themselves. */
-  max-height: calc(
-    3 * var(--reader-menu-row) + var(--reader-menu-pad) * 2 + 2px + 0.2rem
-  );
-  overflow-x: hidden;
-  overflow-y: auto;
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  list-style: none;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
-}
-
-.node-reader__menu:first-child .node-reader__connections {
-  border-top: 0;
-}
-
-.node-reader__connections li {
-  flex: 0 0 auto;
-  min-width: 0;
-}
-
 .node-reader__link {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-3);
   width: 100%;
   min-height: var(--reader-menu-row);
   box-sizing: border-box;
@@ -205,45 +323,13 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: var(--reader-menu-size);
+  font-size: var(--type-label);
   line-height: 1.3;
   text-align: left;
   cursor: pointer;
-  transition: background var(--motion-hold-duration, 90ms)
-    var(--motion-hold-curve, linear);
-}
-
-.node-reader__link-index {
-  flex: 0 0 auto;
-  color: var(--ink-muted);
-  font-family: var(--font-sans);
-  font-size: inherit;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-  line-height: inherit;
-}
-
-.node-reader__link-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.node-reader__link-rel {
-  flex: 0 0 auto;
-  max-width: 42%;
-  overflow: hidden;
-  color: var(--ink-muted);
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-regular);
-  letter-spacing: 0;
-  line-height: inherit;
-  text-overflow: ellipsis;
-  text-transform: lowercase;
-  white-space: nowrap;
+  transition:
+    background-color var(--motion-hold-duration) linear,
+    color var(--motion-hold-duration) linear;
 }
 
 .node-reader__link:focus {
@@ -255,17 +341,6 @@
   outline-offset: -3px;
 }
 
-.node-reader__link.is-current {
-  background: var(--panel);
-}
-
-@media (hover: hover) {
-  .node-reader__link.is-current .node-reader__link-name,
-  .node-reader__link.is-current .node-reader__link-index {
-    color: var(--ink);
-  }
-}
-
 /* ---------------------------------------------------------------- a thumb
    Smaller type does not shrink the target. Three 44px rows still fit
    before the list scrolls, so a finger can reach the third neighbour. */
@@ -273,105 +348,69 @@
   .node-reader {
     --reader-menu-row: 44px;
   }
+}
 
-  .node-reader__header {
+.gm__list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 var(--space-4);
+  display: flex;
+  flex-direction: column;
+}
+
+.gm__list button {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-4) var(--space-6);
+  border: 0;
+  background: none;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--rule) 70%, transparent);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gm__list li:last-child button {
+  box-shadow: none;
+}
+
+.gm__list button:hover {
+  background: var(--tint-hover);
+}
+
+.gm__list button.is-selected {
+  background: var(--tint-selected);
+  box-shadow: inset 2px 0 0 var(--ink);
+}
+
+.gm__list li:last-child button.is-selected {
+  box-shadow: inset 2px 0 0 var(--ink);
+}
+
+.gm__list-name {
+  font-size: var(--type-reading);
+  overflow-wrap: anywhere;
+}
+
+.gm__list-name em {
+  font-style: normal;
+  font-size: var(--type-count);
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  margin-left: var(--space-3);
+}
+
+.gm__list-meta {
+  font-family: var(--font-sans);
+  font-size: var(--type-count);
+  color: var(--ink-muted);
+}
+
+@media (pointer: coarse) {
+  .gm__list button {
     min-height: 44px;
   }
-
-  .node-reader__body {
-    padding-bottom: calc(var(--reader-block) + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-/* --- what this node was built from ------------------------------------- */
-/*
- * Docks at the foot of the reader, below the body: you read what the node
- * says, then what it rests on. Collapsed when there is nothing to resolve, so
- * a graph with no sidecar costs one quiet line rather than a panel of
- * apology.
- */
-.node-reader__source {
-  flex: 0 1 auto;
-  max-height: 40%;
-  padding: var(--reader-block) var(--reader-inset);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-top: 1px solid var(--rule);
-}
-
-.node-reader__source > summary {
-  display: flex;
-  gap: 0.45rem;
-  align-items: baseline;
-  cursor: pointer;
-  color: var(--ink-muted);
-  font-size: var(--type-body);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.node-reader__source > summary:hover span {
-  color: var(--ink);
-}
-
-.node-reader__source-count {
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.node-reader__source-absent,
-.node-reader__source-error {
-  margin: 0.5rem 0 0;
-  color: var(--ink-muted);
-  font-size: var(--type-body);
-  line-height: 1.45;
-}
-
-.node-reader__passage {
-  margin: 0.6rem 0 0;
-}
-
-.node-reader__passage figcaption {
-  display: flex;
-  gap: 0.5rem;
-  align-items: baseline;
-  color: var(--ink-muted);
-  font-size: var(--type-label);
-}
-
-.node-reader__passage-heading {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.node-reader__passage-locator {
-  flex: 0 0 auto;
-  font-variant-numeric: tabular-nums;
-}
-
-/*
- * The source is quoted, not restated: a rule down the left says "these are
- * someone else's words" without a box that competes with the node body.
- */
-.node-reader__passage blockquote {
-  margin: 0.25rem 0 0;
-  padding: 0 0 0 0.7rem;
-  border-left: 2px solid var(--rule);
-  color: var(--ink);
-  font-size: var(--type-subject);
-  line-height: 1.5;
-  white-space: pre-wrap;
-}
-
-.node-reader__passage-more,
-.node-reader__passage-missing {
-  margin: 0.3rem 0 0;
-  color: var(--ink-muted);
-  font-size: var(--type-body);
-}
-
-.node-reader__passage-missing {
-  padding-top: 0.4rem;
-  border-top: 1px solid var(--rule);
 }

@@ -1,0 +1,46 @@
+/*
+ * Every stylesheet, in the order it applies. No component imports its own: a
+ * later sheet overrides an earlier one, and an order that followed from which
+ * component happened to load first could change without anybody deciding it.
+ *
+ * Design values are not here. `design/css.ts` writes them on the page root as
+ * custom properties, and these sheets read them.
+ */
+
+/* What every page has. */
+@import "./base.css";
+@import "./presence.css";
+@import "../ui/controls.css";
+
+/* The shell and its panels. */
+@import "../panels/overlayChrome.css";
+@import "../panels/Overlay.css";
+@import "../panels/Resize.css";
+@import "../panels/ReaderDisclosure.css";
+@import "../panels/show.css";
+@import "../panels/reader.css";
+@import "../panels/table.css";
+@import "../panels/shell.css";
+@import "../panels/finder.css";
+
+/* The canvas, and what is drawn over it. */
+@import "../canvas/fieldStage.css";
+@import "../canvas/selectionRing.css";
+@import "../canvas/passThrough.css";
+
+/* The Source workspace. */
+@import "../source/workspace.css";
+@import "../source/canvasFind.css";
+@import "../source/tables.css";
+@import "../source/reader.css";
+@import "../source/reading.css";
+@import "../source/messages.css";
+
+/* Pages of their own: the design gallery, the icon preview, the SQLite page. */
+@import "../ontology/definitions.css";
+@import "../ui/ControlsGallery.css";
+@import "../panels/IconPreview.css";
+@import "../sqlite/SQLiteTablesPage.css";
+
+/* What overrides all of them. */
+@import "./states.css";

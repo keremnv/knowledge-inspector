@@ -19,7 +19,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from adapters.reading.reading import ReadingLoadError, load
+from adapters.reading.reading import ReadingLoadError, as_read, load
 from adapters.source.model import SourceError
 from adapters.source.server import SessionManager, dispatch
 
@@ -185,6 +185,13 @@ class TestAcceptedReading(ReadingFixture):
         self.assertEqual(relationships["Item.owned_by"]["unresolved"]["value"], 1)
         self.assertEqual(relationships["Mark.in_doc"]["unresolved"]["value"], 1)
         self.assertEqual(relationships["Item.note"]["count"]["value"], 2)
+        # Each source says what it joins there, by which columns, and how many: together they are the relationship's.
+        for relationship in relationships.values():
+            for source in relationship["sources"]:
+                self.assertEqual(len(source["roles"]), len(relationship["roles"]))
+                self.assertLessEqual({c for role in source["roles"] for c in role["columns"]}, set(source["columns"]))
+            if relationship["sources"]:
+                self.assertEqual(sum(source["count"]["value"] for source in relationship["sources"]), relationship["count"]["value"])
         self.assertEqual(relationships["Item.tagged"]["link_identity"], "tuple")
         self.assertEqual(relationships["Item.owned_by"]["link_identity"], "prefix")
 
@@ -481,10 +488,39 @@ class TestRejection(ReadingFixture):
         self.assertIn("invalid_ki_label", self.rejected(ontology_doc=doc))
         doc = ontology()
         doc["ontology"].append({"concept": "Floating", "type": "EntityType"})
-        self.assertIn("entity_without_identifier", self.rejected(ontology_doc=doc))
+        concepts, _ = self.catalogue(self.manager(self.reading_dir(ontology_doc=doc)))
+        self.assertEqual((concepts["Floating"]["evaluation"], concepts["Floating"]["count"]), ("not_mapped", None),
+                         "nothing says how it is told apart, and nothing is read for it: a definition")
+        maps = self.edit("Item", lambda cm: cm.update(concept="Floating"))
+        self.assertIn("entity_without_identifier", self.rejected(ontology_doc=doc, mapping_doc=maps))
         doc = ontology()
         doc["annotations"]["ki:origin"]["kind"] = "oracle"
         self.assertIn("invalid_origin", self.rejected(ontology_doc=doc))
+
+    def test_both_spellings_of_an_ontology_are_one_reading(self):
+        older = ontology()
+        current = {**{k: v for k, v in older.items() if k != "ontology"},
+                   "concepts": [{("name" if k == "concept" else k): v for k, v in entry.items()} for entry in older["ontology"]]}
+        self.assertEqual(as_read(current), older)
+        self.assertEqual(as_read(older), older)
+        # A broken document is left for the checks to refuse, not repaired.
+        self.assertEqual(as_read({"concepts": "none"}), {"concepts": "none"})
+
+    def test_an_ontology_on_its_own_is_all_definitions(self):
+        doc = ontology()
+        for entry in doc["ontology"]:
+            entry.pop("identify_by", None)
+            entry.pop("annotations", None)
+        # Ossie's own most general concept, which a document may name without declaring.
+        doc["ontology"][0].setdefault("relationships", []).append({"name": "about", "roles": [{"concept": "Any"}]})
+        path = Path(tempfile.mkdtemp(dir=self.dir)) / "alone.ontology.json"
+        path.write_text(json.dumps(doc))
+        for given in (path, path.parent):
+            m = self.manager(given)
+            concepts, relationships = self.catalogue(m)
+            self.assertEqual({c["evaluation"] for c in concepts.values() if c["type"] == "EntityType"}, {"not_mapped"})
+            self.assertEqual({c["count"] for c in concepts.values()}, {None}, "not known, which is not 0")
+            self.assertEqual({r["evaluation"] for r in relationships.values()} - {"definition_only"}, {"not_mapped"})
 
     def test_unreadable_readings_fail_at_load(self):
         path = self.reading_dir()

@@ -1,0 +1,22 @@
+/* A line's hidden part across a disc it does not join (canvas/PassThrough.tsx):
+   in the disc's label colour, faint at rest, plain while that connection is
+   selected. Below the selection ants, above the canvas. */
+.source-pass {
+  position: absolute;
+  inset: 0;
+  z-index: var(--layer-pass);
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.source-pass__line {
+  stroke: currentColor;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.source-pass__line.is-selected {
+  opacity: 0.95;
+}

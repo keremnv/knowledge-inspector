@@ -1,0 +1,1778 @@
+{
+ "version": "0.3.0.dev0",
+ "name": "mondial",
+ "concepts": [
+  {
+   "name": "Thing",
+   "type": "EntityType",
+   "description": "Anything.",
+   "relationships": [
+    {
+     "name": "ha_member",
+     "roles": [
+      {
+       "concept": "Any"
+      }
+     ],
+     "verbalizes": [
+      "{Thing} ha member {Any}"
+     ],
+     "iri": "meta:haMember"
+    },
+    {
+     "name": "name",
+     "roles": [
+      {
+       "concept": "String"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Thing} name {String}"
+     ],
+     "iri": "meta:name"
+    },
+    {
+     "name": "othername",
+     "roles": [
+      {
+       "concept": "String"
+      }
+     ],
+     "verbalizes": [
+      "{Thing} othername {String}"
+     ],
+     "iri": "meta:othername"
+    },
+    {
+     "name": "population",
+     "roles": [
+      {
+       "concept": "NonNegativeInteger"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Thing} population {NonNegativeInteger}"
+     ],
+     "iri": "meta:population"
+    },
+    {
+     "name": "populationcount",
+     "roles": [
+      {
+       "concept": "PopulationCount"
+      }
+     ],
+     "verbalizes": [
+      "{Thing} populationcount {PopulationCount}"
+     ],
+     "iri": "meta:populationcount"
+    },
+    {
+     "name": "type",
+     "roles": [
+      {
+       "concept": "String"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Thing} type {String}"
+     ],
+     "iri": "meta:type"
+    },
+    {
+     "name": "belongs_to",
+     "roles": [
+      {
+       "concept": "Any"
+      }
+     ],
+     "verbalizes": [
+      "{Thing} belongs to {Any}"
+     ],
+     "iri": "meta:belongsTo"
+    }
+   ],
+   "iri": "owl:Thing"
+  },
+  {
+   "name": "AdministrativeArea",
+   "type": "EntityType",
+   "extends": [
+    "PoliticalThing",
+    "Area"
+   ],
+   "relationships": [
+    {
+     "name": "capital",
+     "roles": [
+      {
+       "concept": "City"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{AdministrativeArea} capital {City}"
+     ],
+     "iri": "meta:capital"
+    },
+    {
+     "name": "has_city",
+     "roles": [
+      {
+       "concept": "City"
+      }
+     ],
+     "verbalizes": [
+      "{AdministrativeArea} has city {City}"
+     ],
+     "iri": "meta:hasCity"
+    }
+   ],
+   "iri": "meta:AdministrativeArea"
+  },
+  {
+   "name": "AdministrativeSubdivision",
+   "type": "EntityType",
+   "extends": [
+    "Thing"
+   ],
+   "iri": "meta:AdministrativeSubdivision"
+  },
+  {
+   "name": "AnthropoGeographicalRelationship",
+   "type": "EntityType",
+   "extends": [
+    "Thing"
+   ],
+   "iri": "meta:AnthropoGeographicalRelationship"
+  },
+  {
+   "name": "AnthropoGeographicalThing",
+   "type": "EntityType",
+   "extends": [
+    "MondialThing"
+   ],
+   "iri": "meta:AnthropoGeographicalThing"
+  },
+  {
+   "name": "Area",
+   "type": "EntityType",
+   "extends": [
+    "Geometrical"
+   ],
+   "relationships": [
+    {
+     "name": "area",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Area} area {Decimal}"
+     ],
+     "iri": "meta:area"
+    }
+   ],
+   "iri": "meta:Area"
+  },
+  {
+   "name": "BelievedBy",
+   "type": "EntityType",
+   "extends": [
+    "ReifiedThing",
+    "AnthropoGeographicalRelationship"
+   ],
+   "relationships": [
+    {
+     "name": "on_religion",
+     "roles": [
+      {
+       "concept": "Religion"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{BelievedBy} on religion {Religion}"
+     ],
+     "iri": "meta:onReligion"
+    },
+    {
+     "name": "percent",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{BelievedBy} percent {Decimal}"
+     ],
+     "iri": "meta:percent"
+    },
+    {
+     "name": "religion_info_inverse",
+     "roles": [
+      {
+       "concept": "Country"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{BelievedBy} religion info2 {Country}"
+     ],
+     "iri": "meta:religionInfo-"
+    }
+   ],
+   "iri": "meta:BelievedBy",
+   "identify_by": [
+    "on_religion",
+    "religion_info_inverse"
+   ]
+  },
+  {
+   "name": "Border",
+   "type": "EntityType",
+   "extends": [
+    "NonGeographicalPoliticalThing",
+    "Line"
+   ],
+   "relationships": [
+    {
+     "name": "bordering",
+     "roles": [
+      {
+       "concept": "Country"
+      }
+     ],
+     "verbalizes": [
+      "{Border} bordering {Country}"
+     ],
+     "iri": "meta:bordering"
+    }
+   ],
+   "iri": "meta:Border"
+  },
+  {
+   "name": "City",
+   "type": "EntityType",
+   "extends": [
+    "GeographicalThing",
+    "PoliticalThing",
+    "SmallArea",
+    "AdministrativeSubdivision"
+   ],
+   "relationships": [
+    {
+     "name": "located_at",
+     "roles": [
+      {
+       "concept": "Water"
+      }
+     ],
+     "verbalizes": [
+      "{City} located at {Water}"
+     ],
+     "iri": "meta:locatedAt"
+    },
+    {
+     "name": "located_on_island",
+     "roles": [
+      {
+       "concept": "Island"
+      }
+     ],
+     "verbalizes": [
+      "{City} located on island {Island}"
+     ],
+     "iri": "meta:locatedOnIsland"
+    },
+    {
+     "name": "is_capital_of",
+     "roles": [
+      {
+       "concept": "AdministrativeArea"
+      }
+     ],
+     "verbalizes": [
+      "{City} is capital of {AdministrativeArea}"
+     ],
+     "iri": "meta:isCapitalOf"
+    },
+    {
+     "name": "city_in",
+     "roles": [
+      {
+       "concept": "AdministrativeArea"
+      }
+     ],
+     "verbalizes": [
+      "{City} city in {AdministrativeArea}"
+     ],
+     "iri": "meta:cityIn"
+    },
+    {
+     "name": "in_province",
+     "roles": [
+      {
+       "concept": "Province"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{City} is in {Province}",
+      "{Province} has {City}"
+     ]
+    }
+   ],
+   "iri": "meta:City",
+   "identify_by": [
+    "name",
+    "in_province"
+   ]
+  },
+  {
+   "name": "Continent",
+   "type": "EntityType",
+   "extends": [
+    "LargeArea",
+    "GeographicalNonPoliticalThing"
+   ],
+   "relationships": [
+    {
+     "name": "encompasses",
+     "roles": [
+      {
+       "concept": "EncompassedArea"
+      }
+     ],
+     "verbalizes": [
+      "{Continent} encompasses {EncompassedArea}"
+     ],
+     "iri": "meta:encompasses"
+    },
+    {
+     "name": "encompasses_info",
+     "roles": [
+      {
+       "concept": "Encompassed"
+      }
+     ],
+     "verbalizes": [
+      "{Continent} encompasses info {Encompassed}"
+     ],
+     "iri": "meta:encompassesInfo"
+    }
+   ],
+   "iri": "meta:Continent",
+   "identify_by": [
+    "name"
+   ]
+  },
+  {
+   "name": "Country",
+   "type": "EntityType",
+   "extends": [
+    "LargeArea",
+    "NonGeographicalPoliticalThing",
+    "PoliticalBody",
+    "AdministrativeArea",
+    "EncompassedArea"
+   ],
+   "relationships": [
+    {
+     "name": "believe_in_religion",
+     "roles": [
+      {
+       "concept": "Religion"
+      }
+     ],
+     "verbalizes": [
+      "{Country} believe in religion {Religion}"
+     ],
+     "iri": "meta:believeInReligion"
+    },
+    {
+     "name": "belong_to_ethnic_group",
+     "roles": [
+      {
+       "concept": "EthnicGroup"
+      }
+     ],
+     "verbalizes": [
+      "{Country} belong to ethnic group {EthnicGroup}"
+     ],
+     "iri": "meta:belongToEthnicGroup"
+    },
+    {
+     "name": "car_code",
+     "roles": [
+      {
+       "concept": "String"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Country} car code {String}"
+     ],
+     "iri": "meta:carCode"
+    },
+    {
+     "name": "dependent_of",
+     "roles": [
+      {
+       "concept": "Country",
+       "name": "dependent_of"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Country} dependent of {Country:dependent_of}"
+     ],
+     "iri": "meta:dependentOf"
+    },
+    {
+     "name": "ethnic_info",
+     "roles": [
+      {
+       "concept": "EthnicProportion"
+      }
+     ],
+     "verbalizes": [
+      "{Country} ethnic info {EthnicProportion}"
+     ],
+     "iri": "meta:ethnicInfo"
+    },
+    {
+     "name": "gdp_agri",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Country} gdp agri {Decimal}"
+     ],
+     "iri": "meta:gdpAgri"
+    },
+    {
+     "name": "gdp_ind",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Country} gdp ind {Decimal}"
+     ],
+     "iri": "meta:gdpInd"
+    },
+    {
+     "name": "gdp_serv",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Country} gdp serv {Decimal}"
+     ],
+     "iri": "meta:gdpServ"
+    },
+    {
+     "name": "gdp_total",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Country} gdp total {Decimal}"
+     ],
+     "iri": "meta:gdpTotal"
+    },
+    {
+     "name": "government",
+     "roles": [
+      {
+       "concept": "String"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Country} government {String}"
+     ],
+     "iri": "meta:government"
+    },
+    {
+     "name": "has_province",
+     "roles": [
+      {
+       "concept": "Province"
+      }
+     ],
+     "verbalizes": [
+      "{Country} has province {Province}"
+     ],
+     "iri": "meta:hasProvince"
+    },
+    {
+     "name": "independence_date",
+     "roles": [
+      {
+       "concept": "Date"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Country} independence date {Date}"
+     ],
+     "iri": "meta:independenceDate"
+    },
+    {
+     "name": "infant_mortality",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Country} infant mortality {Decimal}"
+     ],
+     "iri": "meta:infantMortality"
+    },
+    {
+     "name": "inflation",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Country} inflation {Decimal}"
+     ],
+     "iri": "meta:inflation"
+    },
+    {
+     "name": "is_member",
+     "roles": [
+      {
+       "concept": "Organization"
+      }
+     ],
+     "verbalizes": [
+      "{Country} is member {Organization}"
+     ],
+     "iri": "meta:isMember"
+    },
+    {
+     "name": "language_info",
+     "roles": [
+      {
+       "concept": "SpokenBy"
+      }
+     ],
+     "verbalizes": [
+      "{Country} language info {SpokenBy}"
+     ],
+     "iri": "meta:languageInfo"
+    },
+    {
+     "name": "neighbor",
+     "roles": [
+      {
+       "concept": "Country",
+       "name": "neighbor"
+      }
+     ],
+     "verbalizes": [
+      "{Country} neighbor {Country:neighbor}"
+     ],
+     "iri": "meta:neighbor"
+    },
+    {
+     "name": "population_growth",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Country} population growth {Decimal}"
+     ],
+     "iri": "meta:populationGrowth"
+    },
+    {
+     "name": "religion_info",
+     "roles": [
+      {
+       "concept": "BelievedBy"
+      }
+     ],
+     "verbalizes": [
+      "{Country} religion info {BelievedBy}"
+     ],
+     "iri": "meta:religionInfo"
+    },
+    {
+     "name": "speak_language",
+     "roles": [
+      {
+       "concept": "Language"
+      }
+     ],
+     "verbalizes": [
+      "{Country} speak language {Language}"
+     ],
+     "iri": "meta:speakLanguage"
+    },
+    {
+     "name": "unemployment",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Country} unemployment {Decimal}"
+     ],
+     "iri": "meta:unemployment"
+    },
+    {
+     "name": "was_dependent_of",
+     "roles": [
+      {
+       "concept": "PoliticalBody"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Country} was dependent of {PoliticalBody}"
+     ],
+     "iri": "meta:wasDependentOf"
+    },
+    {
+     "name": "has_border",
+     "roles": [
+      {
+       "concept": "Border"
+      }
+     ],
+     "verbalizes": [
+      "{Country} has border {Border}"
+     ],
+     "iri": "meta:hasBorder"
+    },
+    {
+     "name": "is_in_membership",
+     "roles": [
+      {
+       "concept": "Membership"
+      }
+     ],
+     "verbalizes": [
+      "{Country} is in membership {Membership}"
+     ],
+     "iri": "meta:isInMembership"
+    }
+   ],
+   "iri": "meta:Country",
+   "identify_by": [
+    "car_code"
+   ]
+  },
+  {
+   "name": "Desert",
+   "type": "EntityType",
+   "extends": [
+    "SmallArea",
+    "GeographicalNonPoliticalThing"
+   ],
+   "iri": "meta:Desert",
+   "identify_by": [
+    "name"
+   ]
+  },
+  {
+   "name": "Encompassed",
+   "type": "EntityType",
+   "extends": [
+    "ReifiedThing"
+   ],
+   "relationships": [
+    {
+     "name": "encompassed_area",
+     "roles": [
+      {
+       "concept": "EncompassedArea"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Encompassed} encompassed area {EncompassedArea}"
+     ],
+     "iri": "meta:encompassedArea"
+    },
+    {
+     "name": "encompassed_by",
+     "roles": [
+      {
+       "concept": "Continent"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Encompassed} encompassed by {Continent}"
+     ],
+     "iri": "meta:encompassedBy"
+    },
+    {
+     "name": "percent",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Encompassed} percent {Decimal}"
+     ],
+     "iri": "meta:percent"
+    }
+   ],
+   "iri": "meta:Encompassed"
+  },
+  {
+   "name": "EncompassedArea",
+   "type": "EntityType",
+   "extends": [
+    "LargeArea"
+   ],
+   "relationships": [
+    {
+     "name": "encompassed",
+     "roles": [
+      {
+       "concept": "Continent"
+      }
+     ],
+     "verbalizes": [
+      "{EncompassedArea} encompassed {Continent}"
+     ],
+     "iri": "meta:encompassed"
+    },
+    {
+     "name": "encompassed_by_info",
+     "roles": [
+      {
+       "concept": "Encompassed"
+      }
+     ],
+     "verbalizes": [
+      "{EncompassedArea} encompassed by info {Encompassed}"
+     ],
+     "iri": "meta:encompassedByInfo"
+    }
+   ],
+   "iri": "meta:EncompassedArea"
+  },
+  {
+   "name": "Estuary",
+   "type": "EntityType",
+   "extends": [
+    "Place",
+    "GeographicalNonPoliticalThing"
+   ],
+   "requires": [
+    "Estuary.has_estuary_2"
+   ],
+   "relationships": [
+    {
+     "name": "has_estuary_inverse",
+     "roles": [
+      {
+       "concept": "River"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Estuary} has estuary2 {River}"
+     ],
+     "iri": "meta:hasEstuary-"
+    }
+   ],
+   "iri": "meta:Estuary"
+  },
+  {
+   "name": "EthnicGroup",
+   "type": "EntityType",
+   "extends": [
+    "AnthropoGeographicalThing"
+   ],
+   "relationships": [
+    {
+     "name": "live_in_country",
+     "roles": [
+      {
+       "concept": "Country"
+      }
+     ],
+     "verbalizes": [
+      "{EthnicGroup} live in country {Country}"
+     ],
+     "iri": "meta:liveInCountry"
+    },
+    {
+     "name": "live_in_info",
+     "roles": [
+      {
+       "concept": "EthnicProportion"
+      }
+     ],
+     "verbalizes": [
+      "{EthnicGroup} live in info {EthnicProportion}"
+     ],
+     "iri": "meta:liveInInfo"
+    }
+   ],
+   "iri": "meta:EthnicGroup",
+   "identify_by": [
+    "name"
+   ]
+  },
+  {
+   "name": "EthnicProportion",
+   "type": "EntityType",
+   "extends": [
+    "ReifiedThing",
+    "AnthropoGeographicalRelationship"
+   ],
+   "relationships": [
+    {
+     "name": "on_ethnic_group",
+     "roles": [
+      {
+       "concept": "EthnicGroup"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{EthnicProportion} on ethnic group {EthnicGroup}"
+     ],
+     "iri": "meta:onEthnicGroup"
+    },
+    {
+     "name": "percent",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{EthnicProportion} percent {Decimal}"
+     ],
+     "iri": "meta:percent"
+    },
+    {
+     "name": "ethnic_info_inverse",
+     "roles": [
+      {
+       "concept": "Country"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{EthnicProportion} ethnic info2 {Country}"
+     ],
+     "iri": "meta:ethnicInfo-"
+    }
+   ],
+   "iri": "meta:EthnicProportion",
+   "identify_by": [
+    "on_ethnic_group",
+    "ethnic_info_inverse"
+   ]
+  },
+  {
+   "name": "GeographicalNonPoliticalThing",
+   "type": "EntityType",
+   "extends": [
+    "GeographicalThing"
+   ],
+   "iri": "meta:GeographicalNonPoliticalThing"
+  },
+  {
+   "name": "GeographicalThing",
+   "type": "EntityType",
+   "extends": [
+    "PoliticalOrGeographicalThing"
+   ],
+   "relationships": [
+    {
+     "name": "located_in",
+     "roles": [
+      {
+       "concept": "Area"
+      }
+     ],
+     "verbalizes": [
+      "{GeographicalThing} located in {Area}"
+     ],
+     "iri": "meta:locatedIn"
+    }
+   ],
+   "iri": "meta:GeographicalThing"
+  },
+  {
+   "name": "Geometrical",
+   "type": "EntityType",
+   "extends": [
+    "Thing"
+   ],
+   "iri": "meta:Geometrical"
+  },
+  {
+   "name": "Island",
+   "type": "EntityType",
+   "extends": [
+    "SmallArea",
+    "GeographicalNonPoliticalThing"
+   ],
+   "relationships": [
+    {
+     "name": "belongs_to_islands",
+     "roles": [
+      {
+       "concept": "Islands"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Island} belongs to islands {Islands}"
+     ],
+     "iri": "meta:belongsToIslands"
+    },
+    {
+     "name": "located_in_water",
+     "roles": [
+      {
+       "concept": "Water"
+      }
+     ],
+     "verbalizes": [
+      "{Island} located in water {Water}"
+     ],
+     "iri": "meta:locatedInWater"
+    }
+   ],
+   "iri": "meta:Island",
+   "identify_by": [
+    "name"
+   ]
+  },
+  {
+   "name": "Islands",
+   "type": "EntityType",
+   "extends": [
+    "SmallArea",
+    "GeographicalNonPoliticalThing"
+   ],
+   "iri": "meta:Islands"
+  },
+  {
+   "name": "Lake",
+   "type": "EntityType",
+   "extends": [
+    "Water",
+    "SmallArea"
+   ],
+   "relationships": [
+    {
+     "name": "depth",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Lake} depth {Decimal}"
+     ],
+     "iri": "meta:depth"
+    }
+   ],
+   "iri": "meta:Lake",
+   "identify_by": [
+    "name"
+   ]
+  },
+  {
+   "name": "Language",
+   "type": "EntityType",
+   "extends": [
+    "AnthropoGeographicalThing"
+   ],
+   "relationships": [
+    {
+     "name": "spoken_in_country",
+     "roles": [
+      {
+       "concept": "Country"
+      }
+     ],
+     "verbalizes": [
+      "{Language} spoken in country {Country}"
+     ],
+     "iri": "meta:spokenInCountry"
+    },
+    {
+     "name": "spoken_in_info",
+     "roles": [
+      {
+       "concept": "SpokenBy"
+      }
+     ],
+     "verbalizes": [
+      "{Language} spoken in info {SpokenBy}"
+     ],
+     "iri": "meta:spokenInInfo"
+    }
+   ],
+   "iri": "meta:Language",
+   "identify_by": [
+    "name"
+   ]
+  },
+  {
+   "name": "LargeArea",
+   "type": "EntityType",
+   "extends": [
+    "Area"
+   ],
+   "relationships": [
+    {
+     "name": "borders",
+     "roles": [
+      {
+       "concept": "LargeArea",
+       "name": "borders"
+      }
+     ],
+     "verbalizes": [
+      "{LargeArea} borders {LargeArea:borders}"
+     ],
+     "iri": "meta:borders"
+    }
+   ],
+   "iri": "meta:LargeArea"
+  },
+  {
+   "name": "Line",
+   "type": "EntityType",
+   "extends": [
+    "Geometrical"
+   ],
+   "relationships": [
+    {
+     "name": "length",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Line} length {Decimal}"
+     ],
+     "iri": "meta:length"
+    }
+   ],
+   "iri": "meta:Line"
+  },
+  {
+   "name": "Location",
+   "type": "EntityType",
+   "extends": [
+    "Thing"
+   ],
+   "relationships": [
+    {
+     "name": "elevation",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Location} elevation {Decimal}"
+     ],
+     "iri": "meta:elevation"
+    },
+    {
+     "name": "latitude",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Location} latitude {Decimal}"
+     ],
+     "iri": "meta:latitude"
+    },
+    {
+     "name": "longitude",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Location} longitude {Decimal}"
+     ],
+     "iri": "meta:longitude"
+    }
+   ],
+   "iri": "meta:Location"
+  },
+  {
+   "name": "Measurement",
+   "type": "EntityType",
+   "extends": [
+    "Thing"
+   ],
+   "relationships": [
+    {
+     "name": "value",
+     "roles": [
+      {
+       "concept": "Any"
+      }
+     ],
+     "verbalizes": [
+      "{Measurement} value {Any}"
+     ],
+     "iri": "meta:value"
+    }
+   ],
+   "iri": "meta:Measurement"
+  },
+  {
+   "name": "Membership",
+   "type": "EntityType",
+   "extends": [
+    "ReifiedThing"
+   ],
+   "relationships": [
+    {
+     "name": "in_organization",
+     "roles": [
+      {
+       "concept": "Organization"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Membership} in organization {Organization}"
+     ],
+     "iri": "meta:inOrganization"
+    },
+    {
+     "name": "of_member",
+     "roles": [
+      {
+       "concept": "Country"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Membership} of member {Country}"
+     ],
+     "iri": "meta:ofMember"
+    }
+   ],
+   "iri": "meta:Membership",
+   "identify_by": [
+    "of_member",
+    "in_organization"
+   ]
+  },
+  {
+   "name": "MondialThing",
+   "type": "EntityType",
+   "extends": [
+    "Thing"
+   ],
+   "iri": "meta:MondialThing"
+  },
+  {
+   "name": "Mountain",
+   "type": "EntityType",
+   "extends": [
+    "Place",
+    "GeographicalNonPoliticalThing"
+   ],
+   "relationships": [
+    {
+     "name": "in_mountains",
+     "roles": [
+      {
+       "concept": "Mountains"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Mountain} in mountains {Mountains}"
+     ],
+     "iri": "meta:inMountains"
+    },
+    {
+     "name": "located_on_island",
+     "roles": [
+      {
+       "concept": "Island"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Mountain} located on island {Island}"
+     ],
+     "iri": "meta:locatedOnIsland"
+    }
+   ],
+   "iri": "meta:Mountain",
+   "identify_by": [
+    "name"
+   ]
+  },
+  {
+   "name": "Mountains",
+   "type": "EntityType",
+   "extends": [
+    "SmallArea",
+    "GeographicalNonPoliticalThing"
+   ],
+   "iri": "meta:Mountains"
+  },
+  {
+   "name": "NonGeographicalPoliticalThing",
+   "type": "EntityType",
+   "extends": [
+    "PoliticalThing"
+   ],
+   "iri": "meta:NonGeographicalPoliticalThing"
+  },
+  {
+   "name": "Organization",
+   "type": "EntityType",
+   "extends": [
+    "PoliticalBody",
+    "NonGeographicalPoliticalThing"
+   ],
+   "relationships": [
+    {
+     "name": "abbrev",
+     "roles": [
+      {
+       "concept": "String"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Organization} abbrev {String}"
+     ],
+     "iri": "meta:abbrev"
+    },
+    {
+     "name": "established",
+     "roles": [
+      {
+       "concept": "Date"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Organization} established {Date}"
+     ],
+     "iri": "meta:established"
+    },
+    {
+     "name": "has_headq",
+     "roles": [
+      {
+       "concept": "City"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Organization} has headq {City}"
+     ],
+     "iri": "meta:hasHeadq"
+    },
+    {
+     "name": "has_member",
+     "roles": [
+      {
+       "concept": "Country"
+      }
+     ],
+     "verbalizes": [
+      "{Organization} has member {Country}"
+     ],
+     "iri": "meta:hasMember"
+    },
+    {
+     "name": "has_membership",
+     "roles": [
+      {
+       "concept": "Membership"
+      }
+     ],
+     "verbalizes": [
+      "{Organization} has membership {Membership}"
+     ],
+     "iri": "meta:hasMembership"
+    }
+   ],
+   "iri": "meta:Organization",
+   "identify_by": [
+    "abbrev"
+   ]
+  },
+  {
+   "name": "Place",
+   "type": "EntityType",
+   "extends": [
+    "Location",
+    "Geometrical"
+   ],
+   "iri": "meta:Place"
+  },
+  {
+   "name": "PoliticalBody",
+   "type": "EntityType",
+   "extends": [
+    "PoliticalThing"
+   ],
+   "iri": "meta:PoliticalBody"
+  },
+  {
+   "name": "PoliticalOrGeographicalThing",
+   "type": "EntityType",
+   "extends": [
+    "MondialThing"
+   ],
+   "iri": "meta:PoliticalOrGeographicalThing"
+  },
+  {
+   "name": "PoliticalThing",
+   "type": "EntityType",
+   "extends": [
+    "PoliticalOrGeographicalThing"
+   ],
+   "iri": "meta:PoliticalThing"
+  },
+  {
+   "name": "PopulationCount",
+   "type": "EntityType",
+   "extends": [
+    "TimeSeriesElement"
+   ],
+   "iri": "meta:PopulationCount"
+  },
+  {
+   "name": "Province",
+   "type": "EntityType",
+   "extends": [
+    "AdministrativeSubdivision",
+    "LargeArea",
+    "NonGeographicalPoliticalThing",
+    "AdministrativeArea"
+   ],
+   "relationships": [
+    {
+     "name": "is_province_of",
+     "roles": [
+      {
+       "concept": "Country"
+      }
+     ],
+     "verbalizes": [
+      "{Province} is province of {Country}"
+     ],
+     "iri": "meta:isProvinceOf",
+     "multiplicity": "ManyToOne"
+    }
+   ],
+   "iri": "meta:Province",
+   "identify_by": [
+    "name",
+    "is_province_of"
+   ]
+  },
+  {
+   "name": "ReifiedThing",
+   "type": "EntityType",
+   "extends": [
+    "MondialThing"
+   ],
+   "iri": "meta:ReifiedThing"
+  },
+  {
+   "name": "Religion",
+   "type": "EntityType",
+   "extends": [
+    "AnthropoGeographicalThing"
+   ],
+   "relationships": [
+    {
+     "name": "believed_in_country",
+     "roles": [
+      {
+       "concept": "Country"
+      }
+     ],
+     "verbalizes": [
+      "{Religion} believed in country {Country}"
+     ],
+     "iri": "meta:believedInCountry"
+    },
+    {
+     "name": "followed_in_info",
+     "roles": [
+      {
+       "concept": "BelievedBy"
+      }
+     ],
+     "verbalizes": [
+      "{Religion} followed in info {BelievedBy}"
+     ],
+     "iri": "meta:followedInInfo"
+    }
+   ],
+   "iri": "meta:Religion",
+   "identify_by": [
+    "name"
+   ]
+  },
+  {
+   "name": "River",
+   "type": "EntityType",
+   "extends": [
+    "Water",
+    "Line"
+   ],
+   "requires": [
+    "River.has_estuary",
+    "River.has_source"
+   ],
+   "relationships": [
+    {
+     "name": "flows_through",
+     "roles": [
+      {
+       "concept": "Lake"
+      }
+     ],
+     "verbalizes": [
+      "{River} flows through {Lake}"
+     ],
+     "iri": "meta:flowsThrough"
+    },
+    {
+     "name": "area",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{River} area {Decimal}"
+     ],
+     "iri": "meta:area"
+    },
+    {
+     "name": "has_estuary",
+     "roles": [
+      {
+       "concept": "Estuary"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{River} has estuary {Estuary}"
+     ],
+     "iri": "meta:hasEstuary"
+    },
+    {
+     "name": "has_source",
+     "roles": [
+      {
+       "concept": "Source"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{River} has source {Source}"
+     ],
+     "iri": "meta:hasSource"
+    }
+   ],
+   "iri": "meta:River",
+   "identify_by": [
+    "name"
+   ]
+  },
+  {
+   "name": "Sea",
+   "type": "EntityType",
+   "extends": [
+    "Water",
+    "LargeArea"
+   ],
+   "relationships": [
+    {
+     "name": "depth",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Sea} depth {Decimal}"
+     ],
+     "iri": "meta:depth"
+    },
+    {
+     "name": "merges_with",
+     "roles": [
+      {
+       "concept": "Sea",
+       "name": "merges_with"
+      }
+     ],
+     "verbalizes": [
+      "{Sea} merges with {Sea:merges_with}"
+     ],
+     "iri": "meta:mergesWith"
+    }
+   ],
+   "iri": "meta:Sea",
+   "identify_by": [
+    "name"
+   ]
+  },
+  {
+   "name": "SmallArea",
+   "type": "EntityType",
+   "extends": [
+    "Location",
+    "Area"
+   ],
+   "iri": "meta:SmallArea"
+  },
+  {
+   "name": "Source",
+   "type": "EntityType",
+   "extends": [
+    "Place",
+    "GeographicalNonPoliticalThing"
+   ],
+   "requires": [
+    "Source.has_source_2"
+   ],
+   "relationships": [
+    {
+     "name": "in_mountains",
+     "roles": [
+      {
+       "concept": "Mountains"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Source} in mountains {Mountains}"
+     ],
+     "iri": "meta:inMountains"
+    },
+    {
+     "name": "has_source_inverse",
+     "roles": [
+      {
+       "concept": "River"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Source} has source2 {River}"
+     ],
+     "iri": "meta:hasSource-"
+    }
+   ],
+   "iri": "meta:Source"
+  },
+  {
+   "name": "SpokenBy",
+   "type": "EntityType",
+   "extends": [
+    "ReifiedThing",
+    "AnthropoGeographicalRelationship"
+   ],
+   "relationships": [
+    {
+     "name": "on_language",
+     "roles": [
+      {
+       "concept": "Language"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{SpokenBy} on language {Language}"
+     ],
+     "iri": "meta:onLanguage"
+    },
+    {
+     "name": "percent",
+     "roles": [
+      {
+       "concept": "Decimal"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{SpokenBy} percent {Decimal}"
+     ],
+     "iri": "meta:percent"
+    },
+    {
+     "name": "language_info_inverse",
+     "roles": [
+      {
+       "concept": "Country"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{SpokenBy} language info2 {Country}"
+     ],
+     "iri": "meta:languageInfo-"
+    }
+   ],
+   "iri": "meta:SpokenBy",
+   "identify_by": [
+    "on_language",
+    "language_info_inverse"
+   ]
+  },
+  {
+   "name": "TimeSeriesElement",
+   "type": "EntityType",
+   "extends": [
+    "Measurement"
+   ],
+   "relationships": [
+    {
+     "name": "year",
+     "roles": [
+      {
+       "concept": "NonNegativeInteger"
+      }
+     ],
+     "verbalizes": [
+      "{TimeSeriesElement} year {NonNegativeInteger}"
+     ],
+     "iri": "meta:year"
+    }
+   ],
+   "iri": "meta:TimeSeriesElement"
+  },
+  {
+   "name": "Volcano",
+   "type": "EntityType",
+   "extends": [
+    "Mountain"
+   ],
+   "relationships": [
+    {
+     "name": "last_eruption",
+     "roles": [
+      {
+       "concept": "Date"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Volcano} last eruption {Date}"
+     ],
+     "iri": "meta:lastEruption"
+    }
+   ],
+   "iri": "meta:Volcano"
+  },
+  {
+   "name": "Water",
+   "type": "EntityType",
+   "extends": [
+    "GeographicalNonPoliticalThing"
+   ],
+   "relationships": [
+    {
+     "name": "flows_into",
+     "roles": [
+      {
+       "concept": "Water",
+       "name": "flows_into"
+      }
+     ],
+     "multiplicity": "ManyToOne",
+     "verbalizes": [
+      "{Water} flows into {Water:flows_into}"
+     ],
+     "iri": "meta:flowsInto"
+    }
+   ],
+   "iri": "meta:Water"
+  },
+  {
+   "name": "NonNegativeInteger",
+   "type": "ValueType",
+   "extends": [
+    "Integer"
+   ],
+   "iri": "xsd:nonNegativeInteger"
+  }
+ ],
+ "prefixes": {
+  "meta": "http://www.semwebtech.org/mondial/10/meta#",
+  "owl": "http://www.w3.org/2002/07/owl#",
+  "xsd": "http://www.w3.org/2001/XMLSchema#"
+ },
+ "annotations": {
+  "ki:origin": {
+   "kind": "converted",
+   "converter": "apache-ossie-owl",
+   "converter_version": "0.1.0",
+   "from_format": "OWL",
+   "note": "Mondial, by Wolfgang May and others, University of Göttingen (CC BY 3.0). How things are told apart was added for this database."
+  }
+ }
+}

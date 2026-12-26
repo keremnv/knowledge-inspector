@@ -470,11 +470,16 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await tables(page).locator('[data-row-position="1"]').click();
       await reader(page).getByRole("button", { name: "show on canvas", exact: true }).click();
       await expectCanvasCounts(page, 1);
+      // Heard as they start: looked for afterwards, a transition this short is over before a busy machine asks.
+      await page.locator("main.source-workspace").evaluate((node) => {
+        const heard = (window as unknown as { heard: string[] }).heard = [];
+        node.addEventListener("transitionrun", (event) => { if (event.target === node) heard.push(event.propertyName as never); });
+      });
+      const paletteAnimations = () => page.evaluate(() => (window as unknown as { heard: string[] }).heard.filter((name) => /canvas|ink|panel|rule/.test(name)).length);
       await page.getByRole("button", { name: "Use dark appearance" }).click();
       await expect(page.locator("main.source-workspace")).toHaveClass(/is-dark/);
-      const paletteAnimations = await page.locator("main.source-workspace").evaluate((node) => node.getAnimations().filter((animation) => "transitionProperty" in animation && /canvas|ink|panel|rule/.test((animation as CSSTransition).transitionProperty)).length);
       // Ordinary appearance follows World; source also reduces palette motion.
-      if (motion === "no-preference") expect(paletteAnimations).toBeGreaterThan(0);
+      if (motion === "no-preference") await expect.poll(paletteAnimations).toBeGreaterThan(0);
       else expect(await page.locator("main.source-workspace").evaluate((node) => getComputedStyle(node).transitionDuration)).toBe("0.001s");
       const durations = await reader(page).evaluate((node) => ({ own: getComputedStyle(node).transitionDuration, spine: getComputedStyle(node).getPropertyValue("--motion-emit-duration").trim() }));
       expect(durations.spine).toBeTruthy();

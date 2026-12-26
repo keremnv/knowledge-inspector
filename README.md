@@ -90,6 +90,12 @@ To open it through a reading, a description of what its tables mean (an [Apache 
 ki open examples/chinook/data/Chinook_Sqlite.sqlite --reading docs/format-test/chinook/ossie
 ```
 
+To open Ossie files with no database, name them, any one of an ontology, a mapping and a semantic model, or a directory. They are shown [as written](docs/OSSIE_DOCUMENTS.md):
+
+```bash
+ki open examples/ossie/flights
+```
+
 The preparer downloads and verifies the sample. Dataset provenance and licensing are recorded in the [Chinook documentation](examples/chinook/README.md). Detailed packaging, checkout and development instructions are in [Build and develop Source](docs/BUILD_AND_DEVELOPMENT.md).
 
 ## Technical architecture and engineering
@@ -111,9 +117,9 @@ flowchart TB
 
 ### Interactive frontend
 
-**React and TypeScript** coordinate table browsing, record inspection, relationship navigation and the canvas. The application owns typed state for independently placed records, followed references, positions and expansion groups. Source record identities are separate from visual element IDs and display labels.
+**React and TypeScript** coordinate table browsing, record inspection, relationship navigation and the canvas. What a person is looking at is plain data with named changes, outside the components ([state](src/source/workspaceState.ts)), and the visual language is one module that panels and canvas both read ([design](src/design/language.ts)). [How the parts fit together](docs/ARCHITECTURE.md). The application owns typed state for independently placed records, followed references, positions and expansion groups. Source record identities are separate from visual element IDs and display labels.
 
-**AntV G6** provides the graphical renderer, picking, drag, zoom and camera primitives. Application code integrates these with record placement and selection, custom record/relationship presentation, Reader synchronization and keyboard navigation; placement is a deterministic ring of free slots of its own. This is not a custom rendering or physics engine. [Canvas implementation](src/source/SourceCanvas.tsx) · [Field model](src/source/sourceField.ts)
+**AntV G6** provides the graphical renderer, picking, drag, zoom and camera primitives, behind one folder: the rest of the application describes a scene in its own words. Application code integrates these with record placement and selection, custom record/relationship presentation, Reader synchronization and keyboard navigation; placement is a deterministic ring of free slots of its own. This is not a custom rendering or physics engine. [Canvas](src/source/SourceCanvas.tsx) · [Renderer](src/g6/index.ts) · [Field model](src/source/sourceField.ts)
 
 **Interaction coordination** includes cancellation-aware reads, rejection of stale responses, and a pointer-aware draw queue for pending canvas updates. Refresh can restore a session's working set only after rereading its records and references. [Read ownership](src/source/useSourceRead.ts) · [Session and recovery evidence](docs/ENGINEERING_EVIDENCE.md)
 
@@ -171,6 +177,7 @@ The underlying focus remains direct exploration of connected information.
 
 ## Further technical documentation
 
+- [How the application is put together](docs/ARCHITECTURE.md): its parts, their boundaries, and where to change something.
 - [Build and develop Source](docs/BUILD_AND_DEVELOPMENT.md), including packaging, session details, development servers and how to run the tests.
 - [Interface decisions](docs/DECISIONS.md), each recorded so it can be revisited, and the [roadmap](docs/ROADMAP.md).
 - The controls gallery (`/controls` in a running application): every panel control in every state, and the copy table, which records every sentence the interface says and why.

@@ -11,65 +11,6 @@ import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode, Ref } from "react
 import { PanelClose } from "./panelChrome";
 import { Button, Field } from "../ui/controls";
 
-export type TableSubject = "world" | "frontier" | "governed" | "other";
-
-export type TableChrome = {
-  current: TableSubject;
-  hasFrontier: boolean;
-  hasGovernedObligations: boolean;
-  onWorld: () => void;
-  onFrontier: () => void;
-  onGoverned: () => void;
-  onClose: () => void;
-};
-
-export function TableBar({
-  chrome,
-  title,
-  meta,
-  children,
-}: {
-  chrome: TableChrome;
-  title?: string;
-  meta?: ReactNode;
-  children?: ReactNode;
-}) {
-  return <TableHeader title={title} meta={meta} onClose={chrome.onClose} actions={children} subjects={
-      <nav className="table__subjects" aria-label="Table subject">
-        <button
-          type="button"
-          aria-pressed={chrome.current === "world"}
-          onClick={chrome.onWorld}
-        >
-          world
-        </button>
-        {chrome.hasFrontier ? (
-          <button
-            type="button"
-            aria-pressed={chrome.current === "frontier"}
-            onClick={chrome.onFrontier}
-          >
-            {/*
-              * This is the compatibility surface for Purpose demand. It is
-              * named explicitly so it cannot be confused with the governed
-              * Obligation collection beside it.
-              */}
-            purpose frontier
-          </button>
-        ) : null}
-        {chrome.hasGovernedObligations ? (
-          <button
-            type="button"
-            aria-pressed={chrome.current === "governed"}
-            onClick={chrome.onGoverned}
-          >
-            obligations
-          </button>
-        ) : null}
-      </nav>
-    } />;
-}
-
 export function TableHeader({ title, meta, subjects, actions, onClose, heading = false, className = "" }: {
   title?: string; meta?: ReactNode; subjects?: ReactNode; actions?: ReactNode;
   onClose: () => void; heading?: boolean; className?: string;

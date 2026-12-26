@@ -1,13 +1,14 @@
-import { BOND_LABEL_STACK_MAX, bondLabelStep, type MarkParams } from './marks';
+import { LINE_NAME } from '../design/sizes';
+import { NAME_STEP } from './lineNames';
 
 /** Presentation groups only. Identity, retrieval and ownership stay with the caller. */
-export const parallelGroupKey = (source: string, target: string) => [source, target].sort().join('\u0000');
+export const parallelGroupKey = (from: string, to: string) => [from, to].sort().join('\u0000');
 
-export function groupParallel<T>(members: readonly T[], ends: (member: T) => { source: string; target: string }) {
+export function groupParallel<T>(members: readonly T[], ends: (member: T) => { from: string; to: string }) {
   const groups = new Map<string, T[]>();
   for (const member of members) {
-    const { source, target } = ends(member);
-    const key = parallelGroupKey(source, target);
+    const { from, to } = ends(member);
+    const key = parallelGroupKey(from, to);
     const group = groups.get(key) ?? [];
     group.push(member); groups.set(key, group);
   }
@@ -19,7 +20,7 @@ export function groupParallel<T>(members: readonly T[], ends: (member: T) => { s
  * the final seat. Hover never dismisses a group selection has opened. */
 export function parallelLabelPlan<T>(members: readonly T[], options: {
   id: (member: T) => string;
-  ends: (member: T) => { source: string; target: string };
+  ends: (member: T) => { from: string; to: string };
   order: (member: T) => string;
   summaryId: (first: T) => string;
   countLabel?: (count: number) => string;
@@ -28,7 +29,6 @@ export function parallelLabelPlan<T>(members: readonly T[], options: {
   selectedEndpoint: string | null;
   hovered: string | null;
   opened: string | null;
-  params: MarkParams;
 }) {
   const { id, ends, named } = options;
   const group = [...members].sort((a, b) => options.order(a).localeCompare(options.order(b)));
@@ -38,16 +38,16 @@ export function parallelLabelPlan<T>(members: readonly T[], options: {
   const endpoint = ends(first);
   const explicit = options.opened === summaryId;
   const onSelected = options.selectedEndpoint !== null &&
-    (endpoint.source === options.selectedEndpoint || endpoint.target === options.selectedEndpoint);
+    (endpoint.from === options.selectedEndpoint || endpoint.to === options.selectedEndpoint);
   const groupNamed = group.some((member) => named(id(member))) || explicit;
   const selected = group.find((member) => id(member) === options.selected) ?? null;
   const opened = !grouped || explicit || onSelected || selected !== null ||
     (options.hovered !== null && group.some((member) => id(member) === options.hovered));
-  const capped = group.slice(0, BOND_LABEL_STACK_MAX);
+  const capped = group.slice(0, LINE_NAME.stackMax);
   const seated = selected && !capped.includes(selected) ? [...capped.slice(0, -1), selected] : capped;
   const shown = grouped && opened ? seated : group;
-  const step = bondLabelStep(options.params), middle = (shown.length - 1) / 2;
-  const stepped = (count: number) => ({ x: step.x * count, y: step.y * count });
+  const middle = (shown.length - 1) / 2;
+  const stepped = (count: number) => ({ x: 0, y: NAME_STEP * count });
   const stacks = new Map(group.map((member) => [id(member), { x: 0, y: 0 }]));
   shown.forEach((member, index) => stacks.set(id(member), stepped(index - middle)));
   const names = new Map(group.map((member) => [id(member), grouped

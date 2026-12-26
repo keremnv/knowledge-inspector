@@ -1,10 +1,9 @@
-/* The stage every field of placed marks is drawn on — World's field, its
-   vocabulary and the captured-source field. */
+/* The stage a canvas of marks is drawn on. */
 .world__stage {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: var(--matter-canvas, var(--canvas));
+  background: var(--canvas);
   touch-action: none;
   isolation: isolate;
 }

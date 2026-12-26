@@ -28,6 +28,7 @@ if str(_ROOT) not in sys.path:
 from adapters.capture import Capture, CaptureError, SnapshotUnavailable
 from adapters.sqlite.server import request_allowed
 from adapters.source.model import SourceReader, SourceError, MAX_PAGE, MAX_RESPONSE_BYTES, PROJECTION_VERSION
+from adapters.ossie.documents import read_documents
 from adapters.reading import api as reading_api
 from adapters.reading.evaluator import Evaluator
 from adapters.reading.reading import ReadingLoadError, load as load_reading
@@ -51,7 +52,7 @@ class SessionManager:
     """
     def __init__(self, producer: Path, *, ttl_s: float | None = 3600.0, max_sessions=2,
                  capture_deadline_s=120.0, max_capture_bytes=2*1024**3,
-                 reader_options=None, readings=()):
+                 reader_options=None, readings=(), documents=None):
         if (ttl_s is not None and (not math.isfinite(ttl_s) or ttl_s <= 0)) or max_sessions not in (1, 2):
             raise ValueError("positive finite TTL or None, and 1 or 2 sessions required")
         self.producer, self.ttl_s, self.max_sessions = producer, ttl_s, max_sessions
@@ -60,6 +61,8 @@ class SessionManager:
         # Readings given at startup (reading contract v1 §1.2); each session
         # evaluates them over its own capture.
         self.readings = list(readings)
+        # What the Ossie files given say, read once and whole: it needs no session, as it is not of the capture.
+        self.documents = documents or {"database": True, "sets": [], "problems": []}
         self.namespace = "src1_" + secrets.token_urlsafe(24)
         self.sessions = {}
         self._captures = []
@@ -183,6 +186,10 @@ def window(query):
 def dispatch(manager, path, query):
     if path.startswith("/reading/v1/"):
         return reading_api.dispatch(manager, path, query)
+    if path == "/ossie/v1/documents":
+        if query:
+            raise SourceError("unknown_parameter")
+        return {"data": manager.documents}
     if path == "/source/v1/session":
         if query:
             raise SourceError("unknown_parameter")
@@ -391,7 +398,7 @@ def main():
     signal.signal(signal.SIGTERM, terminate)
     try:
         manager = SessionManager(args.db, ttl_s=args.session_ttl, capture_deadline_s=args.capture_deadline,
-                                 readings=readings)
+                                 readings=readings, documents={"database": True, **read_documents(args.reading)})
         def reap():
             while not stop.wait(0.5):
                 manager.expire()

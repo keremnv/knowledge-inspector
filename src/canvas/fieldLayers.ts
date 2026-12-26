@@ -10,7 +10,7 @@
  * list. Nodes are stated too, because a drag fronts its mark and the number
  * would otherwise ratchet past the names; the drop's redraw restates depth
  * from the set instead, so a dropped mark keeps the front its gesture gave
- * it — see `restack`.
+ * it — see `restackDepths`.
  */
 export const PAINT_LAYER_STROKE = 0;
 export const PAINT_LAYER_MARK = 1;
@@ -58,3 +58,12 @@ export const MARK_DEPTH_CEILING =
 export function markDepthZ(rank: number, count: number): number {
   return PAINT_LAYER_MARK + ((rank + 1) / (count + 1)) * MARK_DEPTH_SPAN;
 }
+
+/**
+ * How far above the name layer rank may raise a name on a pristine field.
+ *
+ * Nothing paints above the names, so the value is arbitrary room: what matters
+ * is that higher rank means higher paint. Mirrors the mark span, so the two
+ * stacked orders read as one scale.
+ */
+export const NAME_RANK_SPAN = 0.9;

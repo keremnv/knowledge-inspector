@@ -35,6 +35,9 @@ jobs:
       - name: Check the field laws (sizes, weights and durations come from their scales)
         run: python scripts/check_field_laws.py
 
+      - name: Check the boundaries of docs/ARCHITECTURE.md
+        run: python scripts/check_architecture.py
+
       - name: Install locked frontend dependencies
         run: npm ci
 
@@ -61,27 +64,12 @@ jobs:
         run: python -m pip install pyyaml==6.0.3
 
       - name: Test the reading layer, with the conformance items over Chinook
-        run: python -m unittest discover -s adapters/reading -t . -v
+        run: |
+          python -m unittest discover -s adapters/reading -t . -v
+          python -m unittest discover -s adapters/ossie -t . -v
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
-
-      - name: Test Source interactions and recovery
-        run: >-
-          npx playwright test -c playwright.source.config.ts --workers 1 --trace retain-on-failure
-          tests/source-membership-live.spec.ts
-          tests/source-errors-mocked.spec.ts
-          tests/source-canvas-motion.spec.ts
-
-      # A failure's trace is the only evidence of a timing flake on the runner.
-      # The fixtures are synthetic or Chinook; nothing private is in them.
-      - name: Keep the traces of failed browser tests
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-failures
-          path: test-results/
-          retention-days: 14
 
       - name: Install the wheel in a fresh environment
         run: |
@@ -92,3 +80,60 @@ jobs:
         env:
           KI_EXECUTABLE: ${{ runner.temp }}/ki-venv/bin/ki
         run: npx playwright test -c playwright.app.config.ts --workers 1
+
+  # Every browser test, in two halves. They use the development server and
+  # synthetic or Chinook data, so they need no wheel and wait for nothing.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Install locked frontend dependencies
+        run: npm ci
+
+      - name: Prepare pinned Chinook fixture
+        run: python examples/chinook/prepare.py --view-copy
+
+      - name: Prepare pinned Mondial fixture
+        run: python examples/mondial/prepare.py
+
+      # Tests only: the installed application reads JSON readings without it.
+      - name: Install PyYAML for the YAML test readings
+        run: python -m pip install pyyaml==6.0.3
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Test the application in Chromium
+        env:
+          KI_TEST_WORKERS: 2
+        run: npx playwright test --shard ${{ matrix.half }}/2 --trace retain-on-failure
+
+      # A failure's trace is the only evidence of a timing flake on the runner.
+      # The fixtures are synthetic or Chinook; nothing private is in them.
+      - name: Keep the traces of failed browser tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failures-${{ matrix.half }}
+          path: test-results/
+          retention-days: 14

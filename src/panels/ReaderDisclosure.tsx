@@ -1,5 +1,4 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
-import "./ReaderDisclosure.css";
 
 /** The World's source-metadata treatment, with native disclosure behavior.
  * No local open state: Reader snapshots retain the actual details element. */

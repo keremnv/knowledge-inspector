@@ -590,3 +590,389 @@ Discussed 2026-11-27 (a session held from the CTM folder, not recorded here unti
 - **What keeps it possible now:** roadmap item 16 (remove `d3-force`) and the architecture item (10): logic out of React components, G6 behind an interface of our own.
 
 **Status.** Long shot; nothing scheduled beyond item 16.
+
+## 2026-12-22 · Boundaries in the code: design, scene, state
+
+Roadmap item 10, finished. How it fits together now is in [ARCHITECTURE.md](ARCHITECTURE.md); this records what was chosen and why.
+
+- **The canvas is described in KI's own words, and one folder turns that into G6.** Fourteen files used G6 directly; now `src/g6` alone does. G6 stays for now. That folder is what a native renderer would replace.
+- **The visual language is one module in four layers:** values, roles, what each meaning looks like, and adapters. Components ask by meaning ("a row, selected"), so that a new kind of mark changes one file and no component. No design-token library or format: KI has one consumer, and its computed values matter more than exchange.
+- **The workspace's state is plain data with named changes, outside React.** Back had to put fourteen separate pieces right; now it restores one value. Going back never undoes what is on the canvas, which was already so and is now stated and tested.
+- **Browser storage goes through one module** that lists every key. What concerns an exploration stays in the tab; only preferences outlive it (O20).
+- **One file lists the stylesheets, in order.** Before, the order followed from which component loaded first.
+- **Every browser test runs in CI.** Three of 41 files did.
+- **Four small dependencies are gone:** two unused typefaces, `@radix-ui/colors` (its greys are copied, with its notice), and `@antv/util`.
+- **`/sqlite` stays,** as a development page for looking at components and data on their own (owner; an earlier proposal retired it).
+- **Scripts hold the boundaries** (`scripts/check_architecture.py`), so they do not depend on anyone remembering them.
+
+Nothing was meant to look or behave differently. Two things do, barely: in canvas find, an answer's highlight no longer fades, because a rule already said it should not and was being overridden; and pages outside the workspace, which still used old animation times, use the current ones. Changing sizes, contrast and spacing, and drawing the new marks, come after this and separately.
+
+**Status.** Applied.
+
+## 2026-12-22 · Four text sizes, readable muted text, one spacing scale
+
+The first step that changes how the application looks, after "Boundaries in the code". The sizes and the contrast were decided by the owner; how they fall on each piece of text is below, to be judged by looking.
+
+- **Four sizes, in place of five:** 9 px for a count beside a name and for a name on a line; 11 for controls, table cells, captions and a mark's name; 13 for what is read (values in the Reader, prose); 16 for what a panel is about. Nothing is smaller than 9. Names on lines were 7.
+- **Muted text moves two steps darker** (step 11 of its scale; lighter in dark rooms). It was about 3:1 against its background and is now at least 4.5:1, measured as painted. The bars over the canvas rest at 90% rather than 72%, since more fading would undo it.
+- **Eight distances** (2, 4, 6, 8, 12, 16, 24, 32 px) replace about sixty lengths. A stylesheet can no longer write one of its own.
+- **Controls and table rows stay 26 px high.** The Reader's rows grew about 4 px with their text, so a long record scrolls a little sooner.
+- **Fixed with it:** the schema's legend under `show` was squeezed into a column a few words wide (it has since been removed); the canvas's `find` prompt was close to invisible in the dark; Reader section headings came in two sizes.
+- **The canvas's `find`** is as wide as its word at rest, so the gaps along the bar are equal, and opens to one stated width, 160 px, about what it was.
+- **Not changed:** the size of marks, the space between them, and where names stand.
+
+**Status.** Applied on branch `design/values`. Seen and accepted by the owner, 2026-12-22.
+
+## 2026-12-22 · The new marks, drawn first on a page of their own
+
+The register of signals (top of `src/design/language.ts`) was decided before it was drawn. It is now drawn by the application's own renderer at `/controls#marks`, to be judged there. **The Source workspace has not changed:** its rows and tables are still solid discs that open when selected, and its lines have no heads.
+
+Decided by the owner after seeing it:
+
+- **Arrows, not a tapered line, for "is a kind of".** Two heads, as in UML class diagrams: a closed hollow one for "is a kind of", pointing at the broader kind, and an open one, `->`, for which way a link or a join was declared. The taper is removed. A mapping has no head: between a round mark and a square one it is plain which end is the data. An item points at both things it joins, so its line has no head while it is folded, and two when it is open.
+- **Selection is never a second border.** The mark's own edge becomes the dots, whatever its shape; a solid mark opens so they can be seen, as the workspace already does. A ring standing 6 px outside was tried and refused.
+- **The room inside a square is used,** so that it differs from a disc by more than its corners. **Listed** was liked when described: its name in a strip along the top, and under it a table's columns or a row's values, with the rest counted. It is drawn beside two others (a name between two lines; a narrow key column at the left) and the plain square. He **leans to listed**, with one size of text for the name and what is under it, and the mono face for fields and values, "for now". Built at 9 px: at 11 the lines crowd and `InvoiceDate` is cut.
+
+Settled while drawing, and open to correction by looking:
+
+- **A square is 80 across, a disc 90,** which gives them the same area. At equal width a square looks heavier, and rows would outweigh things.
+- **An outline is 1.5 px,** a line 1.
+- **A bead follows the same rules as the mark it stands for:** round or square, solid or outlined. It sits at the middle of its line. Its name stands beside it, not on the line, because it belongs to the item.
+- **A few words may stand under a name:** a count, or what is wrong ("not connected").
+- **In a panel** a mark is drawn small before the name of anything that can be placed (`src/ui/Sign.tsx`).
+
+**Before the Source workspace uses them:** names on its lines must measure from a square's rim; lines passing beneath a mark must know a square and an outline; "is this name cut" and the space between marks must be checked for squares; a listed table's name has one line, so long names need an answer; and its small words should go when zoomed far out, leaving the strip. (Names in marks sat a pixel or so high, in the application too, because the renderer ignored the nudge meant to centre them. Fixed: every name is centred on its capitals, and what a listed square holds began centred in the room under its strip. Since later the same day, asked for by the owner, it starts under the rule, as far from it as the name is above it, and the last of four lines is as far from the edge.)
+
+**Status.** Built on branch `design/marks`. The listed square is a lean, not settled.
+
+## 2026-12-22 · The glossary under the schema's `show` is gone
+
+Five definitions (verified identity, resolved, declared foreign key, declared type, REAL) stood over the schema whenever `show` was opened. The owner asked for it to go. The menu keeps its one choice, `names`. The sentences are kept in the copy table (`/controls#copy`, A3 to A6 and A9); the interface no longer says them. Value details still give a REAL's exact bits and a column's declared type beside how a value is stored.
+
+**Status.** Applied on branch `design/marks`.
+
+## 2026-12-22 · Two text sizes, 9 and 11
+
+Everything that was 13 or 16 is 11. The owner tried it and prefers it. What a panel is about is then said by weight and place, not size; values in the Reader are the size of a table's cells, so more of a record is on screen. This is flatter than KI has been: before today the sizes were about 9, 10, 11, 12 and 15.
+
+The four names stay (`count`, `label`, `reading`, `title`), so going back, or giving one of them a size of its own, is one number in `src/design/type.ts`. Fields on a touch screen stay at 16, because a phone zooms the page into anything smaller.
+
+**Status.** Decided 2026-12-22, applied on branch `design/marks`. It replaces the four sizes above.
+
+## 2026-12-22 · The definition canvas, a prototype on real Ossie
+
+`/definitions`, over the documents given with `--reading`. It follows the design in the direction notes (the definition canvas; parts and lists; three states of grounding), so far proposed and now built to be judged:
+
+- **Three places:** a catalogue (concepts as a tree by broader kind, then the tables they are read from), a canvas that is a working set, and a Reader for a concept, a link, a table, or the ontology itself.
+- **A small ontology is shown whole.** Above 28 concepts it starts with 8, those linked to the most others, and says so. Both numbers are guesses to test.
+- **A mark says how many** things there are, or why that is not known: "not connected" when the documents do not say where the data is, "can't be read" when KI could not. Neither is 0. A broader kind has the count of its narrower ones, and is dotted because no table gives it things directly.
+- **What is not shown is counted** on the marks it is tied to ("3,503 · +1").
+- **An item that only links two others starts folded,** judged from structure alone. Its bead opens it; taking it off puts it back on its line.
+- **Tables are asked for,** one concept at a time, and stand beside what is read from them.
+- **Lines carry the ontology's own words.** Where it gives none, the relationship's name as written.
+- **Placing never moves what is there.** A new mark looks for room off the lines. `arrange` lays everything out again, and is the only thing that does.
+- **One grey** for a mark's body, its edge, lines and beads (owner). The Source workspace keeps its quieter lines until it takes the new marks.
+
+**The layout is a stand-in.** It keeps linked marks near and avoids crossings, for a few dozen marks. How the canvas arranges things is still its own discussion (roadmap items 13 and 14).
+
+**Ossie's current spelling is read.** The project renamed two keys of an ontology document (`ontology` became `concepts`, and `concept` became `name`). KI reads both, at intake. The demo in `examples/chinook/ossie` uses the current one and passes Ossie's own schemas as of `ac32edb`.
+
+**Not in it:** the way from a concept to its things on their own canvas; an ontology with parts KI cannot read, which today's loader still refuses whole; relationships of three or more; keeping an arrangement through a refresh.
+
+**To review with the owner:** how an item folds and opens, its animation and its look in general (he asked to be reminded, 2026-12-22).
+
+**Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.
+
+## 2026-12-22 · Dotted, not dashed; and selecting sets the dots in motion
+
+**Decided by the owner,** in place of his earlier decision: what is stated with nothing recorded or verified behind it is **dotted**, round a mark, along a line, and in a panel's small signs. There is no dashed line any more. **Selected is dots that move.** One pattern, at rest or travelling.
+
+He asked that it make physical sense: the dots set off from where they are drawn, with no jump first. So:
+
+- **One formula places every dot,** for the canvas at rest and for the overlay in motion (`src/canvas/dots.ts`): the same number, size, and first dot. A dash pattern was not enough: the canvas and the browser measure a curve differently, and dots were up to 0.4 px apart at the change of hands. They are now within 0.1.
+- **They pick up speed** over 0.4 s and brighten where they stand, rather than starting at full speed.
+- **When the selection goes, they coast** to the next place where every dot lies where the canvas draws one, and stop there. It takes up to about a second; the brightness goes at once. Taken up again meanwhile, they go on from where they are.
+- **Never two sets, and never none.** The overlay does not move until the canvas has let go of its dots, and stays until the canvas has them back.
+- **Zooming and dragging do not disturb them.** How far a dot has got is counted in gaps, not in pixels. Before, a change of zoom moved every dot, on any selected mark.
+- **A square has a dot on each corner** at rest.
+
+**With less motion asked for,** dots cannot say "selected" by moving, so on the new canvases they are larger instead (2.5 px, not 1.5), as well as brighter.
+
+**The Source workspace changes in two ways:** an unverified reference is a dotted line, and the dots round what is selected pick up speed. Its marks are never dotted at rest.
+
+**Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.
+
+## 2026-12-22 · What 342 concepts changed on the definition canvas
+
+NPD, converted by Ossie's own tool and opened as it is, with no mapping (`examples/npd`). The owner asked for it as the next step. Every change below holds for any ontology; none is a setting for this one.
+
+**Taking it in.**
+
+- **An ontology on its own is accepted,** and opens without a database: `ki open ONTOLOGY`.
+- **A concept nothing identifies is a definition,** not an error, as long as nothing maps it.
+- **`Any` is known.** Ossie's most general concept was missing from KI's list. A link to it says only that something is there, so KI says "anything".
+- Still open: an input with *some* parts KI cannot read is refused whole.
+
+**What it showed, and what is done now.**
+
+- **What is true of everything is said once.** With no data, all 342 were dotted and "not connected". Now the Reader says it for the ontology, and marks look ordinary. Dotted stays for the exception in an ontology that does have data.
+- **Several links between two concepts are one line that says how many.** Pressing it reads them. One concept has 24 links to itself.
+- **A link and an "is a kind of" between the same two stand side by side.** One lay on the other.
+- **It starts with the 8 linked to the most others,** not with the most links: by links the first was the one with 24 to itself. The eight are the core a person would name: company, field, wellbore, discovery, licence.
+- **The catalogue opens whole levels while they stay short** (28 rows). Before, it was one closed row, `Thing`. Without counts, a row says how many kinds are under it. What is selected is always found in the tree. A search puts the nearest name first and says what each is a kind of.
+- **A right press in the catalogue takes a marked one off the canvas,** as in Source's tables (owner).
+- **Names in marks break where words meet,** `Production / Licence`. In lines they stand at the middle and stay there, whoever looks.
+- **Long lists in the Reader stop at eight,** with the rest one press away, so what follows can be reached.
+- **`arrange` looks for a picture with every name readable,** and brings it into view. Still the stand-in, about half a second at most.
+
+**Not solved.** The upper levels are philosophy (`Continuant`, `Occurrent`) and the oil is four levels down; the canvas does not suffer, the tree does. (Later the same day: OWL's `Thing`, at the very top, is left out; see below.) A concept's links through its broader kinds are in the Reader and not on the canvas. Placing all of a concept's neighbours is one press each.
+
+**Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.
+
+## 2026-12-22 · `Thing` is left out; a cup for "is a kind of"
+
+**`Thing` is hidden (owner).** Every concept is under OWL's top concept, "anything at all", so it says nothing. KI knows it by its address (`owl:Thing`) and not by its name: a shop's own `Thing` stays. A converter hangs on it the properties an ontology gives to no concept; the Reader lists them for the ontology, as "properties of nothing in particular".
+
+**The cup (his idea, `--c`).** The sign of set theory, `⊂`: customers are among persons, and the open side faces the larger set. `∈`, the same cup with the line run into it, says "is one of". **Decided by the owner the same evening,** after seeing it beside the hollow arrowhead, which is removed. It is drawn as thick as its line, 1 px, and the line ends on the middle of its back, so the two are one stroke. (It was first 1.5 px, which looked stuck on.)
+
+- **For it:** it says exactly what is meant. Arrows are then only for which way a link was declared, so an arrow has one meaning. It sits well against a round mark.
+- **Against it:** the hollow arrowhead is what readers of UML know, and is easier to see from far off. In UML's component diagrams a similar cup means "needs an interface".
+- `∈` would rarely be drawn: concepts and things are never on one canvas (decided).
+
+**Status.** `Thing`: built on branch `prototype/definition-canvas`. The cup: decided and in use there.
+
+## 2026-12-22 · Mondial, and links as the data makes them
+
+The owner did not take to NPD: half of it is philosophy, and nothing in it leads to data. The example to look at is now **Mondial** (`examples/mondial`), a university's own ontology of the world's geography over its own database. NPD stays as the test of size only.
+
+Mondial showed what Chinook could not. An ontology says a link once, between broad kinds, `Water` flows into `Water`; the data records narrower ones, rivers into seas. Drawn as declared, `River` and `Sea` had no line between them.
+
+- **A link is drawn between the concepts the data joins.** Each source in the mapping already says which they are, so nothing is guessed. The service now serves it: for each source, what stands in each role, by which columns, and how many.
+- **The declared link stands for them while both its own ends are on the canvas.** Put `Water` there and "flows into" is said once, on it.
+- **In the Reader the same way.** A concept has the links and properties recorded for it, and says whose they are where a broader kind declared them ("length, as Line"). A property the ontology gives to nothing in particular is read with what it is recorded for. Links that lead to data come first.
+- **Without data nothing changes:** the ontology's own links are all there is to draw.
+- **Folding is judged from what is declared,** as before.
+- **The catalogue opens one way down to a concept, not every way.** `Country` stands in several places in the tree. (Rows were also left behind when the tree changed; fixed.)
+- **`arrange` leaves room above a mark with a link to itself.**
+
+**Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.
+
+## 2026-12-23 · One canvas, and it is KI's
+
+The owner found the definitions page sloppy beside KI's own canvas, in how it looks and in how it moves, and strongly prefers **what KI had**. The 52 differences are mapped in `docs/direction/CANVAS_SURFACES.md` (on `direction/ossie-spine`). He answered four questions and left the rest to be worked out overnight.
+
+**His four answers.**
+
+| | |
+| --- | --- |
+| Names on lines | Always shown, as in the schema view, and they come to the mark one looks at. `show` turns them off |
+| The grey of lines | Half as bright as marks, as on KI's canvas |
+| The words under a name (a count, "not connected", "+3") | Only while one looks at the mark. The dotted edge already says "not connected" |
+| Do Source's own marks change | Not yet |
+
+**And of the square:** tight round its text, with the same space between the title and every row. It is as wide as its longest line (40 to 130 px) and as high as it has lines, 14 px each. The line stays, halfway between the title and the first field.
+
+**How it was done.** Definitions moved onto Source's wiring; the second wiring is gone. There is one component between a page and the renderer (`src/stage/CanvasStage.tsx`), so what is right for one page is right for the other.
+
+**What Claude settled, where nobody had said.** Each can be overruled.
+
+- **Pointing at an outline fills it faintly:** 15% of the way to a solid mark, its neighbours 6%. An edge alone is too thin for its own light to be seen. It is the light KI already had, so it means what it meant: near what you touched.
+- **Names stand in the middle of their lines until one looks,** because `arrange` leaves room for them there. Then they come to the mark, and stay where they last were: a name that went back would run away as the pointer came to it. (Since the next entry, a selected mark holds them.)
+- **Several links between two concepts are KI's stack,** "3 links" until one looks, then each by its name and each selectable. This replaces reading them all in the Reader. The Reader of one lists the others. What is declared in both directions has no arrowhead, and the tooltip says which way each goes.
+- **A right press or Delete on a link hides its line.** Find, the Reader and `show` ("1 hidden line") each bring it back.
+- **A refresh brings back** what was placed, where, what was hidden, what is being read, and the view; for each ontology on its own, in this tab only.
+- **`arrange` is a movement:** half a second, speeding up and slowing down evenly, lines attached, marks going round each other, the camera with them. The new picture is turned left for right if that leaves it nearer to the old one. Never upside down while something in it means "above".
+- **Folding is a movement:** the bead is the item, small. It grows as it leaves the line, and the line bends after it. Folded, it goes back the same way. A third of a second.
+- **`clear` empties the canvas and stands at the foot of the left panel,** as in Source. (In Source's schema view the bar still has another `clear`, which leaves that view.)
+- **Back, Escape, the hide key (`.`), find and `show`** are the ones Source has, from the same code.
+
+**Faults found on the way, in the shared renderer, so KI's canvas had them too.**
+
+- **An arriving line flashed at full strength for one frame.**
+- **On a slow start the first fit could be lost for good.** The renderer's own first camera was stored, then found and taken for the one a person had left.
+- **Where two names nearly touch, a press took the one drawn first,** not the nearer.
+- **A selected mark's lines made room for one name each,** also where a stack opens on one.
+
+**Status.** Built on branch `unify/one-canvas`. The owner's first look, 2026-12-23: "much better, feels much better matched".
+
+## 2026-12-23 · The selected mark keeps the names of its lines
+
+**Decided by the owner, for Source and definitions.** With X selected, the names on its lines stay at X, and never go toward the other end. With nothing selected they may come to either.
+
+**Before,** the pointer won over the selection, because it was the more recent act. So with Track selected, pointing at Album took the name on their line away to Album, by up to 700 px on Source's schema. Selection is what a person chose and is reading. The pointer only passes.
+
+**Settled along with it.** A selected *line* keeps its name where it stands. Pointing at a name nobody had looked at yet no longer moves it from under the pointer. On a line too short for a name's usual distance from its mark (52 px), it stands in the middle, as before: nearer would be on the mark.
+
+**Recorded so that small changes stay small.** [CANVAS_BEHAVIOUR.md](CANVAS_BEHAVIOUR.md) lists every behaviour of the canvas, its value and the one place that decides it. CI checks each entry against the code.
+
+## 2026-12-23 · Folding is off, and a table's lines are even on every machine
+
+**Folding is off for now** (owner: "lets disable folding altogether for now"). An order line is a concept like any other, with two links. This replaces "an item that only links two others starts folded" (2026-12-22). The code and its tests stay behind a local flag, `ki.source.folding`, as other hidden features do. The marks page shows everything open. What a tab had kept from before is begun again once, since the folded items were missing from it.
+
+**The spacing in tables was uneven on the owner's Mac, and even where it was tested.** His picture, measured: rows 14 px apart, but the title about 3 px too high, so 17 px from the first field. The renderer lifts a name by half of what the font measures over its line's height. That measure is each machine's own: 12 px on Linux and about 16 on his Mac, for a 9 px name. Fields go another way and are not lifted. KI now puts every name back by exactly that much, in circles too, on both pages. The test makes the font measure up to twice as tall and asks for the same places.
+
+**A table's name is 11 px in Jost, its fields 9 px in mono** (owner, the same day). Both were 9, the "flat hierarchy" of 2026-12-22, and DM Mono is drawn wider than Jost at one size, so the fields looked larger than the name. The gaps one sees are still equal: the larger name has 1 px more above it and below it.
+
+## 2026-12-23 · A table is two rooms, and its mono is Red Hat Mono
+
+**Red Hat Mono in place of DM Mono,** everywhere mono is used (owner: "lets try red hat mono"). A trial. It is nearest Jost in the height of its small letters, and its strokes are thinner. What a mono is judged by, and how others compare, is in `docs/direction/VISUAL_IDENTITY.md` on `direction/ossie-spine`.
+
+**Everything under the rule is mono** (owner), so `+ 2 more` too. It was in Jost, as KI's own word.
+
+**Two rooms, not one list with a rule through it.** The owner still found the table not right, and asked for Palantir's. In Vertex's object card (its documentation, `styling_extended_labels_1.jpg`) the name stands in the middle of a room of its own, and the fields have as much space under the rule as over the bottom edge, more than from one to the next. KI had kept one distance from the name to the first field and on to the last, "the same spacing" asked for on 2026-12-22, and drew the rule in the middle of the first gap: so words stood 4 px from the rule and 7 from the edges. Now capitals stand 7 px clear of every line drawn. A table is 6 px taller with its fields full.
+
+**Not taken from it:** the icon, the kind in words under the name, a value at the right of each field. A table's type of column could stand there later.
+
+**Letters past basic Latin** (`ş ğ İ ł`) were drawn in whatever the machine had, since only basic Latin was loaded. Both faces now bring theirs, fetched only when needed.
+
+**The fields are 8 px, no longer 9** (owner, later the same day: "maybe 7 or 8? i know readability but ehh"). It is the one text under the floor of 9, and only in tables on the canvas. Both were drawn; 8 was taken, since a canvas is often fitted at 85 to 90%, where 7 is drawn at about 6. The fields stand 13 px apart instead of 14.
+
+## 2026-12-23 · The cup is half a circle, and joined at both ends
+
+**6 long by 12 wide, and no gap** (owner: "make it connect properly", then "two thirds wide, one third high", after seeing it 12 by 12). It was 13 by 12 and stood 4 px off its mark, so that it would not close against the edge; that looked unconnected. Each arm now goes on until it meets the mark's edge, which curves away from the tip of the line. The line and the cup ask one function where the cup's back is (`cupStands`), so they cannot part. Tests measure both joins as drawn, at rest and while a mark is dragged around.
+
+## 2026-12-23 · Only what one points at brightens
+
+**The neighbours' glow is off, and can be turned on** (owner: "make sure that its toggleable whether neighbours partially light up, in both only maintain that hover effect for the node being hovered over"). In Source, its schema and definitions alike. `neighbour glow` in `show` brings it back. It is how a person likes a canvas and says nothing about data, so it is kept in the browser and is one answer for every page. Which names come out does not depend on it.
+
+## 2026-12-23 · A table is all mono, and of one size
+
+**Its name too** (owner: "lets make the table full mono, pay attention to spacing"). It was in Jost over fields in mono. Then one size for all of it (owner: "equal font size on table please"): 8, which he had chosen for the fields; the name was 11. The rule says which is the name. Its room is as much lower, 20 for 22, so capitals still stand 7 clear of every line.
+
+## 2026-12-25 · The half that is only the files
+
+**KI opens Ossie files by themselves,** any one of an ontology, a mapping and a semantic model, or all of them (owner: "lets focus on the half of the application that is just the ossie file for now"). They are read as written, in a reader of their own ([OSSIE_DOCUMENTS.md](OSSIE_DOCUMENTS.md)). The reading layer stays strict, because it answers about data: one wrong reference there refuses the mapping. Here it costs only itself, and the rest is shown.
+
+**The definitions page draws from the files, always.** With a database open and read with the same files, the counts come from that. Without one there are no counts, and none is shown as 0.
+
+**What is not known is said once** (owner: "be explicit about that but dont overweight that"). One sentence stands under "its data": tables and columns are as the files name them, and none of it was checked. After that two words carry it: a thing "comes from" a table where a file says so, and is "read from" it where a database was read. No badge, and no mark of its own. Dotted keeps the meaning it had: nothing says where this is recorded.
+
+**A semantic model is on the same canvas.** Its tables are squares and its joins the lines a reference already had in Source. Alone, it opens with its tables placed. Metrics are listed and read, and have no mark: a metric is a formula over tables, and its tables can be placed.
+
+**The Reader says what tells one from another** ("told apart by designator and airport"), rules and conditions as written, and what a model says to agents, which a person can read too.
+
+## 2026-12-25 · Definitions in black, dark or light
+
+**Black stays what definitions are drawn in; dark and light can be asked for,** in the top bar, where Source has its own (first in `show`; moved the same day). As there, a word says what a press changes it to (owner: "i want light and dark modes for this half too, maintaining the black and white one also"). They are the two Source has. It is kept in the browser, for every ontology. This loosens "black says which level one is on" (2026-12-22): it still does until a person asks otherwise, and Source's schema is always black. Chosen, light stays light whatever the system says; it does not follow the browser, as Source does.
+
+## 2026-12-25 · Six ways to arrange definitions, to be tried
+
+**`arrange` has a menu** (owner: "experiment with different layouts, tree, etc."). The marks and lines are the same in all of them, and nothing moves until one is asked for. Which of them stay is the owner's to say after using them.
+
+| | Where things stand | For |
+|---|---|---|
+| `near` | What is linked is near each other. As before | Reading a few together |
+| `tree` | Every kind over its narrower ones | Where something is in the ontology |
+| `layers` | Left to right: each before all it links to | What depends on what |
+| `sides` | Types at the left, the tables they come from at the right | What has no table, and which table gives nothing |
+| `rings` | The selected one in the middle, the rest by how many lines away | What is around one thing |
+| `groups` | What is of one kind together | Weakest so far: with no name on a group, one must know what sets them apart |
+
+**An arrangement that is about one kind of line draws only that kind.** `tree` draws "is a kind of", `sides` "comes from". With links drawn as well, the tree of all of Mondial has 321 crossings. Its own lines have 64, which is what several broader kinds cost. `other links` in `show` brings the rest back.
+
+**Two bring what they need.** `tree` brings the kinds over what is there, or eight starting concepts of NPD would have no tree. `sides` brings the tables. They leave again with the arrangement, unless a person took hold of one.
+
+**Our own code, not ELK.** `layers` follows Sugiyama's steps, as ELK's layered method does. ELK (elkjs, 1.6 MB) was run beside it on nine cases, in a scratch folder and never as a dependency. On the small ones both cross nothing. On Mondial's dense eight, KI's has 2 crossings and ELK's 9; with twenty-odd kinds under one, ELK's lines ran behind 12 marks they do not join and KI's behind none. This is not a verdict on ELK: it routes lines with bends, which KI does not draw, so it was judged at something it is not made for. The measure was KI's own too. It says that nothing is missing here that ELK would bring, while KI's lines are straight.
+
+**What no arrangement does.** All 49 concepts of Mondial with every link are unreadable in each of them (137 crossings at best). Fewer lines at a time helps there, and no placing does. A row of twenty kinds under one is twenty marks wide: straight lines need to see each mark.
+
+**The tree on the canvas is for the shape.** Studies of ontology tools found lists that indent better for finding something, and graphs better where kinds have several broader ones (Fu, Noy and Storey, 2013 and 2017). KI has both: the list at the left finds, the canvas shows.
+
+## 2026-12-25 · Selected or pointed at, never both
+
+**A selected mark has its moving dots and nothing else** (owner: "select and hover should be mutually exclusive ... like in /source"). On definitions it also had the light inside that pointing at one gives, so the two looked half alike, and the light left it whenever the pointer went to another. Now light means "the pointer is here", on what is not selected, and dots mean "selected". Pointing at the selected one changes nothing. Being tried.
+
+## 2026-12-25 · A second edge for a kind that is only its narrower kinds
+
+**`Person`, which has no table while `Customer` and `Employee` have, gets a second edge just inside the first:** unbroken, and half as thick (owner: "i want to try double border on interfaces ... solid rather than dotted, might make more semantic sense"). It was dotted, as `RecordLabel` is, and the two are not alike. Nothing says where record labels are. Persons are all recorded, as customers and employees. Dotted now means only the first, so it keeps to one meaning.
+
+**It is what Palantir calls an interface, found and not declared.** Ossie has no word for it: `Person` is a concept like the others, which two extend. KI says it of a concept when the mapping gives it no table and no rule, and gives one to something narrower. With no mapping that cannot be known, and nothing gets a second edge. Palantir marks interfaces with a dashed line; here dots are taken.
+
+A broader kind that also has a table of its own (`Mountain` in Mondial) keeps one edge. Drawn at half size on an ordinary screen, the two edges run together and read as one a little heavier. Being tried.
+
+## 2026-12-25 · Borders in the grey of the lines, wider apart, and dots at one speed
+
+**In light and dark, a mark's border is the grey of the lines** (owner: "lets ensure the borders of nodes match the colour of the lines"). It was stronger, 0.78 of the mark's colour against 0.5. Being thicker still tells it from a line. It holds for every border: the second one, the dotted one, tables. What is selected now stands out more, since its dots are at full strength. **Black is as it was,** borders brighter than lines, because he asked for the other two and black is the stark one.
+
+**The second border is 3 inside the first, not 1.5, and dots are 5.5 apart, not 4.5,** so that both can be told zoomed out. Four spacings were compared at half zoom, on sharp and ordinary screens. At 7 the dots no longer held together as a ring.
+
+**The dots round what is selected go at one speed** (owner: "there is a physics accel/slow down effect, lets take that off for now"). No picking up speed, no slowing down. A dotted mark's go on to the next place where they lie on the canvas's own, less than a gap away, and stop. `arrange` still starts and ends softly.
+
+## 2026-12-25 · What is known of the data is in mono
+
+**The words under a mark's name (`3,503`, `not connected`, `+2`) are in mono, and closer to it** (owner: "not connected can be a bit closer, lets try mono"). At 8, the size mono already has in tables on the canvas. 15 under the name's last line, so a name of two lines has them as near as one of one; they stood at one height for both before.
+
+**His rule, to be worked out for all of KI later:** "mono is closer to data, jost is closer to abstraction, and everything else". Only these words have been changed by it.
+
+## 2026-12-25 · Lines to tables say nothing, and light stays inside the border
+
+**A line from a concept to a table has no name** (owner: "leave those edges unlabelled, because i think its only a single type anyway, users can infer"). It said "comes from" or "read from". It is the only kind of line between the two, and the Reader still says it in words. Arrangements no longer leave room for it.
+
+**Pointing at an outlined mark warms the field inside it and leaves its borders as they were** (owner: "the centre hover glow leaves the border unaffected"). They brightened with it before. The same on both pages.
+
+**A light brightest in the middle, that came up on `emit` and went on `absorb`, was tried and taken back** (owner: "revert nodes to old"). It is an even fill again.
+
+**That fill comes and goes on `hold`** (owner: "keeping the end state the same, what transition could we use", then "lets try hold"), as every button's answer does. It was there or not from one frame to the next. Being tried.
+
+## 2026-12-25 · Every button answers in the same time
+
+**A button's answer to the pointer is `hold` (68 ms), wherever it is** (owner: "which buttons are animated, which ones are not and does that make sense?", then "lets try that"). The top bar and the canvas bar took 210 both ways, three times the panels' buttons; links and fold arrows in the panels were not animated; the Reader's actions faded their ground and snapped their words. `emit` and `absorb` are for what arrives and leaves: the bars' boxes, menus, a chip's box. Rows of a list still answer at once, since a pointer crosses many of them. Being tried.
+
+## 2026-12-25 · Rules for menus
+
+**Seven rules, for every menu there is and any that comes** (owner: "we should debug how overlay menu items appear and disappear, and make proper rules", then "we will go with your rules and record them"). They are written once, with their numbers, in `docs/CANVAS_BEHAVIOUR.md`, "Menus", and held by `tests/bar-menus.spec.ts`:
+
+1. Only one menu is open at a time.
+2. Pressing a word opens or closes its menu, and only a choice inside acts.
+3. Hovering opens a menu after a short pause. If one is already open, moving along the bar switches at once.
+4. Escape closes the menu first, then the panels.
+5. Every menu appears and leaves the same way, box and text together.
+6. Mouse, keyboard and touch can all reach everything.
+7. Off, unavailable and current each look different.
+
+**What was wrong.** There were three kinds of menu, none knowing of the others. `arrange` and `show` could be open together, one over the other, and find's list under both. Escape closed the Reader and left the menu standing. A pointer only crossing the bar opened them. Their words were there from the first frame and the box behind them came later. By touch `arrange` could not be opened at all. The same faintness meant "off" in one menu and "cannot be used" in the next.
+
+**`arrange` no longer lays out when pressed.** It opens its menu, as every word does; laying out again is pressing the marked one in it, two presses for one. A press that acted, beside a press that opened, was two meanings for one gesture.
+
+**Chosen in building it, and open to change:**
+- The pause is 150, and a menu opened by hovering waits 250 after the pointer leaves.
+- A first press on a menu that hovering opened keeps it open, rather than closing it: the hand was on its way to press when it opened.
+- A menu that was pressed open still gives way when the pointer goes to the next word.
+- Going from one menu to the next is on `hold`, in place, and not a leaving and an arriving: the bar was there all along and answers the pointer.
+- A choice in the bar's menus leaves them open.
+- What is off is now muted, with no line under it; it was at 28%, less than other text is allowed. Faint is kept for what cannot be used.
+- The bar keeps its box while a menu of its own is open.
+
+**Tab from find goes on to the next word.** With its list open it stopped at the list itself, because the list scrolls.
+
+**A mark lights again when the pointer comes straight back to it from a panel.** Since light goes out when the pointer jumps onto a panel, the same mark stayed dark until the pointer had been somewhere else on the canvas.
+
+## 2026-12-25 · A switch for each type of line
+
+**`show` has one switch for each type of line between what is on the canvas: `links`, `kind of`, `comes from`, `joins`** (owner: "im considerig adding a filter for that, but how would it coexist with arrangements?"). They take the place of `other links`, which could only be all or one. A type that is not here has no switch. A link nobody has checked is a link, dotted: that is something about it and not a fifth type.
+
+**The filter says what is drawn; an arrangement says where things stand, and goes by what is drawn.** So:
+- Turning a type off or on moves nothing, and takes no concept or table away.
+- `near`, `layers`, `rings` and `groups` go by the types that are on when they are pressed.
+- `tree` and `sides` are each about one type, so choosing one sets the switches to it. Others can be turned on over it, and stay on when it is pressed again. The next arrangement of another kind has the switches as they were before.
+- Asking for a line by name, in find or the Reader, or for a concept's tables, turns its type back on. Nothing would answer otherwise.
+
+A line hidden by itself is still counted by an arrangement; only types are left out. Being tried.
+
+## 2026-12-25 · An edge breaks into the dots that go round
+
+**Selecting a mark with an unbroken border breaks that border into its dots, and then they set off** (owner: "what sort of animation can we add to when we switch from solid border to dotted spinning border", then "lets build break-apart"). It was a border in one frame and dots in the next. Every dot is a piece of the border that shrinks to its own middle, so nothing moves while it breaks; `emit`, 210. Let go, the pieces are drawn out until they meet; `absorb`, 142. Taken up again half way, it goes on from there. Names on lines did this already. With less motion asked for it is at once, as before. **Kept** (owner: "this looks really nice, definitely keep").
+
+How strong the dots are now follows the same two curves. It took their times, and changed evenly.
+
+## 2026-12-25 · Vinyl, where some of this comes from
+
+**The owner's own inspiration for some of the design is vinyl:** "like on the vinyl, or around it". Dots round the rim are on a turntable already, where they show whether it goes at the right speed. What to borrow is how it behaves and is proportioned, never a picture of a record.
+
+| Kept in mind | What it would be here | Where it stands |
+|---|---|---|
+| Light on grooves | Two soft wedges opposite each other that stay where they are while the record turns, for a mark pointed at | **The likely next one to try** (owner) |
+| Record and sleeve | Concepts are round and tables square: showing its tables slides one out of the other | Kept in mind (owner) |
+| Grooves, and other physical features | Hierarchy: "also good ways to communicate hierarchies" (owner). `Person`'s second border is near one | Not worked out |
+| The obi, the paper strip round a Japanese pressing | Balance, mostly by its type (owner) | Not worked out |
+| Needle drop | The border breaks from where it was pressed, both ways round | After this one has been judged |

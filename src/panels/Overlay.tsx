@@ -57,7 +57,6 @@ import {
   useState,
 } from "react";
 import { presenceLeaveMs, usePresence } from "../styles/usePresence";
-import "./Overlay.css";
 
 export type OverlaySide = "left" | "right";
 

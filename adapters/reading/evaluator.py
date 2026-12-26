@@ -789,11 +789,12 @@ class Evaluator:
                  "link_identity": rel.link_identity, "verbalizations": rel.verbalizations,
                  "description": rel.description, "iri": rel.iri, "evaluation": evaluation,
                  "definition": rel.derived_by if evaluation == "definition_only" else None,
-                 "sources": [{"table": s.table, "columns": s.read} for s in mapped], "count": None, "unresolved": None}
+                 # A relationship is declared once, often between broad concepts. Each source says which it joins here, and how many times.
+                 "sources": [{"table": s.table, "columns": s.read, "roles": [{"concept": role.concept, "columns": role.columns} for role in s.roles], "count": self.count(
+                     f"SELECT count(*) FROM (SELECT 1 FROM {quote(s.table)} WHERE {s.where} GROUP BY {','.join(map(quote, s.group))})",
+                     s.params)} for s in mapped], "count": None, "unresolved": None}
         if mapped:
-            entry["count"] = self.add_counts(self.count(
-                f"SELECT count(*) FROM (SELECT 1 FROM {quote(s.table)} WHERE {s.where} GROUP BY {','.join(map(quote, s.group))})",
-                s.params) for s in mapped)
+            entry["count"] = self.add_counts(source["count"] for source in entry["sources"])
             entry["unresolved"] = self.add_counts(self.unresolved_count(s) for s in mapped)
         return entry
 

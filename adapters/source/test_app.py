@@ -49,7 +49,7 @@ class Launch:
             self.lines.append(line)
             if line.startswith("Knowledge Inspector: "):
                 self.url = line.split(": ", 1)[1].strip()
-                self.origin = self.url.rsplit("/source", 1)[0]
+                self.origin = self.url.rsplit("/", 1)[0]
                 return
         self.process.kill()
         test.fail("ki did not report an address: " + "".join(self.lines) + self.process.stderr.read())
@@ -125,6 +125,28 @@ class TestApplication(AppFixture):
         self.assertEqual(self.captures(), [])
         self.assertEqual(sha256(self.db), before)
 
+    def test_files_open_on_their_own_and_leave_nothing_behind(self):
+        given = Path(self.db).parent / "alone.ontology.json"
+        model = given.with_name("tables.json")
+        model.write_text(json.dumps({"version": "0.3.0", "name": "tables", "datasets": [{"name": "wells", "source": "wells"}]}))
+        given.write_text(json.dumps({"version": "0.3.0", "name": "alone", "concepts": [{"name": "Well", "type": "EntityType"}]}))
+        app = Launch(self, str(given), str(model), "--no-browser", "--frontend", str(self.frontend), env=self.env)
+        try:
+            self.assertRegex(app.url, r"/definitions$")
+            sets = json.loads(app.get("/ossie/v1/documents")[2])["data"]["sets"]
+            self.assertEqual([found["name"] for found in sets], ["alone", "tables"])
+            self.assertEqual(app.get("/ossie/v1/documents", {"Host": "evil.example"})[0], 403)
+            self.assertEqual(app.get("/ossie/v1/documents?path=/etc/passwd")[0], 400)
+            # Nothing is evaluated where there is no database.
+            session = json.loads(app.get("/source/v1/session")[2])
+            query = f"?session={session['session']}&generation={session['generation']}"
+            self.assertEqual(json.loads(app.get("/reading/v1/readings" + query)[2])["data"]["readings"], [])
+        finally:
+            code, out, err = app.stop()
+        self.assertEqual(code, 0, err)
+        self.assertIn(f"reading {given}, {model}", out)
+        self.assertEqual(self.captures(), [])
+
     def test_the_same_gates_hold_for_the_pages_as_for_the_api(self):
         app = self.launch()
         try:
@@ -189,7 +211,7 @@ class TestApplication(AppFixture):
             self.addCleanup(signal.signal, sig, signal.getsignal(sig))
         with patch.object(app, "SessionManager", side_effect=acquired), \
              patch.object(app.AppServer, "serve_forever", autospec=True, side_effect=serve_after_idle):
-            status = app.run(argparse.Namespace(frontend=self.frontend, database=self.db,
+            status = app.run(argparse.Namespace(frontend=self.frontend, database=[self.db],
                                                port=0, no_browser=True, capture_deadline=120))
         self.assertEqual(status, 0)
         self.assertIsNone(managers[0].ttl_s)

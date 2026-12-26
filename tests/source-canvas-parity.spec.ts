@@ -7,7 +7,7 @@ import { serveSource } from './source-serve';
 import { canvasState, canvasRest, canvasPoint, closeCanvasDocks,
   SourceCanvasDriver } from './canvas-parity';
 
-const glyphKeys = ['size', 'lineWidth', 'labelPlacement', 'labelTextAlign', 'labelTextBaseline', 'labelOffsetY',
+const glyphKeys = ['size', 'lineWidth', 'labelPlacement', 'labelTextAlign', 'labelTextBaseline', 'labelX', 'labelY',
   'labelFontFamily', 'labelFontSize', 'labelFontWeight', 'labelLineHeight', 'labelMaxLines', 'labelWordWrapWidth', 'labelTransform', 'labelTransformOrigin'];
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   for (const width of [900, 1440]) for (const colorScheme of ['light', 'dark'] as const) {
@@ -26,7 +26,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
               const node = initial.nodes.find((n: any) => n.id === driver.recordId)!;
               expect(node.style.labelText).toBe('Evil Walks');
               expect(node.type).toBe('ki-disc');
-              // A disc is opaque matter (disc.ts): its fill rests below full, so it stands on a
+              // A disc is opaque matter (g6/mark.ts): its fill rests below full, so it stands on a
               // ground of the field's own colour, the same size, that nothing beneath shows through.
               expect(await page.evaluate((id) => {
                 const element = (window as any).__sourceFieldGraph.context.element.getElement(id);
@@ -34,14 +34,15 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
                 return ground && { fill: ground.fill, fillOpacity: ground.fillOpacity, r: ground.r === key.r, under: element.children.indexOf(element.getShape('ground')) < element.children.indexOf(element.getShape('key')) };
               }, driver.recordId)).toEqual({ fill: node.style.groundFill, fillOpacity: 1, r: true, under: true });
               glyphs.push(Object.fromEntries(glyphKeys.map((key) => [key, node.style[key]])));
-              // Compare the real Source output to the real factory, not a token mock.
+              // Compare the drawn mark to what its scene says, not a token mock.
               expect(await page.evaluate(async ({ id, keys, context }) => {
-                const marksPath = '/src/canvas/marks.ts', dnaPath = '/src/styles/graphDna.ts';
-                const { discNode, MARK_DEFAULTS, paintOf } = await import(marksPath);
-                const { GRAPH_DNA_THEME } = await import(dnaPath);
+                const at = (path: string) => import(/* @vite-ignore */ path);
+                const [{ MATTER, sceneMark }, { toG6 }, { markLookToday }] = await Promise.all(
+                  ['/src/canvas/scene.ts', '/src/g6/toG6.ts', '/src/design/language.ts'].map(at));
                 const graph = (window as any).__sourceFieldGraph;
                 const n = graph.getNodeData(id), dark = document.querySelector('.product-shell')!.classList.contains('is-dark');
-                const expected = discNode(id, n.style.x, n.style.y, n.style.labelText, paintOf(GRAPH_DNA_THEME[dark ? 'dark' : 'light'], dark), MARK_DEFAULTS, true);
+                const mark = sceneMark(id, { x: n.style.x, y: n.style.y }, n.style.labelText, markLookToday(true), MATTER[dark ? 'dark' : 'light']);
+                const expected = toG6({ marks: [mark], lines: [] }).nodes[0];
                 return keys.filter((key: string) => JSON.stringify(n.style[key]) !== JSON.stringify(expected.style[key]));
               }, { id: driver.recordId, keys: glyphKeys, context: driver.context })).toEqual([]);
               const handle = await page.evaluateHandle((context) => (window as any).__sourceFieldGraph, driver.context);
@@ -50,7 +51,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
               expect(connected.nodes.find((n: any) => n.id === driver.recordId).at).toEqual(node.at);
               expect(connected.edges.every((e: any) => e.type === 'world-filament')).toBe(true);
               expect(connected.edges.filter((e: any) => e.style.lineWidth > 0)).toHaveLength(1);
-              // A stroke is a shade, not a film (filaments.ts `strokeShade`): stated as ink at a strength,
+              // A stroke is a shade, not a film (g6/line.ts `strokeShade`): stated as ink at a strength,
               // drawn as the opaque colour that makes over the field, so overlapping strokes do not darken.
               const stroke = connected.edges.find((e: any) => e.style.lineWidth > 0);
               expect(stroke.style.strokeOpacity).toBeLessThan(1);
@@ -147,11 +148,12 @@ async function plateNames(page: import('@playwright/test').Page, context: 'sourc
   }, { context });
 }
 
-// Hovering an endpoint restations a selected bond's name without a draw. The
-// box must follow the name: World retraces on its station subjects; Source
-// once traced only on selection, so the box stayed at the old station.
+// A selected line keeps its name where it stands, also when the mark at the
+// other end is pointed at (owner, 2026-12-23; until then it went there). When
+// that mark is dragged the line turns and its name with it, and the box must
+// follow: Source once traced only on selection, and it stayed behind.
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
-  test(`a selected plate's box follows its name when hover moves it, and names sit centred: ${reducedMotion}`, async ({ browser }) => {
+  test(`a selected plate stays when the far end is pointed at, its box follows when that is dragged, and names sit centred: ${reducedMotion}`, async ({ browser }) => {
     test.skip(!prepared(), 'Prepare pinned Chinook');
     await serveSource(UPSTREAM, async ({ origin }) => {
       {
@@ -193,6 +195,17 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
             const ends = await Promise.all([named.source, named.target].map((id: string) => canvasPoint(page, id, false, driver.context)));
             const far = ends.sort((p, q) => Math.hypot(q.x - centre[0], q.y - centre[1]) - Math.hypot(p.x - centre[0], p.y - centre[1]))[0];
             await page.mouse.move(far.x, far.y, { steps: 5 }); await canvasRest(page, driver.context, 2);
+            const pointed = await plateAndAnts(page, driver.context, named.id);
+            for (let i = 0; i < 4; i++) {
+              expect(Math.abs(pointed.plate[i] - before.plate[i])).toBeLessThan(1);
+              expect(Math.abs(pointed.ants![i] - pointed.plate[i])).toBeLessThan(1);
+            }
+            // Across the line, toward the middle of the canvas.
+            const near = ends[1], along = Math.hypot(far.x - near.x, far.y - near.y), across = { x: -(far.y - near.y) / along, y: (far.x - near.x) / along };
+            const side = across.x * (720 - far.x) + across.y * (500 - far.y) > 0 ? 260 : -260;
+            await page.mouse.down(); await page.waitForTimeout(150);
+            await page.mouse.move(far.x + across.x * side, far.y + across.y * side, { steps: 12 }); await page.mouse.up();
+            await canvasRest(page, driver.context, 2);
             const after = await plateAndAnts(page, driver.context, named.id);
             // The name really moved, and the box moved with it.
             expect(Math.hypot((after.plate[0] + after.plate[2]) / 2 - centre[0], (after.plate[1] + after.plate[3]) / 2 - centre[1])).toBeGreaterThan(20);

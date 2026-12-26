@@ -1,47 +1,7 @@
-:root {
-  color-scheme: light;
-  --canvas: #f9f9f9;
-  --ink: #202020;
-  --ink-muted: #8d8d8d;
-  --panel: #f0f0f0;
-  --rule: #d9d9d9;
-  --gap-stroke: #1c1c1c;
-  --gap-void: transparent;
-  --node-fill: #2c2c2c;
-  --node-ink: #f2f2f2;
-
-  /* `--attention`, `--alarm` and `--settled` are deliberately not here. Colour
-     tokens have one source, `styles/graphDna.ts`, so that a theme can move them
-     — see `GRAPH_DNA_STATUS`. The shell spreads them onto its own root. */
-
-  /* First-paint face defaults; the tokens in styles/typography.ts restate
-     these vars at boot, so switch faces there, not here. */
-  --font-sans: Jost, "Helvetica Neue", Helvetica, sans-serif;
-  --font-mono: "DM Mono", ui-monospace, Menlo, Consolas, monospace;
-
-  /* One height for every control a panel puts on a line: fields, chips, buttons, selects. */
-  --control-height: 26px;
-
-  /* Motion DNA: emitted, absorbed, released, continuously flowing, held. */
-  --motion-emit-duration: 280ms;
-  --motion-emit-curve: cubic-bezier(0.333333, 0.666667, 0.666667, 1);
-  --motion-absorb-duration: 190ms;
-  --motion-absorb-curve: cubic-bezier(0.333333, 0, 0.666667, 0.333333);
-  --motion-settle-duration: 320ms;
-  --motion-settle-curve: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --motion-hold-duration: 90ms;
-  --motion-flow-curve: linear;
-  --motion-travel: 8.6px;
-
-  font-family: var(--font-sans);
-  line-height: 1.4;
-  /* Literal fallback for the same reason `.route-loading` below carries one:
-     this paints before the shell mounts and writes `--weight-regular`. */
-  font-weight: var(--weight-regular, 400);
-  color: var(--ink);
-  background: var(--panel);
-}
-
+/* The design's values are custom properties written on the page root by
+   `design/css.ts`. These five are also declared here, so that a colour can ease
+   from one room to another, and so the page is painted before any script runs.
+   `tests/design.spec.ts` holds them equal to the light room. */
 @property --canvas {
   syntax: "<color>";
   inherits: true;
@@ -63,7 +23,7 @@
 @property --ink-muted {
   syntax: "<color>";
   inherits: true;
-  initial-value: #8d8d8d;
+  initial-value: #646464;
 }
 
 @property --rule {
@@ -72,16 +32,14 @@
   initial-value: #d9d9d9;
 }
 
-@property --matter-surface {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #f9f9f9;
-}
-
-@property --matter-canvas {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #f9f9f9;
+/* The page. */
+:root {
+  color-scheme: light;
+  font-family: var(--font-sans);
+  line-height: 1.4;
+  font-weight: var(--weight-regular);
+  color: var(--ink);
+  background: var(--panel);
 }
 
 *,
@@ -130,10 +88,6 @@ button {
   cursor: pointer;
 }
 
-button:disabled {
-  cursor: default;
-}
-
 /* The same bug, in the control the button reset did not reach.
 
    That comment above says "reset once, here", and it was half true: it reset
@@ -180,39 +134,7 @@ html {
   touch-action: manipulation;
 }
 
-.route-loading {
-  display: grid;
-  min-height: 100vh;
-  place-items: center;
-  background: var(--panel);
-  color: var(--ink-muted);
-  font-family: var(--font-sans);
-  /* The one place the scale needs a literal beside it: this renders before any
-     shell mounts, so `--type-body` has not reached the element yet. Same
-     allowance the spine gets, for the same reason. */
-  font-size: var(--type-body, 0.68rem);
-}
-
 code,
-pre,
-.mono {
+pre {
   font-family: var(--font-mono);
-}
-
-/* Visible to a screen reader, to nothing else.
-
-   This lived inside an older toolbar stylesheet, so deleting that
-   block deleted the only definition and every `sr-only` label in the product
-   became visible text. A utility used by more than one surface belongs to the
-   base, not to whichever component happened to need it first. */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
 }
