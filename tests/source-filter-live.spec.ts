@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { serveSource } from "./source-serve";
 import { sourceTable as tables } from "./canvas-parity";
+import { pressShown } from "./source-navigation";
 
 const SCHEMA = `
 CREATE TABLE finding(ref TEXT PRIMARY KEY, outcome, position, note);
@@ -39,11 +40,11 @@ async function add(page: Page, column: string, op: string, ...values: string[]) 
   await choose(editor, "column", column);
   await choose(editor, "operator", op);
   if (op === "any_of") {
-    for (const value of values) { await editor.getByRole("textbox", { name: "add a value" }).fill(value); await editor.getByRole("textbox", { name: "add a value" }).press("Enter"); }
-    await editor.getByRole("textbox", { name: "add a value" }).press("Enter");
+    for (const value of values) { await editor.getByRole("textbox", { name: "add a value" }).fill(value); await pressShown(editor.getByRole("textbox", { name: "add a value" }), "Enter"); }
+    await pressShown(editor.getByRole("textbox", { name: "add a value" }), "Enter");
   } else if (values.length) {
     await editor.getByRole("textbox", { name: "value" }).fill(values[0]);
-    await editor.getByRole("textbox", { name: "value" }).press("Enter");
+    await pressShown(editor.getByRole("textbox", { name: "value" }), "Enter");
   } else await editor.getByRole("button", { name: "add", exact: true }).click();
   await expect(editor).toHaveCount(0);
 }
@@ -106,7 +107,7 @@ test("a chip edits in place; is any of takes values one Enter at a time; Escape 
     await expect(refs(page)).toHaveText(["F4"]);
     // Escape in a new condition cancels it; the tables panel stays open.
     await tables(page).getByRole("button", { name: "+ filter", exact: true }).click();
-    await tables(page).getByRole("group", { name: "new condition" }).getByRole("button", { name: /^column: / }).press("Escape");
+    await pressShown(tables(page).getByRole("group", { name: "new condition" }).getByRole("button", { name: /^column: / }), "Escape");
     await expect(tables(page).getByRole("group", { name: "new condition" })).toHaveCount(0);
     await expect(tables(page).getByRole("button", { name: "+ filter", exact: true })).toBeFocused();
     await expect(page.locator('[data-overlay="source-tables"]')).toHaveClass(/is-open/);
@@ -158,7 +159,7 @@ test("a column's menu filters by it, hides it, and the hidden-columns cell shows
     await expect(editor.getByRole("button", { name: /^column: / })).toHaveAttribute("data-value", "outcome");
     await expect(editor.getByRole("textbox", { name: "value" })).toBeFocused();
     await editor.getByRole("textbox", { name: "value" }).fill("met");
-    await editor.getByRole("textbox", { name: "value" }).press("Enter");
+    await pressShown(editor.getByRole("textbox", { name: "value" }), "Enter");
     await expect(chips(page)).toHaveText(["outcome is met×"]);
     // Hiding takes the column out of the rows; the cell that brings it back takes focus.
     await columnMenu(tables(page), "note", "hide column");

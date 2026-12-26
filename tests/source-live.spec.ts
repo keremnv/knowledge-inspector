@@ -84,7 +84,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await expect(reader(page).locator(".source-cells dt")).toHaveText(["PlaylistIdkey", "TrackIdkey"]);
       await expect(reader(page).locator(".world-reader__heading > p")).toHaveText("PlaylistId=1; TrackId=1");
       // Closing the reader from the keyboard returns to the selected row.
-      await reader(page).getByRole("button", { name: "close", exact: true }).focus();
+      await focusShown(reader(page).getByRole("button", { name: "close", exact: true }));
       await page.keyboard.press("Enter");
       await expect(tables(page).locator('[data-row-position="1"]')).toBeFocused();
       await pressShown(tables(page).locator('[data-row-position="1"]'), "Enter");
@@ -170,7 +170,7 @@ test("real fixture: empty, keyless, mixed values, generated columns, invalid and
     await expect(tables(page)).toContainText("primary key has NULL");
     await choose(page, "Paged");
     await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("1–50");
-    await tables(page).getByRole("button", { name: "next rows" }).focus();
+    await focusShown(tables(page).getByRole("button", { name: "next rows" }));
     await page.keyboard.press("Enter");
     await expect(tables(page).locator(".source-pager [role=status]")).toHaveText("51–51");
     await expect(tables(page).getByRole("button", { name: "next rows" })).toBeDisabled();
@@ -242,7 +242,7 @@ test("source docks remain usable on a narrow dark desktop", async ({ page }) => 
     expect(boxes[0].right).toBeLessThanOrEqual(boxes[1].left);
     for (const box of boxes) { expect(box.left).toBeGreaterThanOrEqual(0); expect(box.right).toBeLessThanOrEqual(900); expect(box.width).toBeGreaterThan(250); }
     await expect(page.locator("main.source-workspace")).toHaveClass(/is-dark/);
-    await reader(page).getByRole("button", { name: "close", exact: true }).focus();
+    await focusShown(reader(page).getByRole("button", { name: "close", exact: true }));
     await page.keyboard.press("Enter");
     await expect(tables(page).locator('[data-row-position="1"]')).toBeFocused();
   }));

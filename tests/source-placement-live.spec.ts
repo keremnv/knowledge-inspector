@@ -1,4 +1,4 @@
-import { canvasFindInput, chooseSourceTable as choose, expectCanvasCounts, expectSelectedMark, pickCanvasMark } from "./source-navigation";
+import { canvasFindInput, chooseSourceTable as choose, expectCanvasCounts, expectSelectedMark, pickCanvasMark, pressShown, focusShown } from "./source-navigation";
 /** Real SourceHTTPServer/SQLite record placement acceptance; no mocked responses.
  * Every serveSource call fingerprints the producer before and after. */
 import { test, expect, type Page } from "@playwright/test";
@@ -63,7 +63,7 @@ async function steady(page: Page) {
 }
 async function findTrack(page: Page, text: string) {
   await tables(page).getByRole("searchbox", { name: "search Track", exact: true }).fill(text);
-  await tables(page).locator(".source-find input[type=search]").press("Enter");
+  await pressShown(tables(page).locator(".source-find input[type=search]"), "Enter");
 }
 async function shot(page: Page, name: string) {
   if (!process.env.KI_SOURCE_SHOTS) return;
@@ -311,7 +311,7 @@ test("J1-D: viewport transitions, keyboard space and the compact single-dock arr
     // Keyboard: closing the Reader from its own control gives its width to the canvas.
     await page.setViewportSize({ width: 900, height: 900 });
     await expect.poll(async () => (await geometry(page)).reported).toBe(320);
-    await reader(page).locator('[data-placement="remove"]').focus();
+    await focusShown(reader(page).locator('[data-placement="remove"]'));
     await page.keyboard.press("Escape");
     await expect(page.locator('[data-overlay="source-reader"]')).not.toHaveClass(/is-open/);
     // The remaining dock returns to its preferred width; the camera agrees.

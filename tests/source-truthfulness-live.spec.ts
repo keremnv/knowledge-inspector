@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { serveSource } from "./source-serve";
 import { UPSTREAM, prepared } from "./chinook-serve";
 import { canvasRest, closeCanvasDocks, sourceReader as reader, sourceTable as tables } from "./canvas-parity";
-import { chooseSourceTable as choose, closeCanvasFind, expectCanvasCounts, openCanvasFind, pickCanvasMark, readCanvasRecordLabels, sourceCanvas } from "./source-navigation";
+import { chooseSourceTable as choose, closeCanvasFind, expectCanvasCounts, openCanvasFind, pickCanvasMark, readCanvasRecordLabels, sourceCanvas, pressShown } from "./source-navigation";
 // Precise lookup is hidden in the interface for now (SourceFind); these tests keep it working.
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem("ki.source.preciseLookup", "on")));
 
@@ -91,7 +91,7 @@ test("I2: a line passing beneath an unrelated answer is drawn through it, and it
     if (await details.getAttribute("open") === null) await details.locator("summary").click();
     await tables(page).getByRole("combobox", { name: "search columns" }).selectOption('"Title"');
     await tables(page).getByRole("searchbox", { name: "search posts", exact: true }).fill("lasso vs ridge");
-    await tables(page).getByRole("searchbox", { name: "search posts", exact: true }).press("Enter");
+    await pressShown(tables(page).getByRole("searchbox", { name: "search posts", exact: true }), "Enter");
     await tables(page).locator('[data-row-position="1"]').click();
     await expectCanvasCounts(page, 1);
     await expand(page, /^posts · ParentId, 3 rows, place on the canvas$/);
@@ -162,7 +162,7 @@ test("I2: a line passing beneath an unrelated answer is drawn through it, and it
     await expect(reader(page).locator("[data-canvas-connections]")).toHaveCount(0);
     await expect(page.locator(`.source-pass [data-pass-through="${misread.reference}"][data-selected]`).first()).toBeAttached();
     // Each end is reachable from the keyboard.
-    await reader(page).locator("[data-reference-child] button").press("Enter");
+    await pressShown(reader(page).locator("[data-reference-child] button"), "Enter");
     await expect(reader(page).locator("h2")).toHaveAccessibleName(/posts.*Id=876$/);
   });
 });

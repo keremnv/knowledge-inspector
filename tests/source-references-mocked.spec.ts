@@ -1,5 +1,5 @@
 import { openSourceReferences } from "./canvas-parity";
-import { chooseSourceTable as choose, expectCanvasCounts, pickCanvasMark, readCanvasRecordIds, readCanvasRecordLabels } from "./source-navigation";
+import { chooseSourceTable as choose, expectCanvasCounts, pickCanvasMark, readCanvasRecordIds, readCanvasRecordLabels, pressShown } from "./source-navigation";
 /** Controlled protocol/timing cases. These are mocks, not real SQLite evidence. */
 import { test, expect, type Page, type Route } from "@playwright/test";
 import type { SourceFKObservation } from "../src/api/source";
@@ -47,8 +47,8 @@ for (const motion of ["reduce", "no-preference"] as const) {
       expect(requests.filter((u) => u.pathname.endsWith("/references")).map((u) => u.searchParams.get("offset"))).toEqual(["0", "10"]);
       await expect(reader(page).getByRole("button", { name: "Next references" })).toHaveCount(0);
       await expect(reader(page).locator(".source-outgoing [data-discovery]")).toHaveCount(0);
-      await openSourceReferences(page); await reader(page).getByRole("button", { name: "inspect FK 11 reference" }).press("Enter");
-      await reader(page).getByRole("button", { name: "Back", exact: true }).press("Enter");
+      await openSourceReferences(page); await pressShown(reader(page).getByRole("button", { name: "inspect FK 11 reference" }), "Enter");
+      await pressShown(reader(page).getByRole("button", { name: "Back", exact: true }), "Enter");
       await expect(reader(page).locator(".source-outgoing article")).toHaveCount(12);
       await tables(page).locator('[data-row-position="2"]').click();
       // No declared references: silent.
@@ -136,7 +136,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
         await openSourceReferences(page); await reader(page).getByRole("button", { name: "inspect FK 0 reference" }).click();
         await reader(page).getByRole("button", { name: /^(show|reveal) connection$/ }).click(); await started.promise;
         if (cancelBy === "cancel") {
-          await reader(page).getByRole("button", { name: "cancel placement" }).press("Enter");
+          await pressShown(reader(page).getByRole("button", { name: "cancel placement" }), "Enter");
           await expect(reader(page).getByRole("button", { name: /^(show|reveal) connection$/ })).toBeFocused();
         }
         else await tables(page).locator('[data-row-position="1"]').click({ button: "right" });

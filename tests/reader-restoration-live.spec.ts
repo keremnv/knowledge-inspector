@@ -27,7 +27,7 @@ async function holdNext(page: Page, endpoint: string) {
 async function track(page: Page, origin: string) {
   await page.goto(`${origin}/source?placement=explicit`);
   await chooseSourceTable(page, "Track");
-  await page.locator('#source-tables .motion-swap__is.is-in').locator('[data-row-position="10"]').press("Enter");
+  await pressShown(page.locator('#source-tables .motion-swap__is.is-in').locator('[data-row-position="10"]'), "Enter");
   await expect(reader(page).locator(".source-outgoing")).toContainText("→ Album");
   await expect(page.locator(".motion-swap__was")).toHaveCount(0);
   await settleSourceDocks(page);
@@ -57,8 +57,8 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
         await pressShown(page.locator('[data-row-position="10"]'), "Enter");
         await references.received;
         const anchor = details(page, "identity details").locator("summary");
-        await anchor.press("Enter");
-        await details(page, "value details").locator("summary").press("Enter");
+        await pressShown(anchor, "Enter");
+        await pressShown(details(page, "value details").locator("summary"), "Enter");
         const painted = () => page.evaluate(() => new Promise<void>((resolve) =>
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
         await body(page).hover();
@@ -85,8 +85,8 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
         await serveSource(UPSTREAM, async ({ origin }) => {
           await track(page, origin);
           await openSourceReferences(page);
-          await details(page, "identity details").locator("summary").press("Enter");
-          await details(page, "value details").locator("summary").press("Space");
+          await pressShown(details(page, "identity details").locator("summary"), "Enter");
+          await pressShown(details(page, "value details").locator("summary"), "Space");
           const inspect = reader(page).locator(".source-outgoing article").filter({ hasText: "→ Album" }).getByRole("button", { name: /inspect FK/ });
           await inspect.scrollIntoViewIfNeeded();
           const saved = await viewport(page);
@@ -99,7 +99,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
 
           const record = await holdNext(page, "record"), references = await holdNext(page, "references");
           releases.push(record.release, references.release);
-          await back(page).press("Enter");
+          await pressShown(back(page), "Enter");
           await record.received;
           await expect(reader(page).getByRole("status")).toHaveText("loading…");
           await expect(reader(page).locator("details")).toHaveCount(0);
@@ -112,7 +112,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
           await expect(details(page, "identity details")).not.toHaveAttribute("open");
           if (resumeReading) {
             // New interaction takes precedence over the older saved viewport.
-            await details(page, "identity details").locator("summary").press("Enter");
+            await pressShown(details(page, "identity details").locator("summary"), "Enter");
             await expect(details(page, "identity details")).toHaveAttribute("open", "");
           }
           references.release();
@@ -143,7 +143,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
         await reader(page).getByRole("button", { name: "show connection", exact: true }).click();
         await parent.received;
         const reference = details(page, "reference details"), summary = reference.locator("summary");
-        await summary.press("Enter");
+        await pressShown(summary, "Enter");
         await expect(reference).toHaveAttribute("open", "");
         // Wheel is a real user scroll, without moving focus from the summary.
         await summary.focus();

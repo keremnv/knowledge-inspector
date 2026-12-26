@@ -1,4 +1,4 @@
-import { canvasFindInput, canvasFindList, chooseSourceTable as choose, closeCanvasFind, expectCanvasCounts, openCanvasFind, pickCanvasMark, readCanvasRecordIds, readCanvasRecordLabels } from "./source-navigation";
+import { canvasFindInput, canvasFindList, chooseSourceTable as choose, closeCanvasFind, expectCanvasCounts, openCanvasFind, pickCanvasMark, readCanvasRecordIds, readCanvasRecordLabels, pressShown } from "./source-navigation";
 import { choose as pick, columnMenu, nameBy } from "./menu";
 /** World's field and table gestures on the Source canvas (owner decision O8),
  * through pinned Chinook and the actual SourceHTTPServer. */
@@ -29,7 +29,7 @@ test("O8.1 Delete removes the selected record, Backspace hides a selected connec
   await serveSource(UPSTREAM, async ({ origin }) => {
     await trackWithAlbumAndGenre(page, origin);
     await tables(page).getByRole("searchbox").fill("Rock");
-    await tables(page).getByRole("searchbox").press("Backspace");
+    await pressShown(tables(page).getByRole("searchbox"), "Backspace");
     await expectCanvasCounts(page, 3, 2);
     await pickCanvasMark(page, (list) => list.locator("[data-field-record]").filter({ hasText: "Album 1" }));
     await expect(reader(page).locator("h2")).toBeFocused();
@@ -206,7 +206,7 @@ test("decision 4 (was O8.5) keep all keeps the whole set, not the page shown; re
     await expectCanvasCounts(page, 0);
     // A filtered set, one row per page: keep all keeps every match, read 100 at a time.
     await choose(page, "Track");
-    await tables(page).getByRole("searchbox").fill("Evil Walks"); await tables(page).getByRole("searchbox").press("Enter");
+    await tables(page).getByRole("searchbox").fill("Evil Walks"); await pressShown(tables(page).getByRole("searchbox"), "Enter");
     await expect(tables(page).locator("tbody tr")).not.toHaveCount(0);
     const matches = await tables(page).locator("tbody tr").count();
     expect(matches).toBeGreaterThan(0); expect(matches).toBeLessThan(50);
@@ -520,13 +520,13 @@ test("O11 the table filter ignores case by default, and precise lookup can match
     const filter = tables(page).getByRole("form", { name: "search Genre" });
     await expect(filter.locator(".source-filter-options small")).toHaveText("ignores case");
     await filter.getByRole("searchbox").fill("rock");
-    await filter.getByRole("searchbox").press("Enter");
+    await pressShown(filter.getByRole("searchbox"), "Enter");
     await expect(tables(page).locator("tbody tr")).toHaveCount(2);
     await expect(tables(page).locator("tbody")).toContainText("Rock And Roll");
     await filter.locator("summary", { hasText: "precise lookup" }).click();
     await filter.getByRole("checkbox", { name: "match case" }).check();
     await expect(filter.locator(".source-filter-options small")).toHaveText("matches case");
-    await filter.getByRole("searchbox").press("Enter");
+    await pressShown(filter.getByRole("searchbox"), "Enter");
     await expect(tables(page).locator("tbody tr")).toHaveCount(0);
     const searches = requests.filter((u) => u.pathname.endsWith("/search"));
     expect(searches.map((u) => u.searchParams.get("case"))).toEqual([null, "match"]);

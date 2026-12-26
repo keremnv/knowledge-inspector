@@ -21,10 +21,12 @@ import shutil
 import sqlite3
 import sys
 import tempfile
-import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from download import download  # noqa: E402
+
 DATA = HERE / "data"
 UPSTREAM_URL = (
     "https://github.com/lerocha/chinook-database/releases/download/v1.4.5/"
@@ -68,8 +70,7 @@ def fetch(target: Path, local: Path | None) -> None:
             check_upstream(local)
             shutil.copyfile(local, partial)
         else:
-            with urllib.request.urlopen(UPSTREAM_URL) as response, partial.open("wb") as out:
-                shutil.copyfileobj(response, out)
+            partial.write_bytes(download(UPSTREAM_URL))
         check_upstream(partial)
         # Read-only on disk too: nothing in the demo needs to write it.
         partial.chmod(0o444)

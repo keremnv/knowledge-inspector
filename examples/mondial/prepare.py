@@ -16,10 +16,13 @@ import argparse
 import hashlib
 import re
 import sqlite3
-import urllib.request
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from download import download  # noqa: E402
+
 URL = "https://raw.githubusercontent.com/chrpin/rodi/64ae74ba2b9d21e98733e0ddfbd3a1ffae73706a/data/mondial_rel/dump.sql"
 SHA256 = "323668e838a6eb012c6b93c269af903e300d99936a2276d3c4a306d45d112c2a"
 SCHEMA = "mondial_rel"
@@ -90,7 +93,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--from", dest="local", type=Path, help="a copy of the dump")
     local = parser.parse_args().local
-    raw = local.read_bytes() if local else urllib.request.urlopen(URL).read()
+    raw = local.read_bytes() if local else download(URL)
     if (actual := hashlib.sha256(raw).hexdigest()) != SHA256:
         raise SystemExit(f"SHA-256 {actual} is not the pinned dump {SHA256}")
     target = HERE / "data" / "mondial.sqlite"

@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { nameBy } from "./menu";
 import { serveSource } from './source-serve';
 import { forgetSourceCanvas, openSourceReferences } from './canvas-parity';
-import { expectCanvasCounts, expectSelectedMark, pickCanvasMark } from './source-navigation';
+import { expectCanvasCounts, expectSelectedMark, pickCanvasMark, pressShown } from './source-navigation';
 import { prepared, UPSTREAM } from './chinook-serve';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -23,7 +23,7 @@ async function rest(p:Page,nodes:number){
   const tick=()=>{const g=(window as any).__sourceFieldGraph;const next=JSON.stringify([g?.getZoom(),g?.getCanvas().getCamera().getPosition(),[...document.querySelectorAll('.ov__body,.ants__mark')].map(e=>{const b=e.getBoundingClientRect();return[b.x,b.y,b.width,b.height]})]);steady=next===last?steady+1:0;last=next;if(steady>=12)return resolve();if(performance.now()-start>8000)return reject(Error('field did not settle'));requestAnimationFrame(tick);};requestAnimationFrame(tick);
  }));
 }
-async function track(p:Page,origin:string,query:string){await p.goto(`${origin}/source${query}`);await table(p).getByRole('button',{name:'Track table',exact:true}).click();await table(p).getByRole('searchbox').fill('Evil Walks');await table(p).getByRole('searchbox').press('Enter');await table(p).locator('[data-row-position="1"]').click();await expect(reader(p).locator('[data-placement="remove"]')).toBeVisible();await rest(p,1);}
+async function track(p:Page,origin:string,query:string){await p.goto(`${origin}/source${query}`);await table(p).getByRole('button',{name:'Track table',exact:true}).click();await table(p).getByRole('searchbox').fill('Evil Walks');await pressShown(table(p).getByRole('searchbox'), 'Enter');await table(p).locator('[data-row-position="1"]').click();await expect(reader(p).locator('[data-placement="remove"]')).toBeVisible();await rest(p,1);}
 async function reference(p:Page,parent:string){await openSourceReferences(p); await reader(p).locator('.source-outgoing article').filter({hasText:`→ ${parent}`}).getByRole('button',{name:/inspect FK/}).click();await reader(p).locator('[data-reference-show]').click();}
 async function point(p:Page,id:string,label=false){return p.evaluate(({id,label})=>{const g=(window as any).__sourceFieldGraph;let at=g.getElementPosition(id);if(label){const b=g.context.element.getElement(id).getShape('label').getBounds();at=[(b.min[0]+b.max[0])/2,(b.min[1]+b.max[1])/2];}const v=g.getViewportByCanvas(at),b=document.querySelector('.source-canvas .world__surface')!.getBoundingClientRect();return{x:v[0]+b.left,y:v[1]+b.top};},{id,label});}
 

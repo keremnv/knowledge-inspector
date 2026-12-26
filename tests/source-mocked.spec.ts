@@ -1,4 +1,4 @@
-import { chooseSourceTable as choose, expectCanvasCounts, pressShown, preciseSourceLookup, settleSourceDocks } from "./source-navigation";
+import { chooseSourceTable as choose, expectCanvasCounts, pressShown, preciseSourceLookup, settleSourceDocks, focusShown } from "./source-navigation";
 import { choose as pick } from "./menu";
 /** Mocked HTTP boundary tests, separate from source-live.spec.ts. */
 import { test, expect, type Page, type Route } from "@playwright/test";
@@ -244,13 +244,13 @@ test("closing the Reader returns to a visible Tables target even before selectio
   await mock(page); await page.goto("/source");
   await expect(tables(page).getByRole("button", { name: "Alpha table", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "reader", exact: true }).press("Enter");
-  await reader(page).getByRole("button", { name: "close", exact: true }).press("Enter");
+  await pressShown(reader(page).getByRole("button", { name: "close", exact: true }), "Enter");
   await expect(tables(page).getByRole("heading", { name: "tables", exact: true })).toBeFocused();
   await choose(page, "Alpha");
   await tables(page).locator('[data-row-position="1"]').click();
   await expect(reader(page).locator(".source-cells code")).toHaveText("9007199254740992");
   await tables(page).getByRole("button", { name: "close", exact: true }).click();
-  await reader(page).getByRole("button", { name: "close", exact: true }).focus();
+  await focusShown(reader(page).getByRole("button", { name: "close", exact: true }));
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "tables", exact: true })).toBeFocused();
 });
@@ -381,7 +381,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await expect(tables(page).locator('[data-row-position="1"]')).toBeVisible();
       await probeSourceMotion(page, "tables");
       await pressShown(tables(page).locator("[data-catalogue]"), "Enter");
-      await tables(page).getByRole("button", { name: "Beta table", exact: true }).focus();
+      await focusShown(tables(page).getByRole("button", { name: "Beta table", exact: true }));
       await page.keyboard.press("Enter");
       await expect(reader(page).locator("h2")).toBeFocused();
       await page.keyboard.press("Tab");
@@ -559,7 +559,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await tables(page).locator('[data-row-position="1"]').click();
       await expect(reader(page).locator(".world-reader__heading > p")).toHaveText("id=9007199254740992");
       const next = tables(page).getByRole("button", { name: "next rows" });
-      await next.focus(); await page.keyboard.press("Enter"); await started.promise;
+      await focusShown(next); await page.keyboard.press("Enter"); await started.promise;
       try {
         await expect(next).toBeFocused();
         await expect(next).toBeDisabled();
@@ -600,10 +600,10 @@ for (const motion of ["reduce", "no-preference"] as const) {
     await expect(tables(page).getByRole("columnheader", { name: "Window position" })).toBeVisible();
     await expect(tables(page).getByRole("row")).toHaveCount(3);
     expect(await tables(page).locator("tbody tr").evaluateAll((nodes) => nodes.every((node) => !node.hasAttribute("role") && node.querySelector("td > button")?.tagName === "BUTTON"))).toBe(true);
-    await rowButtons.nth(0).focus(); await page.keyboard.press("Space");
+    await focusShown(rowButtons.nth(0)); await page.keyboard.press("Space");
     await expect(reader(page).getByRole("heading", { name: /^Alpha\s*, id=9007199254740992$/ })).toBeFocused();
     await expect(rowButtons.nth(0)).toHaveAttribute("aria-pressed", "true");
-    await reader(page).getByRole("button", { name: "close", exact: true }).press("Enter");
+    await pressShown(reader(page).getByRole("button", { name: "close", exact: true }), "Enter");
     await expect(rowButtons.nth(0)).toBeFocused();
     await page.keyboard.press("Tab"); await expect(rowButtons.nth(1)).toBeFocused();
     await page.keyboard.press("Enter");
@@ -736,7 +736,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
     await pressShown(tables(page).locator('[data-row-position="1"]'), "Enter");
     await expect(reader(page).locator("h2")).toBeFocused();
     const clear = tables(page).getByRole("form", { name: /^search / }).getByRole("button", { name: "clear" });
-    await clear.press("Enter");
+    await pressShown(clear, "Enter");
     await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Alpha\s*, table$/);
     await expect(page.locator(".motion-swap__was")).toHaveCount(0);
     await expect(clear).toHaveCount(0);

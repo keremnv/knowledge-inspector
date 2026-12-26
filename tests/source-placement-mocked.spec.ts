@@ -185,7 +185,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
           // the read is pending: open it, give the heading its focus back, and
           // walk the same path. Nothing focusable appears or vanishes there.
           await openSourceReferences(page);
-          await heading.focus();
+          await focusShown(heading);
           const summary = reader(page).locator("details.source-references > summary");
           await page.keyboard.press("Tab");
           await expect(reader(page).getByRole("button", { name: "Back", exact: true })).toBeFocused();
@@ -303,7 +303,7 @@ test("narrowing into the compact arrangement keeps the dock and control that hol
   await page.goto("/source?placement=explicit");
   await choose(page, "Alpha");
   const row = tables(page).locator('[data-row-position="1"]');
-  await row.focus();
+  await focusShown(row);
   await expect(page.locator(".ov.is-open")).toHaveCount(2);
   await page.setViewportSize({ width: 760, height: 800 });
   await expect(page.locator('[data-overlay="source-reader"]')).not.toHaveClass(/is-open/);
