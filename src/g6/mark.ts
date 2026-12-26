@@ -26,6 +26,7 @@ import { Circle, ExtensionCategory, Rect, register, type CircleStyleProps, type 
 import { Circle as GCircle, Path as GPath, Rect as GRect, Text as GText, type Group } from "@antv/g";
 import type { SceneFace } from "../canvas/squareFace";
 import { dotsPath } from "../canvas/dots";
+import { SHINE_ACROSS, shineOf } from "../canvas/shine";
 import { capitalCentring } from "../canvas/text";
 import { FACE, LINE, MARK } from "../design/sizes";
 import { FONT_MONO_FAMILY } from "../design/type";
@@ -35,7 +36,7 @@ export const SQUARE_NODE = "ki-square";
 
 /** `noteText` rather than `note`: G6 hands each part of a mark the keys that begin with its name. */
 type OwnStyle = {
-  groundFill?: unknown; noteText?: unknown; noteFill?: unknown; noteOpacity?: unknown; noteDrop?: number;
+  groundFill?: unknown; shine?: number; shineInk?: string; noteText?: unknown; noteFill?: unknown; noteOpacity?: unknown; noteDrop?: number;
   insideRules?: SceneFace["rules"]; insideWords?: SceneFace["words"];
   dotted?: unknown; dotSize?: number; stroke?: unknown; opacity?: unknown;
   bodyWidth?: number; bodyHeight?: number;
@@ -113,8 +114,22 @@ class Disc extends Circle {
     this.upsert("ground", GCircle, ground && { cx: 0, cy: 0, r: Number(attributes.bodyWidth ?? 0) / 2 * scale, opacity, ...ground }, container);
   }
 
+  /**
+   * The light on it, inside its edge. Made when it is first lit and kept, dark, after that, so that it can go out as it came.
+   * Moved to just over the body when it is made: a mark's name is there already, and is not lit.
+   */
+  private drawShine({ shine = 0, shineInk, bodyWidth = 0 }: OwnStyle, { scale, opacity }: Presence, container: Group) {
+    const made = this.getShape("shine"), r = (bodyWidth - MARK.edge) / 2 * scale;
+    if (!shineInk || !made && !shine) return;
+    const drawn = this.upsert("shine", GCircle, r > 0 && { cx: 0, cy: 0, r, opacity: shine * opacity, lineWidth: 0, pointerEvents: "none" as const,
+      fill: { image: shineOf(shineInk), repetition: "no-repeat", transform: `scale(${2 * r / SHINE_ACROSS})` } as never }, container);
+    const body = this.getShape("key");
+    if (!made && drawn && body?.nextSibling && body.nextSibling !== drawn) container.insertBefore(drawn, body.nextSibling as never);
+  }
+
   private drawOwn(attributes: OwnStyle, now: Presence, container: Group) {
     const { inner, bodyWidth = 0 } = attributes, { scale, opacity } = now;
+    this.drawShine(attributes, now, container);
     this.upsert("inner", GCircle, inner && scale > 0 ? { cx: 0, cy: 0, r: (bodyWidth / 2 - inner.inset) * scale, stroke: inner.stroke, lineWidth: inner.width * scale, opacity,
       pointerEvents: "none" as const } : false, container);
     this.upsert("dots", GPath, dotsStyle(attributes, "round", now), container);

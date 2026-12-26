@@ -43,6 +43,11 @@ export type SceneMark = {
   /** The body's colour, and how strongly it is laid over `ground`. */
   fill: string;
   strength: number;
+  /** For light that comes and goes gently (`GROOVES`): how much of it reaches the mark. Otherwise 0, and it answers the pointer at once, as a button does. */
+  light: number;
+  /** How strong the two wedges of light on a disc are (`shine.ts`), over the body and under the name, and what they are drawn in. */
+  shine: number;
+  shineInk: string;
   /** Opaque under the body, so nothing beneath a mark shows through it. */
   ground: string;
   /** Null for a mass, and for a mark something else draws the edge of. */
@@ -134,6 +139,7 @@ export function sceneMark(id: string, at: Point, name: string, look: MarkLook, m
     // are painted one over the other.
     fill: solid ? matter.mark : matter.field,
     strength: solid ? MARK.strength : 1,
+    light: 0, shine: 0, shineInk: matter.mark,
     ground: matter.field,
     edge: look.body === "outline" ? outlineOf(look, matter, MARK.edge) : null,
     inner: look.double ? { ink: matter.mark, width: MARK.inner.width, strength: matter.outline, inset: MARK.edge / 2 + MARK.inner.gap + MARK.inner.width / 2 } : null,
@@ -157,12 +163,21 @@ export const rimOf = ({ shape, width, height }: Pick<SceneMark, "shape" | "width
  * times `LIFT` of the way to one.
  */
 const GLOW = 0.28;
+/**
+ * Light as on a record, off for now (`grooves` in `storage.ts`). An outlined
+ * disc has a little of it all over and the rest in two wedges, `shine` in their
+ * middle; a square has an even light still, faint enough to stand beside it.
+ */
+const GROOVES = { disc: 0.04, shine: 0.14, square: 0.12 };
 
 /** Light reaching a mark lifts its body, never its edges, and never its name: a name is not lit, it is read. */
-export function lightMark(mark: SceneMark, lift: number): void {
-  const outline = mark.edge ?? mark.left;
-  if (outline) mark.fill = premixedInk(outline.ink, mark.ground, GLOW * lift);
+export function lightMark(mark: SceneMark, lift: number, grooves = false): void {
+  const outline = mark.edge ?? mark.left, disc = mark.shape === "round";
+  if (outline) mark.fill = premixedInk(outline.ink, mark.ground, (!grooves ? GLOW : disc ? GROOVES.disc : GROOVES.square) * lift);
   else mark.strength = reflected(mark.strength, lift);
+  if (!grooves) return;
+  mark.light = lift;
+  if (outline && disc) mark.shine = GROOVES.shine * lift;
 }
 
 /**

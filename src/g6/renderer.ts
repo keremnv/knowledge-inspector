@@ -510,7 +510,7 @@ export function createFieldLane(lane: FieldLaneOptions): () => void {
                 revealPlan: reducedMotion() ? undefined : lane.motion().emit,
                 releasePlan: reducedMotion() ? undefined : lane.motion().absorb,
                 // As a button does under the pointer.
-                lightPlan: reducedMotion() ? undefined : lane.motion().hold,
+                lightPlan: reducedMotion() ? undefined : { answer: lane.motion().hold, come: lane.motion().emit, go: lane.motion().absorb },
               })
             ) {
               lane.authored.current = next;

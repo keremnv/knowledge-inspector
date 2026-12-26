@@ -1067,8 +1067,20 @@ How strong the dots are now follows the same two curves. It took their times, an
 
 | Kept in mind | What it would be here | Where it stands |
 |---|---|---|
-| Light on grooves | Two soft wedges opposite each other that stay where they are while the record turns, for a mark pointed at | **The likely next one to try** (owner) |
+| Light on grooves | Two soft wedges opposite each other that stay where they are while the record turns, for a mark pointed at | Built, and off for now (2026-12-26, below) |
 | Record and sleeve | Concepts are round and tables square: showing its tables slides one out of the other | Kept in mind (owner) |
 | Grooves, and other physical features | Hierarchy: "also good ways to communicate hierarchies" (owner). `Person`'s second border is near one | Not worked out |
 | The obi, the paper strip round a Japanese pressing | Balance, mostly by its type (owner) | Not worked out |
 | Needle drop | The border breaks from where it was pressed, both ways round | After this one has been judged |
+
+## 2026-12-26 · A disc shines as a record does: built, and off for now
+
+**Kept in the code and not shown** (owner: "lets not remove this but lets use what we had, for now"). Light on a mark is even, 0.28 of it over `hold`, as before. The other way is behind `ki.source.grooves`, with its tests, and this is what it does.
+
+**Pointed at, an outlined disc has two soft wedges of light opposite each other** instead of an even fill (owner, of light on grooves: "lets give it a try"). A record's grooves send a lamp's light back only where they lie across the way to it, so its shine is two wedges that stay put while the record turns. The lamp stands in one place for every mark, up and to the left. The light leaves off before the name, as a record has no grooves under its label; the border is as it was.
+
+**Very faint, and gentle** (owner: "can we make it subtler? and transitioned gently? i want it to be very subtle actually"). The first try was more than twice as strong. With it, light in a mark comes over `emit`, 210, and goes over `absorb`, 142, where it had a button's 68; buttons keep theirs. Tables' even light is less than half as strong as without it, or a table would flash beside a disc.
+
+Tables keep the even light: a sleeve has no grooves. So do the solid discs in Source, for now. In the light room the wedges are darker than the field, as light on a mark there already was: the field is nearly white and nothing can be brighter.
+
+Not taken: wedges that turn to face the pointer. Near the middle of a mark they would swing round quickly. They can be put beside this one if it is taken up again.

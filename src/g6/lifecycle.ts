@@ -319,6 +319,8 @@ type LiveElement = {
   keyShape: () => LiveShape | null;
   /** The few words under a mark's name (`mark.ts`). */
   words: () => LiveShape | null;
+  /** The light on a disc. None until it has first been lit. */
+  shine: () => LiveShape | null;
 };
 
 function liveElement(graph: Graph, id: string): LiveElement | null {
@@ -398,6 +400,10 @@ function liveElement(graph: Graph, id: string): LiveElement | null {
     },
     words: () => {
       const shape = shapeOf("words") as LiveShape | null;
+      return shape && typeof shape.animate === "function" ? shape : null;
+    },
+    shine: () => {
+      const shape = shapeOf("shine") as LiveShape | null;
       return shape && typeof shape.animate === "function" ? shape : null;
     },
   };
@@ -554,8 +560,8 @@ export function restyleCanvasData(
      */
     revealPlan?: MotionPlan;
     releasePlan?: MotionPlan;
-    /** Light in a mark, coming and going: an answer to the pointer. Absent means at once. */
-    lightPlan?: MotionPlan;
+    /** Light in a mark: an answer to the pointer, or, where a mark says how much `light` it has, coming and going. Absent means at once. */
+    lightPlan?: { answer: MotionPlan; come: MotionPlan; go: MotionPlan };
   } = {},
 ): boolean {
   if (!authored) return false;
@@ -576,6 +582,7 @@ export function restyleCanvasData(
     delta: Record<string, unknown>;
     labelWas: unknown;
     opacityWas: unknown;
+    lightWas?: unknown;
   }[] = [];
 
   for (const node of next.nodes) {
@@ -600,6 +607,7 @@ export function restyleCanvasData(
       delta,
       labelWas: standing.style?.labelOpacity,
       opacityWas: standing.style?.opacity,
+      lightWas: standing.style?.light,
     });
   }
 
@@ -644,7 +652,7 @@ export function restyleCanvasData(
     if (nodePatches.length) graph.updateNodeData(nodePatches as never);
     if (edgePatches.length) graph.updateEdgeData(edgePatches as never);
   });
-  for (const { kind, delta, labelWas, opacityWas, element } of targets) {
+  for (const { kind, delta, labelWas, opacityWas, lightWas, element } of targets) {
     if (!element) continue;
     const plan = options.labelPlan;
     const fading =
@@ -678,10 +686,15 @@ export function restyleCanvasData(
     // name is, so they come and go as one does.
     const words = plan !== undefined && "noteOpacity" in delta ? element.words() : null;
     const wordsFrom = words ? liveOpacity(words, 1 - Number(delta.noteOpacity)) : 0;
-    const channel = kind === "node" && options.lightPlan ? lightIn(delta) : null;
+    const lightPlan = kind === "node" ? options.lightPlan?.[!("light" in delta) ? "answer" : Number(delta.light) > Number(lightWas ?? 0) ? "come" : "go"] : undefined;
+    const channel = lightPlan ? lightIn(delta) : null;
     const body = channel ? element.keyShape() : null, shade = channel && body?.style?.[channel];
+    const shines = lightPlan && "shine" in delta && !("groundFill" in delta);
+    const lit = shines ? element.shine() : null, shineFrom = lit ? liveOpacity(lit, 0) : 0;
     element.update(delta);
-    if (body && channel) fadeLight(body, channel, shade, delta[channel], options.lightPlan!);
+    if (body && channel) fadeLight(body, channel, shade, delta[channel], lightPlan!);
+    const shine = shines ? element.shine() : null;
+    if (shine) fadeShape(shine, shineFrom, Number(delta.shine), lightPlan!);
     if (plan !== undefined) {
       for (const { part, from, to } of travel) fadeShape(part, from, to, plan);
       if (words) fadeShape(words, wordsFrom, Number(delta.noteOpacity), plan);

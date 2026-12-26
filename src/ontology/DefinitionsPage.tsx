@@ -116,7 +116,7 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
   const [names, setNames] = useState(() => recall("tab", namesKey) !== false);
   useEffect(() => keep("tab", setKey, canvas.putAway(set)), [setKey, set]);
   useEffect(() => keep("tab", namesKey, names), [namesKey, names]);
-  const [glow, toggleGlow] = useNeighbourGlow();
+  const [glow, toggleGlow] = useNeighbourGlow(), [grooves] = useState(() => featureShown("grooves"));
   const [room, setRoom] = useRoom();
   /** What was read before, to go back to: the Reader's subjects, not the canvas's states. */
   const [history, setHistory] = useState<readonly (string | null)[]>([]);
@@ -181,7 +181,7 @@ function Workspace({ context, client, reading, refused, files, elsewhere, databa
     </div></header>
     <div className="source-stage" ref={stageRef}>
       <section className="source-canvas" tabIndex={-1} aria-label="Definition canvas" data-marks={set.at.size} data-hidden-lines={set.hidden.size}>
-        <DrawingCanvas drawing={drawing} depth={set.depth} names={names} glow={glow} standing cameraRoom={`definitions:${context.source_namespace}:${context.capture_digest}:${files.digest}`}
+        <DrawingCanvas drawing={drawing} depth={set.depth} names={names} glow={glow} grooves={grooves} standing cameraRoom={`definitions:${context.source_namespace}:${context.capture_digest}:${files.digest}`}
           room={room} handleName="__definitionsGraph" selected={set.selected} reveal={reveal} arrangeToken={arrangeToken} insets={layout.camera}
           onSelect={look} onOpen={place} onRemove={takeOff} onMoved={(moved, dropped) => change((now) => canvas.move(now, moved, dropped))} />
         {remark.mounted && <div {...layer(remark)}><p className="source-restore" role="status">the {concepts || set.at.size} linked to the most others, of {all}</p></div>}

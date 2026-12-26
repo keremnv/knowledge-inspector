@@ -52,6 +52,8 @@ export type LookingAt = {
   notes?: boolean;
   /** What is near the mark one looks at brightens a little too. */
   glow?: boolean;
+  /** Light on a disc is as on a record: two wedges, faint and gentle. */
+  grooves?: boolean;
 };
 
 /** A line is two things on the canvas: its stroke, and the name on it, which is what a person selects. */
@@ -77,7 +79,7 @@ export const linesOf = ({ joins }: Drawing) => new Map(joins.flatMap((join) => {
   return [...(textOf(join) ? [[nameId(join.id), ends] as const] : []), ...(join.folded ? [[strokeId(join.id), ends] as const] : [])];
 }));
 
-export function drawScene({ items, joins }: Drawing, { positions: now, hovered, selected, subjects, memory, opened, settling, matter, face = "listed", names = true, notes = false, glow = false }: LookingAt) {
+export function drawScene({ items, joins }: Drawing, { positions: now, hovered, selected, subjects, memory, opened, settling, matter, face = "listed", names = true, notes = false, glow = false, grooves = false }: LookingAt) {
   const positions = new Map(items.map((item) => [item.id, now.get(item.id) ?? { x: item.at[0], y: item.at[1] }]));
   const at = (id: string) => positions.get(id)!;
   // Light, where it runs on at all, runs along every line, named or not.
@@ -96,7 +98,7 @@ export function drawScene({ items, joins }: Drawing, { positions: now, hovered, 
       mark.left = left.edge;
     }
     // Selected is said by its dots alone, whether the pointer is on it or not. Light inside is for the others.
-    if (attention.incident && item.id !== selected) lightMark(mark, attention.incident(item.id));
+    if (attention.incident && item.id !== selected) lightMark(mark, attention.incident(item.id), grooves);
     return [item.id, mark];
   }));
   const scene: Scene = { marks: [...marks.values()], lines: [] };
