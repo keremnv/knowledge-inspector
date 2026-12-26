@@ -1,4 +1,4 @@
-import { chooseSourceTable as choose, preciseSourceLookup } from "./source-navigation";
+import { chooseSourceTable as choose, preciseSourceLookup, pressShown } from "./source-navigation";
 import { choose as pick } from "./menu";
 /** Real SourceHTTPServer/SQLite acceptance; no mocked responses. */
 import { test, expect, type Page } from "@playwright/test";
@@ -15,7 +15,7 @@ const tables = (page: Page) => page.locator("#source-tables .source-table-slot >
 const reader = (page: Page) => page.locator("#source-reader > .motion-swap > .motion-swap__is.is-in");
 async function find(page: Page, table: string, text: string) {
   await tables(page).getByRole("searchbox", { name: `search ${table}`, exact: true }).fill(text);
-  await tables(page).locator(".source-find input[type=search]").press("Enter");
+  await pressShown(tables(page).locator(".source-find input[type=search]"), "Enter");
 }
 async function shot(page: Page, name: string) {
   if (!process.env.KI_SOURCE_SHOTS) return;
@@ -43,7 +43,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       expect(requests.find((r) => r.pathname.endsWith("/search"))?.searchParams.has("column")).toBe(false);
       await expect(input).toBeFocused();
       await shot(page, `find-track-${motion}.png`);
-      await tables(page).locator('[data-row-position="1"]').press("Enter");
+      await pressShown(tables(page).locator('[data-row-position="1"]'), "Enter");
       await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Track\s*, TrackId=10$/);
       await expect(reader(page).locator("h2")).toBeFocused();
       await expect(reader(page)).toContainText("Evil Walks");
@@ -53,7 +53,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await preciseSourceLookup(page);
       await tables(page).getByRole("combobox", { name: "search columns" }).selectOption('"Name"');
       await expect(tables(page)).toContainText("press enter to filter");
-      await tables(page).locator(".source-find input[type=search]").press("Enter");
+      await pressShown(tables(page).locator(".source-find input[type=search]"), "Enter");
       await expect(tables(page).getByRole("row")).toHaveCount(2);
       await tables(page).getByRole("form", { name: /^search / }).getByRole("button", { name: "clear" }).click();
       await expect(tables(page).locator('[data-row-position="51"]')).toBeVisible();
@@ -102,7 +102,7 @@ test("real search retains duplicate and mixed rows, local view identities and tr
       await tables(page).locator('[data-row-position="1"]').click();
       await expect(reader(page)).toContainText("9007199254740992");
       await pick(tables(page), "rows per page", "1");
-      await tables(page).getByRole("button", { name: "next rows" }).press("Enter");
+      await pressShown(tables(page).getByRole("button", { name: "next rows" }), "Enter");
       await expect(tables(page).locator('[data-row-position="2"]')).toBeVisible();
       await expect(tables(page).getByRole("button", { name: "next rows" })).toBeFocused();
       await expect(reader(page).locator(".source-cells")).toHaveCount(0);

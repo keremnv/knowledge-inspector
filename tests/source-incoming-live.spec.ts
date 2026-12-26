@@ -1,5 +1,5 @@
 import { openSourceReferences } from "./canvas-parity";
-import { chooseSourceTable as choose } from "./source-navigation";
+import { chooseSourceTable as choose, pressShown } from "./source-navigation";
 /** Referenced by: real pinned Chinook and disposable SQLite through the actual
  * SourceHTTPServer. The only route interception injects one failed read. */
 import { test, expect, type Page, type Response } from "@playwright/test";
@@ -34,7 +34,7 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await expect(group.locator("[data-incoming-count]")).toHaveText("10");
       await shot(page, `album-reader-${motion}.png`);
       const page1 = page.waitForResponse(isSearch);
-      await group.press("Enter");
+      await pressShown(group, "Enter");
       const rows = await (await page1).json();
       const sent = new URL((await page1).url()).searchParams;
       // The FK is the filter, not a literal or key lookup over cell text.

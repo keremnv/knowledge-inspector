@@ -6,7 +6,8 @@ export const canvasFindInput = (page: Page) => page.getByRole("combobox", { name
  * Press a key on a panel control once it is shown. `locator.press` focuses
  * without waiting for visibility, and content a panel swaps in stays
  * `visibility: hidden` for two frames: focus there fails and the key lands on
- * the page instead (the lost-keypress flake, 2026-12).
+ * the page instead (the lost-keypress flake, 2026-12). Use it for every key
+ * pressed on something in a panel.
  */
 export async function pressShown(target: Locator, key: string) {
   await expect(target).toBeVisible();

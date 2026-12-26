@@ -1,7 +1,7 @@
 /** Thin UI drivers and read-only renderer observations. Domain identities are
  * never translated between Source records and declared Reading referents. */
 import { expect, type Page } from '@playwright/test';
-import { chooseSourceTable, pickCanvasMark } from './source-navigation';
+import { chooseSourceTable, pickCanvasMark, pressShown } from './source-navigation';
 import { nameBy } from './menu';
 export type CanvasContext = 'source' | 'schema';
 export const sourceReader = (page: Page) => page.locator('#source-reader > .motion-swap > .motion-swap__is.is-in');
@@ -86,7 +86,7 @@ export async function sourceRecord(page: Page, origin: string, table: string, ro
   await forgetSourceCanvas(page, origin);
   await page.goto(`${origin}/source${query}`);
   await chooseSourceTable(page, table);
-  await sourceTable(page).locator(`[data-row-position="${row}"]`).press('Enter');
+  await pressShown(sourceTable(page).locator(`[data-row-position="${row}"]`), 'Enter');
   if (query.includes('placement=explicit')) await sourceReader(page).locator('[data-placement="show"]').click();
   else await expect(sourceReader(page).locator('[data-placement="remove"]')).toBeVisible();
   await canvasRest(page, 'source', 1);

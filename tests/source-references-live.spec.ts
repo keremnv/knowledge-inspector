@@ -1,5 +1,5 @@
 import { openSourceReferences } from "./canvas-parity";
-import { chooseSourceTable as choose, pickCanvasMark, readCanvasRecordLabels } from "./source-navigation";
+import { chooseSourceTable as choose, pickCanvasMark, readCanvasRecordLabels, pressShown } from "./source-navigation";
 /** Real pinned Chinook and disposable SQLite via SourceHTTPServer; no HTTP mocks. */
 import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
@@ -41,8 +41,8 @@ for (const motion of ["reduce", "no-preference"] as const) {
       const captureBefore = await captureFingerprint();
       await page.goto(`${origin}/source?placement=explicit`); await choose(page, "Track");
       await tables(page).getByRole("searchbox").fill("Evil Walks");
-      await tables(page).getByRole("searchbox").press("Enter");
-      await tables(page).locator('[data-row-position="1"]').press("Enter");
+      await pressShown(tables(page).getByRole("searchbox"), "Enter");
+      await pressShown(tables(page).locator('[data-row-position="1"]'), "Enter");
       await expect(reader(page).locator("h2")).toHaveAccessibleName(/TrackId=10$/);
       await expect(reader(page).locator("details.source-references > summary")).toHaveText("references");
       await expect(reader(page).locator(".source-outgoing article")).toHaveCount(3);
@@ -50,16 +50,16 @@ for (const motion of ["reduce", "no-preference"] as const) {
       await inspect(page, "Album");
       await expect(reader(page)).toContainText("SQLite INTEGER");
       await expect(reader(page)).not.toContainText("Historical enforcement");
-      await reader(page).getByRole("button", { name: /, the record this references$/ }).press("Enter");
+      await pressShown(reader(page).getByRole("button", { name: /, the record this references$/ }), "Enter");
       await expect(reader(page).locator("h2")).toHaveAccessibleName(/AlbumId=1$/);
       await expect(reader(page).locator(".source-cells")).toContainText("For Those About To Rock");
       await expect(tables(page).getByRole("searchbox")).toHaveValue("Evil Walks");
       await expect(tables(page).locator('[data-row-position="1"]')).toHaveAttribute("aria-pressed", "true");
       await expect(tables(page).locator("h2")).toHaveText("Track");
       await expect(page.locator(".source-canvas > .source-layer:not(.source-schema) canvas")).toHaveCount(0);
-      await reader(page).getByRole("button", { name: "Back", exact: true }).press("Enter");
+      await pressShown(reader(page).getByRole("button", { name: "Back", exact: true }), "Enter");
       await expect(reader(page).locator("h2")).toBeFocused();
-      await reader(page).getByRole("button", { name: /^(show|reveal) connection$/ }).press("Enter");
+      await pressShown(reader(page).getByRole("button", { name: /^(show|reveal) connection$/ }), "Enter");
       await settle(page, 2, 1);
       expect(await readCanvasRecordLabels(page)).toEqual(["Track 10", "Album 1"]);
       await shot(page, `track-album-${motion}.png`);

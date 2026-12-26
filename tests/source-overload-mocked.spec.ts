@@ -1,4 +1,4 @@
-import { chooseSourceTable as choose, expectCanvasCounts, readCanvasRecordLabels } from "./source-navigation";
+import { chooseSourceTable as choose, expectCanvasCounts, readCanvasRecordLabels, pressShown } from "./source-navigation";
 /** Busy refusals and incoming count states with controlled responses. These
  * are mocks, not SQLite evidence; the live spec uses the real adapter. */
 import { test, expect, type Page } from "@playwright/test";
@@ -84,7 +84,7 @@ for (const [status, error] of [[429, "source_server_busy"], [429, "source_reader
     await page.waitForTimeout(1500); // longer than Retry-After: nothing retries by itself
     const childReads = () => state.requests.filter((u) => u.pathname.endsWith("/record") && u.searchParams.get("id") === child.record_id).length;
     expect(childReads()).toBe(1);
-    await reader(page).getByRole("button", { name: "try again", exact: true }).press("Enter");
+    await pressShown(reader(page).getByRole("button", { name: "try again", exact: true }), "Enter");
     await expect(reader(page).locator("h2")).toHaveAccessibleName("Child, id=1");
     await expect(reader(page).locator("h2")).toBeFocused(); // the vanished button hands focus to the subject
     expect(childReads()).toBe(2);
@@ -100,7 +100,7 @@ test("a busy incoming read leaves the record and its other sections, and tries a
   await expect(incoming(page).getByRole("alert")).toContainText("source_reader_busy");
   await expect(reader(page).locator(".source-outgoing")).toBeAttached();
   await expect(reader(page).getByRole("button", { name: "remove", exact: true })).toBeVisible();
-  await incoming(page).getByRole("button", { name: "try again", exact: true }).press("Enter");
+  await pressShown(incoming(page).getByRole("button", { name: "try again", exact: true }), "Enter");
   await expect(incoming(page).locator(".gm__list li button")).toHaveCount(3);
   await expect(reader(page).locator("h2")).toBeFocused(); // the vanished button hands focus to the subject
   expect(state.requests.filter((u) => u.searchParams.get("direction") === "incoming")).toHaveLength(2);

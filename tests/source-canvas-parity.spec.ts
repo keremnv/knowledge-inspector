@@ -6,6 +6,7 @@ import { UPSTREAM, prepared } from './chinook-serve';
 import { serveSource } from './source-serve';
 import { canvasState, canvasRest, canvasPoint, closeCanvasDocks,
   SourceCanvasDriver } from './canvas-parity';
+import { pressShown } from './source-navigation';
 
 const glyphKeys = ['size', 'lineWidth', 'labelPlacement', 'labelTextAlign', 'labelTextBaseline', 'labelX', 'labelY',
   'labelFontFamily', 'labelFontSize', 'labelFontWeight', 'labelLineHeight', 'labelMaxLines', 'labelWordWrapWidth', 'labelTransform', 'labelTransformOrigin'];
@@ -91,9 +92,9 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
               if (driver.context === 'source') {
                 await expect(driver.reader().locator('[data-reference-status]')).toHaveAttribute("data-reference-status", "resolved");
                 await expect(page.getByRole('region', { name: 'Source canvas', exact: true })).toHaveAttribute('data-selected-mark', named.id);
-                await driver.reader().getByRole('button', { name: /, the record this references$/ }).press('Enter');
+                await pressShown(driver.reader().getByRole('button', { name: /, the record this references$/ }), 'Enter');
                 await expect(driver.reader().locator('h2')).toHaveAccessibleName('Album, AlbumId=1');
-                await driver.reader().getByRole('button', { name: 'Back', exact: true }).press('Enter');
+                await pressShown(driver.reader().getByRole('button', { name: 'Back', exact: true }), 'Enter');
                 await expect(driver.reader().locator('[data-reference-status]')).toHaveAttribute("data-reference-status", "resolved");
                 await driver.reader().getByRole('button', { name: 'hide connection', exact: true }).click();
                 // Hiding takes only the connection: both records stand where they were.
@@ -103,7 +104,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
                 expect(hidden.nodes.map((n: any) => [n.id, n.at])).toEqual(positions);
               } else {
                 await expect(driver.reader()).toContainText('track_on_album');
-                await driver.reader().getByRole('button', { name: 'Back', exact: true }).press('Enter');
+                await pressShown(driver.reader().getByRole('button', { name: 'Back', exact: true }), 'Enter');
                 await expect(driver.reader().locator('h2')).toHaveText('Evil Walks');
               }
               expect(await handle.evaluate((graph, context) => graph === (window as any).__sourceFieldGraph, driver.context)).toBe(true);

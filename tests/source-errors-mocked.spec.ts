@@ -9,7 +9,7 @@
  * unless the person acted. */
 import { test, expect } from "@playwright/test";
 import { openSourceReferences } from "./canvas-parity";
-import { canvasFindInput, expectCanvasCounts } from "./source-navigation";
+import { canvasFindInput, expectCanvasCounts, pressShown } from "./source-navigation";
 import { context, parent, mock, open, reader, refuse, tables } from "./source-error-fixtures";
 
 test("a service that stops answering mid-session says so, changes nothing, and can be tried again from the keyboard", async ({ page }) => {
@@ -52,7 +52,7 @@ test("a filter over its query budget says how to narrow it, offers no blind retr
   await mock(page, (route, url) => url.pathname.endsWith("/search") ? refuse(422, "source_query_budget_exceeded")(route) : false);
   await open(page);
   await tables(page).getByRole("searchbox", { name: "search Child", exact: true }).fill("x");
-  await tables(page).getByRole("searchbox", { name: "search Child", exact: true }).press("Enter");
+  await pressShown(tables(page).getByRole("searchbox", { name: "search Child", exact: true }), "Enter");
   const problem = tables(page).getByRole("alert");
   await expect(problem).toContainText("query limit reached");
   await expect(problem).toContainText("add a condition to narrow it");
@@ -106,7 +106,7 @@ test("a reference followed from its value that cannot be placed says so where it
   await expectCanvasCounts(page, 1);
   await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Child/);
   busy = false;
-  await problem.getByRole("button", { name: "try again", exact: true }).press("Enter");
+  await pressShown(problem.getByRole("button", { name: "try again", exact: true }), "Enter");
   await expectCanvasCounts(page, 2, 1);
   await expect(reader(page).locator("h2")).toHaveAccessibleName(/^Parent/);
 });
