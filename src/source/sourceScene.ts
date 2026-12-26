@@ -7,7 +7,7 @@
  */
 import { attentionOver, namedLines, type NamedLine, type NamePose } from '../canvas/namedLines';
 import { groupParallel } from '../canvas/parallelLabels';
-import { lightMark, sceneMark, type Matter, type Scene, type SceneLine } from '../canvas/scene';
+import { lightMark, rimOf, sceneMark, type Matter, type Scene, type SceneLine } from '../canvas/scene';
 import type { StationMemory, StationSubjects } from '../canvas/stations';
 import type { Point } from '../canvas/fieldPlacement';
 import { lineLookToday, markLookToday } from '../design/language';
@@ -51,6 +51,7 @@ export function sourceScene(field: SourceField, options: {
     if (attention.incident) lightMark(mark, attention.incident(id));
     return mark;
   });
+  const bodies = new Map(marks.map((mark) => [mark.id, { at: at(mark.id), rim: rimOf(mark) }]));
   const lines: SceneLine[] = [], poses = new Map<string, NamePose>();
   for (const group of groupParallel(field.references, ends).values()) {
     const line = (ref: PlacedReference): NamedLine => {
@@ -64,7 +65,7 @@ export function sourceScene(field: SourceField, options: {
     const refs = new Map(group.map((ref) => [ref.elementId, ref])), unverified = group.filter(unverifiedDeclaration).length;
     const all = group.map(line);
     lines.push(...namedLines(all, {
-      at, matter, attention, selected, selectedIsMark: field.positions.has(selected ?? ''), subjects, memory, opened, poses, named, rest: 'from',
+      at, matter, attention, selected, selectedIsMark: field.positions.has(selected ?? ''), subjects, memory, opened, poses, named, rest: 'from', bodies,
       // One line per pair: unverified only when nothing it carries is a verified declaration.
       look: lineLookToday(unverified === group.length ? 'unverified reference' : 'reference'), strength: LINE.strength,
       strokeId: (first) => sourceCarrierId(refs.get(first.id)!), summaryId: (first) => sourceSummaryId(refs.get(first.id)!),

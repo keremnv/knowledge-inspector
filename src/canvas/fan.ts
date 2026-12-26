@@ -47,6 +47,7 @@
  */
 
 import { LINE_NAME } from "../design/sizes";
+import { AIR, into, overName, STEP, type Body, type Box } from "./clearNames";
 import type { Point } from "./fieldPlacement";
 import { rimDistance, type Rim } from "./lineNames";
 
@@ -449,6 +450,8 @@ export type FanField = {
   at: (id: string) => Point | null;
   rim: (id: string) => Rim;
   lines: (heldId: string) => FanLine[];
+  /** Every mark on the canvas. */
+  bodies: () => ReadonlyMap<string, Body>;
 };
 
 /**
@@ -622,6 +625,30 @@ export function planFan(heldId: string, field: FanField): Map<string, FanWaypoin
   solved = best;
 
   const { angles: spread } = solved;
+  /**
+   * The spread knows the names and not the other marks, and a name goes under
+   * a mark (`fieldLayers.ts`). One that ended on a mark takes the nearest place
+   * on its own line that is clear of marks and of the other names, as every
+   * name does (`clearNames.ts`).
+   */
+  const bodies = field.bodies();
+  const boxOf = (i: number, along: number): Box => {
+    const group = groups.get(keys[i])!, far = group.heldRadius + along;
+    return { x: held.x + Math.cos(spread[i]) * far, y: held.y + Math.sin(spread[i]) * far, w: group.plate / 2, h: (stacked(group.names) * (LINE_NAME.height + LINE_NAME.stackGap) - LINE_NAME.stackGap) / 2 };
+  };
+  const on = (i: number, box: Box) => [...bodies].some(([id, body]) => into(box, body, id === heldId || id === keys[i] ? 0 : AIR) > 0);
+  const boxes = keys.map((key, i) => boxOf(i, groups.get(key)!.along));
+  keys.forEach((key, i) => {
+    const group = groups.get(key)!, stands = group.along;
+    if (!on(i, boxes[i])) return;
+    for (let off = STEP; off < 2 * group.ceiling; off += STEP) for (const along of [stands - off, stands + off]) {
+      if (along <= 0 || along >= 2 * group.ceiling) continue;
+      const box = boxOf(i, along);
+      if (on(i, box) || boxes.some((other, j) => j !== i && overName(box, other))) continue;
+      group.along = along; boxes[i] = box;
+      return;
+    }
+  });
   for (let i = 0; i < keys.length; i += 1) {
     const group = groups.get(keys[i])!;
     const angle = spread[i];

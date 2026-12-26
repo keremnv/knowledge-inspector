@@ -23,7 +23,8 @@ const SPREAD_PACE = 1.5;
 
 /** The field as the renderer holds it: ids it does not hold answer nothing rather than throw. */
 function fanField(graph: Graph): FanField {
-  return {
+  const field: FanField = {
+    bodies: () => new Map(graph.getNodeData().flatMap(({ id }) => { const at = field.at(String(id)); return at ? [[String(id), { at, rim: field.rim(String(id)) }]] : []; })),
     at: (id) => {
       try {
         const at = graph.getElementPosition(id);
@@ -57,6 +58,7 @@ function fanField(graph: Graph): FanField {
       });
     },
   };
+  return field;
 }
 
 export type Fan = {

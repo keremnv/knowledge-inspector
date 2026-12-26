@@ -186,8 +186,12 @@ export function lineNameStation(from: Point, to: Point, near: LineEnd | undefine
   station?: number;
   fromRim?: Rim;
   toRim?: Rim;
+  /** Where along the line it stands when it is at neither end: the middle, or the nearest clear place to it (`clearNames.ts`). */
+  rest?: number;
+  /** How far from the rim it is asked from, where the usual place is on another mark. It may be past the middle. */
+  past?: number;
 }): LineNameStation {
-  const { half, station = LINE_NAME.along, fromRim = ROUND_RIM, toRim = ROUND_RIM } = options;
+  const { half, station = LINE_NAME.along, fromRim = ROUND_RIM, toRim = ROUND_RIM, rest = 0.5, past } = options;
   const nearRim = near === "from" ? fromRim : near === "to" ? toRim : null;
   // The name's own width is part of where its centre has to be: widening a name
   // must move it out, not let it grow back over the mark. So is the shape of
@@ -195,9 +199,9 @@ export function lineNameStation(from: Point, to: Point, near: LineEnd | undefine
   const wanted = Math.max(station, LINE_NAME.rimGap + half);
   const along = nearRim ? rimStandoff(nearRim, to.x - from.x, to.y - from.y, wanted) : wanted;
   const length = drawnLength(from, to, fromRim, toRim);
-  const reach = Math.min(along, length / 2);
-  const share = !near || !(length > 1) ? 0.5 : near === "from" ? reach / length : 1 - reach / length;
-  return { share, offset: { x: offset.x, y: offset.y + LINE_NAME.nudge }, along };
+  const reach = past === undefined ? Math.min(along, length / 2) : Math.min(past, length);
+  const share = !(length > 1) ? 0.5 : !near ? rest : near === "from" ? reach / length : 1 - reach / length;
+  return { share, offset: { x: offset.x, y: offset.y + LINE_NAME.nudge }, along: past ?? along };
 }
 
 /**

@@ -7,7 +7,7 @@
 
 import { Graph } from "@antv/g6";
 import { keepRendererOutOfTabOrder } from "./tabOrder";
-import { PAINT_LAYER_MARK } from "../canvas/fieldLayers";
+import { MARK_POINTED, PAINT_LAYER_MARK } from "../canvas/fieldLayers";
 import { paintDepths, restackTop } from "../canvas/fieldDepth";
 import {
   convergeStrandedToFrame,
@@ -864,6 +864,8 @@ export type FieldPointerOptions = {
   /** The whole of a name the mark had to cut, for the host's `title`. */
   title: (id: string | null) => string;
   depth: () => ReadonlyMap<string, number>;
+  /** The depth a mark was last drawn at. */
+  depthOf: (id: string) => number | null;
   select: (id: string) => void;
   selectNothing: () => void;
   remove: (id: string) => void;
@@ -1000,7 +1002,8 @@ export function bindFieldPointer(
    * there.
    */
   const rideSettledDepth = (id: string) => {
-    const settled = restackTop(options.depth(), id);
+    // Pointed at or selected, it already stands over every drop (`paintOrder.ts`).
+    const settled = Math.max(restackTop(options.depth(), id), options.depthOf(id) ?? PAINT_LAYER_MARK, MARK_POINTED);
     queueMicrotask(() => {
       if (graph.destroyed) return;
       void graph.setElementZIndex(id, settled);
@@ -1016,7 +1019,7 @@ export function bindFieldPointer(
    * readers, same answer.
    */
   const restoreRestDepth = (id: string) => {
-    const rest = paintDepths(options.depth()).get(id) ?? PAINT_LAYER_MARK;
+    const rest = options.depthOf(id) ?? paintDepths(options.depth()).get(id) ?? PAINT_LAYER_MARK;
     void graph.setElementZIndex(id, rest);
   };
 

@@ -3,6 +3,7 @@
  * the scene the canvas is given. The definition canvas and the marks page both
  * draw through this, so they cannot come to look different.
  */
+import { restingPlaces, type RestingName, type RestingPlace } from "../canvas/clearNames";
 import type { Point } from "../canvas/fieldPlacement";
 import { attentionOver, namedLines, poseStation, type NamedLine, type NamePose } from "../canvas/namedLines";
 import { parallelGroupKey } from "../canvas/parallelLabels";
@@ -79,6 +80,18 @@ export const linesOf = ({ joins }: Drawing) => new Map(joins.flatMap((join) => {
   return [...(textOf(join) ? [[nameId(join.id), ends] as const] : []), ...(join.folded ? [[strokeId(join.id), ends] as const] : [])];
 }));
 
+const countLabel = (count: number) => `${count} links`;
+
+/** Kept with the drawing: it changes when marks are put elsewhere, not when one looks at something. */
+const kept = new WeakMap<readonly Item[], { of: string; places: Map<string, RestingPlace> }>();
+function placesOf(names: RestingName[], bodies: Parameters<typeof restingPlaces>[1], items: readonly Item[]) {
+  const of = JSON.stringify([names, [...bodies.values()].map(({ rim }) => rim)]), known = kept.get(items);
+  if (known?.of === of) return known.places;
+  const places = restingPlaces(names, bodies);
+  kept.set(items, { of, places });
+  return places;
+}
+
 export function drawScene({ items, joins }: Drawing, { positions: now, hovered, selected, subjects, memory, opened, settling, matter, face = "listed", names = true, notes = false, glow = false, grooves = false }: LookingAt) {
   const positions = new Map(items.map((item) => [item.id, now.get(item.id) ?? { x: item.at[0], y: item.at[1] }]));
   const at = (id: string) => positions.get(id)!;
@@ -117,10 +130,19 @@ export function drawScene({ items, joins }: Drawing, { positions: now, hovered, 
     if (shared) shared.push(join); else beside.push([join]);
     pairs.set(key, beside);
   }
+  // One side for all of them, whichever way each goes, or two that go opposite ways would be moved onto each other.
+  const asideOf = ({ from, to }: Join, place: number, count: number) => from === to ? 0 : (place - (count - 1) / 2) * ASIDE * (from < to ? 1 : -1);
+  // The names a mark drew to it go back once another is looked at, or they would pile up wherever one has been.
+  // Not before: they must be there while the pointer goes to one.
+  if (subjects.hovered !== null && positions.has(subjects.hovered)) for (const { id, from, to } of joins)
+    if (![from, to].some((end) => end === subjects.hovered || end === subjects.selected)) memory.delete(nameId(id));
+  const bodies = new Map([...marks].map(([id, mark]) => [id, { at: at(id), rim: rimOf(mark) }]));
+  const resting = names ? placesOf([...pairs.values()].flatMap((beside) => beside.flatMap((group, place): RestingName[] => {
+    const [first] = group, text = group.length > 1 ? countLabel(group.length) : textOf(first);
+    return first.folded || !text ? [] : [{ id: first.id, from: first.from, to: first.to, half: lineNameWidth(text) / 2, aside: asideOf(first, place, beside.length) }];
+  })), new Map(items.map((item) => [item.id, { at: { x: item.at[0], y: item.at[1] }, rim: rimOf(marks.get(item.id)!) }])), items) : null;
   for (const beside of pairs.values()) beside.forEach((group, place) => {
-    const [first] = group, { from, to, folded } = first;
-    // One side for all of them, whichever way each goes, or two that go opposite ways would be moved onto each other.
-    const aside = from === to ? 0 : (place - (beside.length - 1) / 2) * ASIDE * (from < to ? 1 : -1);
+    const [first] = group, { from, to, folded } = first, aside = asideOf(first, place, beside.length);
     if (folded || !textOf(first)) {
       scene.lines.push({ ...sceneStroke(strokeId(first.id), from, to, lineLook(first.is), matter, folded ? markLook(folded.is, { recorded: folded.recorded, through: folded.through }) : null, LINE.strength), aside, carries: folded?.id });
       const text = textOf(first), id = nameId(first.id);
@@ -136,8 +158,8 @@ export function drawScene({ items, joins }: Drawing, { positions: now, hovered, 
     const bothWays = group.some((join) => join.from !== from);
     scene.lines.push(...namedLines(said, {
       at, rim: (id) => rimOf(marks.get(id)!), matter, attention, selected, selectedIsMark: positions.has(selected ?? ""), subjects, memory, opened, poses, named,
-      rest: "middle", aside, look: bothWays ? { ...look, head: null } : look, strength: LINE.strength,
-      strokeId: ({ id }) => strokeId(joinOf(id)!), summaryId: ({ id }) => `count:${id}`, countLabel: (count) => `${count} links`,
+      rest: "middle", bodies, place: resting?.get(first.id), aside, look: bothWays ? { ...look, head: null } : look, strength: LINE.strength,
+      strokeId: ({ id }) => strokeId(joinOf(id)!), summaryId: ({ id }) => `count:${id}`, countLabel,
     }));
   });
   return { scene, poses, named, edges };

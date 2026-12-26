@@ -167,7 +167,7 @@ export function CanvasStage({ positions, depth, lines, draw, members, arrangeTok
     const moving = [...settling].flatMap(([id, how]) => how === "moving" ? [id] : []);
     const now = draw({ positions: liveRef.current, hovered: litHover, selected, subjects, memory: stationMemory.current, opened,
       settling: moving.length ? new Set(moving) : NONE, matter });
-    orderScene(now.scene, depth, (id) => rankOf(id, now.poses, now.named, litHover, selected));
+    orderScene(now.scene, depth, { selected, hovered: litHover });
     return now;
     // `measures` changes what a name measures without changing any input.
   }, [draw, depth, matter, selected, subjects, opened, litHover, settling, measures]);
@@ -179,7 +179,7 @@ export function CanvasStage({ positions, depth, lines, draw, members, arrangeTok
 
   // The renderer is opened once and asks for these as things happen, so it is
   // always answered from the newest render.
-  const latest = useLatest({ positions, depth, lines, poses, named, litHover, selected, insets, opened, markTitle, lineTitle, onSelect, onPositions, onRemove });
+  const latest = useLatest({ marks, positions, depth, lines, poses, named, litHover, selected, insets, opened, markTitle, lineTitle, onSelect, onPositions, onRemove });
   /** A line picked on the canvas, as against one reached from a panel. */
   const pickedLine = useRef<string | null>(null);
 
@@ -202,6 +202,7 @@ export function CanvasStage({ positions, depth, lines, draw, members, arrangeTok
       markTitle: (id) => latest.current.markTitle(id),
       lineTitle: (id) => latest.current.lineTitle(id),
       dropped: () => latest.current.depth,
+      depthOf: (id) => latest.current.marks.get(id)?.depth ?? null,
       rank: (id) => { const now = latest.current; return rankOf(id, now.poses, now.named, now.litHover, now.selected); },
       at: (id) => liveRef.current.get(id),
       hasMoved: (id) => {
@@ -337,8 +338,9 @@ export function CanvasStage({ positions, depth, lines, draw, members, arrangeTok
   </div>;
 }
 
-/** Which of two overlapping names is in front: see `canvas/visibility.ts`. */
+/** Which of two overlapping names yields: see `canvas/visibility.ts`. */
 function rankOf(id: string, poses: ReadonlyMap<string, NamePose>, named: ReadonlySet<string>, hover: string | null, selected: string | null): VisibilityRank {
-  const owner = poses.get(id)?.owner ?? id;
-  return { selection: owner === selected, hover: owner === hover, named: named.has(id), kind: 0 };
+  // A mark has the names of its lines with it, as in `paintOrder.ts`.
+  const pose = poses.get(id), of = (looked: string | null) => looked !== null && (looked === (pose?.owner ?? id) || pose?.from === looked || pose?.to === looked);
+  return { selection: of(selected), hover: of(hover), named: named.has(id), kind: 0 };
 }

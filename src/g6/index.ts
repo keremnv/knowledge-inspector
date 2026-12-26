@@ -58,6 +58,8 @@ export type CanvasOptions = {
   lineTitle: (id: string) => string;
   /** Marks a person put down, in the order they were put down. */
   dropped: () => ReadonlyMap<string, number>;
+  /** The depth a mark was last drawn at. */
+  depthOf: (id: string) => number | null;
   rank: (id: string) => VisibilityRank;
   /** Where a mark is, a drag in flight included. */
   at: (id: string) => Point | undefined;
@@ -240,6 +242,7 @@ export function openCanvas(host: HTMLElement, options: CanvasOptions): FieldCanv
     hover: options.hover,
     title: (id) => id ? options.markTitle(id) : "",
     depth: options.dropped,
+    depthOf: options.depthOf,
     select: options.selectMark,
     selectNothing: options.selectNothing,
     remove: options.remove,

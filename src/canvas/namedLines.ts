@@ -5,12 +5,14 @@
  * is where, and what the words are, come in; scene lines come out.
  */
 import type { LineLook } from "../design/language";
+import { LINE_NAME } from "../design/sizes";
 import { lift, NAMING_HOPS } from "../design/light";
 import type { Point } from "./fieldPlacement";
 import { hopsFromGraph, namesFromAttention } from "./hops";
-import { beadNameStation, lineNameStation, type LineEnd, type LineNameStation, type Rim } from "./lineNames";
+import { beadNameStation, lineNameStation, NAME_STEP, type LineEnd, type LineNameStation, type Rim } from "./lineNames";
 import { parallelLabelPlan } from "./parallelLabels";
 import { sceneCount, sceneLineName, sceneStroke, type Matter, type SceneLine } from "./scene";
+import { clearPast, type Body, type RestingPlace } from "./clearNames";
 import { bondStation, type StationMemory, type StationSubjects } from "./stations";
 import { lineNameWidth } from "./text";
 
@@ -54,8 +56,11 @@ export function attentionOver(marks: Iterable<string>, lines: readonly (Ends & {
 /** How a line's name was placed, so a drag can place it again without a new scene. */
 export type NamePose = {
   from: string; to: string;
-  /** The end it measures from. Without one it stands in the middle. */
+  /** The end it measures from. Without one it stands at `share`, or in the middle. */
   near: LineEnd | undefined;
+  share?: number;
+  /** How far from that end, when its usual place there is on another mark. */
+  past?: number;
   /** The name it belongs to: itself, or for a count the first name it stands for. */
   owner: string; count: boolean;
   offset: Point; half: number;
@@ -64,8 +69,8 @@ export type NamePose = {
   bead?: boolean;
 };
 
-export function poseStation({ near, offset, half, fromRim, toRim, bead }: NamePose, from: Point, to: Point): LineNameStation {
-  return bead ? beadNameStation(from, to, half) : lineNameStation(from, to, near, offset, { half, fromRim, toRim });
+export function poseStation({ near, share, past, offset, half, fromRim, toRim, bead }: NamePose, from: Point, to: Point): LineNameStation {
+  return bead ? beadNameStation(from, to, half) : lineNameStation(from, to, near, offset, { half, fromRim, toRim, rest: share, past });
 }
 
 /** Where the names of a moved mark's lines stand now. */
@@ -99,6 +104,10 @@ export type NamedLinesOptions = {
   opened: string | null;
   /** Where a name nobody has looked at yet stands. Afterwards it stays where it last was, so it never moves off as the pointer comes to it. */
   rest: LineEnd | "middle";
+  /** Where on the line that is, when the middle is on a mark or on another name. */
+  place?: RestingPlace;
+  /** Every mark on the canvas: a name that comes to one keeps clear of the others. */
+  bodies: ReadonlyMap<string, Body>;
   poses: Map<string, NamePose>;
   named: Set<string>;
 };
@@ -119,21 +128,26 @@ export function namedLines(group: readonly NamedLine[], options: NamedLinesOptio
   const near = bondStation(first, subjects, memory, first.id, (id) => siblings.get(id) ?? null, options.rest === "middle" ? null : options.rest) ?? undefined;
   const rims = { ...(options.rim?.(from) ? { fromRim: options.rim(from) } : {}), ...(options.rim?.(to) ? { toRim: options.rim(to) } : {}) };
   const half = Math.max(...group.map((line) => lineNameWidth(reserved(line)) / 2));
-  const beside = aside ? { aside } : {};
+  const beside = aside ? { aside } : {}, share = near ? undefined : options.place?.share;
+  // Without a clear place, it is left out until someone looks at it or at what it joins.
+  const looked = (id: string | null) => id !== null && (id === from || id === to || siblings.has(id));
+  const room = near !== undefined || options.place?.clear !== false || looked(selected) || looked(subjects.hovered) || looked(options.opened);
   lines.push({ ...sceneStroke(options.strokeId(first), from, to, options.look, matter, null, options.strength), ...beside });
+  const rows = Math.min(group.length, LINE_NAME.stackMax) + (group.length > LINE_NAME.stackMax ? 1 : 0);
+  const past = near && clearPast({ from, to, aside: aside ?? 0 }, near, half, (rows * NAME_STEP - LINE_NAME.stackGap) / 2, options.bodies);
   const pose = (offset: Point, half: number, owner: string, count: boolean) => {
-    const pose: NamePose = { from, to, near, offset, half, owner, count, ...rims };
+    const pose: NamePose = { from, to, near, share, past, offset, half, owner, count, ...rims };
     return { pose, station: poseStation(pose, at(from), at(to)) };
   };
   for (const line of plan.group) {
     if (near) memory.set(line.id, near);
-    const placed = pose(plan.stacks.get(line.id)!, half, line.id, false), shown = plan.names.get(line.id) ?? false;
+    const placed = pose(plan.stacks.get(line.id)!, half, line.id, false), shown = room && (plan.names.get(line.id) ?? false);
     poses.set(line.id, placed.pose);
     if (shown) named.add(line.id); else named.delete(line.id);
     lines.push({ ...sceneLineName(line.id, from, to, matter, { text: line.text, shown, station: placed.station }), ...beside });
   }
   if (plan.summary) {
-    const { id, label, shown, interactive, stack } = plan.summary, placed = pose(stack, lineNameWidth(label) / 2, first.id, true);
+    const { id, label, stack } = plan.summary, shown = room && plan.summary.shown, interactive = room && plan.summary.interactive, placed = pose(stack, lineNameWidth(label) / 2, first.id, true);
     poses.set(id, placed.pose);
     if (shown) named.add(id);
     lines.push({ ...sceneCount(id, from, to, matter, { text: label, shown, pressable: interactive, station: placed.station }), ...beside });

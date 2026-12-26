@@ -11,8 +11,8 @@ import {
   MARK_DEPTH_CEILING,
   MARK_DEPTH_STEP,
   markDepthZ,
+  MARK_DEPTH_SPAN,
   PAINT_LAYER_MARK,
-  PAINT_LAYER_NAME,
 } from "./fieldLayers";
 
 /**
@@ -24,14 +24,14 @@ import {
  * drop must not move a single standing number — and anything else is a
  * legacy sequence from before paint lived here, re-homed to dense ranks in
  * the order it already stood in. Paint lives strictly inside the mark
- * layer, so anything on the layer or past the names is a sequence by
+ * layer, so anything outside it is a sequence by
  * elimination.
  */
 export function paintDepths(
   depth: ReadonlyMap<string, number>,
 ): Map<string, number> {
   for (const z of depth.values()) {
-    if (!(z > PAINT_LAYER_MARK && z < PAINT_LAYER_NAME)) {
+    if (!(z > PAINT_LAYER_MARK && z < PAINT_LAYER_MARK + MARK_DEPTH_SPAN)) {
       const order = rankedDepths(depth, [...depth.keys()].sort()).map(
         (entry) => entry.id,
       );
