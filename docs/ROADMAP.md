@@ -7,7 +7,7 @@ list of what comes next.
 
 **Order amended 2026-12-16 (owner):** architecture (10) now, without the owner; then keep all and what surrounds it (11), reviewed together; then the ontology interface (8, 15); then canvas layouts (13–14), "because layouts must be done considering ontology ui".
 
-**The larger plan** (2026-12-23): KI's expansion with Ossie has its own stages, in `docs/direction/README.md` on branch `direction/ossie-spine`. It carries items 8, 9, 13, 14 and 15 of this list. What is here and not there is work on Source.
+**The larger plan** (2026-12-23): KI's expansion with Ossie has its own stages, in [direction/README.md](direction/README.md). It carries items 8, 9, 13, 14 and 15 of this list. What is here and not there is work on Source.
 
 1. **Column filtering** (decision of 2026-11-28): server mode, the chip row and "+ filter", the column menu and one
    footer (merged).

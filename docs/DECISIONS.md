@@ -577,7 +577,7 @@ Roadmap item 15, step 3, second part. With readings served over Source's capture
 - **Why:** a reading says what rows mean; it is not a second store. Marks of their own would need their own identity across captures, placement memory and connections, which the canvas keeps for records already.
 - **Open:** whether a thing read from several rows, or a link recorded on a connection row (`PlaylistTrack`), should one day be drawn as one mark; shapes per kind of row; naming placed records by their thing's name under a reading.
 
-**Status.** Applied.
+**Status.** Applied. To be replaced for inputs with an ontology by “A mark is an identity” (2026-12-21); still true of the application.
 
 ## 2026-12-08 · GPUI: a long-shot native port
 
@@ -590,6 +590,102 @@ Discussed 2026-11-27 (a session held from the CTM folder, not recorded here unti
 - **What keeps it possible now:** roadmap item 16 (remove `d3-force`) and the architecture item (10): logic out of React components, G6 behind an interface of our own.
 
 **Status.** Long shot; nothing scheduled beyond item 16.
+
+## 2026-12-21 · KI never derives a name
+
+From the Ossie direction, [stage 3a §2](direction/STAGE_3A_FRAMING.md#2-working-without-curation).
+
+- **What is shown when nothing names a thing:** its kind, its identifier and a preview of recorded values, each with its property's name (`Invoice 98 · BillingAddress "…"`). Never one value on its own, as if it were the name.
+- **A name is shown only when it is declared** in the supplied documents (`ki:label`) **or chosen by the person.** A chosen label is a view setting: it changes what KI displays, never the documents or the data.
+- **Why:** Ossie has no standard place to say which value names a thing, and the official Palantir converter does not read a title key, so unnamed things are the normal case. Rules that guess are unsafe: a unique text column exists in 20 of AdventureWorks' 71 tables and none of Chinook's 11, and it also selects card and national ID numbers; the first text column selects a password hash.
+- **Accepted cost:** uncurated data looks plainer.
+- **Open:** where chosen labels are kept (KI has no saved projects), for stage 4.
+
+**Status.** Decided. On definitions only what the documents declare is shown. For things not applied: they have no interface yet.
+
+## 2026-12-21 · A mark is an identity, at the ontology's level
+
+Replaces the first two points of “What a node is” (2026-12-08) for inputs that have an ontology. From [stage 3a §4](direction/STAGE_3A_FRAMING.md#4-the-bridge-including-when-it-fails).
+
+- **What is placed on the instance canvas is a thing,** not the rows it is read from. A CTM judgment read from a `records` row and a `judgment` row is one mark.
+- **Rows are reached through tables and the Reader,** which lists every row a thing is read from. The canvas is closer to the ontology; the low-level view of the data belongs to tables.
+- **Without an ontology a mark is a row,** as now: the table is the only kind there is.
+- **Every thing is still backed by recorded rows.** Nothing appears that no row backs.
+- **Why:** it extends “two things only if there are two identities” (2026-12-07) from relations to marks. Palantir does the same: graph nodes are objects, and one object type can be backed by several datasources joined on its primary key.
+- **Consequence for the canvas engine:** placement, memory and connections are keyed by a thing's identity. The reading contract's thing `id` is already stable across captures, but it includes the reading's digest, so any edit to the documents would change every `id` and lose the arrangement. Stage 4 needs an identity that survives an edit.
+- **Rows without a thing can still be placed, visibly as rows.** This covers a row that no concept reads (Chinook's `Genre`) and a row whose thing was rejected (an unverified identity). Supplying an ontology never takes away something a person could do without one; real ontologies are often partial, and KI does not control what it is given.
+
+**Status.** Decided; not applied. Things have no canvas yet.
+
+## 2026-12-21 · One ontology at a time
+
+From [stage 3d](direction/STAGE_3_DEFAULTS.md#3d-several-ontologies-over-the-same-data). When several ontologies describe the same data, a person looks through one at a time and can switch. Comparing them is left for later.
+
+- **Why:** a mark is a thing in one ontology (the entry above), so two at once would give two marks for one row.
+
+**Status.** Applied on definitions; on `main` since 2026-12-26.
+
+## 2026-12-21 · Showing what a concept is read from
+
+From the [review](direction/REVIEW.md#4-two-proposals-to-fill-the-gaps).
+
+- **The definition Reader always says it, in words:** which table a concept is read from, and which column each property.
+- **On the definition canvas it is a command on one concept.** Its tables appear as a visibly different kind of mark, joined by mapping lines. They are not there by default.
+- **It works in reverse:** from a table, what reads it.
+- **A mapping line can end on a link** as well as on a concept (`PlaylistTrack` grounds “Playlist includes Track”).
+
+**Status.** Applied on definitions, except the last point: a mapping line still goes only from a concept to a table. On `main` since 2026-12-26.
+
+## 2026-12-22 · Linked things are shown in place
+
+From [things that belong to other things](direction/STAGE_3B_PARTS.md#7-a-judgments-findings-contents-or-separate-things).
+
+- **In the Reader, linked things are grouped by link, counted, and can be opened in place** or on their own. This holds for every link, not only for parts.
+- **A part is still a thing of its own.** It can be placed, and reached from elsewhere: 31% of CTM's citations point at a finding.
+- **`ki:part_of`, where declared, only puts that group first and open.** Nothing depends on it.
+- **Accepted cost:** a longer Reader; large groups start closed.
+
+**Status.** Decided; not applied. Things have no Reader of this kind yet.
+
+## 2026-12-22 · Items that only lead somewhere start folded
+
+- **A thing that links exactly two others, with nothing pointing at it, is drawn as the line between them** (a CTM citation, a Chinook invoice line). It is found from structure alone.
+- **Unfolding is one action,** and a folded line looks different from a plain one, because the item can hold values of its own (an invoice line's quantity).
+- **Why:** people pass through these on the way to something else, and Palantir's graph draws them the same way.
+- **Open:** what a folded line looks like, for the [visual identity](direction/VISUAL_IDENTITY.md).
+
+**Status.** Built, and off since 2026-12-23 (“Folding is off”, below). If and how it comes back is open.
+
+## 2026-12-22 · Round is meaning, square is storage
+
+From the [visual identity](direction/VISUAL_IDENTITY.md).
+
+- **Concepts and things are round; tables and rows are square,** with sharp corners.
+- **An outline is a kind; a solid mark is one of them.**
+- **So lines explain themselves:** round to round is a link, square to square a join, round to square a mapping to the data.
+- **A plain database is therefore square.** The owner agreed, and may change it after seeing it.
+- **Selection is a dotted ring outside the mark** for now, in the language already used. Whether the mark also turns hollow is for later.
+- **"Is a kind of" is a tapered line,** wide at the broader kind, with words inside the mark tested beside it. Not an arrow: arrows already mean a declared direction.
+- **One level at a time,** definitions or things, with a quick switch. Side by side would complicate a lot.
+- **Open:** small text at about 11 px instead of 9 is on trial.
+
+**Status.** Applied on definitions; on `main` since 2026-12-26. Source still draws rows and tables as discs (roadmap item 18). Changed since, in entries below: selection is the mark's own border turned into moving dots, not a ring outside it; “is a kind of” is a cup, not a taper; the smallest text is 9, and 8 for mono on the canvas.
+
+## 2026-12-22 · One meaning per signal, and where the design lives
+
+From [the design architecture](direction/DESIGN_ARCHITECTURE.md), after an audit of the code.
+
+- **Every visual signal has one meaning,** kept in [one register](direction/DESIGN_ARCHITECTURE.md#the-register). *Dashed:* stated, with nothing recorded or verified behind it. *Dotted:* selected.
+- **Definitions are shown on the black field,** as the schema view is.
+- **The smallest text is 9 px,** on the canvas (at 100% zoom) and in panels.
+- **Values live in one place, for the people building KI,** with a page to change them live. Users have light and dark; a settings page may come later.
+- **G6 stays for now, behind a boundary of our own.** KI describes the canvas in its own words, and one folder turns that into G6. A native app would replace that folder.
+- **The workspace's state leaves the React component:** plain data with named changes.
+- **Also agreed:** one module for browser storage, stylesheets sorted and listed in one order, every browser test in CI, and small dependencies dropped.
+- **`/sqlite` stays,** as a development page for looking at components and data on their own.
+- **"Marks never move" will evolve with layouts;** it was written for a narrower scope.
+
+**Status.** Applied; on `main` since 2026-12-26. Changed since, in entries below: what is stated with nothing recorded behind it is dotted, not dashed, and what is selected is dots that move; definitions can also be dark or light.
 
 ## 2026-12-22 · Boundaries in the code: design, scene, state
 
@@ -621,7 +717,7 @@ The first step that changes how the application looks, after "Boundaries in the 
 - **The canvas's `find`** is as wide as its word at rest, so the gaps along the bar are equal, and opens to one stated width, 160 px, about what it was.
 - **Not changed:** the size of marks, the space between them, and where names stand.
 
-**Status.** Applied on branch `design/values`. Seen and accepted by the owner, 2026-12-22.
+**Status.** Applied; on `main` since 2026-12-26. Seen and accepted by the owner, 2026-12-22.
 
 ## 2026-12-22 · The new marks, drawn first on a page of their own
 
@@ -643,13 +739,13 @@ Settled while drawing, and open to correction by looking:
 
 **Before the Source workspace uses them:** names on its lines must measure from a square's rim; lines passing beneath a mark must know a square and an outline; "is this name cut" and the space between marks must be checked for squares; a listed table's name has one line, so long names need an answer; and its small words should go when zoomed far out, leaving the strip. (Names in marks sat a pixel or so high, in the application too, because the renderer ignored the nudge meant to centre them. Fixed: every name is centred on its capitals, and what a listed square holds began centred in the room under its strip. Since later the same day, asked for by the owner, it starts under the rule, as far from it as the name is above it, and the last of four lines is as far from the edge.)
 
-**Status.** Built on branch `design/marks`. The listed square is a lean, not settled.
+**Status.** Applied on definitions; on `main` since 2026-12-26. The listed square is a lean, not settled.
 
 ## 2026-12-22 · The glossary under the schema's `show` is gone
 
 Five definitions (verified identity, resolved, declared foreign key, declared type, REAL) stood over the schema whenever `show` was opened. The owner asked for it to go. The menu keeps its one choice, `names`. The sentences are kept in the copy table (`/controls#copy`, A3 to A6 and A9); the interface no longer says them. Value details still give a REAL's exact bits and a column's declared type beside how a value is stored.
 
-**Status.** Applied on branch `design/marks`.
+**Status.** Applied; on `main` since 2026-12-26.
 
 ## 2026-12-22 · Two text sizes, 9 and 11
 
@@ -657,7 +753,7 @@ Everything that was 13 or 16 is 11. The owner tried it and prefers it. What a pa
 
 The four names stay (`count`, `label`, `reading`, `title`), so going back, or giving one of them a size of its own, is one number in `src/design/type.ts`. Fields on a touch screen stay at 16, because a phone zooms the page into anything smaller.
 
-**Status.** Decided 2026-12-22, applied on branch `design/marks`. It replaces the four sizes above.
+**Status.** Decided 2026-12-22, applied; on `main` since 2026-12-26. It replaces the four sizes above.
 
 ## 2026-12-22 · The definition canvas, a prototype on real Ossie
 
@@ -681,7 +777,7 @@ The four names stay (`count`, `label`, `reading`, `title`), so going back, or gi
 
 **To review with the owner:** how an item folds and opens, its animation and its look in general (he asked to be reminded, 2026-12-22).
 
-**Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.
+**Status.** Built; on `main` since 2026-12-26. Entries after this one change parts of it.
 
 ## 2026-12-22 · Dotted, not dashed; and selecting sets the dots in motion
 
@@ -700,7 +796,7 @@ He asked that it make physical sense: the dots set off from where they are drawn
 
 **The Source workspace changes in two ways:** an unverified reference is a dotted line, and the dots round what is selected pick up speed. Its marks are never dotted at rest.
 
-**Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.
+**Status.** Built; on `main` since 2026-12-26. Entries after this one change parts of it.
 
 ## 2026-12-22 · What 342 concepts changed on the definition canvas
 
@@ -727,7 +823,7 @@ NPD, converted by Ossie's own tool and opened as it is, with no mapping (`exampl
 
 **Not solved.** The upper levels are philosophy (`Continuant`, `Occurrent`) and the oil is four levels down; the canvas does not suffer, the tree does. (Later the same day: OWL's `Thing`, at the very top, is left out; see below.) A concept's links through its broader kinds are in the Reader and not on the canvas. Placing all of a concept's neighbours is one press each.
 
-**Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.
+**Status.** Built; on `main` since 2026-12-26. Entries after this one change parts of it.
 
 ## 2026-12-22 · `Thing` is left out; a cup for "is a kind of"
 
@@ -739,7 +835,7 @@ NPD, converted by Ossie's own tool and opened as it is, with no mapping (`exampl
 - **Against it:** the hollow arrowhead is what readers of UML know, and is easier to see from far off. In UML's component diagrams a similar cup means "needs an interface".
 - `∈` would rarely be drawn: concepts and things are never on one canvas (decided).
 
-**Status.** `Thing`: built on branch `prototype/definition-canvas`. The cup: decided and in use there.
+**Status.** Both applied; on `main` since 2026-12-26.
 
 ## 2026-12-22 · Mondial, and links as the data makes them
 
@@ -755,7 +851,7 @@ Mondial showed what Chinook could not. An ontology says a link once, between bro
 - **The catalogue opens one way down to a concept, not every way.** `Country` stands in several places in the tree. (Rows were also left behind when the tree changed; fixed.)
 - **`arrange` leaves room above a mark with a link to itself.**
 
-**Status.** Built on branch `prototype/definition-canvas`, awaiting the owner's look.
+**Status.** Built; on `main` since 2026-12-26. Entries after this one change parts of it.
 
 ## 2026-12-23 · One canvas, and it is KI's
 
@@ -793,7 +889,7 @@ The owner found the definitions page sloppy beside KI's own canvas, in how it lo
 - **Where two names nearly touch, a press took the one drawn first,** not the nearer.
 - **A selected mark's lines made room for one name each,** also where a stack opens on one.
 
-**Status.** Built on branch `unify/one-canvas`. The owner's first look, 2026-12-23: "much better, feels much better matched".
+**Status.** Applied; on `main` since 2026-12-26. The owner's first look, 2026-12-23: "much better, feels much better matched".
 
 ## 2026-12-23 · The selected mark keeps the names of its lines
 
